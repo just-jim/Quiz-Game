@@ -1,72 +1,81 @@
 ---
 name: change-theme
-description: Change the visual theme of the quiz web page from Christmas to another occasion (birthday, Halloween, New Year, summer party and so on), or to no theme with a clean, modern and beautiful look. Covers the title, colours, decorations, icons and sounds, and keeps the game readable on a big TV. Use when the user wants the quiz restyled.
+description: Make a new visual theme for the quiz (birthday, Halloween, New Year, summer party and so on), or a clean modern look, as its own file in themes/. Covers colours, decorations, icons and sounds, and keeps the game readable on a big TV. Use when the user wants the quiz restyled or a new theme.
 ---
 
-# Change the quiz theme
+# Make a quiz theme
 
-The game is a single file, `quiz-game.html`. It is shown on a 65" TV and read from about 2.5 m away, and the host controls it with a mouse.
+The game is `quiz-game.html`. It is shown on a 65" TV and read from about 2.5 m away, and the host controls it with a mouse.
+
+Each theme is its own file, `themes/<id>.js`, listed in `themes/index.js`. The page loads the theme named in `question-sets/settings.js` (`"theme": "<id>"`), or `christmas` when none is set, and falls back to its own plain look if the file can't be loaded. **Don't edit `quiz-game.html` to make a theme.** Write a new theme file instead.
 
 ## 1. Agree on the theme
 
 Ask one question at a time:
 
-1. Which theme they want: an occasion (birthday, Halloween, New Year's Eve, summer, a sports night…) or **no theme**.
-2. The quiz title. The current one is "The Christmas Dinner Quiz". Suggest one that fits the theme.
+1. Which theme they want: an occasion (birthday, Halloween, New Year's Eve, summer, a sports night…) or a clean, modern look.
+2. Whether the quiz name should change too. It is stored in `question-sets/settings.js` as `"name"`. The host changes it from ⚙️ → 🏷️ Quiz name…, which also rebuilds the rules PDFs. Don't put the name in the theme file.
 
-Then propose the look in a few lines: the palette with its background, squares, accent and power-up colours, the decorations, and the icons. Wait for a yes before editing. If the user leaves it to you, say what you picked.
+Then propose the look in a few lines: the palette with its background, squares, accent and power-up colours, the decorations, and the icons. Wait for a yes before writing. If the user leaves it to you, say what you picked.
 
-**No theme** means a modern, visually clean and beautiful page:
+A **clean, modern look** means:
 
 - A calm palette: a deep slate or ink background with one strong accent, or a light version if the user prefers.
-- Flat or very subtle gradient squares with soft shadows and generous spacing.
+- Flat or very subtle gradient squares with soft shadows.
 - No falling particles and no light string.
 - Neutral icons: ⭐ or ⚡ for power-ups and 🏆 for the winner.
-- Restrained motion: keep the existing reveal animations, but nothing decorative that loops in the background.
+- Nothing decorative that loops in the background.
 
-## 2. Where the theme lives in `quiz-game.html`
+`themes/generic.js` ("Generic") is the clean, modern theme to follow for a look with no particular occasion.
 
-| Part | Where |
+## 2. The theme file
+
+Read `themes/christmas.js` first: it is the reference for every part below. A theme file looks like this:
+
+```js
+(window.QUIZ_THEMES = window.QUIZ_THEMES || {})["<id>"] = {
+  name: "Short name shown in the theme list",
+  css: `/* CSS added after the page's own styles */`,
+  icons: { title: "🎄", powerup: "🎁", winner: "🎅", tie: "🎄" },
+  confetti: ["#c8323a", "#ffd166", "#ffffff"],
+  sounds: {
+    powerup({ tone, bell }) { /* plays when a power-up is found */ },
+    fanfare({ tone, bell }) { /* plays on the winner screen */ },
+  },
+  decorate({ back, top }) { /* draws decorations; return { resize } to redraw on window resize */ },
+};
+```
+
+Every field except `name` and `css` is optional; a missing one keeps the page's plain version.
+
+| Field | What it changes |
 |---|---|
-| Title text | `<title>`, the setup `<h1>`, the board `.topbar .title` |
-| Base colours | `:root` variables: `--bg1`/`--bg2` background, `--cell1`/`--cell2` setup grid squares, `--pine1`/`--pine2`, `--gold` numbers and accents, `--ink` text, `--muted`, `--ok`, `--bad`, `--pu` power-up |
-| Board squares | `.cell` (red velvet radial gradients with a vignette), `.cell.done`, `.cell:hover` |
-| Category headers | `.cat` background and its white `border-top` (the snow cap) |
-| Question screen | `#overlay` background and the `@keyframes flash` time-up colours |
-| Power-up found | `.cell.pu-found`, `.sparkle`, `.pu-banner`, `.team.got-card`, `.mini button.pu` |
-| Winner screen | `renderEnd()` confetti colours and the 🎅 / 🎄 lead text |
-| Falling snow | `#snow` layer and `startSnow()` |
-| Christmas lights | `#lights` layer, `lights()` and `drawLights()` (bulbs on one arched cable at fixed spacing), `.lights-space` spacer on the board, `padding-top` on `.setup` |
-| Icons | 🎄 in the titles; 🎁 for power-ups on squares, team cards, the banner, the setup popup and "Used a card?"; ❄️ / ✦ |
-| Sounds | `sound.fanfare` plays *We Wish You a Merry Christmas* on start and on the winner screen; `sound.powerup` is sleigh bells |
+| `css` → `:root` | `--bg1`/`--bg2` page background, `--cell1`/`--cell2` setup grid squares, `--gold` numbers and accents, `--ink` text, `--muted`, `--ok`, `--bad`, `--pu` power-up colour, `--panel` popups and the settings menu, `--panel-2` the editor side panel, `--veil` busy cover, `--veil-strong` power-up banner |
+| `css` → selectors | `.cell` board squares, `.cat` category headers (keep the 5px `border-top`, change only its colour), `#overlay` question screen background, `@keyframes flash` time-up flash, `.top-space` gap above the board, `.setup { padding-top }` and `.settings { top }` to make room for a top decoration |
+| `icons` | `title` before the quiz name (empty for none), `powerup` on squares, team cards, the banner, the setup popup and "Used a card?", `winner` and `tie` on the winner screen |
+| `confetti` | colours of the winner-screen confetti |
+| `sounds` | `tone(freq, start, dur, type, vol)` and `bell(freq, start, dur)` are the page's synth helpers |
+| `decorate` | `back` is a fixed layer behind the game (falling snow), `top` a fixed layer above it (the light string). Both sit outside `#app`, so clicks don't restart their animations. Style their children in `css` (`#decor-back i`, `#decor-top …`). |
 
 ## 3. Rules for the new theme
 
-- **Decorations go in fixed layers outside `#app`**, like `#snow` and `#lights`. Draw them once and redraw only on window resize. The game re-renders `#app` on every click, so anything inside it restarts its animation.
-- **If you remove the light string**, also remove the `.lights-space` row on the board and reduce the setup `padding-top`, so no empty band is left.
-- **Keep the text sizes.** They are tuned for the TV with `clamp()`. Don't make anything smaller.
-- **Never allow scrollbars.** Don't add `overflow: auto`. The setup screen shrinks to fit with `fitSetup()`.
+- **Only write `themes/<id>.js`.** Don't change `quiz-game.html`, the questions, scoring, power-up rules, the timer or the quiz name.
+- **Draw decorations once in `decorate`** and redraw only from `resize`.
+- **If there is a top decoration**, give it room with `.top-space`, `.setup { padding-top }` and `.settings { top }` as `themes/christmas.js` does. Without one, leave them alone.
+- **Keep the text sizes.** They are tuned for the TV with `clamp()`. Don't override `font-size`.
+- **Keep the font**: Futura, with Avenir Next filling in the letters Futura lacks, such as Greek. Only change it if the user asks. Any other font must already be installed on the computer, and must still be followed by `"Avenir Next"` in the font list so Greek question sets keep working.
+- **Never allow scrollbars.** Don't add `overflow: auto`, and don't add anything that makes the page taller or wider than the window.
 - **Keep the contrast high.** Point values, scores and answers must stand out from their backgrounds.
-- **Sounds:** use only public-domain melodies or simple original motifs built with the existing `tone()` and `bell()` helpers.
-- **Leave the rules alone:** don't change questions, scoring, power-up rules or the timer.
+- **Sounds:** use only public-domain melodies or simple original motifs.
+- **No network:** no web fonts, images or scripts from the internet. Use CSS, SVG and emoji.
 
-## 4. Players' rules PDF
+Then add the theme to `themes/index.js` (`[{ "id": "<id>", "name": "…" }]`, sorted by name). To use it, set `"theme": "<id>"` in `question-sets/settings.js`, keeping the other keys. The host can also switch from ⚙️ → 🎨 Themes….
 
-The PDF keeps its own navy and purple colours, because the user prefers them there. Only change it if the user asks. If the title changed, update it in `tools/rules-pdf.swift` and rebuild:
+## 4. Verify
 
-```bash
-mkdir -p "$TMPDIR/mc"
-swiftc -module-cache-path "$TMPDIR/mc" tools/rules-pdf.swift -o "$TMPDIR/rules-pdf"
-"$TMPDIR/rules-pdf" "Dinner Quiz - Rules for Players.pdf"
-```
+The browser preview can't load the theme file by itself. Read the file's text, run it in the page, then call `applyTheme('<id>', window.QUIZ_THEMES['<id>'])` and `render()`. Check each screen at 1920×1080:
 
-The build prints `content ends at y=…`, which must stay below `801.89` to fit on one page.
-
-## 5. Verify
-
-Open `quiz-game.html` in the browser preview at 1920×1080 and check each screen:
-
-- **Setup:** the power-up popup, and that Start game is visible.
+- **Setup:** the ⚙️ menu and the power-up popup, and that Start game is visible.
 - **Board:** the decorations, and the team cards.
 - **A question with a power-up:** the celebration on the board.
 - **A question:** the timer, and the time-up flash.
@@ -80,6 +89,10 @@ On every screen confirm:
 - clicking buttons doesn't restart the decorations
 
 Send the user screenshots of the board and a question. Clear the test game afterwards; it's saved in `localStorage` under `dinnerQuiz.v1`.
+
+## From the page
+
+The host can also make a theme without Claude Code: ⚙️ → 🎨 Themes… → New theme, with the helper (`start-quiz.command`) running. The helper runs this skill through `claude -p`, allowed to read files and to write only the new theme file, then adds it to `themes/index.js` and switches to it. A theme file that comes back incomplete is removed. When run that way there is no back-and-forth, so pick the palette, decorations, icons and sounds yourself from the theme description.
 
 ## Don't
 

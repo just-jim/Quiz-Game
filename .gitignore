@@ -1,10 +1,19 @@
 # macOS
 .DS_Store
 
-# Claude app internals
+# Claude app internals and this computer's own Claude settings
 .cc-writes/
 songs/.claude/
+.claude/settings.local.json
+.claude/*.local.*
+CLAUDE.local.md
 
 # Song clips are copyrighted, keep them local
 songs/*.mp3
 songs/*.m4a
+
+# Local backup copies
+backups/
+
+# Python
+__pycache__/
