@@ -553,7 +553,7 @@ function renderSetup() {
       <h2>Who chooses first</h2>
       <div class="row">
         ${S.teams.map((t, i) => `<button class="btn chip ${i === S.picker ? 'on' : ''}" data-act="first" data-i="${i}">${esc(t.name)}</button>`).join('')}
-        <button class="btn" data-act="draw">🎲 Who plays first?</button>
+        <button class="btn" data-act="draw">🎲 Randomize</button>
       </div>
     </section>
 
