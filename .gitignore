@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# Claude app internals
+.cc-writes/
+songs/.claude/
+
+# Song clips are copyrighted, keep them local
+songs/*.mp3
+songs/*.m4a
