@@ -8,10 +8,6 @@ songs/.claude/
 .claude/*.local.*
 CLAUDE.local.md
 
-# Song clips are copyrighted, keep them local
-songs/*.mp3
-songs/*.m4a
-
 # Local backup copies
 backups/
 

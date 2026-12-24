@@ -33,7 +33,7 @@ To print the rules for the players, open **Question sets** and click **📄 Rule
 
 ### Song clips
 
-If a question set has a "Name That Tune" category, put five short song clips in a `songs` folder next to `quiz-game.html`, named after their points: `200.mp3`, `400.mp3`, `600.mp3`, `800.mp3` and `1000.mp3`. The clips aren't included in the repository. Without them, the host can play the songs from a phone instead.
+The "Name That Tune" category plays short song clips from the `songs` folder, named after their points: `200.mp3`, `400.mp3`, `600.mp3`, `800.mp3` and `1000.mp3`. The clips for the Christmas Dinner set are included. For a set with other songs, replace these five files. Without them, the host can play the songs from a phone instead.
 
 ## Make questions and themes with Claude
 
