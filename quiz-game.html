@@ -277,8 +277,8 @@ const CATS = [
   ]},
   { name: 'General Trivia', qs: [
     { q: "What's the largest ocean?", a: 'The Pacific' },
-    { q: 'In what year did the Titanic sink?', a: '1912' },
-    { q: 'In what year did the Berlin Wall fall?', a: '1989' },
+    { q: 'In what year did the Titanic sink?', a: '1912', closest: true },
+    { q: 'In what year did the Berlin Wall fall?', a: '1989', closest: true },
     { q: "Apart from the Sun, what's the closest star system to Earth?", a: 'Alpha Centauri', h: 'Also accept Proxima Centauri' },
     { q: "What is Scotland's national animal?", a: 'The unicorn' },
   ]},
@@ -340,6 +340,8 @@ const resultOf = (cur, i) => cur.correct.includes(i) ? ((cur.artist || []).inclu
 const snapshot = () => JSON.stringify({ ...S, history: [], current: null });
 const allPlayed = () => allIds().every((id) => S.played[id]);
 const nextTeam = (i) => (i + 1) % S.teams.length;
+// Ballpark questions, and any question marked closest, are won by the nearest answer
+const isClosest = (c, r) => CATS[c].type === 'ballpark' || !!CATS[c].qs[r].closest;
 
 // Sounds
 let AC = null;
@@ -475,7 +477,17 @@ function toast(msg) {
   const t = document.createElement('div');
   t.className = 'toast'; t.textContent = msg;
   document.body.appendChild(t);
+  if (S.phase === 'setup') placeBelowSetup(t);
   setTimeout(() => t.remove(), 2600);
+}
+
+// On the setup screen, centre the message in the free space under the last section
+function placeBelowSetup(t) {
+  const s = $('.setup'); if (!s) return;
+  const bottom = Math.max(...[...s.children].map((e) => e.getBoundingClientRect().bottom));
+  const gap = innerHeight - bottom, h = t.offsetHeight;
+  t.style.bottom = 'auto';
+  t.style.top = `${gap > h + 16 ? bottom + (gap - h) / 2 : innerHeight - h - 12}px`;
 }
 
 // Rendering
@@ -665,7 +677,7 @@ function renderOverlay() {
   const [c, r] = parseId(cur.id);
   const cat = CATS[c], q = cat.qs[r], v = VALUES[r];
   const picker = S.teams[cur.picker];
-  const music = cat.type === 'music', ballpark = cat.type === 'ballpark';
+  const music = cat.type === 'music', closest = isClosest(c, r);
   const qText = music ? '🎵 Name that tune!' : esc(q.q);
 
   let body = '', actions = '';
@@ -676,6 +688,7 @@ function renderOverlay() {
         <button id="clipbtn" class="btn clip-btn hidden" data-act="play-clip">▶ Play clip</button>
         <p id="clipnote" class="q-sub">Play the clip</p>
         <p id="clipplays" class="q-sub"></p>` : ''}
+      ${closest ? '<p class="q-sub">🎯 Closest answer wins</p>' : ''}
       <div class="timer-wrap">
         <div class="timer" id="timer"><div class="timer-ring" id="ring"></div><div class="timer-num" id="tnum">${S.timer}</div></div>
         <div class="timer-label" id="tlabel"></div>
@@ -692,17 +705,17 @@ function renderOverlay() {
       <p class="answer${animatedAnswer === cur.id ? "" : " anim"}">${esc(q.a)}</p>
       ${q.h ? `<p class="hint">${esc(q.h)}</p>` : ''}
       <div class="score-pick">
-        <h3>${ballpark ? 'Which team was closest? <small>Select both if tied</small>' : `How did each team answer? <small>Wrong answer −${penalty(v)}, blank costs nothing</small>`}</h3>
+        <h3>${closest ? 'Which team was closest? <small>Select both if tied</small>' : `How did each team answer? <small>Wrong answer −${penalty(v)}, blank costs nothing</small>`}</h3>
         <div class="score-grid">${S.teams.map((t, i) => {
           const res = resultOf(cur, i), used = cur.used.includes(i);
-          const canUse = !ballpark && (t.cards > 0 || used);
+          const canUse = !closest && (t.cards > 0 || used);
           const tag = i === cur.picker ? '<span class="tag">choosing</span>' : '';
           const ok = res === 'right' || res === 'artist';
           const gain = ok ? `+${v}${res === 'artist' ? ` +${ARTIST_BONUS} artist` : ''}${i === cur.picker ? ` <b>+${BONUS} bonus</b>` : ''}`
             : res === 'wrong' ? `<span class="loss">−${penalty(v)}</span>` : '';
           const options = music ? ['right', 'artist', 'wrong', 'blank'] : ['right', 'wrong', 'blank'];
           const labels = { right: music ? '✓ Song' : '✓ Right', artist: '✓ Song + artist', wrong: '✗ Wrong', blank: '– Blank' };
-          const marks = ballpark
+          const marks = closest
             ? `<button class="mbtn right ${res === 'right' ? 'on' : ''}" data-act="mark" data-i="${i}" data-r="${res === 'right' ? 'blank' : 'right'}">🎯 Closest</button>`
             : options.map((r) =>
                 `<button class="mbtn ${r === 'artist' ? 'right' : r} ${res === r ? 'on' : ''}" data-act="mark" data-i="${i}" data-r="${r}">${labels[r]}</button>`).join('');
@@ -775,10 +788,10 @@ function finishQuestion() {
   const cur = S.current; if (!cur) return;
   const [, r] = parseId(cur.id);
   const v = VALUES[r];
-  const ballpark = CATS[parseId(cur.id)[0]].type === 'ballpark';
+  const closest = isClosest(...parseId(cur.id));
   cur.correct.forEach((i) => { S.teams[i].score += v; });
   (cur.artist || []).forEach((i) => { if (cur.correct.includes(i)) S.teams[i].score += ARTIST_BONUS; });
-  if (!ballpark) (cur.wrong || []).forEach((i) => { S.teams[i].score -= penalty(v); });
+  if (!closest) (cur.wrong || []).forEach((i) => { S.teams[i].score -= penalty(v); });
   cur.used.forEach((i) => { S.teams[i].cards = Math.max(0, S.teams[i].cards - 1); });
 
   const prevPicker = cur.picker;

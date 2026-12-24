@@ -65,7 +65,8 @@ For each chosen category show a table with the points, the question and the answ
 
 1. **Game** — edit the `CATS` array near the top of the script in `quiz-game.html`:
    - Each category is `{ name, type?, qs: [...] }` with exactly 5 questions in point order.
-   - A question is `{ q, a, h? }` where `h` is an optional hint shown to the host with the answer.
+   - A question is `{ q, a, h?, closest? }` where `h` is an optional hint shown to the host with the answer.
+   - Add `closest: true` to any question outside the estimation category whose answer is a year or a big number, such as "In what year did the Titanic sink?". The question then follows the estimation rules: the closest team wins, ties all score, no points are lost and cards can't be used. The screen also shows "🎯 Closest answer wins". Tell the user which questions you marked, and keep the "Year questions" bullet in the rules PDF in line with them.
    - Music entries leave out `q`. Their `a` is the song and `h` is the artist.
    - Keep category names short enough for the board headers (about 25 characters at most).
    - Keep exactly 6 categories.

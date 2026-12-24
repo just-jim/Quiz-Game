@@ -123,14 +123,14 @@ for (i, name) in cats.enumerated() {
     rect(cx, cy, chipW, chipH, fill: navy, radius: 6)
     textCentered(attr([R(name, BOLD, 10.5, white)], align: .center), cx + 4, cy, chipW - 8, chipH)
 }
-y += chipH * 2 + chipGap + 12
+y += chipH * 2 + chipGap + 9
 
 // Each turn
 y = heading("Each question", y)
 y = bullets([
     [R("The team choosing the question names a category and points, e.g. "), R("“Animal Kingdom for 600”", ITAL), R(".")],
     [R("The host reads the question (or plays the song), then starts a "), R("45-second timer", BOLD), R(". "), R("Every team", BOLD), R(" writes an answer before it runs out.")],
-    [R("Every team with the right answer "), R("gets the points", BOLD), R(". A wrong answer "), R("costs a quarter of the points", BOLD), R(" (−50 on a 200, up to −250 on a 1000). Leaving it blank costs nothing.")],
+    [R("Every team with the right answer "), R("gets the points", BOLD), R(". A wrong answer "), R("costs a quarter of the points", BOLD), R("\n(−50 on a 200, up to −250 on a 1000). Leaving it blank costs nothing.")],
 ], y) + 6
 
 // Team choosing the question
@@ -146,9 +146,9 @@ let puTop = y
 y += 10
 y = heading("Power-ups", y + 0, pu)
 y = bullets([
-    [R("5 squares on the board hide a power-up. Choose one and your team gets a "), R("second-guess card", BOLD), R(". You find out before the question appears, so you can use it straight away on that same question.")],
+    [R("5 squares on the board hide a power-up. Choose one and your team gets a "), R("second-guess card", BOLD), R(".")],
     [R("To use it, write a "), R("backup answer", BOLD), R(" under your main answer before the answers are revealed. If your main answer is wrong, hand in the card and your backup answer counts instead.")],
-    [R("Each card works once, and only one card can be used per question. Cards can't be used in Ballpark It.")],
+    [R("Each card works once, only one per question, and not on closest-answer questions.")],
 ], y, dot: pu) + 6
 rect(M - 8, puTop, CW + 16, y - puTop, fill: nil, stroke: pu, radius: 8, lineWidth: 1)
 y += 14
@@ -158,6 +158,7 @@ y = heading("Special categories", y)
 y = bullets([
     [R("Name That Tune: ", BOLD), R("you hear a clip of about 2 seconds, played "), R("twice", BOLD), R(". Write the song title, and name the artist too for "), R("50 extra points", BOLD), R(".")],
     [R("Ballpark It: ", BOLD), R("write your best guess at a number. The closest team gets the points (both, if tied). "), R("No points are lost", BOLD), R(" in this category.")],
+    [R("Year questions: ", BOLD), R("in General Trivia the closest year wins, with the Ballpark It rules.")],
 ], y) + 6
 
 // Winning
