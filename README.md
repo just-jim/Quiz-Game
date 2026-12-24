@@ -1,4 +1,4 @@
-# The Christmas Dinner Quiz
+# Jeopardy party game adaptation
 
 A Jeopardy-style quiz game for a group of friends, played on a TV or laptop screen. Teams take turns choosing a category and a value from 200 to 1000. The host reads the question, runs the timer and scores the answers, all with the mouse.
 
