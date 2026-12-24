@@ -116,7 +116,6 @@
   .qa-empty { color: var(--muted); font-style: italic; font-weight: 400; }
   .ed-check { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: clamp(14px, 1vw, 20px); }
   .ed-ideas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; }
-  .theme-ideas { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
   .ed-idea { text-align: left; background: rgba(255,255,255,0.06); border: 2px solid transparent; border-radius: 10px; padding: 8px 10px; font-size: clamp(12px, 0.85vw, 17px); display: flex; flex-direction: column; gap: 3px; }
   .ed-idea small { color: var(--muted); font-size: 0.85em; }
   .ed-idea .ed-badge { align-self: flex-start; }
@@ -944,7 +943,6 @@ async function moreOptions() {
 
 // Theme popup state
 let THEME = null;
-const THEME_IDEAS = ['Birthday party', 'Halloween night', "New Year's Eve", 'Summer garden party', '90s arcade night', 'Cosy winter cabin'];
 const themeNote = () => !HELPER
   ? '<p class="ed-note">To make or delete themes, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>'
   : !CLAUDE_OK ? '<p class="ed-note">Claude Code wasn\'t found, so new themes can\'t be made.</p>' : '';
@@ -972,7 +970,6 @@ function themeHtml() {
       <div class="set-list">${t.list.length ? t.list.map(row).join('') : '<p class="muted">No themes found.</p>'}</div>
       <h3 class="theme-new">New theme</h3>
       ${themeNote() || '<p class="warn">Claude takes a few minutes to make it.</p>'}
-      <div class="ed-ideas theme-ideas">${THEME_IDEAS.map((idea) => `<button class="ed-idea ${t.description === idea ? 'on' : ''}" data-act="theme-idea" data-idea="${esc(idea)}"><b>${esc(idea)}</b></button>`).join('')}</div>
       <label class="ed-field">Describe the theme <textarea data-theme="description" rows="2" placeholder="For example: a 90s video game night with neon colours">${esc(t.description)}</textarea></label>
       <div class="row modal-actions">
         <span class="spacer"></span>
@@ -1473,7 +1470,6 @@ const handlers = {
     if (NAME) NAME.busy = '';
     render();
   },
-  'theme-idea'(b) { THEME.description = b.dataset.idea; THEME.error = ''; render(); },
   async 'theme-use'(b) {
     const id = b.dataset.id, name = (THEME.list.find((x) => x.id === id) || {}).name || id;
     THEME.busy = 'Switching theme…'; THEME.error = ''; THEME.done = ''; render();
@@ -1493,7 +1489,7 @@ const handlers = {
     THEME.deleting = null; THEME.busy = ''; render();
   },
   async 'theme-apply'() {
-    if (!THEME.description.trim()) { THEME.error = 'Describe the theme first, or pick one of the ideas.'; render(); return; }
+    if (!THEME.description.trim()) { THEME.error = 'Describe the theme first.'; render(); return; }
     THEME.busy = 'Claude is making the theme… this can take a few minutes. Keep this window open.'; THEME.error = ''; THEME.done = ''; render();
     try {
       const { id, name } = await api('POST', 'theme', { description: THEME.description });
@@ -1567,7 +1563,7 @@ const handlers = {
 };
 
 // Clicks that choose an option, and clicks whose action already plays its own sound
-const SELECT_ACTS = new Set(['first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-mode', 'ed-choose', 'theme-idea', 'ed-play', 'theme-use']);
+const SELECT_ACTS = new Set(['first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-mode', 'ed-choose', 'ed-play', 'theme-use']);
 const OWN_SOUND_ACTS = new Set(['open', 'show-q', 'show-a', 'done', 'results', 'draw', 'play-clip']);
 
 document.addEventListener('click', (e) => {
