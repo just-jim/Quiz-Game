@@ -1,5 +1,5 @@
 // Builds the one-page players' rules PDF.
-// Usage: swiftc -module-cache-path "$TMPDIR/mc" tools/rules-pdf.swift -o "$TMPDIR/rules-pdf" && "$TMPDIR/rules-pdf" "Dinner Quiz - Rules for Players.pdf"
+// Usage: swiftc -module-cache-path "$TMPDIR/mc" tools/rules-pdf.swift -o "$TMPDIR/rules-pdf" && "$TMPDIR/rules-pdf" question-sets/<id>.pdf [--set question-sets/<id>.js] [--title "Quiz title"]
 
 import Foundation
 import CoreGraphics
@@ -51,8 +51,44 @@ func measure(_ s: NSAttributedString, _ width: CGFloat) -> CGFloat {
 }
 
 let outPath = CommandLine.arguments[1]
+
+func option(_ name: String) -> String? {
+    let a = CommandLine.arguments
+    guard let i = a.firstIndex(of: name), i + 1 < a.count else { return nil }
+    return a[i + 1]
+}
+let title = option("--title") ?? "The Christmas Dinner Quiz"
+
+// Categories come from a question set (--set file.js), or the Christmas set by default
+struct Category { let name: String; let type: String?; let hasClosest: Bool }
+var cats = [
+    Category(name: "Name That Tune", type: "music", hasClosest: false),
+    Category(name: "Ballpark It", type: "ballpark", hasClosest: false),
+    Category(name: "General Trivia", type: nil, hasClosest: true),
+    Category(name: "Body & Science Weirdness", type: nil, hasClosest: false),
+    Category(name: "Animal Kingdom", type: nil, hasClosest: false),
+    Category(name: "Hidden in Plain Sight", type: nil, hasClosest: false),
+]
+// A set file assigns one JSON object: read from after "] = " to the last }
+if let path = option("--set"),
+   let raw = try? String(contentsOfFile: path, encoding: .utf8),
+   let start = raw.range(of: "] = ")?.upperBound, let close = raw.lastIndex(of: "}"),
+   let obj = try? JSONSerialization.jsonObject(with: Data(raw[start...close].utf8)) as? [String: Any],
+   let list = obj["categories"] as? [[String: Any]], list.count == 6 {
+    cats = list.map { c in
+        let qs = c["qs"] as? [[String: Any]] ?? []
+        return Category(name: c["name"] as? String ?? "", type: c["type"] as? String, hasClosest: qs.contains { ($0["closest"] as? Bool) == true })
+    }
+}
+let music = cats.first { $0.type == "music" }
+// Category name before its rule, without a colon after its own punctuation
+func lead(_ name: String) -> String { ["?", ";", ":", "!", "."].contains(name.last.map(String.init) ?? "") ? "\(name) " : "\(name): " }
+let ballpark = cats.first { $0.type == "ballpark" }
+let closestCats = cats.filter { $0.type != "ballpark" && $0.hasClosest }
+let exampleCat = cats.first { $0.type == nil }?.name ?? cats[0].name
+
 var mediaBox = CGRect(x: 0, y: 0, width: W, height: H)
-let ctx = CGContext(URL(fileURLWithPath: outPath) as CFURL, mediaBox: &mediaBox, [kCGPDFContextTitle as String: "The Christmas Dinner Quiz – How to Play"] as CFDictionary)!
+let ctx = CGContext(URL(fileURLWithPath: outPath) as CFURL, mediaBox: &mediaBox, [kCGPDFContextTitle as String: "\(title) – How to Play"] as CFDictionary)!
 
 // Draw text with its top edge at y (measured from the page top)
 @discardableResult
@@ -103,7 +139,7 @@ func bullets(_ items: [[Run]], _ y0: CGFloat, dot: CGColor = gold) -> CGFloat {
 
 ctx.beginPDFPage(nil)
 var y = M - 4
-y += text(attr([R("The Christmas Dinner Quiz", BOLD, 27)]), M, y, CW)
+y += text(attr([R(title, BOLD, 27)]), M, y, CW)
 y += text(attr([R("How to play", REG, 15, grey)]), M, y, CW) + 8
 
 // Teams
@@ -115,21 +151,22 @@ y = bullets([
 // Board
 y = heading("The board", y)
 y += text(attr([R("6 categories, each with 5 questions worth "), R("200, 400, 600, 800 and 1000 points", BOLD), R(". The higher the points, the harder the question.")], lineMult: 1.18), M + 12, y, CW - 12) + 8
-let cats = ["Name That Tune", "Ballpark It", "General Trivia", "Body & Science Weirdness", "Animal Kingdom", "Hidden in Plain Sight"]
 let chipGap: CGFloat = 6, chipW = (CW - 12 - chipGap * 2) / 3, chipH: CGFloat = 24
-for (i, name) in cats.enumerated() {
+for (i, name) in cats.map({ $0.name }).enumerated() {
     let cx = M + 12 + CGFloat(i % 3) * (chipW + chipGap)
     let cy = y + CGFloat(i / 3) * (chipH + chipGap)
     rect(cx, cy, chipW, chipH, fill: navy, radius: 6)
-    textCentered(attr([R(name, BOLD, 10.5, white)], align: .center), cx + 4, cy, chipW - 8, chipH)
+    // Long names get a smaller font so they stay on one line
+    let label = attr([R(name, BOLD, 10.5, white)], align: .center)
+    textCentered(measure(label, chipW - 8) > 16 ? attr([R(name, BOLD, 8.5, white)], align: .center) : label, cx + 4, cy, chipW - 8, chipH)
 }
 y += chipH * 2 + chipGap + 9
 
 // Each turn
 y = heading("Each question", y)
 y = bullets([
-    [R("The team choosing the question names a category and points, e.g. "), R("“Animal Kingdom for 600”", ITAL), R(".")],
-    [R("The host reads the question (or plays the song), then starts a "), R("45-second timer", BOLD), R(". "), R("Every team", BOLD), R(" writes an answer before it runs out.")],
+    [R("The team choosing the question names a category and points, e.g. "), R("“\(exampleCat) for 600”", ITAL), R(".")],
+    [R("A "), R("30-second timer", BOLD), R(music != nil ? " starts as soon as the question is shown (for songs, once the clip has played). " : " starts as soon as the question is shown. "), R("Every team", BOLD), R(" writes an answer before it runs out.")],
     [R("Every team with the right answer "), R("gets the points", BOLD), R(". A wrong answer "), R("costs a quarter of the points", BOLD), R("\n(−50 on a 200, up to −250 on a 1000). Leaving it blank costs nothing.")],
 ], y) + 6
 
@@ -148,18 +185,28 @@ y = heading("Power-ups", y + 0, pu)
 y = bullets([
     [R("5 squares on the board hide a power-up. Choose one and your team gets a "), R("second-guess card", BOLD), R(".")],
     [R("To use it, write a "), R("backup answer", BOLD), R(" under your main answer before the answers are revealed. If your main answer is wrong, hand in the card and your backup answer counts instead.")],
-    [R("Each card works once, only one per question, and not on closest-answer questions.")],
+    [R(ballpark != nil || !closestCats.isEmpty ? "Each card works once, only one per question, and not on closest-answer questions." : "Each card works once, and only one card can be used per question.")],
 ], y, dot: pu) + 6
 rect(M - 8, puTop, CW + 16, y - puTop, fill: nil, stroke: pu, radius: 8, lineWidth: 1)
 y += 14
 
-// Special categories
-y = heading("Special categories", y)
-y = bullets([
-    [R("Name That Tune: ", BOLD), R("you hear a clip of about 2 seconds, played "), R("twice", BOLD), R(". Write the song title, and name the artist too for "), R("50 extra points", BOLD), R(".")],
-    [R("Ballpark It: ", BOLD), R("write your best guess at a number. The closest team gets the points (both, if tied). "), R("No points are lost", BOLD), R(" in this category.")],
-    [R("Year questions: ", BOLD), R("in General Trivia the closest year wins, with the Ballpark It rules.")],
-], y) + 6
+// Special categories, only the ones this set uses
+var special: [[Run]] = []
+if let m = music {
+    special.append([R(lead(m.name), BOLD), R("you hear a clip of about 2 seconds, played "), R("twice", BOLD), R(". Write the song title, and name the artist too for "), R("50 extra points", BOLD), R(".")])
+}
+if let b = ballpark {
+    special.append([R(lead(b.name), BOLD), R("write your best guess at a number. The closest team gets the points (both, if tied). "), R("No points are lost", BOLD), R(" in this category.")])
+}
+if !closestCats.isEmpty {
+    let names = closestCats.map { $0.name }.joined(separator: " and ")
+    let rule = ballpark.map { ", with the \($0.name) rules." } ?? ". Ties all score and no points are lost."
+    special.append([R("Year questions: ", BOLD), R("in \(names) the closest year wins\(rule)")])
+}
+if !special.isEmpty {
+    y = heading("Special categories", y)
+    y = bullets(special, y) + 6
+}
 
 // Winning
 y = heading("Winning", y)

@@ -1,0 +1,38 @@
+"""Stand-in for `claude -p ... --output-format json` used by the helper tests."""
+import json
+import os
+import sys
+
+prompt = sys.argv[sys.argv.index("-p") + 1] if "-p" in sys.argv else ""
+mode = os.environ.get("FAKE_CLAUDE_MODE", "")
+
+
+def reply(obj):
+    text = obj if isinstance(obj, str) else "Here you go:\n```json\n" + json.dumps(obj) + "\n```"
+    print(json.dumps({"type": "result", "result": text}))
+
+
+if mode == "garbage":
+    reply("Sorry, I could not do that.")
+elif mode in ("theme", "theme-bad"):
+    import re
+    tid = re.search(r"themes/([a-z0-9-]+)\.js", prompt).group(1)
+    folder = os.path.join(os.environ["FAKE_CLAUDE_ROOT"], "themes")
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, f"{tid}.js"), "w") as f:
+        if mode == "theme":
+            f.write(f'(window.QUIZ_THEMES = window.QUIZ_THEMES || {{}})["{tid}"] = {{\n  name: "Spooky",\n  css: `body {{ color: orange; }}`,\n}};\n')
+        else:
+            f.write("oops")
+    reply("Done.")
+elif "TASK: categories" in prompt:
+    reply({"categories": [{"name": f"Idea {i}", "example": {"q": f"Q{i}?", "a": f"A{i}"}} for i in range(22)]})
+elif "TASK: alternatives" in prompt:
+    reply({"options": [{"q": f"Option {i}?", "a": f"Ans {i}"} for i in range(10)]})
+elif "TASK: questions" in prompt or "TASK: surprise" in prompt:
+    cats = [{"name": f"Category {c}", "qs": [{"q": f"Q{c}{i}?", "a": f"A{c}{i}"} for i in range(5)]} for c in range(6)]
+    reply({"name": "Surprise Quiz", "categories": cats})
+elif "--version" in sys.argv:
+    print("fake 1.0")
+else:
+    reply("unknown task")
