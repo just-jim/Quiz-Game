@@ -286,7 +286,7 @@ class App:
     def __init__(self, root=ROOT):
         self.root = Path(root)
         self.store = Store(self.root / "question-sets")
-        self.page = self.root / "quiz-game.html"
+        self.page = self.root / "index.html"
         self.themes = self.root / "themes"
 
     # Status and sets
@@ -521,7 +521,7 @@ class App:
             "approved, so don't ask questions; choose the palette, decorations, icons and sounds yourself, following "
             f"every rule in the skill.\nTheme: {description}\nTheme file: {target}\nIts first line must be "
             f'(window.QUIZ_THEMES = window.QUIZ_THEMES || {{}})["{tid}"] = {{\n'
-            "Only write that file. Don't change quiz-game.html, the questions or the quiz name. Reply with one short "
+            "Only write that file. Don't change index.html, the questions or the quiz name. Reply with one short "
             "sentence describing the theme."
         )
         try:
@@ -685,7 +685,7 @@ def main():
     Handler.app = App(ROOT)
     threading.Thread(target=Handler.app.refresh_rules, daemon=True).start()
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    url = f"http://127.0.0.1:{port}/quiz-game.html"
+    url = f"http://127.0.0.1:{port}/index.html"
     print(f"Quiz helper running. Open {url}\nKeep this window open during the game. Press Ctrl+C to stop.")
     if "--no-browser" not in sys.argv:
         webbrowser.open(url)

@@ -14,7 +14,7 @@ A Jeopardy-style quiz game for a group of friends, played on a TV or laptop scre
 ## Play the game
 
 1. Clone or download this repository.
-2. Open `quiz-game.html` in your browser (double-click it).
+2. Open `index.html` in your browser (double-click it).
 3. Type the team names, choose who goes first and set the timer.
 4. Press **Start game**.
 

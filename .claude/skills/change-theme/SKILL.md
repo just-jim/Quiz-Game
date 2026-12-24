@@ -5,9 +5,9 @@ description: Make a new visual theme for the quiz (birthday, Halloween, New Year
 
 # Make a quiz theme
 
-The game is `quiz-game.html`. It is shown on a 65" TV and read from about 2.5 m away, and the host controls it with a mouse.
+The game is `index.html`. It is shown on a 65" TV and read from about 2.5 m away, and the host controls it with a mouse.
 
-Each theme is its own file, `themes/<id>.js`, listed in `themes/index.js`. The page loads the theme named in `question-sets/settings.js` (`"theme": "<id>"`), or `christmas` when none is set, and falls back to its own plain look if the file can't be loaded. **Don't edit `quiz-game.html` to make a theme.** Write a new theme file instead.
+Each theme is its own file, `themes/<id>.js`, listed in `themes/index.js`. The page loads the theme named in `question-sets/settings.js` (`"theme": "<id>"`), or `christmas` when none is set, and falls back to its own plain look if the file can't be loaded. **Don't edit `index.html` to make a theme.** Write a new theme file instead.
 
 ## 1. Agree on the theme
 
@@ -59,7 +59,7 @@ Every field except `name` and `css` is optional; a missing one keeps the page's 
 
 ## 3. Rules for the new theme
 
-- **Only write `themes/<id>.js`.** Don't change `quiz-game.html`, the questions, scoring, power-up rules, the timer or the quiz name.
+- **Only write `themes/<id>.js`.** Don't change `index.html`, the questions, scoring, power-up rules, the timer or the quiz name.
 - **Draw decorations once in `decorate`** and redraw only from `resize`.
 - **If there is a top decoration**, give it room with `.top-space`, `.setup { padding-top }` and `.settings { top }` as `themes/christmas.js` does. Without one, leave them alone.
 - **Keep the text sizes.** They are tuned for the TV with `clamp()`. Don't override `font-size`.

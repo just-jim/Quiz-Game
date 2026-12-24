@@ -196,7 +196,7 @@ class ClaudeTests(unittest.TestCase):
         (folder / f"{tid}.js").write_text(f'(window.QUIZ_THEMES = window.QUIZ_THEMES || {{}})["{tid}"] = {{\n  name: "{name}",\n  css: ``,\n}};\n')
 
     def test_new_theme_gets_its_own_file_and_is_used(self):
-        page = self.dir / "quiz-game.html"
+        page = self.dir / "index.html"
         page.write_text("<title>Old</title><script></script></html>")
         self.app.page = page
         os.environ["FAKE_CLAUDE_MODE"] = "theme"
@@ -282,7 +282,7 @@ class ClaudeTests(unittest.TestCase):
         self.assertEqual([s["id"] for s in self.app.store.list_sets()], [sid])
 
     def test_quiz_name_falls_back_to_page_title(self):
-        self.app.page = self.dir / "quiz-game.html"
+        self.app.page = self.dir / "index.html"
         self.app.page.write_text("<title>Old Quiz</title>")
         self.assertEqual(self.app.quiz_name(), "Old Quiz")
 
@@ -326,7 +326,7 @@ class HttpTests(unittest.TestCase):
     def setUpClass(cls):
         import threading
         cls.dir = Path(tempfile.mkdtemp())
-        (cls.dir / "quiz-game.html").write_text("<title>Quiz</title><script></script></html>")
+        (cls.dir / "index.html").write_text("<title>Quiz</title><script></script></html>")
         qs.Handler.app = qs.App(cls.dir)
         try:
             cls.server = qs.ThreadingHTTPServer(("127.0.0.1", 0), qs.Handler)
@@ -373,5 +373,5 @@ class HttpTests(unittest.TestCase):
 
     def test_static_page_is_served(self):
         import urllib.request
-        with urllib.request.urlopen(self.base + "/quiz-game.html") as res:
+        with urllib.request.urlopen(self.base + "/index.html") as res:
             self.assertIn(b"<title>Quiz</title>", res.read())

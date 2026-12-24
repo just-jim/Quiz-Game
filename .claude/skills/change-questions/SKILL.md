@@ -5,7 +5,7 @@ description: Replace the quiz categories and questions. Either run a sparring se
 
 # Change the quiz questions
 
-The game is a Jeopardy-style quiz in `quiz-game.html`: 6 categories × 5 questions worth 200, 400, 600, 800 and 1000 points. Teams write answers on paper, so every answer must be short.
+The game is a Jeopardy-style quiz in `index.html`: 6 categories × 5 questions worth 200, 400, 600, 800 and 1000 points. Teams write answers on paper, so every answer must be short.
 
 Work through the steps below as a conversation. Ask one thing at a time, keep messages scannable, and never move to the next step until the user has chosen.
 
@@ -27,7 +27,7 @@ Ask the user which way they want to do it:
    - difficulty rises from 200 to 1000
    - no two questions overlap
    - every question has exactly one right answer
-5. **Never reveal the content.** Don't put questions, answers or hints in your messages, in summaries or in output you print while editing and verifying. Don't paste parts of `quiz-game.html`.
+5. **Never reveal the content.** Don't put questions, answers or hints in your messages, in summaries or in output you print while editing and verifying. Don't paste parts of `index.html`.
 6. Tell the user only the 6 category names, which they will see on the board anyway, unless they ask for a full surprise.
 7. Remind the user that the answers now sit in the set's file in `question-sets/`, so they shouldn't open it or choose 👁 View before the game.
 
@@ -73,7 +73,7 @@ For each chosen category show a table with the points, the question and the answ
      ```
 
    - Add the set to `question-sets/index.js`, which lists every set: `window.QUIZ_SET_INDEX = [{ "id": "office-party", "name": "Office Party Quiz", "updated": "2026-12-24T20:00:00" }, ...];`
-   - The host picks the set to play from ⚙️ → 📋 Question sets… on the setup screen. Leave `christmas-dinner.js` and the `BUILTIN_CATS` array in `quiz-game.html` as they are. The page only uses `BUILTIN_CATS` if no set file can be loaded.
+   - The host picks the set to play from ⚙️ → 📋 Question sets… on the setup screen. Leave `christmas-dinner.js` and the `BUILTIN_CATS` array in `index.html` as they are. The page only uses `BUILTIN_CATS` if no set file can be loaded.
    - The categories follow these rules:
    - Each category is `{ name, type?, qs: [...] }` with exactly 5 questions in point order.
    - A question is `{ q, a, h?, closest? }` where `h` is an optional hint shown to the host with the answer.
@@ -104,7 +104,7 @@ For each chosen category show a table with the points, the question and the answ
 
 ## 6. Verify
 
-Open `quiz-game.html` in the browser preview at 1920×1080 and start a new game. Then:
+Open `index.html` in the browser preview at 1920×1080 and start a new game. Then:
 
 - Open several questions, including the longest one, through question, timer and answer. Check that nothing overlaps or runs off screen. Questions over 60 characters automatically get a slightly smaller font.
 - Check there are no console errors.
