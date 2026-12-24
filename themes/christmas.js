@@ -1,0 +1,97 @@
+(window.QUIZ_THEMES = window.QUIZ_THEMES || {})["christmas"] = {
+  name: "Christmas",
+  css: `
+  /* Palette */
+  :root {
+    --bg1: #07130e; --bg2: #134330;
+    --cell1: #a0142c; --cell2: #5a0816;
+    --pine1: #1f7a4d; --pine2: #0e4a2e;
+    --gold: #ffd166; --gold-deep: #c79300;
+    --ink: #fffaf2; --muted: #b9cbbf;
+    --ok: #4cd98a; --bad: #ff6b6b; --pu: #7fdcff;
+    --panel: #0f2a20; --panel-2: #0d2419; --veil: rgba(7,19,14,0.88); --veil-strong: rgba(7,19,14,0.94);
+  }
+  /* Room for the light string */
+  .setup { padding-top: 70px; }
+  .settings { top: 66px; }
+  .top-space { height: 58px; }
+  /* Category headers with a snow cap */
+  .cat { background: radial-gradient(ellipse at 50% 25%, #6e0a1b 0%, #4a0612 55%, #2a030a 100%); border-top-color: #f4fbff; }
+  /* Red velvet with a soft sheen and darkened edges */
+  .cell {
+    background:
+      radial-gradient(ellipse at 50% 30%, rgba(255,120,140,0.18) 0%, transparent 45%),
+      radial-gradient(ellipse at 50% 40%, #b0152f 0%, #840d22 45%, #4a0612 100%);
+  }
+  #overlay { background: radial-gradient(ellipse at center, #1b5a3d, #07130e 75%); }
+  @keyframes flash { from { background: #6b0f14; } to { background: #07130e; } }
+  /* Falling snow */
+  #decor-back i { position: absolute; top: -20px; color: #fff; font-style: normal; animation: snowfall linear infinite; }
+  @keyframes snowfall { to { transform: translate(var(--drift), 108vh) rotate(360deg); } }
+  /* String of lights */
+  .lights { position: relative; height: 58px; }
+  .lights svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .lights path { fill: none; stroke: #1c221e; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .lights i {
+    position: absolute; top: calc(var(--y) + 3px); transform: translateX(-50%);
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--c); box-shadow: 0 0 16px 4px var(--c); animation: twinkle 1.4s ease-in-out infinite alternate; animation-delay: var(--d);
+  }
+  .lights i::before {
+    content: ''; position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
+    width: 55%; height: 7px; border-radius: 2px; background: #1c221e;
+  }
+  @keyframes twinkle { from { opacity: 0.35; box-shadow: none; } to { opacity: 1; } }
+  #decor-top { left: -60px; right: -60px; }
+`,
+  icons: { title: "🎄", powerup: "🎁", winner: "🎅", tie: "🎄" },
+  confetti: ["#c8323a", "#1f7a4d", "#ffd166", "#ffffff", "#7fdcff"],
+  sounds: {
+    powerup({ tone, bell }) {
+      // Sleigh-bell shimmer, then a rising bell arpeggio
+      for (let k = 0; k < 10; k++) tone(2400 + (k % 3) * 300, k * 0.035, 0.08, 'triangle', 0.06);
+      [784, 988, 1175, 1568].forEach((f, i) => bell(f, 0.3 + i * 0.1, i === 3 ? 1.4 : 0.5));
+    },
+    fanfare({ bell }) {
+      // Opening of "We Wish You a Merry Christmas" (traditional)
+      const D = 587, E = 659, Fs = 740, G = 784, A = 880, B = 988;
+      const notes = [[D, 1], [G, 1], [G, 0.5], [A, 0.5], [G, 0.5], [Fs, 0.5], [E, 1], [E, 1],
+                     [E, 1], [A, 1], [A, 0.5], [B, 0.5], [A, 0.5], [G, 0.5], [Fs, 1], [D, 1.5]];
+      const beat = 0.3;
+      let t = 0;
+      notes.forEach(([f, len]) => { bell(f, t, Math.max(0.5, len * beat * 2)); t += len * beat; });
+    },
+  },
+  decorate({ back, top }) {
+    // Gentle snowfall behind the board
+    const flakes = ['❄', '❅', '❆', '•'];
+    back.innerHTML = Array.from({ length: 45 }, () => {
+      const size = 8 + Math.random() * 16;
+      return `<i style="left:${Math.random() * 100}%;font-size:${size}px;opacity:${0.1 + Math.random() * 0.2};--drift:${(Math.random() - 0.5) * 120}px;animation-duration:${8 + Math.random() * 10}s;animation-delay:${-Math.random() * 18}s">${flakes[Math.floor(Math.random() * flakes.length)]}</i>`;
+    }).join('');
+
+    // String of twinkling lights on one arching cable, redrawn when the window resizes
+    const lights = (n) => {
+      const colors = ['#ff4d4d', '#ffd166', '#4cd98a', '#7fdcff', '#ff8fd8'];
+      // One cable arching from edge to edge, in pixels of the 58px strip
+      const W = 1000, H = 58, hook = 4, ctrl = 44;
+      const cableY = (t) => (1 - t) * (1 - t) * hook + 2 * t * (1 - t) * ctrl + t * t * hook;
+      const d = `M0,${hook} Q${W / 2},${ctrl} ${W},${hook}`;
+      const bulbs = Array.from({ length: n }, (_, i) => {
+        const t = (i + 0.5) / n;
+        return `<i style="left:${t * 100}%;--y:${cableY(t).toFixed(1)}px;--c:${colors[i % colors.length]};--d:${(i % 4) * -0.35}s"></i>`;
+      }).join('');
+      return `<div class="lights"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}"/></svg>${bulbs}</div>`;
+    };
+    const spacing = 64;
+    let count = 0;
+    const draw = () => {
+      const n = Math.max(8, Math.round(top.clientWidth / spacing));
+      if (n === count) return;
+      count = n;
+      top.innerHTML = lights(n);
+    };
+    draw();
+    return { resize: draw };
+  },
+};
