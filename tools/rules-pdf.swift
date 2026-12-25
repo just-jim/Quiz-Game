@@ -132,7 +132,7 @@ func bullets(_ items: [[Run]], _ y0: CGFloat, dot: CGColor = gold) -> CGFloat {
     var y = y0
     for runs in items {
         text(attr([R("•", BOLD, 12, dot)]), M + 12, y - 1, 12)
-        y += text(attr(runs, lineMult: 1.18), M + 26, y, CW - 26) + 4
+        y += text(attr(runs, lineMult: 1.18), M + 26, y, CW - 26) + 3
     }
     return y
 }
@@ -150,7 +150,7 @@ y = bullets([
 
 // Board
 y = heading("The board", y)
-y += text(attr([R("6 categories, each with 5 questions worth "), R("200, 400, 600, 800 and 1000 points", BOLD), R(". The higher the points, the harder the question.")], lineMult: 1.18), M + 12, y, CW - 12) + 8
+y += text(attr([R("6 categories, each with 5 questions worth "), R("200, 400, 600, 800 and 1000 points", BOLD), R(".\u{2028}The higher the points, the harder the question.")], lineMult: 1.18), M + 12, y, CW - 12) + 8
 let chipGap: CGFloat = 6, chipW = (CW - 12 - chipGap * 2) / 3, chipH: CGFloat = 24
 for (i, name) in cats.map({ $0.name }).enumerated() {
     let cx = M + 12 + CGFloat(i % 3) * (chipW + chipGap)
@@ -166,7 +166,7 @@ y += chipH * 2 + chipGap + 9
 y = heading("Each question", y)
 y = bullets([
     [R("The team choosing the question names a category and points, e.g. "), R("“\(exampleCat) for 600”", ITAL), R(".")],
-    [R("A "), R("30-second timer", BOLD), R(music != nil ? " starts as soon as the question is shown (for songs, once the clip has played). " : " starts as soon as the question is shown. "), R("Every team", BOLD), R(" writes an answer before it runs out.")],
+    [R("A "), R("30-second timer", BOLD), R(music != nil ? " starts as soon as the question is shown (for songs, once the clip has played).\u{2028}" : " starts as soon as the question is shown.\u{2028}"), R("Every team", BOLD), R(" writes an answer before it runs out.")],
     [R("Every team with the right answer "), R("gets the points", BOLD), R(". A wrong answer "), R("costs a quarter of the points", BOLD), R("\n(−50 on a 200, up to −250 on a 1000). Leaving it blank costs nothing.")],
 ], y) + 6
 
@@ -183,8 +183,8 @@ let puTop = y
 y += 10
 y = heading("Power-ups", y + 0, pu)
 y = bullets([
-    [R("5 squares on the board hide a power-up. Choose one and your team gets a "), R("second-guess card", BOLD), R(".")],
-    [R("To use it, write a "), R("backup answer", BOLD), R(" under your main answer before the answers are revealed. If your main answer is wrong, hand in the card and your backup answer counts instead.")],
+    [R("5 questions on the board hide a power-up. Choose one and your team gets a "), R("second-guess card", BOLD), R(".")],
+    [R("To use it, write a "), R("backup answer", BOLD), R(" under your main one and tell the host "), R("before the answer is revealed", BOLD), R(". If your main answer is wrong, the backup counts.")],
     [R(ballpark != nil || !closestCats.isEmpty ? "Each card works once, only one per question, and not on closest-answer questions." : "Each card works once, and only one card can be used per question.")],
 ], y, dot: pu) + 6
 rect(M - 8, puTop, CW + 16, y - puTop, fill: nil, stroke: pu, radius: 8, lineWidth: 1)
@@ -193,15 +193,15 @@ y += 14
 // Special categories, only the ones this set uses
 var special: [[Run]] = []
 if let m = music {
-    special.append([R(lead(m.name), BOLD), R("you hear a clip of about 2 seconds, played "), R("twice", BOLD), R(". Write the song title, and name the artist too for "), R("50 extra points", BOLD), R(".")])
+    special.append([R(lead(m.name), BOLD), R("you hear a clip of about 2 seconds, played "), R("twice", BOLD), R(". Write the song title.\u{2028}"), R("Bonus:", BOLD), R(" name the artist too for "), R("+50 points", BOLD)])
 }
 if let b = ballpark {
     special.append([R(lead(b.name), BOLD), R("write your best guess at a number. The closest team gets the points (both, if tied). "), R("No points are lost", BOLD), R(" in this category.")])
 }
 if !closestCats.isEmpty {
-    let names = closestCats.map { $0.name }.joined(separator: " and ")
     let rule = ballpark.map { ", with the \($0.name) rules." } ?? ". Ties all score and no points are lost."
-    special.append([R("Year questions: ", BOLD), R("in \(names) the closest year wins\(rule)")])
+    let which = ballpark != nil ? "in some questions in other categories that expect a date" : "in some questions that expect a date"
+    special.append([R("Year questions: ", BOLD), R("\(which), the closest date wins\(rule)")])
 }
 if !special.isEmpty {
     y = heading("Special categories", y)

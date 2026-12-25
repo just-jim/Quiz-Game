@@ -77,7 +77,7 @@ For each chosen category show a table with the points, the question and the answ
    - The categories follow these rules:
    - Each category is `{ name, type?, qs: [...] }` with exactly 5 questions in point order.
    - A question is `{ q, a, h?, closest? }` where `h` is an optional hint shown to the host with the answer.
-   - Add `closest: true` to any question outside the estimation category whose answer is a year or a big number, such as "In what year did the Titanic sink?". The question then follows the estimation rules: the closest team wins, ties all score, no points are lost and cards can't be used. The screen also shows "🎯 Closest answer wins". Tell the user which questions you marked, and keep the "Year questions" bullet in the rules PDF in line with them.
+   - Add `closest: true` to any question outside the estimation category whose answer is a year or a big number, such as "In what year did the Titanic sink?". The question then follows the estimation rules: the closest team wins, ties all score, no points are lost and cards can't be used. The screen also shows "🎯 Closest answer wins". Tell the user which questions you marked.
    - Music entries leave out `q`. Their `a` is the song and `h` is the artist.
    - Keep category names short enough for the board headers (about 25 characters at most).
    - Keep exactly 6 categories.
@@ -86,7 +86,7 @@ For each chosen category show a table with the points, the question and the answ
 3. **Rules PDF** — every set has its own rules PDF next to it, `question-sets/<id>.pdf`, which the 📄 Rules button opens. Build it from the set file. `tools/rules-pdf.swift` reads the category names and special categories from the set by itself:
    - It shows the song bullet and "(or plays the song)" only when there is a music category.
    - It shows the estimation bullet and the card restriction only when there is an estimation category or `closest` questions.
-   - It shows the "Year questions" bullet naming the categories with `closest` questions.
+   - It shows the "Year questions" bullet when any question has `closest`, without naming the categories.
 
    Pass the quiz name with `--title`: the `name` in `question-sets/settings.js`, or the page `<title>` if there is no settings file. The build prints `content ends at y=…`, which must stay below `801.89`. If it doesn't fit, tighten spacing in the script rather than shrinking the text.
 
