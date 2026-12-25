@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Christmas Dinner Quiz</title>
 <style>
+  /* Futura draws ~ very high, so that one character comes from Avenir Next */
+  @font-face { font-family: "Quiz Tilde"; src: local("AvenirNext-Regular"), local("Avenir Next Regular"); font-weight: 100 500; unicode-range: U+007E; }
+  @font-face { font-family: "Quiz Tilde"; src: local("AvenirNext-DemiBold"), local("Avenir Next Demi Bold"); font-weight: 501 650; unicode-range: U+007E; }
+  @font-face { font-family: "Quiz Tilde"; src: local("AvenirNext-Bold"), local("Avenir Next Bold"); font-weight: 651 750; unicode-range: U+007E; }
+  @font-face { font-family: "Quiz Tilde"; src: local("AvenirNext-Heavy"), local("Avenir Next Heavy"); font-weight: 751 1000; unicode-range: U+007E; }
   :root {
     --bg1: #0d131a; --bg2: #1c2734;
     --cell1: #34506b; --cell2: #233547;
@@ -18,7 +23,7 @@
   html, body { margin: 0; height: 100%; }
   body {
     /* Futura for English; letters it lacks, like Greek, come from Avenir Next */
-    font-family: Futura, "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-family: "Quiz Tilde", Futura, "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
     color: var(--ink);
     background: radial-gradient(ellipse at top, var(--bg2), var(--bg1) 70%) fixed;
     overflow: hidden;
@@ -155,6 +160,12 @@
   .topbar .turn { font-size: clamp(18px, 2.1vw, 44px); }
   .topbar .turn b { color: var(--gold); }
   .topbar .menu { display: flex; gap: 8px; }
+  .topbar .menu .board-gear { padding: 0.45em; opacity: 0.55; }
+  .topbar .menu .board-gear:hover { opacity: 1; }
+  .board-gear svg { width: 1.15em; height: 1.15em; fill: currentColor; }
+  .modal.game-settings { width: min(560px, 92vw); }
+  .timer-set { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 18px 0 8px; }
+  .timer-value { font-size: clamp(32px, 3vw, 64px); font-weight: 900; color: var(--gold); min-width: 3.5em; text-align: center; }
   .topbar .menu .btn { font-size: clamp(13px, 0.95vw, 20px); padding: 0.45em 0.8em; display: inline-flex; align-items: center; }
   .btn svg.icon { width: 1.1em; height: 1.1em; margin-right: 0.4em; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .btn svg.badge { width: 1.25em; height: 1.25em; vertical-align: -0.28em; }
@@ -249,6 +260,13 @@
   .question.small { font-size: clamp(18px, 2.3vw, 48px); font-weight: 600; color: var(--muted); max-width: 46ch; }
   .q-sub { font-size: clamp(18px, 2.1vw, 44px); color: var(--muted); margin: 0; }
   .answer { font-size: clamp(40px, 6.2vw, 140px); font-weight: 900; color: var(--gold); margin: 0; }
+  /* Asks the teams about power-up cards before the answer is shown */
+  .card-pop { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: var(--veil); }
+  .card-pop.anim { animation: toastIn .25s ease-out; }
+  .card-check { width: min(1100px, 90vw); background: var(--panel); border: 3px solid var(--pu); border-radius: 22px; padding: 3vh 2.6vw; box-shadow: 0 0 50px rgba(127,220,255,0.4), 0 20px 50px rgba(0,0,0,0.6); }
+  .card-check h3 { margin: 0 0 1.4vh; font-size: clamp(22px, 2.4vw, 50px); text-align: center; }
+  .card-check .score-grid { grid-template-columns: max-content max-content; justify-content: center; gap: 1.4vh 2vw; }
+  .card-check .row { justify-content: center; margin-top: 2.4vh; }
   .answer.anim { animation: grow .45s cubic-bezier(.2,1.4,.4,1); }
   @keyframes grow { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   .hint { font-size: clamp(18px, 2.1vw, 42px); color: var(--muted); font-style: italic; margin: 0; max-width: 50ch; }
@@ -536,12 +554,29 @@ function timeUp() {
   o.style.animation = '';
   o.classList.remove('timeup'); void o.offsetWidth; o.classList.add('timeup');
   timerDraw();
+  // After the flash, ask about power-up cards if any team could use one
+  const id = S.current && S.current.id;
+  if (canUseCards()) setTimeout(() => { if (S.current && S.current.id === id && S.current.step === 'question' && T.finished) askAboutCards(); }, 1600);
+}
+
+// A power-up card can be used when a team holds one and the question isn't closest-wins
+function canUseCards() {
+  const cur = S.current;
+  return !!cur && cur.step === 'question' && !isClosest(...parseId(cur.id)) && S.teams.some((t) => t.cards > 0);
+}
+function askAboutCards() {
+  timerStop(); stopClip();
+  S.current.step = 'cards'; save(); renderOverlay();
+}
+function showAnswer() {
+  timerStop(); stopClip();
+  S.current.step = 'answer'; save(); render(); sound.reveal();
 }
 
 // Song clips
 let clip = { audio: null };
-// Remembers which answer has already played its reveal animation
-let animatedAnswer = null;
+// Remembers which answer, and which power-up popup, has already played its animation
+let animatedAnswer = null, animatedCards = null;
 // Whether the power-up placement popup is open on the setup screen
 let puModal = false;
 // Host popup step, see qaModalHtml
@@ -556,8 +591,7 @@ function prepareClip(value) {
   const a = new Audio(`songs/${value}.mp3`);
   a.preload = 'auto';
   clip.audio = a;
-  a.addEventListener('loadedmetadata', () => { const b = $('#clipbtn'); if (b) b.classList.remove('hidden'); const n = $('#clipnote'); if (n) n.classList.add('hidden'); });
-  a.addEventListener('error', () => { const n = $('#clipnote'); if (n) n.textContent = `Play the clip from your phone (no file at songs/${value}.mp3)`; });
+  a.addEventListener('loadedmetadata', () => { const b = $('#clipbtn'); if (b) b.classList.remove('hidden'); });
 }
 function playClip() {
   if (!clip.audio) return;
@@ -667,7 +701,7 @@ function renderSetup() {
     </div>
   </div>
   <div class="settings">
-    <button class="btn" data-act="menu" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M19.82,8.94 L22.79,9.85 L22.79,14.15 L19.82,15.06 L19.70,15.37 L21.15,18.11 L18.11,21.15 L15.37,19.70 L15.06,19.82 L14.15,22.79 L9.85,22.79 L8.94,19.82 L8.63,19.70 L5.89,21.15 L2.85,18.11 L4.30,15.37 L4.18,15.06 L1.21,14.15 L1.21,9.85 L4.18,8.94 L4.30,8.63 L2.85,5.89 L5.89,2.85 L8.63,4.30 L8.94,4.18 L9.85,1.21 L14.15,1.21 L15.06,4.18 L15.37,4.30 L18.11,2.85 L21.15,5.89 L19.70,8.63Z M15.5,12 A3.5,3.5 0 1 0 8.5,12 A3.5,3.5 0 1 0 15.5,12Z"/></svg></button>
+    <button class="btn" data-act="menu" title="Settings" aria-label="Settings">${GEAR_ICON}</button>
     ${MENU ? `<div class="settings-menu">
       <button class="btn" data-act="name-open">🏷️ Quiz name…</button>
       <button class="btn" data-act="sets-open">📋 Question sets…</button>
@@ -705,6 +739,8 @@ const helperNote = () => !HELPER
   ? '<p class="ed-note">To have Claude write questions, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>'
   : !CLAUDE_OK ? '<p class="ed-note">Claude Code wasn\'t found, so Claude can\'t write questions.</p>' : '';
 // Close button for the top right corner of a popup
+// Gear icon for the settings buttons
+const GEAR_ICON = '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M19.82,8.94 L22.79,9.85 L22.79,14.15 L19.82,15.06 L19.70,15.37 L21.15,18.11 L18.11,21.15 L15.37,19.70 L15.06,19.82 L14.15,22.79 L9.85,22.79 L8.94,19.82 L8.63,19.70 L5.89,21.15 L2.85,18.11 L4.30,15.37 L4.18,15.06 L1.21,14.15 L1.21,9.85 L4.18,8.94 L4.30,8.63 L2.85,5.89 L5.89,2.85 L8.63,4.30 L8.94,4.18 L9.85,1.21 L14.15,1.21 L15.06,4.18 L15.37,4.30 L18.11,2.85 L21.15,5.89 L19.70,8.63Z M15.5,12 A3.5,3.5 0 1 0 8.5,12 A3.5,3.5 0 1 0 15.5,12Z"/></svg>';
 // Plus and minus icons for adding and removing
 const PLUS = '<svg class="icon badge add" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M12 7v10M7 12h10"/></svg>';
 const MINUS = '<svg class="icon badge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M7 12h10"/></svg>';
@@ -1040,6 +1076,7 @@ function renderBoard() {
         ${finished ? '<button class="btn primary" data-act="results">🏆 Results</button>' : ''}
         <button class="btn" data-act="undo" ${S.history.length ? '' : 'disabled'} title="Undo the last question"><svg class="icon" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
         <button class="btn" data-act="new">New game</button>
+        <button class="btn board-gear" data-act="game-settings" title="Settings" aria-label="Settings">${GEAR_ICON}</button>
       </div>
     </header>
     <div class="board">
@@ -1052,8 +1089,22 @@ function renderBoard() {
       ${found ? powerupBanner(found) : ''}
     </div>
     <footer class="teams">${teamCards()}</footer>
-  </div>`;
+  </div>
+  ${GAME_SETTINGS ? `
+  <div class="modal-backdrop">
+    <div class="modal game-settings">
+      <div class="qa-head"><h2>⏱ Answer timer</h2>${closeX('game-settings-close')}</div>
+      <div class="timer-set">
+        <button class="btn" data-act="timer-step" data-d="-5" ${S.timer <= 5 ? 'disabled' : ''}>${MINUS}5 s</button>
+        <span class="timer-value">${S.timer} s</span>
+        <button class="btn" data-act="timer-step" data-d="5" ${S.timer >= 300 ? 'disabled' : ''}>${PLUS}5 s</button>
+      </div>
+    </div>
+  </div>` : ''}`;
 }
+
+// Whether the in-game settings popup is open
+let GAME_SETTINGS = false;
 
 // Burst of sparkles around a square where a power-up was found
 function sparkles() {
@@ -1070,7 +1121,6 @@ function powerupBanner(cur) {
       <h2>${ICONS.powerup} POWER-UP!</h2>
       <p><b>${esc(S.teams[cur.picker].name)}</b> found a second-guess card</p>
       <div class="row">
-        <button class="btn" data-act="cancel">← Back to board</button>
         <button class="btn primary big" data-act="show-q">Show question ▶</button>
       </div>
     </div>`;
@@ -1098,7 +1148,6 @@ function renderOverlay() {
       <p class="question${!music && q.q.length > 60 ? " long" : ""}">${qText}</p>
       ${music ? `<p class="q-sub">Write the song (extra 50 points for the artist)</p>
         <button id="clipbtn" class="btn clip-btn hidden" data-act="play-clip">▶ Play clip</button>
-        <p id="clipnote" class="q-sub">Play the clip</p>
         <p id="clipplays" class="q-sub"></p>` : ''}
       ${closest ? '<p class="q-sub">🎯 Closest answer wins</p>' : ''}
       <div class="timer-wrap">
@@ -1111,13 +1160,29 @@ function renderOverlay() {
         </div>
       </div>`;
     actions = questionActions(cur);
+  } else if (cur.step === 'cards') {
+    body = `
+      <p class="question${!music && q.q.length > 60 ? " long" : ""}">${qText}</p>
+      <div class="card-pop${animatedCards === cur.id ? '' : ' anim'}">
+        <div class="card-check">
+          <h3>${ICONS.powerup} Is any team using a power-up card?</h3>
+          <div class="score-grid">${S.teams.map((t, i) => {
+            const used = cur.used.includes(i);
+            if (!(t.cards > 0 || used)) return '';
+            return `<span class="sname">${esc(t.name)}</span>
+              <button class="ubtn ${used ? 'on' : ''}" data-act="use" data-i="${i}" title="The team handed in a card for a second guess">${ICONS.powerup} ${used ? 'Card used' : 'Used a card?'}</button>`;
+          }).join('')}</div>
+          <div class="row"><button class="btn primary big" data-act="cards-done">Show answer ▶</button></div>
+        </div>
+      </div>`;
+    actions = '';
   } else if (cur.step === 'answer') {
     body = `
       <p class="question small">${qText}</p>
       <p class="answer${animatedAnswer === cur.id ? "" : " anim"}">${esc(q.a)}</p>
       ${q.h ? `<p class="hint">${esc(q.h)}</p>` : ''}
       <div class="score-pick">
-        <h3>${closest ? 'Which team was closest? <small>Select both if tied</small>' : `How did each team answer? <small>Wrong answer −${penalty(v)}, blank costs nothing</small>`}</h3>
+        <h3>${closest ? 'Which team was closest?' : `How did each team answer? <small>Wrong answer −${penalty(v)}, blank costs nothing</small>`}</h3>
         <div class="score-grid">${S.teams.map((t, i) => {
           const res = resultOf(cur, i), used = cur.used.includes(i);
           const canUse = !closest && (t.cards > 0 || used);
@@ -1148,6 +1213,7 @@ function renderOverlay() {
     <div class="ov-actions">${actions}</div>`;
 
   if (cur.step === 'answer') animatedAnswer = cur.id;
+  if (cur.step === 'cards') animatedCards = cur.id;
   if (cur.step === 'question') {
     timerDraw();
     if (music) { prepareClip(v); drawPlays(); }
@@ -1519,6 +1585,9 @@ const handlers = {
     timerStop(); stopClip();
     S = freshState(S); save(); render();
   },
+  'game-settings'() { GAME_SETTINGS = true; render(); },
+  'game-settings-close'() { GAME_SETTINGS = false; render(); },
+  'timer-step'(b) { S.timer = Math.min(300, Math.max(5, S.timer + +b.dataset.d)); save(); render(); },
   results() { S.phase = 'end'; save(); render(); sound.fanfare(); },
   'to-board'() { S.phase = 'board'; save(); render(); },
   // Question flow
@@ -1528,10 +1597,8 @@ const handlers = {
     beginQuestion();
   },
   't-start'() { startQuestionTimer(); },
-  'show-a'() {
-    timerStop(); stopClip();
-    S.current.step = 'answer'; save(); render(); sound.reveal();
-  },
+  'show-a'() { canUseCards() ? askAboutCards() : showAnswer(); },
+  'cards-done'() { showAnswer(); },
   'play-clip'() { playClip(); },
   't-toggle'() {
     if (!timerStarted()) return startQuestionTimer();
@@ -1564,7 +1631,7 @@ const handlers = {
 
 // Clicks that choose an option, and clicks whose action already plays its own sound
 const SELECT_ACTS = new Set(['first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-mode', 'ed-choose', 'ed-play', 'theme-use']);
-const OWN_SOUND_ACTS = new Set(['open', 'show-q', 'show-a', 'done', 'results', 'draw', 'play-clip']);
+const OWN_SOUND_ACTS = new Set(['open', 'show-q', 'show-a', 'cards-done', 'done', 'results', 'draw', 'play-clip']);
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
