@@ -167,6 +167,9 @@
   .mini button.pu-guess { background: linear-gradient(#5cc8f0, #2a86b8); color: #fff; }
   .mini button.pu-piggy { background: linear-gradient(#ff9ec4, #d9578f); color: #fff; }
   .mini button.pu-double { background: linear-gradient(#ffd166, #d9932b); color: #fff; }
+  .x2 { font-weight: 900; color: #ffc861; letter-spacing: -0.02em; }
+  .mini button.pu-double .x2 { color: #fff; }
+  .cell.pu-found .x2 { -webkit-text-stroke: 0.09em #000; paint-order: stroke fill; }
   .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; z-index: 30; }
   .modal { width: min(860px, 92vw); background: var(--panel); border: 1px solid rgba(255,255,255,0.15); border-radius: 18px; padding: 22px 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
   .modal h2 { margin: 0 0 6px; font-size: 22px; }
@@ -325,6 +328,29 @@
   .pu-banner p { margin: 0.6vh 0 2.2vh; font-size: clamp(18px, 2.3vw, 48px); }
   .pu-banner .row { justify-content: center; gap: 1.5vw; }
   @keyframes bannerIn { from { opacity: 0; transform: translate(-50%, 30px); } }
+  /* Who plays first */
+  .draw-pop { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5vh; background: var(--veil-strong); backdrop-filter: blur(10px); animation: drawIn .3s ease-out; }
+  .draw-pop h2 { margin: 0; color: var(--gold); font-size: clamp(28px, 3.6vw, 76px); font-weight: 900; }
+  .draw-result { margin: 0; min-height: 1.3em; font-size: clamp(22px, 2.6vw, 54px); font-weight: 800; opacity: 0; }
+  .draw-pop.done .draw-result { animation: drawText .5s ease-out .25s both; }
+  /* Wheel of luck for who plays first */
+  .wheel-wrap { position: relative; width: min(68vh, 62vw); aspect-ratio: 1; }
+  .wheel-wrap svg { width: 100%; height: 100%; overflow: visible; }
+  .wheel { transform-origin: 0 0; }
+  .wheel .seg path { stroke: rgba(0,0,0,0.35); stroke-width: 0.6; transition: opacity .4s, filter .4s; }
+  .wheel .seg text { fill: #1d1600; font-weight: 900; dominant-baseline: middle; }
+  .wheel-wrap.done .seg:not(.win) path { opacity: 0.3; }
+  .wheel-wrap.done .seg.win path { filter: brightness(1.15); }
+  .wheel .rim { fill: none; stroke: var(--gold); stroke-width: 4; }
+  .wheel .peg { fill: #fff6c2; stroke: rgba(0,0,0,0.5); stroke-width: 0.5; }
+  .wheel .hub { fill: var(--panel); stroke: var(--gold); stroke-width: 3; }
+  .wheel-glow { fill: none; stroke: rgba(255,209,102,0.25); stroke-width: 10; }
+  .wheel-wrap.done .wheel-glow { animation: wheelGlow .8s ease-in-out infinite alternate; }
+  .flapper path { fill: var(--gold); stroke: #1d1600; stroke-width: 1.2; }
+  .wheel-wrap .burst { position: absolute; left: 50%; top: 2%; }
+  @keyframes wheelGlow { to { stroke: rgba(255,209,102,0.9); stroke-width: 14; } }
+  @keyframes drawIn { from { opacity: 0; } }
+  @keyframes drawText { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
   .team.got-card { animation: cardPulse .9s ease-in-out infinite alternate; }
   @keyframes cardPulse { to { border-color: var(--pu); box-shadow: 0 0 34px 8px rgba(127,220,255,0.7); } }
   .teams { display: flex; gap: 1.2vw; justify-content: center; }
@@ -371,6 +397,12 @@
   .card-pop { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: var(--veil); }
   .card-pop.anim { animation: toastIn .25s ease-out; }
   .card-check { width: max-content; min-width: min(1100px, 90vw); max-width: 94vw; background: var(--panel); border: 3px solid var(--pu); border-radius: 22px; padding: 3vh 2.6vw; box-shadow: 0 0 50px rgba(127,220,255,0.4), 0 20px 50px rgba(0,0,0,0.6); }
+  .piggy-pop { z-index: 4; }
+  .piggy-check { min-width: min(800px, 80vw); border-color: #ff9ec4; box-shadow: 0 0 50px rgba(255,158,196,0.4), 0 20px 50px rgba(0,0,0,0.6); }
+  .piggy-check .qa-head { gap: 2vw; }
+  .piggy-check .qa-head h3 { margin: 0; }
+  .piggy-teams { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.4vh 1.2vw; margin-top: 3vh; }
+  .piggy-teams .btn.on { border-color: #ff9ec4; background: rgba(255,158,196,0.3); }
   .card-check h3 { margin: 0 0 1.4vh; font-size: clamp(22px, 2.4vw, 50px); text-align: center; }
   .card-check .score-grid { grid-template-columns: max-content minmax(0, max-content); justify-content: center; gap: 1.4vh 2vw; }
   .card-check .row { justify-content: center; margin-top: 2.4vh; }
@@ -419,6 +451,7 @@
   .pill { font-style: normal; white-space: nowrap; font-weight: 800; border-radius: 999px; padding: 0.15em 0.65em; font-size: clamp(14px, 1.35vw, 30px); }
   .pill.win { background: rgba(76,217,138,0.2); color: var(--ok); border: 2px solid var(--ok); }
   .pill.extra { background: rgba(255,209,102,0.16); color: var(--gold); border: 2px solid rgba(255,209,102,0.55); font-size: clamp(11px, 0.95vw, 21px); }
+  .pill.mult { background: rgba(195,155,255,0.2); color: #c9a6ff; border: 2px solid #a77bff; font-size: clamp(11px, 0.95vw, 21px); }
   .pill.loss { background: rgba(255,107,107,0.18); color: var(--bad); border: 2px solid var(--bad); }
   /* The new score: a plain bold number after a divider, so it doesn't read as another pill */
   .gain .total { flex: none; display: inline-flex; align-items: baseline; gap: 0.25em; padding-left: 0.6em; border-left: 2px solid rgba(255,255,255,0.22);
@@ -482,14 +515,13 @@ const PENALTY_SHARE = 0.25;
 const penalty = (v) => Math.round(v * PENALTY_SHARE);
 const MAX_STREAK = 3;
 // Power-up cards hidden on the board, and how many of each
-const POWERS = { guess: { count: 3, name: 'Second guess', icon: '✌️' }, piggy: { count: 2, name: 'Piggy-back', icon: '🐷' }, double: { count: 1, name: 'Double points', icon: '🔥' } };
+const POWERS = { guess: { count: 3, name: 'Second guess', icon: '✌️' }, piggy: { count: 2, name: 'Piggy-back', icon: '🐷' }, double: { count: 1, name: 'Double points', icon: '×2' } };
 // Power-ups in general
 const PU_ICON = '🎁';
 const POWER_KINDS = Object.keys(POWERS);
 const POWERUP_COUNT = POWER_KINDS.reduce((n, k) => n + POWERS[k].count, 0);
 // Where a team keeps each kind of card
 const HOLD = { guess: 'cards', piggy: 'piggy', double: 'doubles' };
-const CLIP_PLAYS = 2;
 
 const BUILTIN_CATS = [
   { name: 'Name That Tune', type: 'music', qs: [
@@ -826,6 +858,8 @@ function prepareClip(value) {
   a.preload = 'auto';
   clip.audio = a;
   a.addEventListener('loadedmetadata', () => { const b = $('#clipbtn'); if (b) b.classList.remove('hidden'); });
+  // The timer starts when the clip first ends; playing it again doesn't touch the timer
+  a.addEventListener('ended', () => { if (clip.audio === a && S.current && !S.current.timerStarted) startQuestionTimer(); });
 }
 function playClip() {
   if (!clip.audio) return;
@@ -836,9 +870,77 @@ function playClip() {
 }
 function drawPlays() {
   const n = (S.current && S.current.plays) || 0;
-  const b = $('#clipbtn'), p = $('#clipplays');
+  const b = $('#clipbtn');
   if (b) b.textContent = n ? '▶ Play again' : '▶ Play clip';
-  if (p) p.textContent = !n ? '' : n <= CLIP_PLAYS ? `Played ${n} of ${CLIP_PLAYS}` : 'Extra play';
+}
+
+// The who-plays-first wheel while it is open
+let drawing = null;
+// Wheel of luck: each team gets slices around a wheel that winds up, spins, slows down and stops under the pointer
+function spinWheel() {
+  if (drawing) return;
+  const n = S.teams.length, reps = n <= 2 ? 4 : n === 3 ? 3 : 2, m = n * reps, seg = 360 / m;
+  const win = Math.floor(Math.random() * n), target = win + n * Math.floor(Math.random() * reps);
+  const total = 360 * (6 + Math.floor(Math.random() * 2)) - (target + 0.12 + Math.random() * 0.76) * seg;
+  const point = (a, rad) => [Math.sin((a * Math.PI) / 180) * rad, -Math.cos((a * Math.PI) / 180) * rad];
+  const slices = Array.from({ length: m }, (_, j) => {
+    const t = S.teams[j % n], [x1, y1] = point(j * seg, 100), [x2, y2] = point((j + 1) * seg, 100), mid = (j + 0.5) * seg;
+    // Long names go on two lines, split at the space nearest the middle
+    const spaces = [...t.name.matchAll(/ /g)].map((x) => x.index), half = t.name.length / 2;
+    const cut = t.name.length > 14 && spaces.length ? spaces.reduce((a, b) => Math.abs(b - half) < Math.abs(a - half) ? b : a) : -1;
+    const lines = cut < 0 ? [t.name] : [t.name.slice(0, cut), t.name.slice(cut + 1)];
+    const size = Math.min(12, 105 / Math.max(4, ...lines.map((l) => l.length)), seg * (lines.length > 1 ? 0.24 : 0.42));
+    return `<g class="seg${j % n === win ? ' win' : ''}"><path d="M0,0 L${x1},${y1} A100,100 0 0,1 ${x2},${y2} Z" style="fill:${TEAM_COLORS[(j % n) % TEAM_COLORS.length]}"/>
+      <text transform="rotate(${mid - 90}) translate(90,0)" text-anchor="end" font-size="${size.toFixed(1)}">${lines.map((l, k) => `<tspan x="0" dy="${k ? 1.05 : lines.length > 1 ? -0.52 : 0}em">${esc(l)}</tspan>`).join('')}</text></g>`;
+  }).join('');
+  const pegs = Array.from({ length: m }, (_, j) => { const [x, y] = point(j * seg, 96); return `<circle class="peg" cx="${x}" cy="${y}" r="2.4"/>`; }).join('');
+  const pop = document.createElement('div');
+  pop.className = 'draw-pop';
+  pop.innerHTML = `<h2>Who plays first?</h2>
+    <div class="wheel-wrap"><svg viewBox="-112 -118 224 230">
+      <circle class="wheel-glow" r="104"/>
+      <g class="wheel">${slices}<circle class="rim" r="100"/>${pegs}<circle class="hub" r="16"/><text class="hub-icon" text-anchor="middle" dominant-baseline="central" font-size="16">🎲</text></g>
+      <g class="flapper"><path d="M0,-92 L-9,-114 L9,-114 Z"/></g>
+    </svg></div>
+    <p class="draw-result"></p>`;
+  document.body.appendChild(pop);
+  drawing = pop;
+  const wheel = pop.querySelector('.wheel'), flap = pop.querySelector('.flapper'), wrap = pop.querySelector('.wheel-wrap');
+  const windUp = 450, spin = 6200, back = 14;
+  // Turned angle at time t: a short pull back, then a long spin that slows down to a stop
+  const angle = (t) => t < windUp ? -back * Math.sin((t / windUp) * Math.PI / 2)
+    : -back + (total + back) * (1 - (1 - Math.min(1, (t - windUp) / spin)) ** 4);
+  let t0 = null, lastPeg = 0, closeTimer = null, skipped = false, landed = false;
+  const close = () => { clearTimeout(closeTimer); pop.remove(); drawing = null; };
+  // A click while it spins stops the wheel on its final slice; a click after that closes it
+  pop.addEventListener('click', () => { if (landed) close(); else skipped = true; });
+  const land = () => {
+    landed = true;
+    wrap.classList.add('done');
+    wrap.insertAdjacentHTML('beforeend', `<span class="burst">${sparkles()}</span>`);
+    const res = pop.querySelector('.draw-result');
+    res.innerHTML = `<span style="color:${TEAM_COLORS[win % TEAM_COLORS.length]}">${esc(S.teams[win].name)}</span> plays first!`;
+    pop.classList.add('done');
+    sound.reveal(); [784, 988, 1175, 1568].forEach((f, i) => bell(f, 0.15 + i * 0.09, i === 3 ? 1.2 : 0.4));
+    S.picker = win; save(); render();
+    closeTimer = setTimeout(close, 5000);
+  };
+  const frame = (now) => {
+    if (t0 === null) t0 = now;
+    const t = skipped ? windUp + spin : now - t0, a = angle(t);
+    wheel.setAttribute('transform', `rotate(${a})`);
+    // A tick and a flick of the pointer each time a peg passes it
+    const peg = Math.floor(Math.max(0, a) / seg);
+    if (peg !== lastPeg) {
+      lastPeg = peg;
+      tone(1700, 0, 0.025, 'square', 0.05);
+      flap.setAttribute('transform', 'rotate(-22 0 -103)');
+      setTimeout(() => flap.removeAttribute('transform'), 70);
+    }
+    if (t < windUp + spin) requestAnimationFrame(frame);
+    else setTimeout(land, skipped ? 0 : 250);
+  };
+  requestAnimationFrame(frame);
 }
 
 // Toast
@@ -867,8 +969,10 @@ const app = $('#app');
 // Theme in play: palette and styles, icons, sounds and decorations from themes/<id>.js
 const BASE_ICONS = { title: '', winner: '🏆', tie: '🤝' };
 // Power-up icons are the same in every theme
-const powerIcon = (kind) => POWERS[kind].icon;
-const powerLabel = (kind) => `${POWERS[kind].icon} ${POWERS[kind].name}`;
+const powerIcon = (kind) => kind === 'double' ? `<b class="x2">${POWERS.double.icon}</b>` : POWERS[kind].icon;
+const powerLabel = (kind) => `${powerIcon(kind)} ${POWERS[kind].name}`;
+// Plain text for the PDFs and the score chart
+const powerText = (kind) => `${POWERS[kind].icon} ${POWERS[kind].name}`;
 let LOOK = {}, ICONS = BASE_ICONS, DECOR = {}, THEME_ID = null;
 const titleText = () => `${ICONS.title ? ICONS.title + ' ' : ''}${esc(QUIZ_NAME)}`;
 
@@ -1402,6 +1506,21 @@ function songButtons(i, mine) {
     <button class="mbtn right ${artist ? 'on' : ''}" data-act="mark" data-i="${i}" data-r="${artistTo}">✓ Artist</button>`;
 }
 
+// Team choosing which team to copy with the Piggy-back, or null
+let PIGGY = null;
+// Popup listing the teams a team can copy: not itself, and not a team that copies too
+function piggyHtml(cur) {
+  const i = PIGGY, mine = copyBy(cur, i);
+  const teams = S.teams.map((t, j) => ({ t, j })).filter(({ j }) => j !== i && !copyBy(cur, j));
+  return `<div class="card-pop piggy-pop">
+    <div class="card-check piggy-check">
+      <div class="qa-head"><h3>${powerIcon('piggy')} Which team does ${esc(S.teams[i].name)} copy?</h3>${closeX('piggy-close')}</div>
+      <div class="piggy-teams">${teams.map(({ t, j }) => `<button class="btn big${mine && mine.from === j ? ' on' : ''}" data-act="piggy-pick" data-j="${j}">${esc(t.name)}</button>`).join('')}</div>
+      ${mine ? '<div class="row"><button class="btn" data-act="piggy-pick">Not playing it</button></div>' : ''}
+    </div>
+  </div>`;
+}
+
 // Power-up buttons for one team: Second guess, Piggy-back and Double points
 function cardButtons(cur, t, i) {
   const used = cur.used.includes(i), copy = copyBy(cur, i), doubled = (cur.doubled || []).includes(i);
@@ -1443,8 +1562,7 @@ function renderOverlay() {
     body = `
       <p class="question${!music && q.q.length > 60 ? " long" : ""}">${qText}</p>
       ${music ? `<p class="q-sub">Write the song and the artist (+${ARTIST_BONUS} for the artist)</p>
-        <button id="clipbtn" class="btn clip-btn hidden" data-act="play-clip">▶ Play clip</button>
-        <p id="clipplays" class="q-sub"></p>` : ''}
+        <button id="clipbtn" class="btn clip-btn hidden" data-act="play-clip">▶ Play clip</button>` : ''}
       ${closest ? '<p class="q-sub">🎯 Closest answer wins</p>' : ''}
       <div class="timer-wrap">
         <div class="timer" id="timer"><div class="timer-ring" id="ring"></div><div class="timer-num" id="tnum">${S.timer}</div></div>
@@ -1485,9 +1603,9 @@ function renderOverlay() {
           const pills = ok ? [`<i class="pill win">+${v}</i>`,
             res === 'artist' ? `<i class="pill extra">+${ARTIST_BONUS} artist</i>` : '',
             exact ? `<i class="pill extra">+${EXACT_BONUS} exact</i>` : '',
-            doubled ? `<i class="pill extra">${powerIcon('double')} ×2</i>` : '', getsBonus(cur, i) ? `<i class="pill extra">+${BONUS} choosing</i>` : '']
-            : res === 'only' ? [`<i class="pill win">+${ARTIST_BONUS} artist</i>`, doubled ? `<i class="pill extra">${powerIcon('double')} ×2</i>` : '']
-            : res === 'wrong' && !closest ? [`<i class="pill loss">−${penalty(v)}</i>`, doubled ? `<i class="pill loss">${powerIcon('double')} ×2</i>` : ''] : [];
+            doubled ? `<i class="pill mult">×2</i>` : '', getsBonus(cur, i) ? `<i class="pill extra">+${BONUS} choosing</i>` : '']
+            : res === 'only' ? [`<i class="pill win">+${ARTIST_BONUS} artist</i>`, doubled ? `<i class="pill mult">×2</i>` : '']
+            : res === 'wrong' && !closest ? [`<i class="pill loss">−${penalty(v)}</i>`, doubled ? `<i class="pill mult">×2</i>` : ''] : [];
           const delta = teamPoints(cur, i, res, v, closest);
           const gain = pills.length ? `<span class="parts">${pills.join('')}</span>${delta ? `<b class="total${t.score + delta < 0 ? ' neg' : ''}">${t.score + delta}</b>` : ''}` : '';
           // Pills pop in only when this team's result changes
@@ -1516,7 +1634,8 @@ function renderOverlay() {
   ov.innerHTML = `
     <div class="ov-head"><span class="ov-cat">${esc(caps(cat.name))}</span><span class="ov-val">${v}</span><span class="ov-by">Chosen by ${esc(picker.name)}</span></div>
     <div class="ov-body"><div class="ov-fit">${body}</div></div>
-    <div class="ov-actions">${actions}</div>`;
+    <div class="ov-actions">${actions}</div>
+    ${PIGGY !== null && (cur.step === 'cards' || cur.step === 'answer') ? piggyHtml(cur) : ''}`;
 
   if (cur.step === 'answer') { animatedAnswer = cur.id; fitOverlay(); }
   if (cur.step === 'cards') animatedCards = cur.id;
@@ -1636,7 +1755,7 @@ function undo() {
   toast('Last question undone');
 }
 
-// Song questions wait for the host to start the timer
+// Song questions start the timer when the clip ends, or when the host starts it
 const timerStarted = () => !!S.current && !!S.current.timerStarted;
 
 function questionActions(cur) {
@@ -1666,10 +1785,7 @@ const handlers = {
     save(); render();
   },
   first(b) { S.picker = +b.dataset.i; save(); render(); },
-  draw() {
-    S.picker = Math.floor(Math.random() * S.teams.length); save(); render();
-    sound.open(); toast(`${S.teams[S.picker].name} plays first!`);
-  },
+  draw() { spinWheel(); },
   'cat-count'(b) {
     const n = clampCats(S.catCount + +b.dataset.d);
     S.catCount = n;
@@ -2056,16 +2172,14 @@ const handlers = {
     save(); renderOverlay();
   },
   // Steps through the teams to copy, then back to none; a team that copies can't be copied
-  copy(b) {
-    const cur = S.current, i = +b.dataset.i;
-    cur.copies = copiesOf(cur); delete cur.copy;
-    const mine = copyBy(cur, i);
-    const others = S.teams.map((_, j) => j).filter((j) => j !== i && !copyBy(cur, j));
-    const next = others[(mine ? others.indexOf(mine.from) : -1) + 1];
-    cur.copies = cur.copies.filter((x) => x.by !== i);
-    if (next !== undefined) cur.copies.push({ by: i, from: next });
-    save(); renderOverlay();
+  copy(b) { PIGGY = +b.dataset.i; renderOverlay(); },
+  'piggy-pick'(b) {
+    const cur = S.current;
+    cur.copies = copiesOf(cur).filter((x) => x.by !== PIGGY); delete cur.copy;
+    if (b.dataset.j !== undefined) cur.copies.push({ by: PIGGY, from: +b.dataset.j });
+    PIGGY = null; save(); renderOverlay();
   },
+  'piggy-close'() { PIGGY = null; renderOverlay(); },
   double(b) {
     const cur = S.current, i = +b.dataset.i;
     cur.doubled = cur.doubled || [];
@@ -2077,7 +2191,7 @@ const handlers = {
 };
 
 // Clicks that choose an option, and clicks whose action already plays its own sound
-const SELECT_ACTS = new Set(['first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-mode', 'ed-choose', 'ed-play', 'theme-use']);
+const SELECT_ACTS = new Set(['piggy-pick', 'first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-mode', 'ed-choose', 'ed-play', 'theme-use']);
 const OWN_SOUND_ACTS = new Set(['open', 'show-q', 'show-a', 'cards-done', 'done', 'results', 'draw', 'play-clip']);
 
 document.addEventListener('click', (e) => {
@@ -2435,17 +2549,17 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
   const puTop = y;
   y = heading(`${PU_ICON} Power-ups`, y + 10, pu);
   y = bullets([
-    [R(`${POWERUP_COUNT} questions hide a power-up for your team: `), ...POWER_KINDS.flatMap((k, n) => [R(`${n ? (n === POWER_KINDS.length - 1 ? ' and ' : ', ') : ''}${POWERS[k].count} `), R(powerLabel(k), 'bold')]), R('.')],
-    [R(`${powerLabel('guess')}: `, 'bold'), R('write a backup answer. It counts if your main one is wrong.')],
-    [R(`${powerLabel('piggy')}: `, 'bold'), R("copy another team's answer and score what they score, with no choosing bonus.")],
-    [R(`${powerLabel('double')}: `, 'bold'), R('your answer counts double, and so does a loss.')],
+    [R(`${POWERUP_COUNT} questions hide a power-up for your team: `), ...POWER_KINDS.flatMap((k, n) => [R(`${n ? (n === POWER_KINDS.length - 1 ? ' and ' : ', ') : ''}${POWERS[k].count} `), R(powerText(k), 'bold')]), R('.')],
+    [R(`${powerText('guess')}: `, 'bold'), R('write a backup answer. It counts if your main one is wrong.')],
+    [R(`${powerText('piggy')}: `, 'bold'), R("copy another team's answer and score what they score, with no choosing bonus.")],
+    [R(`${powerText('double')}: `, 'bold'), R('your answer counts double, and so does a loss.')],
     [R('Play your power-ups '), R('before the answer is revealed', 'bold'), R('. Each works once, and you can combine them.')],
   ], y, pu) + 6;
   rect(M - 8, puTop, CW + 16, y - puTop, { stroke: pu, radius: 8, lineWidth: 1 });
   y += 12;
 
   const special = [];
-  if (music) special.push([R(lead(music.name), 'bold'), R('a short clip, played '), R('twice', 'bold'), R('. The song wins the points, '), R(`the artist +${ARTIST_BONUS}`, 'bold'), R('.')]);
+  if (music) special.push([R(lead(music.name), 'bold'), R('a short clip, played '), R('once', 'bold'), R('. The song wins the points, '), R(`the artist +${ARTIST_BONUS}`, 'bold'), R('.')]);
   if (ballpark) special.push([R(lead(ballpark.name), 'bold'), R('the closest guess wins (ties too), '), R(`an exact one +${EXACT_BONUS}`, 'bold'), R('. No points are lost.')]);
   if (hasClosest) special.push([R('Year questions: ', 'bold'), R(ballpark ? `the closest year wins, like ${ballpark.name}.` : 'the closest year wins (ties too). No points are lost.')]);
   if (special.length) { y = heading('Special categories', y); y = bullets(special, y) + 3; }
@@ -2694,7 +2808,7 @@ function drawGamePdf(g, k, air, scale = 3) {
     steps.forEach((s, n) => {
       const kind = foundOf(s);
       if (!kind) return;
-      const label = `${powerIcon(kind)} ${n + 1}`, w = doc.width(label, { bold: true, size: 7 }) + 8 * k, x0 = x(n + 1) - w / 2;
+      const label = `${POWERS[kind].icon} ${n + 1}`, w = doc.width(label, { bold: true, size: 7 }) + 8 * k, x0 = x(n + 1) - w / 2;
       const line = x0 > ends[0] + 1 ? 0 : x0 > ends[1] + 1 ? 1 : 0;
       ends[line] = x0 + w;
       pills.push({ x0, w, line });
@@ -2729,13 +2843,13 @@ function drawGamePdf(g, k, air, scale = 3) {
       [
         { text: `${s.catName || `Category ${s.cat + 1}`} · ${s.value}`, bold: true },
         { text: `Chosen by ${name(s.picker)}`, size: 7.5, color: kind ? CARD_PRINT[kind].color : doc.grey, bold: !!kind },
-        ...(kind ? [{ text: `Found ${powerLabel(kind)}`, badge: CARD_PRINT[kind].color, size: 7 }] : []),
+        ...(kind ? [{ text: `Found ${powerText(kind)}`, badge: CARD_PRINT[kind].color, size: 7 }] : []),
         ...(what ? [{ text: what, size: 8, color: doc.grey }] : []),
       ],
       ...g.teams.map((_, i) => {
         const res = s.results[i], p = s.points[i];
         const played = cardsPlayed(s, i).flatMap((c) => [
-          { text: powerLabel(c), badge: CARD_PRINT[c].color, size: 6.5 },
+          { text: powerText(c), badge: CARD_PRINT[c].color, size: 6.5 },
           ...(c === 'piggy' ? [{ text: `on ${name(copyBy(s, i).from)}`, size: 7, color: CARD_PRINT.piggy.color }] : []),
         ]);
         return [
@@ -3047,7 +3161,7 @@ function scoreChart(g, steps) {
   const ticks = [];
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
   const grid = ticks.map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="${v === 0 ? 'zero' : ''}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
-  const marks = steps.map((s, k) => foundOf(s) ? `<text x="${x(k + 1)}" y="${H - 6}" text-anchor="middle" class="pu-${foundOf(s)}">${powerIcon(foundOf(s))}</text>` : (k + 1) % 5 === 0 ? `<text x="${x(k + 1)}" y="${H - 6}" text-anchor="middle">${k + 1}</text>` : '').join('');
+  const marks = steps.map((s, k) => foundOf(s) ? `<text x="${x(k + 1)}" y="${H - 6}" text-anchor="middle" class="pu-${foundOf(s)}">${POWERS[foundOf(s)].icon}</text>` : (k + 1) % 5 === 0 ? `<text x="${x(k + 1)}" y="${H - 6}" text-anchor="middle">${k + 1}</text>` : '').join('');
   const lines = g.teams.map((t, i) => {
     const pts = [[x(0), y(0)], ...steps.map((s, k) => [x(k + 1), y(s.scores[i])])];
     return `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" style="stroke:${TEAM_COLORS[i % TEAM_COLORS.length]}"/>

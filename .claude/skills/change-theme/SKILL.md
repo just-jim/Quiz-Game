@@ -52,7 +52,7 @@ Every field except `name` and `css` is optional; a missing one keeps the page's 
 |---|---|
 | `css` → `:root` | `--bg1`/`--bg2` page background, `--cell1`/`--cell2` setup grid squares, `--gold` numbers and accents, `--ink` text, `--muted`, `--ok`, `--bad`, `--pu` power-up colour, `--panel` popups and the settings menu, `--panel-2` the editor side panel, `--veil` busy cover, `--veil-strong` power-up banner |
 | `css` → selectors | `.cell` board squares (a game has 3 to 8 columns, so style a column with `[data-col="0"]` to `[data-col="5"]`, which repeat after 6, never with `nth-child`), `.cat` category headers (keep the 5px `border-top`, change only its colour), `#overlay` question screen background, `@keyframes flash` time-up flash, `.top-space` gap above the board, `.setup { padding-top }` and `.settings { top }` to make room for a top decoration |
-| `icons` | `title` before the quiz name (empty for none), `winner` and `tie` on the winner screen. Power-up icons are the same in every theme (✌️ Second guess, 🐷 Piggy-back, 🔥 Double points, 🎁 power-ups in general), so a theme doesn't set them |
+| `icons` | `title` before the quiz name (empty for none), `winner` and `tie` on the winner screen. Power-up icons are the same in every theme (✌️ Second guess, 🐷 Piggy-back, ×2 Double points, 🎁 power-ups in general), so a theme doesn't set them |
 | `confetti` | colours of the winner-screen confetti |
 | `sounds` | `tone(freq, start, dur, type, vol)` and `bell(freq, start, dur)` are the page's synth helpers |
 | `decorate` | `back` is a fixed layer behind the game (falling snow), `top` a fixed layer above it (the light string). Both sit outside `#app`, so clicks don't restart their animations. Style their children in `css` (`#decor-back i`, `#decor-top …`). |
