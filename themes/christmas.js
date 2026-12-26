@@ -44,7 +44,7 @@
   @keyframes twinkle { from { opacity: 0.35; box-shadow: none; } to { opacity: 1; } }
   #decor-top { left: -60px; right: -60px; }
 `,
-  icons: { title: "🎄", powerup: "🎁", winner: "🎅", tie: "🎄" },
+  icons: { title: "🎄", winner: "🎅", tie: "🎄" },
   confetti: ["#c8323a", "#1f7a4d", "#ffd166", "#ffffff", "#7fdcff"],
   sounds: {
     powerup({ tone, bell }) {

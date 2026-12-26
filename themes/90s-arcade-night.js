@@ -43,7 +43,7 @@
   #decor-back .px { position: absolute; color: var(--c); font-style: normal; opacity: 0.16; animation: arcadeBob ease-in-out infinite alternate; }
   @keyframes arcadeBob { to { transform: translateY(-26px); } }
 `,
-  icons: { title: "🕹️", powerup: "👾", winner: "🏆", tie: "🎮" },
+  icons: { title: "🕹️", winner: "🏆", tie: "🎮" },
   confetti: ["#ff3cc8", "#3df2ff", "#ffe94d", "#4dffa6", "#ffffff", "#9b6bff"],
   sounds: {
     powerup({ tone }) {

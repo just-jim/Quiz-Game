@@ -42,7 +42,9 @@
   .btn.primary { background: var(--gold); color: #1d1600; border-color: var(--gold); font-weight: 700; }
   .btn.primary:hover:not(:disabled) { background: #ffd866; }
   .btn.big { font-size: clamp(18px, 1.9vw, 38px); padding: 0.5em 1.2em; border-radius: 14px; }
-  .chip.on { background: var(--gold); color: #1d1600; border-color: var(--gold); font-weight: 700; }
+  /* Same weight on and off, so turning a chip on never changes its size */
+  .chip, .chip.on { font-weight: 700; }
+  .chip.on { background: var(--gold); color: #1d1600; border-color: var(--gold); }
 
   /* Setup */
   .setup { max-width: min(1400px, 92vw); margin: 0 auto; min-height: 100vh; overflow: hidden; padding: 36px 24px 24px; }
@@ -56,6 +58,102 @@
   }
   .setup input[type=number] { width: 4.5em; margin: 0 0.4em; }
   .team-inputs { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .team-slot { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .slot-head { display: flex; align-items: center; gap: 4px; }
+  .slot-head > .picker { flex: 1; }
+  .slot-head > .picker > input { width: 100%; }
+  .slot-x { background: none; color: var(--muted); font-size: 1.3em; line-height: 1; padding: 0.1em 0.3em; border-radius: 50%; }
+  .slot-x:hover { color: var(--ink); background: rgba(255,255,255,0.12); }
+  /* Thin scrollbars in the page's colours */
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 28%, transparent); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+  /* Search-as-you-type pickers for teams and players */
+  .picker { position: relative; display: inline-block; min-width: 0; }
+  /* The dropdown floats on the page, above lists and popups */
+  .suggest { display: none; position: fixed; z-index: 100; min-width: 14em; max-width: 26em; max-height: 16em; overflow-y: auto;
+    background: var(--panel); border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,0.5); padding: 4px; }
+  .suggest.open { display: flex; flex-direction: column; gap: 2px; }
+  .sg { text-align: left; background: none; border-radius: 7px; padding: 0.4em 0.6em; display: flex; align-items: baseline; gap: 0.5em; font-size: clamp(13px, 0.95vw, 20px); white-space: nowrap; }
+  .sg:hover { background: rgba(255,209,102,0.16); }
+  .sg small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+  .sg.new b { color: var(--gold); }
+  .sg svg.icon { align-self: center; margin-right: 0; width: 1.1em; height: 1.1em; flex: none; }
+  .sg svg.badge circle { fill: var(--gold); stroke: none; }
+  .sg svg.badge path { stroke: #1d1600; stroke-width: 2.6; fill: none; stroke-linecap: round; }
+  .members { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .members .picker input { width: 7.5em; font-size: clamp(12px, 0.85vw, 18px) !important; padding: 0.25em 0.6em !important; border-radius: 999px !important; background: rgba(255,255,255,0.06) !important; }
+  .pchip { display: inline-flex; align-items: center; gap: 2px; background: rgba(255,209,102,0.14); color: var(--ink); border-radius: 999px; padding: 0.15em 0.2em 0.15em 0.7em; font-size: clamp(12px, 0.85vw, 18px); font-weight: 600; }
+  .pchip button { background: none; color: var(--muted); padding: 0 0.35em; font-size: 1.1em; line-height: 1; border-radius: 50%; }
+  .pchip button:hover { color: var(--ink); background: rgba(255,255,255,0.12); }
+  /* Teams & players and statistics pages */
+  .modal.people, .modal.stats-modal { width: min(1500px, 94vw); }
+  .people-cols { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; }
+  .people-cols h3, .stats-body h3 { margin: 4px 0 8px; font-size: clamp(15px, 1.1vw, 22px); color: var(--gold); }
+  .plist { display: flex; flex-direction: column; gap: 6px; max-height: 58vh; overflow-y: auto; padding-right: 4px; }
+  .prow { display: grid; grid-template-columns: minmax(9em, 12em) 1fr auto; gap: 10px; align-items: center; background: rgba(255,255,255,0.05); border-radius: 10px; padding: 8px 10px; font-size: clamp(13px, 0.95vw, 19px); }
+  .prow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ptools { display: flex; gap: 4px; }
+  .padd { width: 100%; margin-bottom: 8px; }
+  .stats-body { max-height: 72vh; overflow-y: auto; padding-right: 4px; }
+  table.stats { width: 100%; border-collapse: collapse; font-size: clamp(13px, 0.95vw, 19px); margin-bottom: 14px; }
+  table.stats th { text-align: right; color: var(--muted); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,0.15); white-space: nowrap; }
+  table.stats td { text-align: right; padding: 5px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  table.stats th:first-child, table.stats td:first-child { text-align: left; font-weight: 700; }
+  .game-row { display: grid; grid-template-columns: 9em 14em 1fr; gap: 12px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: clamp(13px, 0.95vw, 19px); }
+  .game-row .winner { color: var(--gold); font-weight: 800; }
+  .game-line { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .game-line .game-row { flex: 1; border-bottom: none; }
+  .modal.confirm-modal { width: min(640px, 92vw); }
+  button.game-row { width: 100%; text-align: left; background: none; border-radius: 8px; padding: 6px 8px; color: var(--ink); }
+  button.game-row:hover { background: rgba(255,209,102,0.1); }
+  /* One saved game */
+  .gv-legend { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 4px 0 10px; font-size: clamp(14px, 1vw, 21px); }
+  .gv-head { justify-content: flex-start; gap: 16px; }
+  .gv-tools { margin-left: auto; }
+  .gv-team { display: inline-flex; align-items: baseline; gap: 6px; }
+  .gv-team.winner b { color: var(--gold); }
+  .gv-team small { color: var(--muted); }
+  .gv-dot { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; margin-right: 4px; }
+  .gv-chart { width: 100%; height: auto; display: block; margin-bottom: 12px; }
+  .gv-chart line { stroke: rgba(255,255,255,0.1); }
+  .gv-chart line.zero { stroke: rgba(255,255,255,0.35); }
+  .gv-chart text { fill: var(--muted); font-size: 13px; }
+  .gv-chart text.pu-double { fill: #ffc861; font-weight: 900; }
+  .gv-found { display: inline-block; font-size: 0.8em; font-weight: 700; padding: 0.05em 0.5em; border-radius: 999px; background: rgba(127,220,255,0.16); color: var(--ink); }
+  .gv-found.pu-piggy { background: rgba(255,158,196,0.2); }
+  .gv-found.pu-double { background: rgba(255,200,97,0.2); }
+  /* Rows where a team found a card: tinted, with a bar in the card's colour */
+  tr.gv-found-row { --found: #9b7bff; background: rgba(155,123,255,0.13); }
+  tr.gv-found-row.pu-piggy { --found: #ff9ec4; background: rgba(255,158,196,0.13); }
+  tr.gv-found-row.pu-double { --found: #ffc861; background: rgba(255,200,97,0.13); }
+  tr.gv-found-row > td:first-child { box-shadow: inset 4px 0 0 var(--found); color: var(--found); font-weight: 800; }
+  tr.gv-found-row .gv-cell.chose { background: transparent; }
+  .gv-chart polyline { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+  table.gv-table td { vertical-align: top; }
+  table.gv-table th:nth-child(2), table.gv-table td.gv-q { text-align: left; max-width: 34em; }
+  table.gv-table td:first-child { width: 2em; }
+  .gv-q small { display: block; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  .gv-a { color: var(--ink); }
+  .gv-a::before { content: '→ '; color: var(--muted); }
+  .gv-cell { white-space: nowrap; }
+  .gv-cell.chose { background: rgba(255,209,102,0.08); }
+  .gv-cell > * { display: block; }
+  .gv-cell small { color: var(--muted); }
+  .gv-res { color: var(--muted); font-size: 0.85em; }
+  .gv-res.r-right, .gv-res.r-artist, .gv-res.r-exact, .gv-res.r-only { color: var(--ok); }
+  .gv-res.r-wrong { color: var(--bad); }
+  .gv-cell b.up { color: var(--ok); }
+  .gv-cell b.down { color: var(--bad); }
+  .modal.save-modal { width: min(820px, 92vw); }
+  .cat-count { align-items: center; gap: 10px; flex-wrap: nowrap; }
+  .cat-count .btn { padding: 0.35em 0.5em; }
+  .cat-count .btn svg.icon { margin: 0; }
+  .cat-n { min-width: 1.6em; text-align: center; font-weight: 800; font-size: 1.2em; }
+  .cat-pick { margin-top: 10px; gap: 6px; }
+  .cat-warn { margin-left: 8px; color: var(--gold); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .setup label { display: inline-flex; align-items: center; margin-right: 28px; }
   .mini { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-bottom: 12px; }
   .mini .mh { font-size: 11px; text-align: center; color: var(--muted); padding: 4px 2px; }
@@ -64,7 +162,9 @@
     display: flex; align-items: center; justify-content: center;
     color: var(--gold); font-weight: 700; font-size: 14px;
   }
-  .mini button.pu { background: linear-gradient(#5cc8f0, #2a86b8); color: #fff; }
+  .mini button.pu-guess { background: linear-gradient(#5cc8f0, #2a86b8); color: #fff; }
+  .mini button.pu-piggy { background: linear-gradient(#ff9ec4, #d9578f); color: #fff; }
+  .mini button.pu-double { background: linear-gradient(#ffd166, #d9932b); color: #fff; }
   .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; z-index: 30; }
   .modal { width: min(860px, 92vw); background: var(--panel); border: 1px solid rgba(255,255,255,0.15); border-radius: 18px; padding: 22px 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
   .modal h2 { margin: 0 0 6px; font-size: 22px; }
@@ -114,7 +214,7 @@
     border-radius: 8px; padding: 0.45em 0.7em; font: inherit; resize: none;
   }
   .ed-names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; margin-bottom: 12px; }
-  .ed-name-row { display: grid; grid-template-columns: 1.5em 1fr auto; gap: 8px; align-items: center; font-size: clamp(16px, 1.25vw, 26px); }
+  .ed-name-row { display: grid; grid-template-columns: 1.5em 1fr auto auto; gap: 8px; align-items: center; font-size: clamp(16px, 1.25vw, 26px); }
   .ed-name-row input, .ed-name-row select { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.25); color: var(--ink); border-radius: 8px; padding: 0.45em 0.7em; font: inherit; }
   .ed-name-row b { color: var(--gold); }
   .ed-mode:disabled { opacity: 0.45; cursor: default; }
@@ -173,18 +273,18 @@
   .btn svg.badge.add circle { fill: var(--gold); }
   .btn svg.badge path { stroke: var(--ink); stroke-width: 2.6; }
   .btn svg.badge.add path { stroke: #1d1600; }
-  .board { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: auto repeat(5, 1fr); gap: 0.9vh 0.7vw; min-height: 0; }
+  .board { --cols: 6; --shrink: min(1, 6 / var(--cols)); position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: auto repeat(5, 1fr); gap: 0.9vh 0.7vw; min-height: 0; }
   .cat {
     background: linear-gradient(#2b4058, #1e2e40);
     border-top: 5px solid rgba(255,255,255,0.16); border-radius: 10px; display: flex; align-items: center; justify-content: center;
     text-align: center; padding: 1.6vh 0.6vw; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
-    font-size: clamp(13px, 1.55vw, 34px); line-height: 1.15; min-height: 10vh;
+    font-size: clamp(12px, calc(1.55vw * var(--shrink)), 34px); line-height: 1.15; min-height: 10vh; overflow-wrap: anywhere;
     box-shadow: inset 0 0 22px rgba(0,0,0,0.6), 0 4px 10px rgba(0,0,0,0.3);
   }
   .cell {
     background: linear-gradient(#34506b, #233547);
     border-radius: 10px;
-    color: var(--gold); font-weight: 900; font-size: clamp(24px, 4.3vw, 100px);
+    color: var(--gold); font-weight: 900; font-size: clamp(20px, calc(4.3vw * var(--shrink)), 100px);
     text-shadow: 0 3px 0 rgba(0,0,0,0.45), 0 0 18px rgba(255,209,102,0.25);
     box-shadow: inset 0 0 30px rgba(0,0,0,0.6), inset 0 -4px 0 rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.35);
     transition: transform .12s, filter .12s;
@@ -235,8 +335,11 @@
   .team .tmeta { font-size: clamp(13px, 1.35vw, 28px); color: var(--muted); display: flex; gap: 12px; align-items: center; }
   .team .cards b { color: var(--pu); }
   .dots { display: inline-flex; gap: 4px; align-items: center; }
-  .dots i { width: 0.6em; height: 0.6em; border-radius: 50%; border: 1.5px solid var(--gold); display: inline-block; }
-  .dots i.on { background: var(--gold); }
+  /* Streak: filled for questions already won in a row, a glowing ring for the one being chosen now, faint for the rest */
+  .dots i { width: 0.75em; height: 0.75em; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); display: inline-block; box-sizing: border-box; }
+  .dots i.done { background: var(--gold); border-color: var(--gold); }
+  .dots i.now { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,209,102,0.25); animation: dotNow 1.1s ease-in-out infinite alternate; }
+  @keyframes dotNow { from { box-shadow: 0 0 0 1px rgba(255,209,102,0.2); } to { box-shadow: 0 0 0 5px rgba(255,209,102,0.45); } }
 
   /* Overlay */
   #overlay {
@@ -250,7 +353,8 @@
   .ov-head .ov-cat { font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
   .ov-head .ov-val { color: var(--gold); font-weight: 900; }
   .ov-head .ov-by { margin-left: auto; color: var(--muted); }
-  .ov-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3vh; min-height: 0; }
+  .ov-body { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; }
+  .ov-fit { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3vh; }
   .ov-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .ov-actions .spacer { flex: 1; }
 
@@ -263,9 +367,9 @@
   /* Asks the teams about power-up cards before the answer is shown */
   .card-pop { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: var(--veil); }
   .card-pop.anim { animation: toastIn .25s ease-out; }
-  .card-check { width: min(1100px, 90vw); background: var(--panel); border: 3px solid var(--pu); border-radius: 22px; padding: 3vh 2.6vw; box-shadow: 0 0 50px rgba(127,220,255,0.4), 0 20px 50px rgba(0,0,0,0.6); }
+  .card-check { width: max-content; min-width: min(1100px, 90vw); max-width: 94vw; background: var(--panel); border: 3px solid var(--pu); border-radius: 22px; padding: 3vh 2.6vw; box-shadow: 0 0 50px rgba(127,220,255,0.4), 0 20px 50px rgba(0,0,0,0.6); }
   .card-check h3 { margin: 0 0 1.4vh; font-size: clamp(22px, 2.4vw, 50px); text-align: center; }
-  .card-check .score-grid { grid-template-columns: max-content max-content; justify-content: center; gap: 1.4vh 2vw; }
+  .card-check .score-grid { grid-template-columns: max-content minmax(0, max-content); justify-content: center; gap: 1.4vh 2vw; }
   .card-check .row { justify-content: center; margin-top: 2.4vh; }
   .answer.anim { animation: grow .45s cubic-bezier(.2,1.4,.4,1); }
   @keyframes grow { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -288,20 +392,41 @@
   .score-pick { width: min(1700px, 100%); background: rgba(0,0,0,0.25); border-radius: 16px; padding: 1.2vh 1.4vw; }
   .score-pick h3 { margin: 0 0 0.6em; font-size: clamp(18px, 1.9vw, 40px); }
   .score-pick h3 small { color: var(--muted); font-weight: 400; }
-  .score-grid { display: grid; grid-template-columns: max-content max-content max-content 1fr; gap: 1vh 1vw; align-items: center; }
+  /* Every column can shrink and wrap its buttons and pills, so nothing ever runs over the next one */
+  .score-grid { display: grid; grid-template-columns: fit-content(19%) minmax(min-content, max-content) minmax(8em, 1fr) fit-content(32%); gap: 1.2vh 1vw; align-items: center; }
   .srow { display: contents; }
-  .sname { text-align: left; white-space: nowrap; font-size: clamp(18px, 1.9vw, 40px); font-weight: 700; }
-  .marks { display: inline-flex; gap: 6px; }
-  .mbtn { white-space: nowrap; background: rgba(255,255,255,0.08); border: 2px solid transparent; border-radius: 10px; padding: 0.45em 0.75em; font-size: clamp(14px, 1.45vw, 30px); font-weight: 700; color: var(--muted); }
+  .sname { text-align: left; line-height: 1.15; overflow-wrap: anywhere; min-width: 0; font-size: clamp(18px, 1.9vw, 40px); font-weight: 700; }
+  .marks { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  .mbtn { white-space: nowrap; background: rgba(255,255,255,0.08); border: 2px solid transparent; border-radius: 10px; padding: 0.45em 0.7em; font-size: clamp(13px, 1.25vw, 27px); font-weight: 700; color: var(--muted); }
   .mbtn.right.on { border-color: var(--ok); background: rgba(46,204,113,0.22); color: var(--ink); }
   .mbtn.wrong.on { border-color: var(--bad); background: rgba(255,90,95,0.22); color: var(--ink); }
   .mbtn.blank.on { border-color: var(--muted); background: rgba(255,255,255,0.14); color: var(--ink); }
   .loss { color: var(--bad); }
-  .sname .tag { font-size: 0.55em; background: var(--gold); color: #1d1600; padding: 0.15em 0.6em; border-radius: 20px; margin-left: 8px; vertical-align: middle; }
-  .ubtn { white-space: nowrap; background: rgba(127,220,255,0.12); border: 2px solid transparent; border-radius: 10px; padding: 0.45em 0.7em; font-size: clamp(14px, 1.3vw, 28px); }
+  .sname .tag { display: inline-block; white-space: nowrap; font-size: 0.55em; background: var(--gold); color: #1d1600; padding: 0.15em 0.6em; border-radius: 20px; margin-left: 8px; vertical-align: middle; }
+  .ubtn { max-width: 100%; overflow-wrap: anywhere; text-align: left; background: rgba(127,220,255,0.12); border: 2px solid transparent; border-radius: 10px; padding: 0.45em 0.7em; font-size: clamp(14px, 1.3vw, 28px); }
   .ubtn.on { border-color: var(--pu); background: rgba(127,220,255,0.3); }
-  .gain { text-align: right; white-space: nowrap; min-width: 11em; font-weight: 800; color: var(--ok); font-size: clamp(16px, 1.75vw, 38px); }
-  .gain b { color: var(--gold); }
+  .ubtn.pig { background: rgba(255,158,196,0.14); }
+  .ubtn.pig.on { border-color: #ff9ec4; background: rgba(255,158,196,0.32); }
+  .ubtn.dbl { background: rgba(255,200,97,0.14); }
+  .ubtn.dbl.on { border-color: #ffc861; background: rgba(255,200,97,0.3); }
+  .cbtns { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  .copy-note { color: #ff9ec4; font-weight: 700; font-size: clamp(14px, 1.3vw, 28px); }
+  .gain { display: flex; align-items: center; justify-content: flex-end; gap: 0.6em; }
+  .gain .parts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+  .pill { font-style: normal; white-space: nowrap; font-weight: 800; border-radius: 999px; padding: 0.15em 0.65em; font-size: clamp(14px, 1.35vw, 30px); }
+  .pill.win { background: rgba(76,217,138,0.2); color: var(--ok); border: 2px solid var(--ok); }
+  .pill.extra { background: rgba(255,209,102,0.16); color: var(--gold); border: 2px solid rgba(255,209,102,0.55); font-size: clamp(11px, 0.95vw, 21px); }
+  .pill.loss { background: rgba(255,107,107,0.18); color: var(--bad); border: 2px solid var(--bad); }
+  /* The new score: a plain bold number after a divider, so it doesn't read as another pill */
+  .gain .total { flex: none; display: inline-flex; align-items: baseline; gap: 0.25em; padding-left: 0.6em; border-left: 2px solid rgba(255,255,255,0.22);
+    color: var(--gold); font-weight: 900; font-size: clamp(16px, 1.6vw, 36px); line-height: 1; text-shadow: 0 0 14px rgba(255,209,102,0.3); }
+  .gain .total.neg { color: color-mix(in srgb, var(--bad) 75%, var(--muted)); text-shadow: none; }
+  .gain .total::before { content: '='; color: var(--muted); font-weight: 700; font-size: 0.75em; text-shadow: none; }
+  .gain.pop .pill { animation: pillPop .45s cubic-bezier(.2,1.6,.4,1) both; }
+  .gain.pop .parts .pill:nth-child(2) { animation-delay: .07s; } .gain.pop .parts .pill:nth-child(3) { animation-delay: .14s; }
+  .gain.pop .parts .pill:nth-child(4) { animation-delay: .21s; }
+  .gain.pop .total { animation: pillPop .45s cubic-bezier(.2,1.6,.4,1) .3s both; }
+  @keyframes pillPop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
   /* End */
   .end { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; text-align: center; position: relative; overflow: hidden; }
@@ -340,10 +465,19 @@
 const VALUES = [200, 400, 600, 800, 1000];
 const BONUS = 100;
 const ARTIST_BONUS = 50;
+// Extra points for the exact answer in a closest-wins question
+const EXACT_BONUS = 100;
 const PENALTY_SHARE = 0.25;
 const penalty = (v) => Math.round(v * PENALTY_SHARE);
 const MAX_STREAK = 3;
-const POWERUP_COUNT = 5;
+// Power-up cards hidden on the board, and how many of each
+const POWERS = { guess: { count: 3, name: 'Second guess', icon: '✌️' }, piggy: { count: 2, name: 'Piggy-back', icon: '🐷' }, double: { count: 1, name: 'Double points', icon: '🔥' } };
+// Power-ups in general
+const PU_ICON = '🎁';
+const POWER_KINDS = Object.keys(POWERS);
+const POWERUP_COUNT = POWER_KINDS.reduce((n, k) => n + POWERS[k].count, 0);
+// Where a team keeps each kind of card
+const HOLD = { guess: 'cards', piggy: 'piggy', double: 'doubles' };
 const CLIP_PLAYS = 2;
 
 const BUILTIN_CATS = [
@@ -391,8 +525,12 @@ const BUILTIN_CATS = [
   ]},
 ];
 
-// Questions in play, replaced by the chosen set from question-sets/ when it loads
-let CATS = BUILTIN_CATS;
+// Categories of the chosen set, replaced by the set from question-sets/ when it loads, and the ones this game plays
+let SET_CATS = BUILTIN_CATS, CATS = BUILTIN_CATS;
+// Categories a game can play, and a set can have
+const CAT_MIN = 3, CAT_MAX = 8, SET_CAT_MIN = 3, SET_CAT_MAX = 12;
+const clampCats = (n) => Math.max(CAT_MIN, Math.min(CAT_MAX, n));
+const firstCats = (n) => SET_CATS.map((_, i) => i).slice(0, n);
 // Whether the quiz helper (quiz-server.py) is serving the page
 let HELPER = location.protocol === 'http:';
 let CLAUDE_OK = false;
@@ -431,16 +569,31 @@ function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-// One power-up per category at most, on a random square in each chosen category
-const randomPowerups = () => shuffle(CATS.map((_, c) => c)).slice(0, POWERUP_COUNT).map((c) => `${c}-${Math.floor(Math.random() * VALUES.length)}`);
+// Power-up squares on n categories as { id: kind }, spread so no category gets a second one before every category has one
+function randomSquares(n = CATS.length) {
+  const kinds = shuffle(POWER_KINDS.flatMap((k) => Array(POWERS[k].count).fill(k)));
+  const order = shuffle([...Array(n).keys()]), out = {};
+  for (let k = 0; Object.keys(out).length < Math.min(kinds.length, n * VALUES.length); k++) {
+    const c = order[k % n], free = VALUES.map((_, r) => `${c}-${r}`).filter((id) => !out[id]);
+    if (free.length) out[free[Math.floor(Math.random() * free.length)]] = kinds[Object.keys(out).length];
+  }
+  return out;
+}
+const placed = (kind) => Object.values(S.squares).filter((k) => k === kind).length;
+const allPlaced = () => POWER_KINDS.every((k) => placed(k) === POWERS[k].count);
 
 function freshState(keep) {
-  const names = keep ? keep.teams.map((t) => t.name) : ['Team 1', 'Team 2', 'Team 3'];
+  const teams = keep ? keep.teams : ['Team 1', 'Team 2', 'Team 3'].map((name) => ({ name }));
+  // A new game with the same set keeps its categories; another set starts from its first ones
+  const sameSet = keep && keep.setId === (ACTIVE ? ACTIVE.id : null) && catsFit(keep.cats);
+  const catCount = sameSet && keep.catCount ? keep.catCount : clampCats(Math.min((keep && keep.catCount) || 6, SET_CATS.length));
+  const cats = sameSet ? [...keep.cats] : firstCats(catCount);
   return {
     phase: 'setup',
-    teams: names.map((name) => ({ name, score: 0, cards: 0 })),
+    teams: teams.map((t) => ({ name: t.name, score: 0, cards: 0, piggy: 0, doubles: 0, teamId: t.teamId || null, players: [...(t.players || [])] })),
+    log: [], gameId: null,
     picker: 0, streak: 0, played: {},
-    powerups: randomPowerups(),
+    catCount, cats, squares: randomSquares(cats.length),
     timer: keep ? keep.timer : 30, timerDefault: 30,
     history: [], current: null,
     setId: ACTIVE ? ACTIVE.id : null,
@@ -449,11 +602,73 @@ function freshState(keep) {
 
 function load() { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } }
 function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+// Whether a list of category numbers all belong to the chosen set
+const catsFit = (cats) => Array.isArray(cats) && cats.length > 0 && cats.every((i) => Number.isInteger(i) && i >= 0 && i < SET_CATS.length);
+// What stops the chosen categories from being played, or ''
+function catProblem() {
+  if (S.catCount > SET_CATS.length) return `This question set has only ${SET_CATS.length} categories.`;
+  if (S.cats.length !== S.catCount) return `Choose ${S.catCount} categories · ${S.cats.length} chosen`;
+  return '';
+}
+// Points CATS at this game's categories; games saved before the choice existed play the whole set
+function useGameCats() {
+  if (!catsFit(S.cats)) { S.cats = firstCats(S.phase === 'setup' ? clampCats(S.catCount || 6) : SET_CATS.length); }
+  if (!S.catCount) S.catCount = S.cats.length;
+  CATS = S.cats.map((i) => SET_CATS[i]);
+  // Games saved with the older power-ups keep their squares; setups get the new ones
+  if (!S.squares) {
+    S.squares = {};
+    if (S.phase !== 'setup') { (S.powerups || []).forEach((id) => { S.squares[id] = 'guess'; }); if (S.piggyback) S.squares[S.piggyback] = 'piggy'; }
+    else shufflePowerups();
+    delete S.powerups; delete S.piggyback;
+  }
+  const onBoard = (id) => +String(id).split('-')[0] < CATS.length;
+  if (S.phase === 'setup' && !Object.keys(S.squares).every(onBoard)) shufflePowerups();
+}
+function shufflePowerups() { S.squares = randomSquares(); }
+
 let S = load() || freshState();
 // Move saves on the old 45-second default to 30
 if (S.timerDefault !== 30) { if (S.timer === 45) S.timer = 30; S.timerDefault = 30; }
 
-const resultOf = (cur, i) => cur.correct.includes(i) ? ((cur.artist || []).includes(i) ? 'artist' : 'right') : (cur.wrong || []).includes(i) ? 'wrong' : 'blank';
+// Piggy-backs on a question as [{ by, from }]; games saved before allowed one, as copy
+const copiesOf = (q) => q.copies || (q.copy ? [q.copy] : []);
+const copyBy = (q, i) => copiesOf(q).find((x) => x.by === i);
+// Which power-up a square held: older questions say so with powerup and piggyFound
+const foundOf = (q) => q.found || (q.powerup ? 'guess' : q.piggyFound ? 'piggy' : null);
+// Better results rank higher, for a team that both copies and has a second guess
+const RESULT_RANK = { wrong: 0, blank: 1, only: 2, right: 3, artist: 4, exact: 5 };
+// A team on a Piggy-back gets the result of the team it copies, which may itself be copying;
+// with a second guess too, its own answer counts instead only when it scores and does better
+function resultOf(cur, i, depth = 0) {
+  const copy = depth < S.teams.length ? copyBy(cur, i) : null;
+  if (!copy) return markOf(cur, i);
+  const theirs = resultOf(cur, copy.from, depth + 1), own = markOf(cur, i);
+  const scores = isRight(own) || own === 'only';
+  return cur.used.includes(i) && scores && RESULT_RANK[own] > RESULT_RANK[theirs] ? own : theirs;
+}
+const markOf = (cur, i) => cur.correct.includes(i)
+  ? ((cur.exact || []).includes(i) ? 'exact' : (cur.artist || []).includes(i) ? 'artist' : 'right')
+  : (cur.only || []).includes(i) ? 'only' : (cur.wrong || []).includes(i) ? 'wrong' : 'blank';
+// The first "Team N" name no team uses yet
+function freeTeamName() {
+  let n = 1;
+  while (S.teams.some((t) => t.name.trim().toLowerCase() === `team ${n}`)) n++;
+  return `Team ${n}`;
+}
+// Results that count as a right answer
+const isRight = (res) => res === 'right' || res === 'artist' || res === 'exact';
+// The choosing bonus, except for a team copying with the Piggy-back
+const getsBonus = (q, i) => i === q.picker && !copyBy(q, i);
+// What a team scores on a question: Double points doubles the answer's points or loss, not the choosing bonus
+const teamPoints = (q, i, res, v, closest) => pointsFor(res, v, closest, false) * ((q.doubled || []).includes(i) ? 2 : 1) + (getsBonus(q, i) && isRight(res) ? BONUS : 0);
+// Points a team gets for one result
+function pointsFor(res, v, closest, picked) {
+  if (res === 'only') return ARTIST_BONUS;
+  if (res === 'wrong') return closest ? 0 : -penalty(v);
+  if (!isRight(res)) return 0;
+  return v + (res === 'artist' ? ARTIST_BONUS : 0) + (res === 'exact' ? EXACT_BONUS : 0) + (picked ? BONUS : 0);
+}
 const snapshot = () => JSON.stringify({ ...S, history: [], current: null });
 const allPlayed = () => allIds().every((id) => S.played[id]);
 const nextTeam = (i) => (i + 1) % S.teams.length;
@@ -490,6 +705,12 @@ const sound = {
   },
   open() { tone(660, 0, 0.12, 'triangle', 0.15); tone(990, 0.08, 0.18, 'triangle', 0.15); },
   tick() { tone(1200, 0, 0.06, 'square', 0.07); },
+  // A tick every second: soft at first, stronger for the last 10, a double beep for the last 5
+  countdown(n) {
+    if (n <= 5) { tone(1568, 0, 0.09, 'square', 0.1); tone(1568, 0.14, 0.07, 'square', 0.07); tone(784, 0, 0.12, 'triangle', 0.06); }
+    else if (n <= 10) tone(1175, 0, 0.06, 'square', 0.07);
+    else tone(880, 0, 0.03, 'sine', 0.035);
+  },
   timeUp() { [[784, 0, 1.2], [659, 0.32, 1.2], [523, 0.64, 2.4]].forEach(([f, t, d]) => bell(f, t, d)); },
   reveal() { tone(784, 0, 0.15, 'triangle', 0.2); tone(1175, 0.1, 0.35, 'triangle', 0.2); },
   done() { tone(523, 0, 0.12, 'sine', 0.18); tone(784, 0.09, 0.25, 'sine', 0.18); },
@@ -527,7 +748,7 @@ function timerTick() {
   T.left = Math.max(0, (T.end - Date.now()) / 1000);
   const whole = Math.ceil(T.left);
   if (whole !== T.lastWhole) {
-    if (T.lastWhole !== null && whole > 0 && whole <= 5) sound.tick();
+    if (T.lastWhole !== null && whole > 0) sound.countdown(whole);
     T.lastWhole = whole;
   }
   timerDraw();
@@ -559,10 +780,10 @@ function timeUp() {
   if (canUseCards()) setTimeout(() => { if (S.current && S.current.id === id && S.current.step === 'question' && T.finished) askAboutCards(); }, 1600);
 }
 
-// A power-up card can be used when a team holds one and the question isn't closest-wins
+// A power-up card can be used whenever a team holds one
 function canUseCards() {
   const cur = S.current;
-  return !!cur && cur.step === 'question' && !isClosest(...parseId(cur.id)) && S.teams.some((t) => t.cards > 0);
+  return !!cur && cur.step === 'question' && S.teams.some((t) => t.cards > 0 || t.piggy > 0 || t.doubles > 0);
 }
 function askAboutCards() {
   timerStop(); stopClip();
@@ -577,6 +798,8 @@ function showAnswer() {
 let clip = { audio: null };
 // Remembers which answer, and which power-up popup, has already played its animation
 let animatedAnswer = null, animatedCards = null;
+// Points pills last shown for each team, so only changed ones pop in
+const lastGains = {};
 // Whether the power-up placement popup is open on the setup screen
 let puModal = false;
 // Host popup step, see qaModalHtml
@@ -630,7 +853,10 @@ function placeBelowSetup(t) {
 const app = $('#app');
 
 // Theme in play: palette and styles, icons, sounds and decorations from themes/<id>.js
-const BASE_ICONS = { title: '', powerup: '⭐', winner: '🏆', tie: '🤝' };
+const BASE_ICONS = { title: '', winner: '🏆', tie: '🤝' };
+// Power-up icons are the same in every theme
+const powerIcon = (kind) => POWERS[kind].icon;
+const powerLabel = (kind) => `${POWERS[kind].icon} ${POWERS[kind].name}`;
 let LOOK = {}, ICONS = BASE_ICONS, DECOR = {}, THEME_ID = null;
 const titleText = () => `${ICONS.title ? ICONS.title + ' ' : ''}${esc(QUIZ_NAME)}`;
 
@@ -643,6 +869,7 @@ function applyTheme(id, theme) {
 }
 
 function render() {
+  if (SUGGEST) SUGGEST.classList.remove('open');
   if (S.phase === 'setup') { renderSetup(); fitSetup(); fitQaModal(); }
   else if (S.phase === 'end') renderEnd();
   else renderBoard();
@@ -658,7 +885,6 @@ function fitSetup() {
 }
 
 function renderSetup() {
-  const pu = new Set(S.powerups);
   app.innerHTML = `
   <div class="setup">
     <h1>${titleText()}</h1>
@@ -667,20 +893,37 @@ function renderSetup() {
     <section>
       <h2>Teams</h2>
       <div class="team-inputs">
-        ${S.teams.map((t, i) => `<input type="text" data-team="${i}" value="${esc(t.name)}" maxlength="20">`).join('')}
+        ${S.teams.map((t, i) => `
+        <div class="team-slot">
+          <div class="slot-head">
+            <span class="picker"><input type="text" data-team="${i}" value="${esc(t.name)}" maxlength="20" autocomplete="off"></span>
+            ${S.teams.length > 2 ? `<button class="slot-x" data-act="team-remove" data-i="${i}" title="Remove team" aria-label="Remove team">×</button>` : ''}
+          </div>
+          ${membersHtml(`slot:${i}`)}
+        </div>`).join('')}
       </div>
       <div class="row">
-        <button class="btn" data-act="team-remove" ${S.teams.length <= 2 ? 'disabled' : ''}>${MINUS}Remove team</button>
         <button class="btn" data-act="team-add" ${S.teams.length >= 5 ? 'disabled' : ''}>${PLUS}Add team</button>
       </div>
     </section>
 
     <section>
-      <h2>Who chooses first</h2>
+      <h2>Who plays first?</h2>
       <div class="row">
         ${S.teams.map((t, i) => `<button class="btn chip ${i === S.picker ? 'on' : ''}" data-act="first" data-i="${i}">${esc(t.name)}</button>`).join('')}
         <button class="btn" data-act="draw">🎲 Randomize</button>
       </div>
+    </section>
+
+    <section>
+      <h2>Categories</h2>
+      <div class="row cat-count">
+        <button class="btn" data-act="cat-count" data-d="-1" ${S.catCount <= CAT_MIN ? 'disabled' : ''} aria-label="Fewer categories">${MINUS}</button>
+        <span class="cat-n">${S.catCount}</span>
+        <button class="btn" data-act="cat-count" data-d="1" ${S.catCount >= CAT_MAX ? 'disabled' : ''} aria-label="More categories">${PLUS}</button>
+        <span class="cat-warn">${catProblem() ? `⚠️ ${esc(catProblem())}` : ''}</span>
+      </div>
+      <div class="row cat-pick">${SET_CATS.map((c, i) => `<button class="btn chip ${S.cats.includes(i) ? 'on' : ''}" data-act="cat-pick" data-i="${i}">${esc(c.name)}</button>`).join('')}</div>
     </section>
 
     <section>
@@ -691,46 +934,55 @@ function renderSetup() {
     <section>
       <h2>Power-ups</h2>
       <div class="row">
+        <button class="btn" data-act="pu-show">${PU_ICON} Place power-ups</button>
         <button class="btn" data-act="pu-random">🔀 Shuffle power-ups</button>
       </div>
     </section>
 
     <div class="start-row">
-      ${S.powerups.length !== POWERUP_COUNT ? `<span class="muted">Place ${POWERUP_COUNT} power-ups to start</span>` : ''}
-      <button class="btn primary big" data-act="start" ${S.powerups.length !== POWERUP_COUNT ? 'disabled' : ''}>Start game ▶</button>
+      ${catProblem() || allPlaced() ? '' : `<span class="muted">Place all ${POWERUP_COUNT} power-ups to start</span>`}
+      <button class="btn primary big" data-act="start" ${catProblem() || !allPlaced() ? 'disabled' : ''}>Start game ▶</button>
     </div>
   </div>
   <div class="settings">
     <button class="btn" data-act="menu" title="Settings" aria-label="Settings">${GEAR_ICON}</button>
     ${MENU ? `<div class="settings-menu">
-      <button class="btn" data-act="name-open">🏷️ Quiz name…</button>
-      <button class="btn" data-act="sets-open">📋 Question sets…</button>
-      <button class="btn" data-act="pu-show">${ICONS.powerup} Power-ups…</button>
-      <button class="btn" data-act="theme-open">🎨 Themes…</button>
+      <button class="btn" data-act="name-open">🏷️ Quiz name</button>
+      <button class="btn" data-act="sets-open">📋 Question sets</button>
+      <button class="btn" data-act="theme-open">🎨 Themes</button>
+      <button class="btn" data-act="people-open">👥 Teams &amp; players</button>
+      <button class="btn" data-act="stats-open">📊 Statistics</button>
+      <button class="btn" data-act="history-open">📜 Game history</button>
+      <button class="btn" data-act="save-open">💾 Save file</button>
     </div>` : ''}
   </div>
   ${puModal ? `
   <div class="modal-backdrop">
     <div class="modal">
-      <div class="qa-head"><h2>${ICONS.powerup} Power-up squares</h2>${closeX('pu-hide')}</div>
+      <div class="qa-head"><h2>${PU_ICON} Power-up squares</h2>${closeX('pu-hide')}</div>
       <p class="warn">Only open this when the screen isn't shared with the guests.</p>
-      <p class="muted">${S.powerups.length} of ${POWERUP_COUNT} placed · click a square to add or remove a power-up</p>
-      <div class="mini">
+      <p class="muted">${POWER_KINDS.map((k) => `${powerLabel(k)} ${placed(k)} of ${POWERS[k].count}`).join(' · ')} · click a square to change it</p>
+      <div class="mini" style="grid-template-columns: repeat(${CATS.length}, 1fr)">
         ${CATS.map((c) => `<div class="mh">${esc(c.name)}</div>`).join('')}
         ${VALUES.map((v, r) => CATS.map((_, c) => {
           const id = `${c}-${r}`;
-          return `<button class="${pu.has(id) ? 'pu' : ''}" data-act="pu-toggle" data-id="${id}">${pu.has(id) ? ICONS.powerup : v}</button>`;
+          const kind = S.squares[id];
+          return `<button class="${kind ? `pu-${kind}` : ''}" data-act="pu-toggle" data-id="${id}">${kind ? powerIcon(kind) : v}</button>`;
         }).join('')).join('')}
       </div>
       <div class="row modal-actions">
-        <button class="btn" data-act="pu-random">🔀 Randomise</button>
+        <button class="btn" data-act="pu-random">🔀 Shuffle</button>
         <button class="btn" data-act="pu-clear">Clear all</button>
       </div>
     </div>
   </div>` : ''}
   ${qaModal ? qaModalHtml() : ''}
   ${THEME ? themeHtml() : ''}
-  ${NAME ? nameHtml() : ''}`;
+  ${NAME ? nameHtml() : ''}
+  ${PEOPLE ? peopleHtml() : ''}
+  ${STATS ? statsHtml() : ''}
+  ${HISTORY ? (GAME ? gameHtml() : historyHtml()) + deleteGameHtml() : ''}
+  ${SAVEUI ? saveHtml() : ''}`;
 }
 
 // Host popups on the setup screen. Steps of qaModal:
@@ -796,7 +1048,8 @@ function qaGrid(cats, editable = false) {
 let ED = null;
 const AI_OK = () => HELPER && CLAUDE_OK;
 const CAT_TYPES = [['', 'Questions'], ['music', '🎵 Song clips'], ['ballpark', '🎯 Closest wins']];
-const blankCats = () => Array.from({ length: 6 }, () => ({ name: '', qs: Array.from({ length: 5 }, () => ({ q: '', a: '' })) }));
+const blankCat = () => ({ name: '', qs: Array.from({ length: 5 }, () => ({ q: '', a: '' })) });
+const blankCats = () => Array.from({ length: 6 }, blankCat);
 const newEditor = () => ({ step: 'mode', mode: AI_OK() ? 'together' : 'manual', group: '', language: 'English', ideas: [], chosen: [], cats: null, panel: null, name: '', useNow: true, busy: '', error: '', result: null });
 
 function editorHtml() {
@@ -805,9 +1058,9 @@ function editorHtml() {
   if (e.step === 'mode') {
     body = `
       <div class="ed-modes">
-        <button class="ed-mode ${e.mode === 'together' ? 'on' : ''}" data-act="ed-mode" data-mode="together" ${AI_OK() ? '' : 'disabled'}><b>🤝 Build it together</b><span>Pick 6 categories, review every question and swap any you don't like.</span></button>
+        <button class="ed-mode ${e.mode === 'together' ? 'on' : ''}" data-act="ed-mode" data-mode="together" ${AI_OK() ? '' : 'disabled'}><b>🤝 Build it together</b><span>Pick the categories, review every question and swap any you don't like.</span></button>
         <button class="ed-mode ${e.mode === 'surprise' ? 'on' : ''}" data-act="ed-mode" data-mode="surprise" ${AI_OK() ? '' : 'disabled'}><b>🎁 Surprise me</b><span>Claude picks everything and you never see the questions, so you can play too.</span></button>
-        <button class="ed-mode ${e.mode === 'manual' ? 'on' : ''}" data-act="ed-mode" data-mode="manual"><b>✍️ Write it yourself</b><span>Name 6 categories and write all 30 questions and answers.</span></button>
+        <button class="ed-mode ${e.mode === 'manual' ? 'on' : ''}" data-act="ed-mode" data-mode="manual"><b>✍️ Write it yourself</b><span>Name the categories and write every question and answer.</span></button>
       </div>
       ${AI_OK() ? '' : helperNote()}
       ${e.mode === 'manual' ? '' : `<label class="ed-field">Who is playing?
@@ -817,18 +1070,20 @@ function editorHtml() {
     actions = `<span class="spacer"></span><button class="btn primary" data-act="ed-start">${e.mode === 'surprise' ? 'Make my surprise quiz ▶' : e.mode === 'manual' ? 'Name the categories ▶' : 'Suggest categories ▶'}</button>`;
   } else if (e.step === 'names') {
     body = `
-      <p class="muted">Name the 6 categories. Song clips play <b>songs/200.mp3</b> to <b>songs/1000.mp3</b>, so only one category can use them.</p>
+      <p class="muted">Name ${SET_CAT_MIN} to ${SET_CAT_MAX} categories. Song clips play <b>songs/200.mp3</b> to <b>songs/1000.mp3</b>, so only one category can use them.</p>
       <div class="ed-names">
         ${e.cats.map((cat, c) => `
         <label class="ed-name-row"><b>${c + 1}</b>
           <input type="text" data-cat-name="${c}" value="${esc(cat.name)}" maxlength="40" placeholder="Category name">
           <select data-cat-type="${c}">${CAT_TYPES.map(([v, label]) => `<option value="${v}" ${(cat.type || '') === v ? 'selected' : ''}>${label}</option>`).join('')}</select>
+          ${e.cats.length > SET_CAT_MIN ? `<button class="btn ed-mini" data-act="ed-cat-remove" data-c="${c}" title="Remove category" aria-label="Remove category">×</button>` : ''}
         </label>`).join('')}
-      </div>`;
+      </div>
+      ${e.cats.length < SET_CAT_MAX ? `<div class="row"><button class="btn" data-act="ed-cat-add">${PLUS}Add category</button></div>` : ''}`;
     actions = `<button class="btn" data-act="ed-back" data-to="mode">← Back</button><span class="spacer"></span><button class="btn primary" data-act="ed-names-done">Write the questions ▶</button>`;
   } else if (e.step === 'cats') {
     body = `
-      <p class="muted">Choose <b>6</b> categories · ${e.chosen.length} of 6 chosen</p>
+      <p class="muted">Choose ${SET_CAT_MIN} to ${SET_CAT_MAX} categories · ${e.chosen.length} chosen</p>
       <div class="ed-ideas">
         ${e.ideas.map((idea, i) => `
         <button class="ed-idea ${e.chosen.includes(i) ? 'on' : ''}" data-act="ed-pick" data-i="${i}">
@@ -837,7 +1092,7 @@ function editorHtml() {
         </button>`).join('')}
       </div>`;
     actions = `<button class="btn" data-act="ed-back" data-to="mode">← Back</button><button class="btn" data-act="ed-more">More ideas</button><span class="spacer"></span>
-      <button class="btn primary" data-act="ed-draft" ${e.chosen.length === 6 ? '' : 'disabled'}>Draft the questions ▶</button>`;
+      <button class="btn primary" data-act="ed-draft" ${e.chosen.length >= SET_CAT_MIN && e.chosen.length <= SET_CAT_MAX ? '' : 'disabled'}>Draft the questions ▶</button>`;
   } else if (e.step === 'questions') {
     body = qaGrid(e.cats, true) + (e.panel ? panelHtml() : '');
     actions = `<button class="btn" data-act="ed-back" data-to="${e.editId ? 'view' : e.mode === 'manual' ? 'names' : 'cats'}">← ${e.editId ? 'Back without saving' : 'Back to categories'}</button><span class="spacer"></span><button class="btn primary" data-act="ed-to-save">Save this set ▶</button>`;
@@ -916,7 +1171,7 @@ function setsHtml() {
       : SETS.deleting === id
         ? `<span class="ed-warn-inline">Delete for good?</span><button class="btn ed-mini danger" data-act="set-delete-yes" data-id="${id}">🗑 Delete</button><button class="btn ed-mini" data-act="set-delete" data-id="">Keep</button>`
         : `<button class="btn ed-mini" data-act="set-view" data-id="${id}">👁 View</button>
-           <a class="btn ed-mini" href="question-sets/${id}.pdf" target="_blank">📄 Rules</a>
+           <button class="btn ed-mini" data-act="set-rules" data-id="${id}">📄 Rules</button>
            <button class="btn ed-mini" data-act="set-rename" data-id="${id}">✎ Rename</button>
            <button class="btn ed-mini" data-act="set-delete" data-id="${id}">🗑 Delete</button>`;
     return `
@@ -1052,12 +1307,12 @@ function fitQaModal() {
 function teamCards() {
   return S.teams.map((t, i) => {
     const picking = i === S.picker;
-    const dots = picking ? `<span class="dots" title="Question ${S.streak + 1} of ${MAX_STREAK} in a row">${Array.from({ length: MAX_STREAK }, (_, k) => `<i class="${k <= S.streak ? 'on' : ''}"></i>`).join('')}</span>` : '';
+    const dots = picking ? `<span class="dots" title="Question ${S.streak + 1} of ${MAX_STREAK} in a row">${Array.from({ length: MAX_STREAK }, (_, k) => `<i class="${k < S.streak ? 'done' : k === S.streak ? 'now' : ''}"></i>`).join('')}</span>` : '';
     return `
     <div class="team ${picking ? 'picking' : ''}${S.current && S.current.step === 'reveal' && i === S.current.picker ? ' got-card' : ''}">
       <div class="tname">${esc(t.name)}</div>
       <div class="tscore">${t.score}</div>
-      <div class="tmeta"><span class="cards">${ICONS.powerup} <b>${t.cards}</b></span>${dots}</div>
+      <div class="tmeta"><span class="cards">${POWER_KINDS.filter((k) => t[HOLD[k]] > 0).map((k) => `<span title="${POWERS[k].name}">${powerIcon(k)}${t[HOLD[k]] > 1 ? ` <b>${t[HOLD[k]]}</b>` : ''}</span>`).join(' ')}</span>${dots}</div>
     </div>`;
   }).join('');
 }
@@ -1079,12 +1334,12 @@ function renderBoard() {
         <button class="btn board-gear" data-act="game-settings" title="Settings" aria-label="Settings">${GEAR_ICON}</button>
       </div>
     </header>
-    <div class="board">
-      ${CATS.map((c) => `<div class="cat">${esc(caps(c.name))}</div>`).join('')}
+    <div class="board" style="--cols: ${CATS.length}">
+      ${CATS.map((c, k) => `<div class="cat" data-col="${k % 6}">${esc(caps(c.name))}</div>`).join('')}
       ${VALUES.map((v, r) => CATS.map((_, c) => {
         const id = `${c}-${r}`, done = !!S.played[id];
-        if (found && found.id === id) return `<button class="cell pu-found" disabled><span class="gift">${ICONS.powerup}</span>${sparkles()}</button>`;
-        return `<button class="cell ${done ? 'done' : ''}" data-act="open" data-id="${id}" ${done ? 'disabled' : ''}>${done ? '' : v}</button>`;
+        if (found && found.id === id) return `<button class="cell pu-found" data-col="${c % 6}" disabled><span class="gift">${powerIcon(foundOf(found))}</span>${sparkles()}</button>`;
+        return `<button class="cell ${done ? 'done' : ''}" data-col="${c % 6}" data-act="open" data-id="${id}" ${done ? 'disabled' : ''}>${done ? '' : v}</button>`;
       }).join('')).join('')}
       ${found ? powerupBanner(found) : ''}
     </div>
@@ -1118,12 +1373,41 @@ function powerupBanner(cur) {
   const where = r <= 2 ? 'bottom' : 'top';
   return `
     <div class="pu-banner ${where}">
-      <h2>${ICONS.powerup} POWER-UP!</h2>
-      <p><b>${esc(S.teams[cur.picker].name)}</b> found a second-guess card</p>
+      <h2>${powerIcon(foundOf(cur))} ${POWERS[foundOf(cur)].name.toUpperCase()}!</h2>
+      <p><b>${esc(S.teams[cur.picker].name)}</b> ${{ guess: 'can give two answers on one question', piggy: "can copy another team's answer once", double: 'can double its points on one question' }[foundOf(cur)]}</p>
       <div class="row">
         <button class="btn primary big" data-act="show-q">Show question ▶</button>
       </div>
     </div>`;
+}
+
+// Song and Artist marks for a song question: either one, or both together
+function songButtons(i, mine) {
+  const song = mine === 'right' || mine === 'artist', artist = mine === 'artist' || mine === 'only';
+  const songTo = song ? (artist ? 'only' : 'blank') : (artist ? 'artist' : 'right');
+  const artistTo = artist ? (song ? 'right' : 'blank') : (song ? 'artist' : 'only');
+  return `<button class="mbtn right ${song ? 'on' : ''}" data-act="mark" data-i="${i}" data-r="${songTo}">✓ Song</button>
+    <button class="mbtn right ${artist ? 'on' : ''}" data-act="mark" data-i="${i}" data-r="${artistTo}">✓ Artist</button>`;
+}
+
+// Power-up buttons for one team: Second guess, Piggy-back and Double points
+function cardButtons(cur, t, i) {
+  const used = cur.used.includes(i), copy = copyBy(cur, i), doubled = (cur.doubled || []).includes(i);
+  const guess = t.cards > 0 || used
+    ? `<button class="ubtn ${used ? 'on' : ''}" data-act="use" data-i="${i}" title="The team gives a second answer">${powerLabel('guess')}${used ? '' : '?'}</button>` : '';
+  const piggy = t.piggy > 0 || copy
+    ? `<button class="ubtn pig ${copy ? 'on' : ''}" data-act="copy" data-i="${i}" title="The team copies another team's answer">${powerLabel('piggy')}${copy ? ` on ${esc(S.teams[copy.from].name)}` : '?'}</button>` : '';
+  const double = t.doubles > 0 || doubled
+    ? `<button class="ubtn dbl ${doubled ? 'on' : ''}" data-act="double" data-i="${i}" title="The team's points for this question count double">${powerLabel('double')}${doubled ? '' : '?'}</button>` : '';
+  return guess + piggy + double;
+}
+
+// Shrinks the answer screen's middle part when it is taller than the room between the header and the buttons
+function fitOverlay() {
+  const body = $('.ov-body'), fit = $('.ov-fit'); if (!body || !fit) return;
+  fit.style.zoom = '';
+  const need = fit.scrollHeight, room = body.clientHeight;
+  if (need > room) fit.style.zoom = (Math.floor((room / need) * 1000) / 1000).toFixed(3);
 }
 
 function renderOverlay() {
@@ -1146,7 +1430,7 @@ function renderOverlay() {
   if (cur.step === 'question') {
     body = `
       <p class="question${!music && q.q.length > 60 ? " long" : ""}">${qText}</p>
-      ${music ? `<p class="q-sub">Write the song (extra 50 points for the artist)</p>
+      ${music ? `<p class="q-sub">Write the song and the artist (+${ARTIST_BONUS} for the artist)</p>
         <button id="clipbtn" class="btn clip-btn hidden" data-act="play-clip">▶ Play clip</button>
         <p id="clipplays" class="q-sub"></p>` : ''}
       ${closest ? '<p class="q-sub">🎯 Closest answer wins</p>' : ''}
@@ -1165,12 +1449,10 @@ function renderOverlay() {
       <p class="question${!music && q.q.length > 60 ? " long" : ""}">${qText}</p>
       <div class="card-pop${animatedCards === cur.id ? '' : ' anim'}">
         <div class="card-check">
-          <h3>${ICONS.powerup} Is any team using a power-up card?</h3>
+          <h3>${PU_ICON} Is any team playing a power-up?</h3>
           <div class="score-grid">${S.teams.map((t, i) => {
-            const used = cur.used.includes(i);
-            if (!(t.cards > 0 || used)) return '';
-            return `<span class="sname">${esc(t.name)}</span>
-              <button class="ubtn ${used ? 'on' : ''}" data-act="use" data-i="${i}" title="The team handed in a card for a second guess">${ICONS.powerup} ${used ? 'Card used' : 'Used a card?'}</button>`;
+            const buttons = cardButtons(cur, t, i);
+            return buttons ? `<span class="sname">${esc(t.name)}</span><span class="cbtns">${buttons}</span>` : '';
           }).join('')}</div>
           <div class="row"><button class="btn primary big" data-act="cards-done">Show answer ▶</button></div>
         </div>
@@ -1184,23 +1466,35 @@ function renderOverlay() {
       <div class="score-pick">
         <h3>${closest ? 'Which team was closest?' : `How did each team answer? <small>Wrong answer −${penalty(v)}, blank costs nothing</small>`}</h3>
         <div class="score-grid">${S.teams.map((t, i) => {
-          const res = resultOf(cur, i), used = cur.used.includes(i);
-          const canUse = !closest && (t.cards > 0 || used);
+          const res = resultOf(cur, i), exact = res === 'exact';
+          const buttons = cardButtons(cur, t, i), copy = copyBy(cur, i), doubled = (cur.doubled || []).includes(i);
           const tag = i === cur.picker ? '<span class="tag">choosing</span>' : '';
-          const ok = res === 'right' || res === 'artist';
-          const gain = ok ? `+${v}${res === 'artist' ? ` +${ARTIST_BONUS} artist` : ''}${i === cur.picker ? ` <b>+${BONUS} bonus</b>` : ''}`
-            : res === 'wrong' ? `<span class="loss">−${penalty(v)}</span>` : '';
-          const options = music ? ['right', 'artist', 'wrong', 'blank'] : ['right', 'wrong', 'blank'];
-          const labels = { right: music ? '✓ Song' : '✓ Right', artist: '✓ Song + artist', wrong: '✗ Wrong', blank: '– Blank' };
-          const marks = closest
-            ? `<button class="mbtn right ${res === 'right' ? 'on' : ''}" data-act="mark" data-i="${i}" data-r="${res === 'right' ? 'blank' : 'right'}">🎯 Closest</button>`
-            : options.map((r) =>
-                `<button class="mbtn ${r === 'artist' ? 'right' : r} ${res === r ? 'on' : ''}" data-act="mark" data-i="${i}" data-r="${r}">${labels[r]}</button>`).join('');
+          const ok = isRight(res);
+          const pills = ok ? [`<i class="pill win">+${v}</i>`,
+            res === 'artist' ? `<i class="pill extra">+${ARTIST_BONUS} artist</i>` : '',
+            exact ? `<i class="pill extra">+${EXACT_BONUS} exact</i>` : '',
+            doubled ? `<i class="pill extra">${powerIcon('double')} ×2</i>` : '', getsBonus(cur, i) ? `<i class="pill extra">+${BONUS} choosing</i>` : '']
+            : res === 'only' ? [`<i class="pill win">+${ARTIST_BONUS} artist</i>`, doubled ? `<i class="pill extra">${powerIcon('double')} ×2</i>` : '']
+            : res === 'wrong' && !closest ? [`<i class="pill loss">−${penalty(v)}</i>`, doubled ? `<i class="pill loss">${powerIcon('double')} ×2</i>` : ''] : [];
+          const delta = teamPoints(cur, i, res, v, closest);
+          const gain = pills.length ? `<span class="parts">${pills.join('')}</span>${delta ? `<b class="total${t.score + delta < 0 ? ' neg' : ''}">${t.score + delta}</b>` : ''}` : '';
+          // Pills pop in only when this team's result changes
+          const key = `${cur.id}:${i}`, pop = gain && lastGains[key] !== gain ? ' pop' : '';
+          lastGains[key] = gain;
+          const labels = { right: '✓ Right', wrong: '✗ Wrong', blank: '– Blank' };
+          const note = copy ? `<span class="copy-note">${powerIcon('piggy')} ${cur.used.includes(i) ? 'Or' : 'Same as'} ${esc(S.teams[copy.from].name)}</span>` : '';
+          // The buttons show the team's own answer, which may differ from its result when it also copies
+          const mine = markOf(cur, i), mineOk = isRight(mine) && mine !== 'exact', mineExact = mine === 'exact';
+          const marks = copy && !cur.used.includes(i) ? note : note + (closest
+            ? `<button class="mbtn right ${mineOk ? 'on' : ''}" data-act="mark" data-i="${i}" data-r="${mineOk ? 'blank' : 'right'}">🎯 Closest</button>
+               <button class="mbtn right ${mineExact ? 'on' : ''}" data-act="mark" data-i="${i}" data-r="${mineExact ? 'blank' : 'exact'}">⭐ Exact</button>`
+            : (music ? songButtons(i, mine) : `<button class="mbtn right ${mine === 'right' ? 'on' : ''}" data-act="mark" data-i="${i}" data-r="right">${labels.right}</button>`)
+              + ['wrong', 'blank'].map((r) => `<button class="mbtn ${r} ${mine === r ? 'on' : ''}" data-act="mark" data-i="${i}" data-r="${r}">${labels[r]}</button>`).join(''));
           return `<div class="srow">
             <span class="sname">${esc(t.name)}${tag}</span>
             <span class="marks">${marks}</span>
-            ${canUse ? `<button class="ubtn ${used ? 'on' : ''}" data-act="use" data-i="${i}" title="The team handed in a card for a second guess">${ICONS.powerup} ${used ? 'Card used' : 'Used a card?'}</button>` : '<span></span>'}
-            <span class="gain">${gain}</span>
+            ${buttons ? `<span class="cbtns">${buttons}</span>` : '<span></span>'}
+            <span class="gain${pop}">${gain}</span>
           </div>`;
         }).join('')}</div>
       </div>`;
@@ -1209,10 +1503,10 @@ function renderOverlay() {
 
   ov.innerHTML = `
     <div class="ov-head"><span class="ov-cat">${esc(caps(cat.name))}</span><span class="ov-val">${v}</span><span class="ov-by">Chosen by ${esc(picker.name)}</span></div>
-    <div class="ov-body">${body}</div>
+    <div class="ov-body"><div class="ov-fit">${body}</div></div>
     <div class="ov-actions">${actions}</div>`;
 
-  if (cur.step === 'answer') animatedAnswer = cur.id;
+  if (cur.step === 'answer') { animatedAnswer = cur.id; fitOverlay(); }
   if (cur.step === 'cards') animatedCards = cur.id;
   if (cur.step === 'question') {
     timerDraw();
@@ -1245,12 +1539,12 @@ function openQuestion(id) {
   if (S.played[id] || S.current) return;
   animatedAnswer = null;
   const before = snapshot();
-  const powerup = S.powerups.includes(id);
-  if (powerup) S.teams[S.picker].cards++;
+  const found = S.squares[id] || null;
+  if (found) { const key = HOLD[found]; S.teams[S.picker][key] = (S.teams[S.picker][key] || 0) + 1; }
   // Power-up squares celebrate on the board first, other squares open the question
-  S.current = { id, step: powerup ? 'reveal' : 'question', powerup, picker: S.picker, correct: [], wrong: [], artist: [], used: [], before };
+  S.current = { id, step: found ? 'reveal' : 'question', found, copies: [], doubled: [], picker: S.picker, correct: [], wrong: [], artist: [], only: [], exact: [], used: [], before };
   save(); render();
-  if (powerup) { sound.powerup(); return; }
+  if (found) { sound.powerup(); return; }
   beginQuestion();
 }
 
@@ -1264,7 +1558,8 @@ function beginQuestion() {
 
 function cancelQuestion() {
   const cur = S.current; if (!cur) return;
-  if (cur.powerup) S.teams[cur.picker].cards = Math.max(0, S.teams[cur.picker].cards - 1);
+  const found = foundOf(cur);
+  if (found) { const t = S.teams[cur.picker], key = HOLD[found]; t[key] = Math.max(0, (t[key] || 0) - 1); }
   S.current = null;
   timerStop(); stopClip();
   save(); render();
@@ -1274,16 +1569,24 @@ function finishQuestion() {
   const cur = S.current; if (!cur) return;
   const [, r] = parseId(cur.id);
   const v = VALUES[r];
-  const closest = isClosest(...parseId(cur.id));
-  cur.correct.forEach((i) => { S.teams[i].score += v; });
-  (cur.artist || []).forEach((i) => { if (cur.correct.includes(i)) S.teams[i].score += ARTIST_BONUS; });
-  if (!closest) (cur.wrong || []).forEach((i) => { S.teams[i].score -= penalty(v); });
-  cur.used.forEach((i) => { S.teams[i].cards = Math.max(0, S.teams[i].cards - 1); });
-
+  const [c] = parseId(cur.id), q = CATS[c].qs[r];
+  const closest = isClosest(c, r);
   const prevPicker = cur.picker;
+  const results = S.teams.map((_, i) => resultOf(cur, i));
+  const points = results.map((res, i) => teamPoints(cur, i, res, v, closest));
+  S.teams.forEach((t, i) => { t.score += points[i]; });
+  const spend = (i, key) => { S.teams[i][key] = Math.max(0, (S.teams[i][key] || 0) - 1); };
+  cur.used.forEach((i) => spend(i, 'cards'));
+  copiesOf(cur).forEach((x) => spend(x.by, 'piggy'));
+  (cur.doubled || []).forEach((i) => spend(i, 'doubles'));
+
+  S.log = (S.log || []).concat({
+    cat: c, catName: CATS[c].name, value: v, type: CATS[c].type || null, closest, picker: prevPicker, found: foundOf(cur), copies: copiesOf(cur), doubled: [...(cur.doubled || [])],
+    q: q.q || null, a: q.a, h: q.h || null,
+    results, cards: [...cur.used], points, scores: S.teams.map((t) => t.score),
+  });
   let msg;
-  if (cur.correct.includes(prevPicker)) {
-    S.teams[prevPicker].score += BONUS;
+  if (isRight(results[prevPicker])) {
     S.streak++;
     if (S.streak >= MAX_STREAK) {
       S.picker = nextTeam(prevPicker); S.streak = 0;
@@ -1304,7 +1607,7 @@ function finishQuestion() {
 
   if (allPlayed()) {
     document.querySelectorAll('.toast').forEach((t) => t.remove());
-    S.phase = 'end'; save(); render(); sound.fanfare(); return;
+    S.phase = 'end'; recordGame(); save(); render(); sound.fanfare(); writeSave(); return;
   }
   save(); render();
   sound.done(); toast(msg);
@@ -1316,6 +1619,7 @@ function undo() {
   const prev = JSON.parse(h.pop());
   prev.history = h;
   S = prev;
+  useGameCats();
   save(); render();
   toast('Last question undone');
 }
@@ -1340,17 +1644,46 @@ function startQuestionTimer() {
 
 const handlers = {
   // Setup
-  'team-add'() { S.teams.push({ name: `Team ${S.teams.length + 1}`, score: 0, cards: 0 }); save(); render(); },
-  'team-remove'() { S.teams.pop(); S.picker = Math.min(S.picker, S.teams.length - 1); save(); render(); },
+  'team-add'() { S.teams.push({ name: freeTeamName(), score: 0, cards: 0, piggy: 0, doubles: 0, teamId: null, players: [] }); save(); render(); },
+  'team-remove'(b) {
+    const i = +b.dataset.i;
+    if (S.teams.length <= 2) return;
+    S.teams.splice(i, 1);
+    if (S.picker > i) S.picker--;
+    S.picker = Math.min(S.picker, S.teams.length - 1);
+    save(); render();
+  },
   first(b) { S.picker = +b.dataset.i; save(); render(); },
   draw() {
     S.picker = Math.floor(Math.random() * S.teams.length); save(); render();
-    sound.open(); toast(`${S.teams[S.picker].name} chooses first!`);
+    sound.open(); toast(`${S.teams[S.picker].name} plays first!`);
   },
+  'cat-count'(b) {
+    const n = clampCats(S.catCount + +b.dataset.d);
+    S.catCount = n;
+    if (SET_CATS.length <= n) S.cats = firstCats(n);
+    else {
+      for (let i = 0; S.cats.length < n; i++) if (!S.cats.includes(i)) S.cats.push(i);
+      S.cats.sort((x, y) => x - y).splice(n);
+    }
+    useGameCats(); shufflePowerups(); save(); render();
+  },
+  'cat-pick'(b) {
+    const i = +b.dataset.i, k = S.cats.indexOf(i);
+    if (k >= 0 && S.cats.length === 1) return;
+    k >= 0 ? S.cats.splice(k, 1) : S.cats.push(i);
+    S.cats.sort((x, y) => x - y);
+    useGameCats(); shufflePowerups(); save(); render();
+  },
+  // Empty → second guess → Piggy-back → Double points → empty, skipping kinds that are all placed
   'pu-toggle'(b) {
-    const id = b.dataset.id, i = S.powerups.indexOf(id);
-    if (i >= 0) S.powerups.splice(i, 1);
-    else if (S.powerups.length < POWERUP_COUNT) S.powerups.push(id);
+    const id = b.dataset.id, order = [null, ...POWER_KINDS], at = order.indexOf(S.squares[id] || null);
+    delete S.squares[id];
+    for (let step = 1; step <= order.length; step++) {
+      const next = order[(at + step) % order.length];
+      if (!next) break;
+      if (placed(next) < POWERS[next].count) { S.squares[id] = next; break; }
+    }
     save(); render();
   },
   menu() { MENU = !MENU; render(); },
@@ -1365,7 +1698,7 @@ const handlers = {
     render();
   },
   'set-edit'() {
-    ED = { ...newEditor(), step: 'questions', cats: JSON.parse(JSON.stringify(VIEW.set.categories)), editId: VIEW.id, name: VIEW.set.name, rulesKey: rulesKey(VIEW.set.categories) };
+    ED = { ...newEditor(), step: 'questions', cats: JSON.parse(JSON.stringify(VIEW.set.categories)), editId: VIEW.id, name: VIEW.set.name };
     qaModal = 3; render();
   },
   // Question editor
@@ -1383,12 +1716,14 @@ const handlers = {
       ED.ideas = (await api('POST', 'ai/categories', edRequest())).categories; ED.chosen = []; ED.step = 'cats';
     });
   },
+  'ed-cat-add'() { if (ED.cats.length < SET_CAT_MAX) ED.cats.push(blankCat()); render(); },
+  'ed-cat-remove'(b) { if (ED.cats.length > SET_CAT_MIN) ED.cats.splice(+b.dataset.c, 1); render(); },
   'ed-names-done'() {
     const cats = ED.cats;
     cats.forEach((cat) => { cat.name = cat.name.trim(); });
     const count = (type) => cats.filter((cat) => cat.type === type).length;
     ED.error = cats.some((cat) => !cat.name) ? 'Give every category a name.'
-      : new Set(cats.map((cat) => cat.name.toLowerCase())).size < 6 ? 'Give every category a different name.'
+      : new Set(cats.map((cat) => cat.name.toLowerCase())).size < cats.length ? 'Give every category a different name.'
       : count('music') > 1 ? 'Only one category can use song clips.'
       : count('ballpark') > 1 ? 'Only one category can be a closest-wins category.' : '';
     if (!ED.error) { ED.step = 'questions'; ED.panel = null; }
@@ -1403,11 +1738,11 @@ const handlers = {
   },
   'ed-pick'(b) {
     const i = +b.dataset.i, k = ED.chosen.indexOf(i);
-    if (k >= 0) ED.chosen.splice(k, 1); else if (ED.chosen.length < 6) ED.chosen.push(i);
+    if (k >= 0) ED.chosen.splice(k, 1); else if (ED.chosen.length < SET_CAT_MAX) ED.chosen.push(i);
     render();
   },
   'ed-draft'() {
-    return edBusy('Claude is writing 30 questions… this can take a minute or two', async () => {
+    return edBusy(`Claude is writing ${ED.chosen.length * VALUES.length} questions… this can take a minute or two`, async () => {
       const cats = ED.chosen.map((i) => ({ name: ED.ideas[i].name, ...(ED.ideas[i].type ? { type: ED.ideas[i].type } : {}) }));
       ED.cats = (await api('POST', 'ai/questions', { ...edRequest(), categories: cats })).categories;
       ED.panel = null; ED.step = 'questions';
@@ -1459,7 +1794,7 @@ const handlers = {
       const body = { name: ED.name.trim(), categories: ED.cats };
       let id = ED.editId, note = '';
       if (!HELPER) {
-        const saved = await saveSetLocally(id, body, ED.rulesKey);
+        const saved = await saveSetLocally(id, body);
         if (saved.downloaded) { openSets(saved.note); return; }
         ({ id, note } = saved);
       } else {
@@ -1486,6 +1821,79 @@ const handlers = {
   },
   // Question sets
   'sets-open'() { openSets(); },
+  // Team and player pickers
+  'pick-team'(b) {
+    const slot = S.teams[+b.dataset.i], team = SAVE.teams.find((t) => t.id === b.dataset.id);
+    if (!team) return;
+    slot.name = team.name; slot.teamId = team.id; slot.players = [...team.players];
+    save(); render();
+  },
+  'pick-player'(b) {
+    const scope = b.dataset.scope, id = b.dataset.id || addPlayer(b.dataset.new || ''), list = scopeList(scope);
+    if (id && !list.includes(id)) list.push(id);
+    save(); if (scope.startsWith('team:')) writeSave();
+    render();
+    const again = document.querySelector(`[data-player-for="${CSS.escape(scope)}"]`);
+    if (again) again.focus();
+  },
+  'player-remove'(b) {
+    const list = scopeList(b.dataset.scope), k = list.indexOf(b.dataset.pid);
+    if (k >= 0) list.splice(k, 1);
+    save(); if (b.dataset.scope.startsWith('team:')) writeSave();
+    render();
+  },
+  // Teams & players page
+  'people-open'() { PEOPLE = { deleting: null }; render(); },
+  'people-close'() { PEOPLE = null; render(); },
+  'team-delete'(b) { PEOPLE.deleting = b.dataset.id || null; render(); },
+  'team-delete-yes'(b) {
+    const id = b.dataset.id;
+    SAVE.teams = SAVE.teams.filter((t) => t.id !== id);
+    S.teams.forEach((t) => { if (t.teamId === id) t.teamId = null; });
+    PEOPLE.deleting = null; save(); writeSave(); render();
+  },
+  'player-delete'(b) { PEOPLE.deleting = b.dataset.id || null; render(); },
+  'player-delete-yes'(b) {
+    const id = b.dataset.id, drop = (list) => list.filter((x) => x !== id);
+    SAVE.players = SAVE.players.filter((p) => p.id !== id);
+    SAVE.teams.forEach((t) => { t.players = drop(t.players); });
+    S.teams.forEach((t) => { t.players = drop(t.players || []); });
+    PEOPLE.deleting = null; save(); writeSave(); render();
+  },
+  // Statistics and save file
+  'stats-open'() { STATS = true; render(); },
+  'stats-close'() { STATS = false; render(); },
+  'history-open'() { HISTORY = true; GAME = null; render(); },
+  'history-close'() { HISTORY = false; GAME = null; DELETING_GAME = null; render(); },
+  'game-delete'(b) { DELETING_GAME = b.dataset.id; render(); },
+  'game-delete-no'() { DELETING_GAME = null; render(); },
+  async 'game-delete-yes'() {
+    SAVE.games = SAVE.games.filter((g) => g.id !== DELETING_GAME);
+    if (GAME === DELETING_GAME) GAME = null;
+    DELETING_GAME = null; render();
+    await writeSave(); toast('Game deleted');
+  },
+  'game-open'(b) { GAME = b.dataset.id; render(); },
+  'game-back'() { GAME = null; render(); },
+  'stats-pdf'() { openPdf(statsPdf, "Couldn't make the PDF"); },
+  'game-pdf'(b) { openPdf(() => gamePdf(b.dataset.id), "Couldn't make the PDF"); },
+  'save-open'() { SAVEUI = { clearing: false, error: '' }; render(); },
+  'save-close'() { SAVEUI = null; render(); },
+  async 'save-choose'() {
+    dirStore('readwrite', null, 'save');
+    SAVEUI.error = ''; render();
+    if (!await writeSave()) SAVEUI.error = 'Not saved yet. Choose the file called save_file.js in the quiz folder.';
+    else toast('Saving to save_file.js');
+    render();
+  },
+  'save-clear'() { SAVEUI.clearing = !SAVEUI.clearing; render(); },
+  async 'save-clear-yes'() {
+    SAVE = emptySave();
+    S.teams.forEach((t) => { t.teamId = null; t.players = []; });
+    SAVEUI.clearing = false; save(); render();
+    await writeSave(); toast('Save file cleared'); render();
+  },
+  'set-rules'(b) { openRules(b.dataset.id); },
   'set-rename'(b) { SETS.renaming = b.dataset.id || null; SETS.deleting = null; render(); },
   async 'set-rename-save'(b) {
     const id = b.dataset.id, name = ($('[data-rename]').value || '').trim();
@@ -1495,7 +1903,7 @@ const handlers = {
       if (HELPER) await api('POST', `sets/${id}/rename`, { name });
       else {
         const set = await loadSet(id);
-        const saved = await saveSetLocally(id, { name, categories: set.categories }, rulesKey(set.categories));
+        const saved = await saveSetLocally(id, { name, categories: set.categories });
         if (saved.downloaded) SETS.done = saved.note;
       }
       if (ACTIVE && ACTIVE.id === id && !SETS.done) ACTIVE.name = name;
@@ -1567,15 +1975,20 @@ const handlers = {
     THEME.busy = ''; render();
   },
   'pu-random'() {
-    S.powerups = randomPowerups(); save(); render();
-    if (!puModal) toast('Power-ups shuffled');
+    shufflePowerups(); save(); render();
+    if (!puModal) toast(`${PU_ICON} Power-ups shuffled`);
   },
-  'pu-clear'() { S.powerups = []; save(); render(); },
+  'pu-clear'() { S.squares = {}; save(); render(); },
   start() {
-    puModal = false; qaModal = 0; ED = null; VIEW = null; THEME = null; NAME = null;
-    S.teams = S.teams.map((t, i) => ({ name: t.name.trim() || `Team ${i + 1}`, score: 0, cards: 0 }));
-    S.played = {}; S.history = []; S.current = null; S.streak = 0; S.phase = 'board';
+    if (catProblem()) return;
+    puModal = false; qaModal = 0; ED = null; VIEW = null; THEME = null; NAME = null; PEOPLE = null; STATS = false; HISTORY = false; GAME = null; SAVEUI = null;
+    S.teams.forEach((t) => { t.name = t.name.trim(); });
+    S.teams.forEach((t) => { if (!t.name) t.name = freeTeamName(); });
+    S.teams = S.teams.map((t) => ({ ...t, score: 0, cards: 0, piggy: 0, doubles: 0, players: t.players || [] }));
+    const changed = commitTeams();
+    S.played = {}; S.history = []; S.current = null; S.streak = 0; S.phase = 'board'; S.log = []; S.gameId = newId('g');
     save(); render();
+    if (changed) writeSave();
   },
   // Board
   open(b) { openQuestion(b.dataset.id); },
@@ -1583,7 +1996,7 @@ const handlers = {
   new() {
     if (!confirm('Start a new game? All scores will be cleared.')) return;
     timerStop(); stopClip();
-    S = freshState(S); save(); render();
+    S = freshState(S); useGameCats(); save(); render();
   },
   'game-settings'() { GAME_SETTINGS = true; render(); },
   'game-settings-close'() { GAME_SETTINGS = false; render(); },
@@ -1616,14 +2029,36 @@ const handlers = {
     cur.correct = cur.correct.filter((x) => x !== i);
     cur.wrong = (cur.wrong || []).filter((x) => x !== i);
     cur.artist = (cur.artist || []).filter((x) => x !== i);
-    if (r === 'right' || r === 'artist') cur.correct.push(i);
+    cur.exact = (cur.exact || []).filter((x) => x !== i);
+    cur.only = (cur.only || []).filter((x) => x !== i);
+    if (isRight(r)) cur.correct.push(i);
+    if (r === 'exact') cur.exact.push(i);
     if (r === 'artist') cur.artist.push(i);
+    if (r === 'only') cur.only.push(i);
     if (r === 'wrong') cur.wrong.push(i);
     save(); renderOverlay();
   },
   use(b) {
-    const i = +b.dataset.i, list = S.current.used, k = list.indexOf(i);
+    const list = S.current.used, i = +b.dataset.i, k = list.indexOf(i);
     k >= 0 ? list.splice(k, 1) : list.push(i);
+    save(); renderOverlay();
+  },
+  // Steps through the teams to copy, then back to none; a team that copies can't be copied
+  copy(b) {
+    const cur = S.current, i = +b.dataset.i;
+    cur.copies = copiesOf(cur); delete cur.copy;
+    const mine = copyBy(cur, i);
+    const others = S.teams.map((_, j) => j).filter((j) => j !== i && !copyBy(cur, j));
+    const next = others[(mine ? others.indexOf(mine.from) : -1) + 1];
+    cur.copies = cur.copies.filter((x) => x.by !== i);
+    if (next !== undefined) cur.copies.push({ by: i, from: next });
+    save(); renderOverlay();
+  },
+  double(b) {
+    const cur = S.current, i = +b.dataset.i;
+    cur.doubled = cur.doubled || [];
+    const k = cur.doubled.indexOf(i);
+    k >= 0 ? cur.doubled.splice(k, 1) : cur.doubled.push(i);
     save(); renderOverlay();
   },
   done() { finishQuestion(); },
@@ -1645,13 +2080,57 @@ document.addEventListener('click', (e) => {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 });
 
+// Pickers: suggestions open on focus, close on blur, Enter takes the first one
+document.addEventListener('focusin', (e) => { const t = e.target; if (t.dataset && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined)) showSuggest(t); });
+document.addEventListener('focusout', (e) => { const t = e.target; if (t.dataset && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined)) hideSuggest(t); });
+document.addEventListener('mousedown', (e) => { if (e.target.closest('.suggest')) e.preventDefault(); });
+document.addEventListener('keydown', (e) => {
+  const t = e.target;
+  if (!t.dataset) return;
+  if (e.key === 'Escape' && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined)) hideSuggest(t);
+  if (e.key !== 'Enter') return;
+  if (t.dataset.playerFor !== undefined || t.dataset.team !== undefined) {
+    const first = SUGGEST && SUGGEST.owner === t && SUGGEST.classList.contains('open') && SUGGEST.querySelector('.sg');
+    if (first) { e.preventDefault(); first.click(); } else if (t.dataset.team !== undefined) t.blur();
+  } else if (t.dataset.newPlayer !== undefined && t.value.trim()) {
+    addPlayer(t.value); writeSave(); render();
+    const again = document.querySelector('[data-new-player]'); if (again) again.focus();
+  }
+});
+// Renames on the Teams & players page are saved when the box is left
+document.addEventListener('change', (e) => {
+  const t = e.target, name = (t.value || '').trim();
+  // A team name typed in full on the setup page picks that saved team, with its players
+  if (t.dataset.team !== undefined && name) {
+    const i = +t.dataset.team, slot = S.teams[i], taken = S.teams.map((x, k) => k !== i && x.teamId).filter(Boolean);
+    const team = SAVE.teams.find((x) => x.name.toLowerCase() === name.toLowerCase() && !taken.includes(x.id));
+    if (team && slot.teamId !== team.id) {
+      slot.name = team.name; slot.teamId = team.id;
+      if (!(slot.players || []).length) slot.players = [...team.players];
+      save(); render();
+    }
+  } else if (t.dataset.editTeam !== undefined && name) {
+    const team = SAVE.teams.find((x) => x.id === t.dataset.editTeam);
+    if (team) { team.name = name; S.teams.forEach((slot) => { if (slot.teamId === team.id) slot.name = name; }); save(); writeSave(); render(); }
+  } else if (t.dataset.editPlayer !== undefined && name) {
+    const p = SAVE.players.find((x) => x.id === t.dataset.editPlayer);
+    if (p) { p.name = name; writeSave(); render(); }
+  }
+});
+
 document.addEventListener('input', (e) => {
   const t = e.target;
   if (t.dataset.team !== undefined) {
-    S.teams[+t.dataset.team].name = t.value;
+    const slot = S.teams[+t.dataset.team];
+    slot.name = t.value;
+    // Typing a new name starts a new team
+    if (slot.teamId && (SAVE.teams.find((x) => x.id === slot.teamId) || {}).name !== t.value) slot.teamId = null;
+    showSuggest(t);
     const chip = document.querySelector(`[data-act="first"][data-i="${t.dataset.team}"]`);
     if (chip) chip.textContent = t.value || `Team ${+t.dataset.team + 1}`;
     save();
+  } else if (t.dataset.playerFor !== undefined) {
+    showSuggest(t);
   } else if (t.dataset.catName !== undefined && ED) {
     ED.cats[+t.dataset.catName].name = t.value;
   } else if (t.dataset.catType !== undefined && ED) {
@@ -1679,7 +2158,7 @@ async function api(method, path, body) {
   return data;
 }
 
-const validCats = (cats) => Array.isArray(cats) && cats.length === 6 && cats.every((c) =>
+const validCats = (cats) => Array.isArray(cats) && cats.length >= SET_CAT_MIN && cats.length <= SET_CAT_MAX && cats.every((c) =>
   c && c.name && Array.isArray(c.qs) && c.qs.length === 5 && c.qs.every((q) => q && q.a && (c.type === 'music' || q.q)));
 
 // Loads a script from the project folder, skipping the browser cache
@@ -1706,9 +2185,6 @@ async function loadSet(id) {
   return set;
 }
 
-// What the rules PDF shows about a set's categories
-const rulesKey = (cats) => JSON.stringify(cats.map((c) => [c.name, c.type || '', c.type !== 'ballpark' && c.qs.some((q) => q.closest)]));
-
 // Keeps only the fields the game understands, like the helper does
 function cleanSet(data) {
   const cats = data.categories.map((cat) => ({
@@ -1727,7 +2203,7 @@ const localStamp = () => { const d = new Date(); return new Date(d - d.getTimezo
 
 // Folder access to question-sets/, kept for the next visit where the browser allows it
 let SETS_DIR = null;
-function dirStore(mode, value) {
+function dirStore(mode, value, key = 'sets') {
   return new Promise((resolve) => {
     try {
       const req = indexedDB.open('dinnerQuiz', 1);
@@ -1735,7 +2211,7 @@ function dirStore(mode, value) {
       req.onsuccess = () => {
         try {
           const tx = req.result.transaction('handles', mode), st = tx.objectStore('handles');
-          const op = mode === 'readonly' ? st.get('sets') : st.put(value, 'sets');
+          const op = mode === 'readonly' ? st.get(key) : st.put(value, key);
           op.onsuccess = () => resolve(op.result); op.onerror = () => resolve(null);
         } catch (e) { resolve(null); }
       };
@@ -1796,7 +2272,7 @@ function newSetId(name, taken) {
 }
 
 // Saves a set without the helper: into the folder where the browser allows it, else as downloads
-async function saveSetLocally(id, data, rulesBefore) {
+async function saveSetLocally(id, data) {
   const set = cleanSet(data);
   if (!validCats(set.categories)) throw new Error('Every question needs a question and an answer.');
   const isNew = !id, entry = { name: set.name, updated: localStamp() };
@@ -1805,19 +2281,17 @@ async function saveSetLocally(id, data, rulesBefore) {
   index = isNew ? [...index, { id, ...entry }] : index.map((x) => x.id === id ? { ...x, ...entry } : x);
   index.sort((x, y) => x.name.toLowerCase().localeCompare(y.name.toLowerCase()));
   const renamed = isNew || (SET_INDEX.find((x) => x.id === id) || {}).name !== set.name;
-  const rulesNote = isNew ? ' Its rules PDF is made the next time start-quiz.command runs.'
-    : rulesKey(set.categories) !== rulesBefore ? ' Its rules PDF is updated the next time start-quiz.command runs.' : '';
   if (window.showDirectoryPicker) {
     const dir = await setsFolder();
     await writeFile(dir, `${id}.js`, setFileText(id, set));
     await writeFile(dir, 'index.js', indexFileText(index));
-    return { id, note: rulesNote.trim().replace(/\.$/, '') };
+    return { id, note: '' };
   }
   download(`${id}.js`, setFileText(id, set));
   if (renamed) download('index.js', indexFileText(index));
   const files = renamed ? `<b>${esc(id)}.js</b> and <b>index.js</b>` : `<b>${esc(id)}.js</b>`;
   const replacing = isNew ? 'replacing the old index.js' : `replacing the old ${renamed ? 'files' : 'file'}`;
-  return { id, downloaded: true, note: `“${esc(set.name)}” was downloaded as ${files}. Move ${renamed ? 'them' : 'it'} into the question-sets folder, ${replacing}.${esc(rulesNote)}` };
+  return { id, downloaded: true, note: `“${esc(set.name)}” was downloaded as ${files}. Move ${renamed ? 'them' : 'it'} into the question-sets folder, ${replacing}.` };
 }
 
 // Saves settings to question-sets/settings.js; returns { downloaded } when the file was downloaded instead
@@ -1837,8 +2311,8 @@ const settingsDownloaded = 'It was downloaded as <b>settings.js</b>. Move it int
 
 async function saveName(name) {
   const saved = await saveSettings({ name });
-  if (saved.downloaded) return { downloaded: true, note: `The name is changed. ${settingsDownloaded} The rules PDFs are updated the next time start-quiz.command runs.` };
-  return { note: HELPER ? 'Quiz name saved' : 'Quiz name saved. The rules PDFs are updated the next time start-quiz.command runs' };
+  if (saved.downloaded) return { downloaded: true, note: `The name is changed. ${settingsDownloaded}` };
+  return { note: 'Quiz name saved' };
 }
 
 // Themes from themes/index.js as [{ id, name }]
@@ -1853,13 +2327,790 @@ async function loadTheme(id) {
   return theme;
 }
 
+// Players' rules sheet: drawn on a canvas page and wrapped in a one-page PDF
+const RULES_FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
+  const W = 595.28, M = 40, CW = W - 2 * M;
+  const navy = '#0b3d91', gold = '#c79300', ink = '#1d1d1f', grey = '#6e6e73', white = '#ffffff', pu = '#7c3aed';
+  const R = (text, style = 'reg', size = 10.5, color = ink) => ({ text, style, size, color });
+  const fontOf = (r) => `${r.style === 'ital' ? 'italic ' : ''}${r.style === 'bold' ? 700 : 400} ${r.size}px ${RULES_FONT}`;
+  // Lays runs out in lines no wider than width; \n and \u2028 force a new line. A word made of several runs (bold word + full stop) never splits.
+  const layout = (runs, width) => {
+    const words = [[]];
+    for (const r of runs) {
+      for (const part of r.text.split(/([\n\u2028]| )/)) {
+        if (!part) continue;
+        if (part === '\n' || part === '\u2028') { words.push('break', []); continue; }
+        if (part === ' ') { words[words.length - 1].push({ ...r, text: ' ', space: true }); words.push([]); continue; }
+        words[words.length - 1].push({ ...r, text: part });
+      }
+    }
+    const lines = [[]]; let x = 0;
+    for (const word of words) {
+      if (word === 'break') { lines.push([]); x = 0; continue; }
+      const pieces = word.map((p) => { ctx.font = fontOf(p); return { ...p, w: ctx.measureText(p.text).width }; });
+      const ink = pieces.filter((p) => !p.space).reduce((n, p) => n + p.w, 0);
+      if (!ink && x === 0) continue;
+      if (x > 0 && ink && x + ink > width) { lines.push([]); x = 0; }
+      for (const p of pieces) { if (p.space && x === 0) continue; lines[lines.length - 1].push({ ...p, x }); x += p.w; }
+    }
+    return lines;
+  };
+  const lineHeight = (line, runs, mult) => Math.max(...(line.length ? line : runs).map((r) => r.size)) * 1.2 * mult;
+  // Draws runs with their top edge at y; returns the height used
+  const text = (runs, x, y, width, { mult = 1.15, align = 'left' } = {}) => {
+    const lines = layout(runs, width);
+    let top = y;
+    for (const line of lines) {
+      const h = lineHeight(line, runs, mult);
+      const used = line.length ? line[line.length - 1].x + line[line.length - 1].w : 0;
+      const shift = align === 'center' ? (width - used) / 2 : 0;
+      for (const r of line) { ctx.font = fontOf(r); ctx.fillStyle = r.color; ctx.fillText(r.text, x + shift + r.x, top + h - r.size * 0.27); }
+      top += h;
+    }
+    return top - y + 2;
+  };
+  const rect = (x, y, w, h, { fill, stroke, radius = 0, lineWidth = 0.8 } = {}) => {
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, radius);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+  };
+  const heading = (t, y, color = navy) => { rect(M, y + 2, 4, 16, { fill: color, radius: 1.5 }); return y + text([R(t, 'bold', 14.5, color)], M + 12, y, CW - 12) + 3; };
+  const bullets = (items, y, dot = gold) => {
+    for (const runs of items) {
+      text([R('•', 'bold', 12, dot)], M + 12, y - 1, 12);
+      y += text(runs, M + 26, y, CW - 26, { mult: 1.18 }) + 3;
+    }
+    return y;
+  };
+  const lead = (name) => /[?;:!.]$/.test(name) ? `${name} ` : `${name}: `;
+  const music = cats.find((c) => c.type === 'music'), ballpark = cats.find((c) => c.type === 'ballpark');
+  const hasClosest = cats.some((c) => c.type !== 'ballpark' && c.qs.some((q) => q.closest));
+  const exampleCat = (cats.find((c) => !c.type) || cats[0]).name;
+
+  let y = M - 4;
+  y += text([R(title, 'bold', 27)], M, y, CW);
+  y += text([R('How to play', 'reg', 15, grey)], M, y, CW) + 8;
+
+  y = heading('Teams', y);
+  y = bullets([teamsLine.map((t, i) => R(t, i === 1 ? 'bold' : 'reg'))], y) + 3;
+
+  y = heading('The board', y);
+  y += text([R(`${cats.length} categories of 5 questions, worth `), R('200 to 1000 points', 'bold'), R('. Harder questions are worth more.')], M + 12, y, CW - 12, { mult: 1.18 }) + 8;
+  const gap = 6, chipW = (CW - 12 - gap * 2) / 3, chipH = 24;
+  cats.forEach((c, i) => {
+    const cx = M + 12 + (i % 3) * (chipW + gap), cy = y + Math.floor(i / 3) * (chipH + gap);
+    rect(cx, cy, chipW, chipH, { fill: navy, radius: 6 });
+    ctx.font = fontOf(R(c.name, 'bold', 10.5));
+    const size = ctx.measureText(c.name).width > chipW - 8 ? 8.5 : 10.5;
+    text([R(c.name, 'bold', size, white)], cx + 4, cy + (chipH - size * 1.2 * 1.15 - 2) / 2, chipW - 8, { align: 'center' });
+  });
+  y += Math.ceil(cats.length / 3) * (chipH + gap) + 9 - gap;
+
+  y = heading('Each question', y);
+  y = bullets([
+    [R('The team choosing names a category and points, e.g. '), R(`“${exampleCat} for 600”`, 'ital'), R('.')],
+    [R('Every team', 'bold'), R(' writes an answer within '), R(`${timer} seconds`, 'bold'), R('.')],
+    [R('Right: you '), R('win the points', 'bold'), R('. Wrong: you '), R('lose a quarter of them', 'bold'), R('. Blank: nothing.')],
+  ], y) + 3;
+
+  y = heading('The team choosing', y);
+  y = bullets([
+    [R('Right: '), R('+100 bonus', 'bold'), R(' and choose again, '), R('up to 3 times in a row', 'bold'), R('.')],
+    [R('Otherwise the next team chooses.')],
+  ], y) + 3;
+
+  const puTop = y;
+  y = heading(`${PU_ICON} Power-ups`, y + 10, pu);
+  y = bullets([
+    [R(`${POWERUP_COUNT} questions hide a power-up for your team: `), ...POWER_KINDS.flatMap((k, n) => [R(`${n ? (n === POWER_KINDS.length - 1 ? ' and ' : ', ') : ''}${POWERS[k].count} `), R(powerLabel(k), 'bold')]), R('.')],
+    [R(`${powerLabel('guess')}: `, 'bold'), R('write a backup answer. It counts if your main one is wrong.')],
+    [R(`${powerLabel('piggy')}: `, 'bold'), R("copy another team's answer and score what they score, with no choosing bonus.")],
+    [R(`${powerLabel('double')}: `, 'bold'), R('your answer counts double, and so does a loss.')],
+    [R('Play your power-ups '), R('before the answer is revealed', 'bold'), R('. Each works once, and you can combine them.')],
+  ], y, pu) + 6;
+  rect(M - 8, puTop, CW + 16, y - puTop, { stroke: pu, radius: 8, lineWidth: 1 });
+  y += 12;
+
+  const special = [];
+  if (music) special.push([R(lead(music.name), 'bold'), R('a short clip, played '), R('twice', 'bold'), R('. The song wins the points, '), R(`the artist +${ARTIST_BONUS}`, 'bold'), R('.')]);
+  if (ballpark) special.push([R(lead(ballpark.name), 'bold'), R('the closest guess wins (ties too), '), R(`an exact one +${EXACT_BONUS}`, 'bold'), R('. No points are lost.')]);
+  if (hasClosest) special.push([R('Year questions: ', 'bold'), R(ballpark ? `the closest year wins, like ${ballpark.name}.` : 'the closest year wins (ties too). No points are lost.')]);
+  if (special.length) { y = heading('Special categories', y); y = bullets(special, y) + 3; }
+  return y;
+}
+
+// The Teams line: how many teams, and how many people each when the players are known
+function rulesTeamsLine() {
+  const n = S.teams.length, sizes = S.teams.map((t) => (t.players || []).length);
+  const people = sizes.every((k) => k > 0) ? (Math.min(...sizes) === Math.max(...sizes) ? `${sizes[0]}` : `${Math.min(...sizes)}–${Math.max(...sizes)}`) : '';
+  return ['We play in ', `${n} teams`, people ? ` of ${people} ${people === '1' ? 'person' : 'people'}.` : '.'];
+}
+
+// A one-page PDF holding a JPEG of the page, sized to A4
+function pdfFromJpegs(pages, title) {
+  const enc = new TextEncoder(), parts = [], offsets = [];
+  let length = 0;
+  const add = (chunk) => { const bytes = typeof chunk === 'string' ? enc.encode(chunk) : chunk; parts.push(bytes); length += bytes.length; };
+  const obj = (n, body) => { offsets[n] = length; add(`${n} 0 obj\n`); body(); add('\nendobj\n'); };
+  const hex = [...title].map((ch) => ch.charCodeAt(0).toString(16).padStart(4, '0')).join('');
+  const draw = `q 595.28 0 0 841.89 0 0 cm /Im0 Do Q`;
+  const pageObj = (i) => 4 + i * 3;
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1, () => add('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => add(`<< /Type /Pages /Kids [${pages.map((_, i) => `${pageObj(i)} 0 R`).join(' ')}] /Count ${pages.length} >>`));
+  obj(3, () => add(`<< /Title <FEFF${hex}> >>`));
+  pages.forEach((pg, i) => {
+    const n = pageObj(i);
+    obj(n, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`));
+    obj(n + 1, () => { add(`<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpeg.length} >>\nstream\n`); add(pg.jpeg); add('\nendstream'); });
+    obj(n + 2, () => add(`<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`));
+  });
+  const size = 4 + pages.length * 3, xref = length;
+  add(`xref\n0 ${size}\n0000000000 65535 f \n${offsets.slice(1).map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`);
+  add(`trailer\n<< /Size ${size} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+const canvasJpeg = async (canvas) => ({ jpeg: new Uint8Array(await (await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))).arrayBuffer()), w: canvas.width, h: canvas.height });
+
+// Draws the rules for a set and returns them as a PDF
+async function rulesPdf(set) {
+  const scale = 4, canvas = document.createElement('canvas');
+  canvas.width = Math.round(595.28 * scale); canvas.height = Math.round(841.89 * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.scale(scale, scale);
+  // Rules that run past the bottom margin are drawn smaller, centred on the page
+  const probe = document.createElement('canvas').getContext('2d');
+  const need = rulesPdfLayout(probe, set.categories, QUIZ_NAME, S.timer, rulesTeamsLine());
+  const fit = Math.min(1, (841.89 - 40) / need);
+  if (fit < 1) { ctx.translate((595.28 * (1 - fit)) / 2, 0); ctx.scale(fit, fit); }
+  rulesPdfLayout(ctx, set.categories, QUIZ_NAME, S.timer, rulesTeamsLine());
+  return pdfFromJpegs([await canvasJpeg(canvas)], `${QUIZ_NAME} – How to play`);
+}
+
+// Opens a set's rules as a PDF in a new tab, ready to print or download
+async function openRules(id) {
+  // The set in play shows this game's categories
+  await openPdf(async () => ACTIVE && ACTIVE.id === id && !catProblem() ? rulesPdf({ categories: CATS }) : rulesPdf(await loadSet(id)), "Couldn't make the rules");
+}
+
+// Opens a PDF made by make() in a new tab
+async function openPdf(make, failed) {
+  const tab = window.open('', '_blank');
+  try {
+    const url = URL.createObjectURL(await make());
+    if (tab) tab.location.href = url; else location.href = url;
+  } catch (err) {
+    if (tab) tab.close();
+    toast(failed);
+  }
+}
+
+// A4 pages drawn on canvases, with a page cursor, simple text and tables
+// k scales every font size and table spacing
+function pdfDoc(title, k = 1, scale = 3) {
+  const W = 595.28, H = 841.89, M = 40, pages = [];
+  const ink = '#1d1d1f', grey = '#6e6e73', line = '#d2d2d7';
+  const doc = { W, H, M, CW: W - 2 * M, y: M, ctx: null, ink, grey, line, k, pages };
+  const font = (o) => `${o.bold ? 700 : 400} ${(o.size || 9) * k}px ${RULES_FONT}`;
+  doc.page = () => {
+    const c = document.createElement('canvas');
+    c.width = Math.round(W * scale); c.height = Math.round(H * scale);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.scale(scale, scale); ctx.textBaseline = 'top';
+    pages.push(c); doc.ctx = ctx; doc.y = M;
+  };
+  // Starts a new page when h points don't fit; returns whether it did
+  doc.room = (h) => { if (doc.y + h <= H - M) return false; doc.page(); return true; };
+  doc.text = (t, x, y, o = {}) => {
+    const ctx = doc.ctx;
+    ctx.font = font(o); ctx.fillStyle = o.color || ink; ctx.textAlign = o.align || 'left';
+    ctx.fillText(t, x, y);
+    return ctx.measureText(t).width;
+  };
+  doc.width = (t, o = {}) => { doc.ctx.font = font(o); return doc.ctx.measureText(t).width; };
+  // Splits text into lines no wider than width
+  doc.wrap = (t, width, o = {}) => {
+    const lines = [];
+    for (const para of String(t).split('\n')) {
+      let cur = '';
+      for (const word of para.split(' ')) {
+        const next = cur ? `${cur} ${word}` : word;
+        if (cur && doc.width(next, o) > width) { lines.push(cur); cur = word; } else cur = next;
+      }
+      lines.push(cur);
+    }
+    return lines;
+  };
+  doc.heading = (t) => {
+    doc.room(40 * k);
+    doc.y += 6 * k; doc.text(t, M, doc.y, { bold: true, size: 13 }); doc.y += 20 * k;
+  };
+  // A coloured pill with white text; returns its width
+  doc.badge = (t, x, y, color, size = 6.5, align = 'left') => {
+    const w = doc.width(t, { bold: true, size }) + 8 * k, h = size * k * 1.45;
+    const x0 = align === 'right' ? x - w : x;
+    const ctx = doc.ctx;
+    ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x0, y, w, h, h / 2); ctx.fill();
+    doc.text(t, x0 + 4 * k, y + size * k * 0.22, { bold: true, size, color: '#ffffff' });
+    return w;
+  };
+  // cols: [{ label, w, align }]; rows: cells as lists of { text, bold, color, size, badge }, wrapped to the column
+  // opts.air widens the rows; opts.tints[row] = { bg, bar } highlights a row
+  doc.table = (cols, rows, opts = {}) => {
+    const air = opts.air || 1, tints = opts.tints || [];
+    const pad = 3.5 * k * air, lh = 1.2;
+    const xs = cols.reduce((a, c) => [...a, a[a.length - 1] + c.w], [M]);
+    const at = (c, i) => c.align === 'right' ? xs[i + 1] - pad : c.align === 'center' ? (xs[i] + xs[i + 1]) / 2 : xs[i] + pad;
+    // Column labels wrap to their column, so long team names don't run into each other
+    const header = () => {
+      const labels = cols.map((c) => doc.wrap(c.label, c.w - pad * 2, { bold: true, size: 8 }));
+      labels.forEach((ls, i) => ls.forEach((t, n) => doc.text(t, at(cols[i], i), doc.y + n * 9.5 * k, { bold: true, size: 8, color: grey, align: cols[i].align })));
+      doc.y += 13 * k + (Math.max(...labels.map((ls) => ls.length)) - 1) * 9.5 * k;
+      doc.ctx.fillStyle = line; doc.ctx.fillRect(M, doc.y - 2, xs[xs.length - 1] - M, 0.8);
+      doc.y += 2;
+    };
+    header();
+    for (const row of rows) {
+      const laid = row.map((cell, i) => (cell || []).flatMap((part) => part.badge ? [part] : doc.wrap(part.text, cols[i].w - pad * 2, part).map((t) => ({ ...part, text: t }))));
+      const step = (p) => (p.size || 9) * k * (p.badge ? 1.75 : lh);
+      const h = Math.max(...laid.map((ls) => ls.reduce((n, p) => n + step(p), 0))) + pad * 2;
+      if (doc.room(h)) header();
+      const tint = tints[rows.indexOf(row)];
+      if (tint) {
+        doc.ctx.fillStyle = tint.bg; doc.ctx.fillRect(M, doc.y, xs[xs.length - 1] - M, h);
+        doc.ctx.fillStyle = tint.bar; doc.ctx.fillRect(M, doc.y, 3, h);
+      }
+      laid.forEach((ls, i) => {
+        let y = doc.y + pad;
+        for (const p of ls) {
+          if (p.badge) doc.badge(p.text, at(cols[i], i), y, p.badge, p.size, cols[i].align);
+          else doc.text(p.text, at(cols[i], i), y, { ...p, align: cols[i].align });
+          y += step(p);
+        }
+      });
+      doc.y += h;
+      doc.ctx.fillStyle = '#ececf0'; doc.ctx.fillRect(M, doc.y - 0.5, xs[xs.length - 1] - M, 0.5);
+    }
+    doc.y += 8;
+  };
+  doc.pdf = async () => pdfFromJpegs(await Promise.all(pages.map(canvasJpeg)), title);
+  doc.page();
+  return doc;
+}
+
+// Team colours that print well on white
+const PRINT_COLORS = ['#c79300', '#1f6fb5', '#d62f2f', '#2e9e44', '#7c3aed'];
+
+// Statistics for players and teams, and the list of games, as a PDF
+async function statsPdf() {
+  const st = computeStats(), pct = (a, b) => b ? `${Math.round((a / b) * 100)}%` : '–';
+  const title = `${QUIZ_NAME} – Statistics`, doc = pdfDoc(title);
+  doc.text(QUIZ_NAME, doc.M, doc.y, { bold: true, size: 22 }); doc.y += 28;
+  doc.text(`Statistics · ${count(SAVE.games.length, 'game')} · ${localStamp().slice(0, 10)}`, doc.M, doc.y, { size: 11, color: doc.grey }); doc.y += 22;
+  const n = (t) => [{ text: String(t) }];
+  const statCols = (first) => [{ label: first, w: 155 }, ...['Games', 'Wins', 'Win %', 'Points', 'Best', 'Right', `${PU_ICON} Found`, `${PU_ICON} Played`].map((label) => ({ label, w: (doc.CW - 155) / 8, align: 'right' }))];
+  const statRows = (rows) => rows.map((r) => [[{ text: r.name, bold: true }], n(r.games), n(r.wins), n(pct(r.wins, r.games)), n(r.points), n(r.best), n(pct(r.right, r.asked)), n(r.found), n(r.used)]);
+  for (const [label, rows, first] of [['Players', st.players, 'Player'], ['Teams', st.teams, 'Team']]) {
+    doc.heading(label);
+    if (rows.length) doc.table(statCols(first), statRows(rows));
+    else { doc.text('No games played yet.', doc.M, doc.y, { color: doc.grey }); doc.y += 20; }
+  }
+  doc.text(`${PU_ICON} Found and ${PU_ICON} Played count power-ups.`, doc.M, doc.y - 4, { size: 8, color: doc.grey });
+  return doc.pdf();
+}
+
+// One saved game, question by question, with a score chart, as a PDF of at most 2 pages when it can:
+// the largest text that still leaves the rows some air, with as much air as fits
+async function gamePdf(id) {
+  const g = SAVE.games.find((x) => x.id === id);
+  const fits = (k, air) => drawGamePdf(g, k, air, 0.05).pages.length <= 2;
+  // Most air between lo and hi that fits at text size k, or 0
+  const mostAir = (k, lo, hi) => {
+    if (!fits(k, lo)) return 0;
+    for (let n = 0; n < 6; n++) { const mid = (lo + hi) / 2; if (fits(k, mid)) lo = mid; else hi = mid; }
+    return lo;
+  };
+  let pick = null;
+  for (const k of [1, 0.97, 0.94, 0.91]) { const air = mostAir(k, 1.2, 2.4); if (air) { pick = [k, air]; break; } }
+  if (!pick) for (const k of [1, 0.97, 0.94, 0.91, 0.88, 0.84, 0.8, 0.76]) { const air = mostAir(k, 1, 1.2); if (air || k === 0.76) { pick = [k, air || 1]; break; } }
+  return drawGamePdf(g, pick[0], pick[1]).pdf();
+}
+
+// Print colours for each power-up: the badge, and the tint of the row where it was found
+const CARD_PRINT = {
+  guess: { color: '#6d3fd6', bg: '#f3eeff' },
+  piggy: { color: '#d63384', bg: '#fdeef5' },
+  double: { color: '#d98200', bg: '#fff4dc' },
+};
+
+function drawGamePdf(g, k, air, scale = 3) {
+  const steps = gameSteps(g), top = Math.max(...g.teams.map((t) => t.score));
+  const doc = pdfDoc(`${QUIZ_NAME} – ${gameDate(g)}`, k, scale), ctx = doc.ctx;
+  const color = (i) => PRINT_COLORS[i % PRINT_COLORS.length];
+  const name = (i) => g.teams[i] ? g.teams[i].name : '?';
+  const gap = Math.min(air, 1.6);
+  doc.text(g.set ? g.set.name : QUIZ_NAME, doc.M, doc.y, { bold: true, size: 20 }); doc.y += 25 * k;
+  doc.text(`Game history · ${gameDate(g)}`, doc.M, doc.y, { size: 11, color: doc.grey }); doc.y += 20 * k * gap;
+
+  g.teams.forEach((t, i) => {
+    ctx.fillStyle = color(i); ctx.beginPath(); ctx.arc(doc.M + 5, doc.y + 6 * k, 4.5 * k, 0, Math.PI * 2); ctx.fill();
+    let x = doc.M + 16;
+    x += doc.text(t.name, x, doc.y, { bold: true, size: 11 }) + 8;
+    x += doc.text(String(t.score), x, doc.y, { bold: true, size: 11, color: t.score === top ? '#c79300' : doc.ink }) + 6;
+    if (t.score === top) doc.text('👑', x, doc.y - 1 * k, { size: 12 });
+    // The players on a line of their own under the team, in the team's colour
+    if (t.players.length) { doc.y += 14 * k; doc.text(t.players.map((p) => p.name).join('  ·  '), doc.M + 16, doc.y, { size: 8.5, color: color(i) }); doc.y += 4 * k; }
+    doc.y += 15 * k * Math.min(air, 1.3);
+  });
+  doc.y += 6 * k * gap;
+
+  if (steps.length) {
+    const L = doc.M + 34, R = doc.W - doc.M, T = doc.y, B = doc.y + 150 * k * Math.min(air, 1.3);
+    const all = [0, ...steps.flatMap((s) => s.scores)], lo = Math.min(...all), hi = Math.max(100, ...all);
+    const x = (n) => L + (n / steps.length) * (R - L), y = (v) => T + (1 - (v - lo) / (hi - lo || 1)) * (B - T);
+    const tick = [100, 200, 500, 1000, 2000, 5000].find((d) => (hi - lo) / d <= 6) || 10000;
+    for (let v = Math.ceil(lo / tick) * tick; v <= hi; v += tick) {
+      ctx.fillStyle = v === 0 ? '#b0b0b8' : '#e6e6ea'; ctx.fillRect(L, y(v), R - L, v === 0 ? 0.9 : 0.6);
+      doc.text(String(v), L - 6, y(v) - 4 * k, { size: 7.5, color: doc.grey, align: 'right' });
+    }
+    // Questions where a power-up was found get its icon and their number in its colour, like their row below;
+    // pills that would touch go on a second line, and plain numbers make way for them
+    const pills = [], lineH = 7 * k * 1.45 + 2, ends = [-Infinity, -Infinity];
+    steps.forEach((s, n) => {
+      const kind = foundOf(s);
+      if (!kind) return;
+      const label = `${powerIcon(kind)} ${n + 1}`, w = doc.width(label, { bold: true, size: 7 }) + 8 * k, x0 = x(n + 1) - w / 2;
+      const line = x0 > ends[0] + 1 ? 0 : x0 > ends[1] + 1 ? 1 : 0;
+      ends[line] = x0 + w;
+      pills.push({ x0, w, line });
+      doc.badge(label, x0, B + 3 + line * lineH, CARD_PRINT[kind].color, 7);
+    });
+    steps.forEach((s, n) => {
+      if (foundOf(s) || (n + 1) % 5) return;
+      const w = doc.width(String(n + 1), { size: 7.5 }), x0 = x(n + 1) - w / 2;
+      if (!pills.some((p) => p.line === 0 && x0 < p.x0 + p.w + 1 && x0 + w > p.x0 - 1)) doc.text(String(n + 1), x(n + 1), B + 5, { size: 7.5, color: doc.grey, align: 'center' });
+    });
+
+    g.teams.forEach((_, i) => {
+      const pts = [[x(0), y(0)], ...steps.map((s, n) => [x(n + 1), y(s.scores[i])])];
+      ctx.strokeStyle = color(i); ctx.lineWidth = 1.8; ctx.lineJoin = 'round';
+      ctx.beginPath(); pts.forEach(([px, py], n) => n ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke();
+      ctx.fillStyle = color(i);
+      pts.slice(1).forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px, py, 2, 0, Math.PI * 2); ctx.fill(); });
+    });
+    doc.y = B + 20 * k * gap + (pills.some((p) => p.line) ? lineH : 0);
+  }
+
+  const marks = { right: '✓ Right', artist: '✓ Song + artist', only: '✓ Artist', exact: '✓ Exact', wrong: '✗ Wrong', blank: '– Blank' };
+  const teamW = Math.min(88, (doc.CW - 20 - 150) / g.teams.length);
+  const cols = [{ label: '#', w: 20 }, { label: 'Question', w: doc.CW - 20 - teamW * g.teams.length }, ...g.teams.map((t) => ({ label: t.name, w: teamW, align: 'right' }))];
+  const tints = [];
+  const rows = steps.map((s, n) => {
+    const what = s.type === 'music' ? `♪ ${s.a}${s.h ? ` – ${s.h}` : ''}` : s.q ? `${s.q} → ${s.a}` : '';
+    const kind = foundOf(s);
+    if (kind) tints[n] = { bg: CARD_PRINT[kind].bg, bar: CARD_PRINT[kind].color };
+    return [
+      [{ text: String(n + 1), color: kind ? CARD_PRINT[kind].color : doc.grey, bold: !!kind }],
+      [
+        { text: `${s.catName || `Category ${s.cat + 1}`} · ${s.value}`, bold: true },
+        { text: `Chosen by ${name(s.picker)}`, size: 7.5, color: kind ? CARD_PRINT[kind].color : doc.grey, bold: !!kind },
+        ...(kind ? [{ text: `Found ${powerLabel(kind)}`, badge: CARD_PRINT[kind].color, size: 7 }] : []),
+        ...(what ? [{ text: what, size: 8, color: doc.grey }] : []),
+      ],
+      ...g.teams.map((_, i) => {
+        const res = s.results[i], p = s.points[i];
+        const played = cardsPlayed(s, i).flatMap((c) => [
+          { text: powerLabel(c), badge: CARD_PRINT[c].color, size: 6.5 },
+          ...(c === 'piggy' ? [{ text: `on ${name(copyBy(s, i).from)}`, size: 7, color: CARD_PRINT.piggy.color }] : []),
+        ]);
+        return [
+          { text: marks[res] || '', size: 7.5, color: isRight(res) || res === 'only' ? '#2e9e44' : res === 'wrong' ? '#d62f2f' : doc.grey },
+          ...played,
+          { text: signed(p), bold: true, color: p > 0 ? '#2e9e44' : p < 0 ? '#d62f2f' : doc.ink },
+          { text: String(s.scores[i]), size: 7.5, color: doc.grey },
+        ];
+      }),
+    ];
+  });
+  doc.room(60 * k);
+  doc.heading('Questions');
+  doc.table(cols, rows, { air, tints });
+  return doc;
+}
+
+// Teams, players and finished games, kept in save_file.js next to index.html
+const SAVE_KEY = 'dinnerQuiz.save';
+const emptySave = () => ({ version: 1, updated: null, players: [], teams: [], games: [] });
+let SAVE = emptySave();
+// Where the last write went: 'helper', 'file' or 'browser'
+let SAVE_STATUS = '';
+const saveValid = (d) => !!d && typeof d === 'object' && ['players', 'teams', 'games'].every((k) => Array.isArray(d[k]));
+const newId = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const playerName = (id) => (SAVE.players.find((p) => p.id === id) || {}).name || '?';
+
+async function loadSave() {
+  try { await loadScript('save_file.js'); } catch (e) { /* No save file yet */ }
+  let local = null;
+  try { local = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* Nothing kept in this browser */ }
+  // The newer copy wins: this browser keeps its own when it can't write the file
+  const copies = [window.QUIZ_SAVE, local].filter(saveValid).sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
+  SAVE = copies[0] ? JSON.parse(JSON.stringify(copies[0])) : emptySave();
+  // Games recorded without players (rebuilt or played before teams had any) take the saved team's players
+  SAVE.games.forEach((g) => g.teams.forEach((t) => {
+    const team = !t.players.length && t.team && SAVE.teams.find((x) => x.id === t.team);
+    if (team) t.players = team.players.map((id) => ({ id, name: playerName(id) }));
+  }));
+}
+
+// The browser asks once which file is save_file.js, and for permission to edit it
+async function saveFileHandle() {
+  let handle = await dirStore('readonly', undefined, 'save');
+  if (handle && await handle.requestPermission({ mode: 'readwrite' }) !== 'granted') handle = null;
+  if (!handle) {
+    try {
+      [handle] = await showOpenFilePicker({ id: 'dinner-quiz-save', types: [{ description: 'Quiz save file', accept: { 'text/javascript': ['.js'] } }] });
+    } catch (e) { throw new Error('Not saved: choose save_file.js to keep teams and games.'); }
+    if (handle.name !== 'save_file.js') throw new Error('Not saved: choose the file called save_file.js in the quiz folder.');
+    if (await handle.requestPermission({ mode: 'readwrite' }) !== 'granted') throw new Error('Not saved: the browser may not edit save_file.js.');
+    dirStore('readwrite', handle, 'save');
+  }
+  return handle;
+}
+
+// Writes the save data to save_file.js, keeping a copy in this browser too
+async function writeSave() {
+  SAVE.updated = localStamp();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* Browser storage full */ }
+  try {
+    if (HELPER) { await api('PUT', 'save', SAVE); SAVE_STATUS = 'helper'; return true; }
+    if (window.showOpenFilePicker) {
+      const w = await (await saveFileHandle()).createWritable();
+      await w.write(`window.QUIZ_SAVE = ${JSON.stringify(SAVE, null, 2)};\n`); await w.close();
+      SAVE_STATUS = 'file'; return true;
+    }
+  } catch (err) { toast(err.message || "Couldn't save"); }
+  SAVE_STATUS = 'browser';
+  return false;
+}
+
+function addPlayer(name) {
+  name = name.trim();
+  const found = SAVE.players.find((p) => p.name.toLowerCase() === name.toLowerCase());
+  if (found) return found.id;
+  const p = { id: newId('p'), name };
+  SAVE.players.push(p);
+  return p.id;
+}
+
+// The list of players a picker adds to: a team slot on the setup screen or a saved team
+function scopeList(scope) {
+  const [kind, key] = scope.split(':');
+  if (kind === 'slot') { const t = S.teams[+key]; return t.players || (t.players = []); }
+  const team = SAVE.teams.find((t) => t.id === key);
+  return team ? team.players : [];
+}
+const scopeTaken = (scope) => scope.startsWith('slot:') ? S.teams.flatMap((t) => t.players || []) : scopeList(scope);
+
+// Search-as-you-type list under a team or player box
+// The one suggestions dropdown, kept on the page itself so no list or popup cuts it off
+let SUGGEST = null;
+function suggestBox() {
+  if (!SUGGEST) { SUGGEST = document.createElement('div'); SUGGEST.className = 'suggest'; document.body.appendChild(SUGGEST); }
+  return SUGGEST;
+}
+// Puts the dropdown under its box, or above it when there is more room there
+function placeSuggest() {
+  const box = SUGGEST, input = box && box.owner;
+  if (!box || !box.classList.contains('open')) return;
+  if (!input || !input.isConnected) { box.classList.remove('open'); return; }
+  const r = input.getBoundingClientRect(), below = innerHeight - r.bottom - 12, above = r.top - 12;
+  box.style.minWidth = `max(14em, ${r.width}px)`;
+  box.style.maxHeight = `min(16em, ${Math.max(below, above)}px)`;
+  box.style.left = `${Math.max(8, Math.min(r.left, innerWidth - box.offsetWidth - 8))}px`;
+  box.style.top = `${below >= box.offsetHeight || below >= above ? r.bottom + 4 : r.top - box.offsetHeight - 4}px`;
+}
+document.addEventListener('scroll', placeSuggest, true);
+window.addEventListener('resize', placeSuggest);
+
+function showSuggest(input) {
+  const box = suggestBox();
+  box.owner = input;
+  const q = input.value.trim().toLowerCase();
+  let items = [];
+  if (input.dataset.team !== undefined) {
+    const i = +input.dataset.team, taken = S.teams.map((t, k) => k !== i && t.teamId).filter(Boolean);
+    items = SAVE.teams.filter((t) => !taken.includes(t.id) && t.name.toLowerCase().includes(q)).slice(0, 8).map((t) =>
+      `<button class="sg" data-act="pick-team" data-i="${i}" data-id="${esc(t.id)}"><b>${esc(t.name)}</b>${t.players.length ? `<small>${esc(t.players.map(playerName).join(', '))}</small>` : ''}</button>`);
+  } else {
+    const scope = input.dataset.playerFor, taken = scopeTaken(scope);
+    items = SAVE.players.filter((p) => !taken.includes(p.id) && p.name.toLowerCase().includes(q)).slice(0, 8).map((p) =>
+      `<button class="sg" data-act="pick-player" data-scope="${esc(scope)}" data-id="${esc(p.id)}"><b>${esc(p.name)}</b></button>`);
+    if (q && !SAVE.players.some((p) => p.name.toLowerCase() === q)) {
+      items.push(`<button class="sg new" data-act="pick-player" data-scope="${esc(scope)}" data-new="${esc(input.value.trim())}">${PLUS}<b>${esc(input.value.trim())}</b><small>new player</small></button>`);
+    }
+  }
+  box.innerHTML = items.join('');
+  box.classList.toggle('open', items.length > 0);
+  placeSuggest();
+}
+const hideSuggest = (input) => { if (SUGGEST && SUGGEST.owner === input) SUGGEST.classList.remove('open'); };
+
+// Player chips with a box to add more, for a team slot or a saved team
+function membersHtml(scope) {
+  return `<div class="members">
+    ${scopeList(scope).map((id) => `<span class="pchip">${esc(playerName(id))}<button data-act="player-remove" data-scope="${esc(scope)}" data-pid="${esc(id)}" title="Remove" aria-label="Remove">×</button></span>`).join('')}
+    <span class="picker"><input type="text" data-player-for="${esc(scope)}" placeholder="+ player" maxlength="30" autocomplete="off"></span>
+  </div>`;
+}
+
+// Saves this game's teams and players, creating or updating saved teams; returns whether anything changed
+function commitTeams() {
+  const before = JSON.stringify(SAVE);
+  S.teams.forEach((t, i) => {
+    t.players = t.players || [];
+    const name = t.name.trim() || `Team ${i + 1}`;
+    let team = (t.teamId && SAVE.teams.find((x) => x.id === t.teamId)) || SAVE.teams.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    if (!team && (t.players.length || !/^Team \d+$/.test(name))) { team = { id: newId('t'), name, players: [] }; SAVE.teams.push(team); }
+    if (!team) return;
+    if (t.teamId === team.id || t.players.length) team.players = [...t.players]; else t.players = [...team.players];
+    team.name = name; t.teamId = team.id;
+  });
+  return JSON.stringify(SAVE) !== before;
+}
+
+// Adds the finished game to the history
+function recordGame() {
+  if (!S.gameId) S.gameId = newId('g');
+  const game = {
+    id: S.gameId, date: localStamp(), set: ACTIVE ? { id: ACTIVE.id, name: ACTIVE.name } : null,
+    teams: S.teams.map((t) => ({ team: t.teamId || null, name: t.name, players: (t.players || []).map((id) => ({ id, name: playerName(id) })), score: t.score })),
+    questions: S.log || [],
+  };
+  SAVE.games = SAVE.games.filter((g) => g.id !== game.id).concat(game);
+}
+
+// The power-ups a team played on a question
+const cardsPlayed = (q, i) => [(q.cards || []).includes(i) && 'guess', copyBy(q, i) && 'piggy', (q.doubled || []).includes(i) && 'double'].filter(Boolean);
+
+// Statistics for players and teams, worked out from the game history
+function computeStats() {
+  const players = {}, teams = {};
+  const row = (map, key, name) => map[key] || (map[key] = { name, games: 0, wins: 0, points: 0, best: -Infinity, right: 0, asked: 0, found: 0, used: 0 });
+  for (const g of SAVE.games) {
+    const top = Math.max(...g.teams.map((t) => t.score));
+    g.teams.forEach((t, i) => {
+      const won = t.score === top, res = g.questions.map((q) => q.results[i]);
+      const right = res.filter(isRight).length;
+      const found = g.questions.filter((q) => foundOf(q) && q.picker === i).length;
+      const used = g.questions.reduce((n, q) => n + cardsPlayed(q, i).length, 0);
+      const add = (s) => { s.games++; s.wins += won ? 1 : 0; s.points += t.score; s.best = Math.max(s.best, t.score); s.right += right; s.asked += res.length; s.found += found; s.used += used; };
+      add(row(teams, t.team || `name:${t.name.toLowerCase()}`, t.name));
+      t.players.forEach((p) => add(row(players, p.id, playerName(p.id) === '?' ? p.name : playerName(p.id))));
+    });
+  }
+  const sort = (map) => Object.values(map).sort((a, b) => b.wins - a.wins || b.wins / b.games - a.wins / a.games || b.points - a.points);
+  return { players: sort(players), teams: sort(teams) };
+}
+
+// Teams & players, statistics and save file popups on the setup screen
+let PEOPLE = null, STATS = false, HISTORY = false, GAME = null, DELETING_GAME = null, SAVEUI = null;
+
+function peopleHtml() {
+  const teamRows = SAVE.teams.map((t) => `
+    <div class="prow">
+      <input type="text" class="ed-rename" data-edit-team="${esc(t.id)}" value="${esc(t.name)}" maxlength="20">
+      ${membersHtml(`team:${t.id}`)}
+      ${PEOPLE.deleting === t.id
+        ? `<span class="ptools"><button class="btn ed-mini danger" data-act="team-delete-yes" data-id="${esc(t.id)}">🗑 Delete</button><button class="btn ed-mini" data-act="team-delete" data-id="">Keep</button></span>`
+        : `<span class="ptools"><button class="btn ed-mini" data-act="team-delete" data-id="${esc(t.id)}" title="Delete team">🗑</button></span>`}
+    </div>`).join('');
+  const playerRows = SAVE.players.map((p) => {
+    const inTeams = SAVE.teams.filter((t) => t.players.includes(p.id)).map((t) => t.name);
+    return `
+    <div class="prow">
+      <input type="text" class="ed-rename" data-edit-player="${esc(p.id)}" value="${esc(p.name)}" maxlength="30">
+      <small class="muted">${esc(inTeams.join(', '))}</small>
+      ${PEOPLE.deleting === p.id
+        ? `<span class="ptools"><button class="btn ed-mini danger" data-act="player-delete-yes" data-id="${esc(p.id)}">🗑 Delete</button><button class="btn ed-mini" data-act="player-delete" data-id="">Keep</button></span>`
+        : `<span class="ptools"><button class="btn ed-mini" data-act="player-delete" data-id="${esc(p.id)}" title="Delete player">🗑</button></span>`}
+    </div>`;
+  }).join('');
+  return `
+  <div class="modal-backdrop">
+    <div class="modal qa people">
+      <div class="qa-head"><h2>👥 Teams &amp; players</h2>${closeX('people-close')}</div>
+      <div class="people-cols">
+        <section>
+          <h3>Teams</h3>
+          <div class="plist">${teamRows || '<p class="muted">No saved teams yet.</p>'}</div>
+        </section>
+        <section>
+          <h3>Players</h3>
+          <input type="text" class="ed-rename padd" data-new-player placeholder="+ New player" maxlength="30" autocomplete="off">
+          <div class="plist">${playerRows || '<p class="muted">No saved players yet.</p>'}</div>
+        </section>
+      </div>
+    </div>
+  </div>`;
+}
+
+function statsHtml() {
+  const st = computeStats(), pct = (a, b) => b ? `${Math.round((a / b) * 100)}%` : '–';
+  const table = (rows, first) => rows.length ? `
+    <table class="stats">
+      <tr><th>${first}</th><th>Games</th><th>Wins</th><th>Win %</th><th>Points</th><th>Best</th><th>Right</th><th>${PU_ICON} Found</th><th>${PU_ICON} Played</th></tr>
+      ${rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.games}</td><td>${r.wins}</td><td>${pct(r.wins, r.games)}</td><td>${r.points}</td><td>${r.best}</td><td>${pct(r.right, r.asked)}</td><td>${r.found}</td><td>${r.used}</td></tr>`).join('')}
+    </table>` : '<p class="muted">No games played yet.</p>';
+  return `
+  <div class="modal-backdrop">
+    <div class="modal qa stats-modal">
+      <div class="qa-head"><h2>📊 Statistics</h2><span class="row">${SAVE.games.length ? '<button class="btn ed-mini" data-act="stats-pdf">📄 PDF</button>' : ''}${closeX('stats-close')}</span></div>
+      <div class="stats-body">
+        <h3>Players</h3>${table(st.players, 'Player')}
+        <h3>Teams</h3>${table(st.teams, 'Team')}
+      </div>
+    </div>
+  </div>`;
+}
+
+// Every finished game, newest first; each opens its replay
+function historyHtml() {
+  const games = [...SAVE.games].reverse().map((g) => {
+    const top = Math.max(...g.teams.map((t) => t.score));
+    return `<div class="game-line"><button class="game-row" data-act="game-open" data-id="${esc(g.id)}"><span class="muted">${esc(gameDate(g))}</span><span>${esc(g.set ? g.set.name : '')}</span>
+      <span>${g.teams.map((t) => `<span class="${t.score === top ? 'winner' : ''}">${esc(t.name)} ${t.score}</span>`).join(' · ')}</span></button>
+      <button class="btn ed-mini" data-act="game-delete" data-id="${esc(g.id)}" title="Delete game" aria-label="Delete game">🗑</button></div>`;
+  }).join('');
+  return `
+  <div class="modal-backdrop">
+    <div class="modal qa stats-modal">
+      <div class="qa-head"><h2>📜 Game history</h2>${closeX('history-close')}</div>
+      <div class="stats-body">${games || '<p class="muted">No games played yet.</p>'}</div>
+    </div>
+  </div>`;
+}
+
+// Asks before a game leaves the history and the statistics
+function deleteGameHtml() {
+  const g = DELETING_GAME && SAVE.games.find((x) => x.id === DELETING_GAME);
+  if (!g) return '';
+  return `
+  <div class="modal-backdrop">
+    <div class="modal fit confirm-modal">
+      <div class="qa-head"><h2>🗑 Delete this game?</h2>${closeX('game-delete-no')}</div>
+      <p class="ed-done">${esc(gameDate(g))}${g.set ? ` · ${esc(g.set.name)}` : ''}<br><span class="muted">${g.teams.map((t) => `${esc(t.name)} ${t.score}`).join(' · ')}</span></p>
+      <p class="ed-note">It leaves the game history and the statistics for good.</p>
+      <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="game-delete-no">Keep</button><button class="btn danger" data-act="game-delete-yes">🗑 Delete</button></div>
+    </div>
+  </div>`;
+}
+
+const gameDate = (g) => String(g.date).replace('T', ' ').slice(0, 16);
+const TEAM_COLORS = ['#ffd166', '#7fdcff', '#ff6b6b', '#4cd98a', '#c39bff'];
+const RESULT_MARKS = { right: '✓', artist: '✓ + artist', only: 'artist', exact: '🎯 exact', wrong: '✗', blank: '–' };
+const signed = (n) => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
+
+// Points and running scores for each question of a saved game
+function gameSteps(g) {
+  const totals = g.teams.map(() => 0);
+  return g.questions.map((q) => {
+    const points = q.points || q.results.map((res, i) => teamPoints(q, i, res, q.value, q.closest));
+    points.forEach((p, i) => { totals[i] += p; });
+    return { ...q, points, scores: q.scores || [...totals] };
+  });
+}
+
+// Line chart of every team's score after each question
+function scoreChart(g, steps) {
+  const W = 1000, H = 220, L = 52, R = 12, T = 12, B = 26;
+  const all = [0, ...steps.flatMap((s) => s.scores)];
+  const lo = Math.min(...all), hi = Math.max(100, ...all);
+  const x = (k) => L + (k / Math.max(1, steps.length)) * (W - L - R);
+  const y = (v) => T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B);
+  const step = [100, 200, 500, 1000, 2000, 5000].find((d) => (hi - lo) / d <= 6) || 10000;
+  const ticks = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
+  const grid = ticks.map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="${v === 0 ? 'zero' : ''}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
+  const marks = steps.map((s, k) => foundOf(s) ? `<text x="${x(k + 1)}" y="${H - 6}" text-anchor="middle" class="pu-${foundOf(s)}">${powerIcon(foundOf(s))}</text>` : (k + 1) % 5 === 0 ? `<text x="${x(k + 1)}" y="${H - 6}" text-anchor="middle">${k + 1}</text>` : '').join('');
+  const lines = g.teams.map((t, i) => {
+    const pts = [[x(0), y(0)], ...steps.map((s, k) => [x(k + 1), y(s.scores[i])])];
+    return `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" style="stroke:${TEAM_COLORS[i % TEAM_COLORS.length]}"/>
+      ${pts.slice(1).map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" style="fill:${TEAM_COLORS[i % TEAM_COLORS.length]}"/>`).join('')}`;
+  }).join('');
+  return `<svg class="gv-chart" viewBox="0 0 ${W} ${H}">${grid}${marks}${lines}</svg>`;
+}
+
+// One saved game, question by question
+function gameHtml() {
+  const g = SAVE.games.find((x) => x.id === GAME);
+  if (!g) { GAME = null; return historyHtml(); }
+  const steps = gameSteps(g), top = Math.max(...g.teams.map((t) => t.score));
+  const dot = (i) => `<i class="gv-dot" style="background:${TEAM_COLORS[i % TEAM_COLORS.length]}"></i>`;
+  const legend = g.teams.map((t, i) => `<span class="gv-team${t.score === top ? ' winner' : ''}">${dot(i)}${esc(t.name)} <b>${t.score}</b>${t.players.length ? `<small>${esc(t.players.map((p) => p.name).join(', '))}</small>` : ''}</span>`).join('');
+  const rows = steps.map((s, k) => {
+    const music = s.type === 'music';
+    const what = music ? `🎵 ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : s.q ? `${esc(s.q)} <span class="gv-a">${esc(s.a)}</span>` : '';
+    return `<tr${foundOf(s) ? ` class="gv-found-row pu-${foundOf(s)}"` : ''}>
+      <td class="muted">${k + 1}</td>
+      <td class="gv-q"><b>${esc(s.catName || `Category ${s.cat + 1}`)} · ${s.value}</b>${foundOf(s) ? ` <span class="gv-found pu-${foundOf(s)}">${powerLabel(foundOf(s))}</span>` : ''}${what ? `<small>${what}</small>` : ''}</td>
+      ${g.teams.map((_, i) => `<td class="gv-cell${i === s.picker ? ' chose' : ''}">
+        <span class="gv-res r-${s.results[i]}">${RESULT_MARKS[s.results[i]] || ''}${cardsPlayed(s, i).map((k) => ` ${powerIcon(k)}${k === 'piggy' ? ` ${esc(g.teams[copyBy(s, i).from] ? g.teams[copyBy(s, i).from].name : '')}` : ''}`).join('')}</span>
+        <b class="${s.points[i] > 0 ? 'up' : s.points[i] < 0 ? 'down' : ''}">${signed(s.points[i])}</b>
+        <small>${s.scores[i]}</small></td>`).join('')}
+    </tr>`;
+  }).join('');
+  return `
+  <div class="modal-backdrop">
+    <div class="modal qa stats-modal">
+      <div class="qa-head gv-head"><button class="btn ed-mini" data-act="game-back">← Game history</button><h2>${esc(gameDate(g))}${g.set ? ` · ${esc(g.set.name)}` : ''}</h2><span class="row gv-tools"><button class="btn ed-mini" data-act="game-pdf" data-id="${esc(g.id)}">📄 PDF</button><button class="btn ed-mini" data-act="game-delete" data-id="${esc(g.id)}" title="Delete game" aria-label="Delete game">🗑</button>${closeX('history-close')}</span></div>
+      <div class="stats-body">
+        <div class="gv-legend">${legend}</div>
+        ${steps.length ? scoreChart(g, steps) : ''}
+        <table class="stats gv-table">
+          <tr><th>#</th><th>Question</th>${g.teams.map((t, i) => `<th>${dot(i)}${esc(t.name)}</th>`).join('')}</tr>
+          ${rows}
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+
+function saveHtml() {
+  const where = HELPER ? 'Saved in save_file.js by the quiz helper.'
+    : window.showOpenFilePicker ? 'Saved in save_file.js. The first time, the browser asks you to choose the file and allow editing it.'
+    : "This browser can't edit files, so teams and games stay in this browser. Use Chrome or Edge to save them in save_file.js.";
+  return `
+  <div class="modal-backdrop">
+    <div class="modal fit save-modal">
+      <div class="qa-head"><h2>💾 Save file</h2>${closeX('save-close')}</div>
+      <p class="ed-done">${count(SAVE.players.length, 'player')} · ${count(SAVE.teams.length, 'team')} · ${count(SAVE.games.length, 'game')}</p>
+      <p class="ed-note">${where}</p>
+      ${errorNote(SAVEUI.error)}
+      <div class="row modal-actions">
+        ${!HELPER && window.showOpenFilePicker ? '<button class="btn" data-act="save-choose">Choose save file…</button>' : ''}
+        <span class="spacer"></span>
+        ${SAVEUI.clearing
+          ? '<span class="ed-warn-inline">Delete all teams, players and games?</span><button class="btn danger" data-act="save-clear-yes">🗑 Clear</button><button class="btn" data-act="save-clear">Keep</button>'
+          : '<button class="btn" data-act="save-clear">🗑 Clear save file</button>'}
+      </div>
+    </div>
+  </div>`;
+}
+
 // Plays a saved set and starts a new game; returns { downloaded } when settings.js had to be downloaded
 async function useSet(id) {
   const set = await loadSet(id);
-  CATS = set.categories; ACTIVE = { id, name: set.name };
+  // Saving the set in play keeps its chosen categories by name, as far as they are still there
+  const kept = ACTIVE && ACTIVE.id === id ? CATS.map((c) => c.name) : null;
+  SET_CATS = set.categories; ACTIVE = { id, name: set.name };
+  if (kept) S.cats = kept.map((n) => SET_CATS.findIndex((c) => c.name === n)).filter((i) => i >= 0);
   localStorage.setItem(SET_KEY, id);
   timerStop(); stopClip();
-  S = freshState(S); save();
+  S = freshState(S); useGameCats(); save();
   if ((window.QUIZ_SETTINGS || {}).set === id) return {};
   try { return await saveSettings({ set: id }); } catch (e) { return {}; }
 }
@@ -1872,20 +3123,27 @@ async function boot() {
   for (const id of [...new Set([chosen, 'christmas'])]) {
     try { applyTheme(id, await loadTheme(id)); break; } catch (e) { /* Try the next one, else keep the plain look */ }
   }
+  await loadSave();
+  // Forget teams and players this setup points to that the save file no longer has
+  S.teams.forEach((t) => {
+    t.players = (t.players || []).filter((id) => SAVE.players.some((p) => p.id === id));
+    if (t.teamId && !SAVE.teams.some((x) => x.id === t.teamId)) t.teamId = null;
+  });
   const index = await loadIndex();
   const known = (id) => id && index.some((x) => x.id === id);
   const pick = [(window.QUIZ_SETTINGS || {}).set, localStorage.getItem(SET_KEY), 'christmas-dinner', index[0] && index[0].id].find(known);
   if (pick) {
     try {
       const set = await loadSet(pick);
-      CATS = set.categories; ACTIVE = { id: pick, name: set.name };
+      SET_CATS = set.categories; ACTIVE = { id: pick, name: set.name };
     } catch (e) { /* Keep the page's own questions */ }
   }
   if (HELPER) {
     try { CLAUDE_OK = !!(await api('GET', 'status')).claude; } catch (e) { HELPER = false; }
   }
   // A game saved with another set starts fresh
-  if ((S.setId || null) !== (ACTIVE ? ACTIVE.id : null)) { S = freshState(S); save(); }
+  if ((S.setId || null) !== (ACTIVE ? ACTIVE.id : null)) S = freshState(S);
+  useGameCats(); save();
   render();
   if (S.current && S.current.step === 'question') timerDraw();
 }
@@ -1893,7 +3151,7 @@ async function boot() {
 // Resume a question that was open when the page was reloaded
 if (S.current && S.current.step === 'question') timerReset(S.timer);
 let resizeTimer = null;
-window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (DECOR.resize) DECOR.resize(); fitSetup(); fitQaModal(); }, 200); });
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (DECOR.resize) DECOR.resize(); fitSetup(); fitQaModal(); fitOverlay(); }, 200); });
 boot();
 </script>
 </body>

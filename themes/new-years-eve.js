@@ -40,7 +40,7 @@
     100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--r))) scale(1); }
   }
 `,
-  icons: { title: "🎆", powerup: "🍾", winner: "🥂", tie: "🎉" },
+  icons: { title: "🎆", winner: "🥂", tie: "🎉" },
   confetti: ["#f5c451", "#fff3c4", "#d9dde8", "#ffffff", "#a8e8ff", "#ff9ec4"],
   sounds: {
     powerup({ tone, bell }) {

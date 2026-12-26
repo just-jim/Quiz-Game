@@ -12,12 +12,12 @@
     --panel: #1e1e2e; --panel-2: #181825; --veil: rgba(17,17,27,0.88); --veil-strong: rgba(17,17,27,0.94);
   }
   /* One accent colour per column */
-  .board > .cat:nth-child(6n+1), .board > .cell:nth-child(6n+1) { --accent: #89b4fa; --accent-soft: rgba(137,180,250,0.18); }
-  .board > .cat:nth-child(6n+2), .board > .cell:nth-child(6n+2) { --accent: #cba6f7; --accent-soft: rgba(203,166,247,0.18); }
-  .board > .cat:nth-child(6n+3), .board > .cell:nth-child(6n+3) { --accent: #fab387; --accent-soft: rgba(250,179,135,0.18); }
-  .board > .cat:nth-child(6n+4), .board > .cell:nth-child(6n+4) { --accent: #a6e3a1; --accent-soft: rgba(166,227,161,0.18); }
-  .board > .cat:nth-child(6n+5), .board > .cell:nth-child(6n+5) { --accent: #89dceb; --accent-soft: rgba(137,220,235,0.18); }
-  .board > .cat:nth-child(6n+6), .board > .cell:nth-child(6n+6) { --accent: #f5c2e7; --accent-soft: rgba(245,194,231,0.18); }
+  .board > [data-col="0"] { --accent: #89b4fa; --accent-soft: rgba(137,180,250,0.18); }
+  .board > [data-col="1"] { --accent: #cba6f7; --accent-soft: rgba(203,166,247,0.18); }
+  .board > [data-col="2"] { --accent: #fab387; --accent-soft: rgba(250,179,135,0.18); }
+  .board > [data-col="3"] { --accent: #a6e3a1; --accent-soft: rgba(166,227,161,0.18); }
+  .board > [data-col="4"] { --accent: #89dceb; --accent-soft: rgba(137,220,235,0.18); }
+  .board > [data-col="5"] { --accent: #f5c2e7; --accent-soft: rgba(245,194,231,0.18); }
   /* Category headers tinted with their column colour */
   .cat {
     background: linear-gradient(180deg, var(--accent-soft, rgba(255,255,255,0.08)), rgba(49,50,68,0.55));
@@ -37,7 +37,7 @@
   /* Two soft colour glows behind everything */
   #decor-back .glow { position: absolute; border-radius: 50%; filter: blur(110px); opacity: 0.2; }
 `,
-  icons: { title: "", powerup: "⚡", winner: "🏆", tie: "🤝" },
+  icons: { title: "", winner: "🏆", tie: "🤝" },
   confetti: ["#89b4fa", "#cba6f7", "#fab387", "#a6e3a1", "#89dceb", "#f5c2e7", "#f9e2af"],
   sounds: {
     powerup({ tone, bell }) {
