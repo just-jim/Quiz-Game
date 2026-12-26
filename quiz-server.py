@@ -11,8 +11,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
-import threading
 import unicodedata
 import webbrowser
 from datetime import datetime
@@ -23,6 +21,8 @@ from urllib.parse import unquote, urlparse
 ROOT = Path(__file__).resolve().parent
 PORT = 8765
 TYPES = (None, "music", "ballpark")
+# How many categories a set can have
+MIN_CATS, MAX_CATS = 3, 12
 VALUES = (200, 400, 600, 800, 1000)
 # Files in question-sets/ that aren't sets
 RESERVED = ("index", "settings")
@@ -58,8 +58,8 @@ def validate_set(data):
     if not _text(data.get("name")):
         errors.append("the set needs a name")
     cats = data.get("categories")
-    if not isinstance(cats, list) or len(cats) != 6:
-        return errors + ["a set needs exactly 6 categories"]
+    if not isinstance(cats, list) or not MIN_CATS <= len(cats) <= MAX_CATS:
+        return errors + [f"a set needs {MIN_CATS} to {MAX_CATS} categories"]
     for c, cat in enumerate(cats, 1):
         if not isinstance(cat, dict) or not _text(cat.get("name")):
             errors.append(f"category {c} needs a name")
@@ -113,10 +113,6 @@ class Store:
         if not isinstance(sid, str) or not re.fullmatch(r"[a-z0-9-]+", sid) or sid in RESERVED:
             return None
         return self.root / f"{sid}.{ext}"
-
-    def pdf_path(self, sid):
-        """The players' rules PDF saved next to a set."""
-        return self._path(sid, "pdf")
 
     def ids(self):
         return sorted(p.stem for p in self.root.glob("*.js") if p.stem not in RESERVED)
@@ -191,9 +187,6 @@ class Store:
         if len(self.list_sets()) <= 1:
             raise ApiError(400, "Keep at least one question set.")
         path.unlink()
-        pdf = self.pdf_path(sid)
-        if pdf.exists():
-            pdf.unlink()
         self.write_index()
         settings = self.get_settings()
         if settings.get("set") == sid:
@@ -254,11 +247,14 @@ QUALITY = (
     "questions: short answers that fit on paper, difficulty rising from 200 to 1000, correct facts only, "
     "exactly one right answer, and host hints (h) for accepted alternatives. Do not edit or create any files."
 )
-QUESTION_SHAPE = (
-    '{"name": "<set name>", "categories": [6 x {"name": "...", "type": "music" | "ballpark" (omit for normal), '
-    '"qs": [5 x {"q": "question (omit for music)", "a": "short answer", "h": "optional host hint", '
-    '"closest": true (only for year or big-number answers outside the ballpark category)}]}]}'
-)
+
+
+def question_shape(n):
+    return (
+        '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "ballpark" (omit for normal), '
+        '"qs": [5 x {"q": "question (omit for music)", "a": "short answer", "h": "optional host hint", '
+        '"closest": true (only for year or big-number answers outside the ballpark category)}]}]}'
+    )
 
 
 def question_key(q, kind=None):
@@ -300,11 +296,10 @@ class App:
         return {"ok": True, "claude": found}
 
     def save_set(self, data, sid=None):
-        """Saves a set and builds its rules PDF next to it."""
+        """Saves a set."""
         if sid is not None and not self.store.get_set(sid):
             raise ApiError(404, "That question set wasn't found. It may have been deleted.")
-        sid = self.store.save_set(data, sid)
-        return {"id": sid, "pdf": self.build_rules(sid)}
+        return {"id": self.store.save_set(data, sid)}
 
     # Claude steps
 
@@ -378,14 +373,16 @@ class App:
 
     def ai_questions(self, req):
         cats = req.get("categories") or []
-        if len(cats) != 6:
-            raise ApiError(400, "Choose exactly 6 categories.")
+        if not MIN_CATS <= len(cats) <= MAX_CATS:
+            raise ApiError(400, f"Choose {MIN_CATS} to {MAX_CATS} categories.")
         listing = "\n".join(f"- {c.get('name')}" + (f" (type {c['type']})" if c.get("type") else "") for c in cats)
         body = (f"{describe_group(req)}\nWrite 5 questions worth 200, 400, 600, 800 and 1000 points for each of these "
-                f"categories, in this order:\n{listing}{self.existing_note()}")
-        out = self._ask("questions", body, QUESTION_SHAPE)
+                f"{len(cats)} categories, in this order:\n{listing}{self.existing_note()}")
+        out = self._ask("questions", body, question_shape(len(cats)))
         out.setdefault("name", "New quiz")
         errors = validate_set(out)
+        if not errors and len(out["categories"]) != len(cats):
+            errors = [f"{len(out['categories'])} categories instead of {len(cats)}"]
         if errors:
             raise ApiError(502, "Claude's questions were incomplete (" + "; ".join(errors[:3]) + "). Please try again.")
         return {"categories": self._no_repeats(clean_set(out)["categories"], req)}
@@ -425,7 +422,7 @@ class App:
             "the request asks for it. Give the set a short, fun name."
             + self.existing_note()
         )
-        out = self._ask("surprise", body, QUESTION_SHAPE)
+        out = self._ask("surprise", body, question_shape(6))
         if not _text(out.get("name")):
             out["name"] = "Surprise quiz"
         errors = validate_set(out)
@@ -460,7 +457,7 @@ class App:
         if len(name) > 60:
             raise ApiError(400, "Keep the name under 60 characters.")
         self.store.write_settings({**self.store.get_settings(), "name": name})
-        return {"ok": True, "name": name, "pdf": self.rebuild_all_rules()}
+        return {"ok": True, "name": name}
 
     # Themes
 
@@ -542,45 +539,14 @@ class App:
         name = next((t["name"] for t in self.list_themes() if t["id"] == tid), tid)
         return {"ok": True, "id": tid, "name": name, "summary": summary.strip()[:400]}
 
-    # Rules PDF
+    # Save file with teams, players and game history
 
-    def _pdf_tool(self):
-        """Builds tools/rules-pdf.swift once into a temporary folder; returns the binary or None."""
-        swiftc = shutil.which("swiftc")
-        source = self.root / "tools" / "rules-pdf.swift"
-        if not swiftc or not source.exists():
-            return None
-        work = Path(tempfile.gettempdir()) / "quiz-helper"
-        work.mkdir(exist_ok=True)
-        binary = work / "rules-pdf"
-        if not binary.exists() or binary.stat().st_mtime < source.stat().st_mtime:
-            build = subprocess.run([swiftc, "-module-cache-path", str(work / "mc"), str(source), "-o", str(binary)],
-                                   capture_output=True, text=True)
-            if build.returncode != 0:
-                return None
-        return binary
-
-    def build_rules(self, sid):
-        """Writes question-sets/<id>.pdf for a set. Returns a short status message."""
-        binary = self._pdf_tool()
-        if not binary:
-            return "skipped: swiftc not found"
-        run = subprocess.run([str(binary), str(self.store.pdf_path(sid)), "--title", self.quiz_name(), "--set", str(self.store._path(sid))],
-                             capture_output=True, text=True)
-        return "ok" if run.returncode == 0 else "skipped: the PDF tool failed"
-
-    def refresh_rules(self):
-        """Rebuilds rules PDFs that are missing or older than their set."""
-        settings = self.store.settings_file.stat().st_mtime if self.store.settings_file.exists() else 0
-        for s in self.store.list_sets():
-            pdf, source = self.store.pdf_path(s["id"]), self.store._path(s["id"])
-            if not pdf.exists() or pdf.stat().st_mtime < max(source.stat().st_mtime, settings):
-                self.build_rules(s["id"])
-
-    def rebuild_all_rules(self):
-        """Rebuilds every set's rules PDF, for example after the quiz name changed."""
-        statuses = [self.build_rules(s["id"]) for s in self.store.list_sets()]
-        return next((st for st in statuses if st != "ok"), "ok")
+    def write_save(self, data):
+        if not isinstance(data, dict) or not all(isinstance(data.get(k), list) for k in ("players", "teams", "games")):
+            raise ApiError(400, "The save data is not valid.")
+        body = json.dumps(data, indent=2, ensure_ascii=False)
+        (self.root / "save_file.js").write_text(f"window.QUIZ_SAVE = {body};\n", encoding="utf-8")
+        return {"ok": True}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -647,6 +613,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return step(self._body())
         if method == "PUT" and parts == ["settings", "name"]:
             return app.set_name(self._body())
+        if method == "PUT" and parts == ["save"]:
+            return app.write_save(self._body())
         if method == "PUT" and parts == ["settings", "set"]:
             return app.set_active_set(self._body())
         if method == "PUT" and parts == ["settings", "theme"]:
@@ -683,7 +651,6 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else PORT
     Handler.app = App(ROOT)
-    threading.Thread(target=Handler.app.refresh_rules, daemon=True).start()
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/index.html"
     print(f"Quiz helper running. Open {url}\nKeep this window open during the game. Press Ctrl+C to stop.")

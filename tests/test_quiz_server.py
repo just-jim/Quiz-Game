@@ -31,7 +31,7 @@ class StoreTests(unittest.TestCase):
 
     def test_validate_rejects_wrong_counts(self):
         bad = sample_set()
-        bad["categories"] = bad["categories"][:5]
+        bad["categories"] = bad["categories"][:2]
         self.assertTrue(qs.validate_set(bad))
         bad = sample_set()
         bad["categories"][2]["qs"].pop()
@@ -92,14 +92,6 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(qs.ApiError):
             self.store.delete(sid)
 
-    def test_delete_removes_the_rules_pdf(self):
-        a = self.store.save_set(sample_set("First"))
-        self.store.save_set(sample_set("Second"))
-        pdf = self.store.pdf_path(a)
-        pdf.write_bytes(b"%PDF")
-        self.store.delete(a)
-        self.assertFalse(pdf.exists())
-
     def test_rename_keeps_id(self):
         sid = self.store.save_set(sample_set("Old"))
         self.store.rename(sid, "New name")
@@ -138,6 +130,30 @@ class ClaudeTests(unittest.TestCase):
         cats = [{"name": f"C{i}"} for i in range(6)]
         out = self.app.ai_questions({"group": "x", "language": "English", "categories": cats})
         self.assertEqual(qs.validate_set({"name": "x", "categories": out["categories"]}), [])
+
+    def test_ai_questions_follows_the_category_count(self):
+        out = self.app.ai_questions({"group": "x", "language": "English", "categories": [{"name": f"C{i}"} for i in range(8)]})
+        self.assertEqual(len(out["categories"]), 8)
+
+    def test_ai_questions_asks_claude_for_the_chosen_count(self):
+        prompts = []
+        ask = self.app._ask
+        self.app._ask = lambda task, body, shape: prompts.append((body, shape)) or ask(task, body, shape)
+        self.app.ai_questions({"group": "x", "language": "English", "categories": [{"name": f"C{i}"} for i in range(8)]})
+        self.assertIn("these 8 categories", prompts[0][0])
+        self.assertIn('"categories": [8 x', prompts[0][1])
+
+    def test_ai_questions_needs_3_to_12_categories(self):
+        for n in (2, 13):
+            with self.assertRaises(qs.ApiError) as ctx:
+                self.app.ai_questions({"group": "x", "language": "English", "categories": [{"name": f"C{i}"} for i in range(n)]})
+            self.assertEqual(ctx.exception.status, 400)
+
+    def test_sets_can_have_3_to_12_categories(self):
+        cat = {"name": "C", "qs": [{"q": "Q?", "a": "A"}] * 5}
+        for n, ok in ((2, False), (3, True), (8, True), (12, True), (13, False)):
+            errors = qs.validate_set({"name": "x", "categories": [dict(cat, name=f"C{i}") for i in range(n)]})
+            self.assertEqual(errors == [], ok, (n, errors))
 
     def test_ai_questions_invalid_json_gives_error(self):
         os.environ["FAKE_CLAUDE_MODE"] = "garbage"
@@ -254,32 +270,20 @@ class ClaudeTests(unittest.TestCase):
         with self.assertRaises(qs.ApiError):
             self.app.delete_theme("christmas")
 
-    def test_saving_builds_that_sets_rules(self):
-        built = []
-        self.app.build_rules = lambda sid: built.append(sid) or "ok"
-        out = self.app.save_set(sample_set("Party"))
-        self.assertEqual(built, [out["id"]])
-
-    def test_outdated_rules_are_rebuilt(self):
-        fresh = self.app.save_set(sample_set("Fresh"))["id"]
-        stale = self.app.save_set(sample_set("Stale"))["id"]
-        self.app.store.pdf_path(fresh).write_bytes(b"%PDF")
-        self.app.store.pdf_path(stale).write_bytes(b"%PDF")
-        later = self.app.store.pdf_path(fresh).stat().st_mtime + 10
-        os.utime(self.app.store._path(stale), (later, later))
-        built = []
-        self.app.build_rules = lambda sid: built.append(sid) or "ok"
-        self.app.refresh_rules()
-        self.assertEqual(built, [stale])
-
-    def test_quiz_name_is_saved_and_rebuilds_rules(self):
+    def test_quiz_name_is_saved(self):
         sid = self.app.save_set(sample_set("Party"))["id"]
-        built = []
-        self.app.build_rules = lambda s: built.append(s) or "ok"
         self.app.set_name({"name": "  Family Quiz Night "})
         self.assertEqual(self.app.quiz_name(), "Family Quiz Night")
-        self.assertEqual(built, [sid])
         self.assertEqual([s["id"] for s in self.app.store.list_sets()], [sid])
+
+    def test_save_file_is_written_as_a_script(self):
+        data = {"version": 1, "players": [{"id": "p1", "name": "Νάζετ"}], "teams": [], "games": []}
+        self.app.write_save(data)
+        text = (self.dir / "save_file.js").read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("window.QUIZ_SAVE = {"))
+        self.assertEqual(json.loads(text[text.index("= ") + 2: text.rindex("}") + 1]), data)
+        with self.assertRaises(qs.ApiError):
+            self.app.write_save({"players": "nope"})
 
     def test_quiz_name_falls_back_to_page_title(self):
         self.app.page = self.dir / "index.html"
@@ -293,17 +297,6 @@ class ClaudeTests(unittest.TestCase):
 
     def test_set_named_settings_gets_another_id(self):
         self.assertNotEqual(self.app.save_set(sample_set("Settings"))["id"], "settings")
-
-    def test_rules_rebuilt_after_name_changed_without_helper(self):
-        sid = self.app.save_set(sample_set("Party"))["id"]
-        self.app.store.pdf_path(sid).write_bytes(b"%PDF")
-        self.app.store.write_settings({"name": "New Name"})
-        later = self.app.store.pdf_path(sid).stat().st_mtime + 10
-        os.utime(self.app.store.settings_file, (later, later))
-        built = []
-        self.app.build_rules = lambda s: built.append(s) or "ok"
-        self.app.refresh_rules()
-        self.assertEqual(built, [sid])
 
     def test_updating_a_missing_set_is_refused(self):
         with self.assertRaises(qs.ApiError) as ctx:
@@ -369,7 +362,7 @@ class HttpTests(unittest.TestCase):
     def test_invalid_set_gives_400(self):
         status, out = self.call("POST", "/api/sets", {"name": "x", "categories": []})
         self.assertEqual(status, 400)
-        self.assertIn("6 categories", out["error"])
+        self.assertIn("3 to 12 categories", out["error"])
 
     def test_static_page_is_served(self):
         import urllib.request
