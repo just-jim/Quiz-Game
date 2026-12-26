@@ -35,7 +35,7 @@ The ⚙️ button in the top right corner of the setup screen has:
 
 The **🎁 Place power-ups** button in the Power-ups section of the setup screen shows or moves the squares that hide a power-up. Keep the screen away from the guests when you open it.
 
-To print the rules for the players, open **Question sets** and click **📄 Rules** on the set you're playing. The rules open as a PDF in a new tab, where you can print or download them.
+To print the rules for the players, click **📄 Rules** next to **Start game** on the setup screen. They follow the current setup: the quiz name, the teams, the chosen categories and the timer. The rules open as a PDF in a new tab, where you can print or download them.
 
 ### The save file
 

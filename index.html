@@ -258,6 +258,7 @@
   .set-tools .ed-rename { height: calc(2.1 * clamp(11px, 0.7vw, 14px)); padding: 0 0.6em; font-size: clamp(12px, 0.8vw, 16px); }
   .ed-warn-inline { color: #ffd0d0; font-size: 0.85em; }
   .start-row { margin-top: 2vh; display: flex; justify-content: flex-end; align-items: center; gap: 16px; }
+  .start-row .rules-btn { margin-right: auto; }
 
   /* Board */
   .board-screen { height: 100vh; display: grid; grid-template-rows: auto auto 1fr auto; gap: 1.2vh; padding: 0 1.5vw 1.5vh; }
@@ -404,7 +405,7 @@
   .piggy-teams { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.4vh 1.2vw; margin-top: 3vh; }
   .piggy-teams .btn.on { border-color: #ff9ec4; background: rgba(255,158,196,0.3); }
   .card-check h3 { margin: 0 0 1.4vh; font-size: clamp(22px, 2.4vw, 50px); text-align: center; }
-  .card-check .score-grid { grid-template-columns: max-content minmax(0, max-content); justify-content: center; gap: 1.4vh 2vw; }
+  .card-check .score-grid { --fs: clamp(16px, 1.5vw, 32px); grid-template-columns: max-content minmax(0, max-content); justify-content: center; gap: 1.4vh 2vw; }
   .card-check .row { justify-content: center; margin-top: 2.4vh; }
   .answer.anim { animation: grow .45s cubic-bezier(.2,1.4,.4,1); }
   @keyframes grow { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -428,36 +429,47 @@
   .score-pick h3 { margin: 0 0 0.6em; font-size: clamp(18px, 1.9vw, 40px); }
   .score-pick h3 small { color: var(--muted); font-weight: 400; }
   /* Every column can shrink and wrap its buttons and pills, so nothing ever runs over the next one */
-  .score-grid { display: grid; grid-template-columns: fit-content(19%) minmax(min-content, max-content) minmax(8em, 1fr) fit-content(32%); gap: 1.2vh 1vw; align-items: center; }
+  /* Answer rows: every part in one text size, scores on one line while they fit */
+  .score-grid { --fs: clamp(13px, 1.2vw, 26px); display: grid; grid-template-columns: fit-content(17%) minmax(min-content, max-content) minmax(min-content, max-content) minmax(min-content, 1fr); gap: 1.2vh 0.8vw; align-items: center; }
   .srow { display: contents; }
-  .sname { text-align: left; line-height: 1.15; overflow-wrap: anywhere; min-width: 0; font-size: clamp(18px, 1.9vw, 40px); font-weight: 700; }
+  .sname { text-align: left; line-height: 1.25; overflow-wrap: anywhere; min-width: 0; font-size: var(--fs); font-weight: 800; color: var(--ink); }
   .marks { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
   .mbtn { white-space: nowrap; background: rgba(255,255,255,0.08); border: 2px solid transparent; border-radius: 10px; padding: 0.45em 0.7em; font-size: clamp(13px, 1.25vw, 27px); font-weight: 700; color: var(--muted); }
+  .score-grid .mbtn { font-size: var(--fs); padding: 0.45em 0.55em; }
   .mbtn.right.on { border-color: var(--ok); background: rgba(46,204,113,0.22); color: var(--ink); }
   .mbtn.wrong.on { border-color: var(--bad); background: rgba(255,90,95,0.22); color: var(--ink); }
   .mbtn.blank.on { border-color: var(--muted); background: rgba(255,255,255,0.14); color: var(--ink); }
   .loss { color: var(--bad); }
-  .sname .tag { display: inline-block; white-space: nowrap; font-size: 0.55em; background: var(--gold); color: #1d1600; padding: 0.15em 0.6em; border-radius: 20px; margin-left: 8px; vertical-align: middle; }
-  .ubtn { max-width: 100%; overflow-wrap: anywhere; text-align: left; background: rgba(127,220,255,0.12); border: 2px solid transparent; border-radius: 10px; padding: 0.45em 0.7em; font-size: clamp(14px, 1.3vw, 28px); }
-  .ubtn.on { border-color: var(--pu); background: rgba(127,220,255,0.3); }
+  /* The team that chose the question: its name in a gold outline, with a small note under it */
+  .sname .chose { --chose: color-mix(in srgb, var(--gold) 35%, var(--muted)); display: inline-flex; flex-direction: column; align-items: center; max-width: 100%; }
+  .sname .chose b { box-sizing: border-box; max-width: 100%; padding: 0.05em 0.6em; border: 2px solid var(--chose); border-radius: 0.75em; text-align: center; }
+  .sname .chose small { margin-top: 0.2em; font-size: 0.5em; font-weight: 700; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; color: var(--chose); white-space: nowrap; }
+  .ubtn { max-width: 100%; white-space: nowrap; background: rgba(127,220,255,0.12); border: 2px solid transparent; border-radius: 10px; padding: 0.45em 0.7em; font-size: clamp(14px, 1.3vw, 28px); transition: opacity .2s, filter .2s, box-shadow .2s; }
+  .score-grid .ubtn { font-size: var(--fs); }
+  .ubtn.icon { min-width: 2.6em; padding: 0.45em 0.5em; text-align: center; }
+  /* Power-ups a team hasn't played are faded; played ones light up */
+  .ubtn:not(.on) { opacity: 0.4; filter: saturate(0.4); }
+  .ubtn:not(.on):hover { opacity: 0.75; filter: none; }
+  .ubtn.on { border-color: var(--pu); background: rgba(127,220,255,0.3); box-shadow: 0 0 14px rgba(127,220,255,0.45); }
   .ubtn.pig { background: rgba(255,158,196,0.14); }
-  .ubtn.pig.on { border-color: #ff9ec4; background: rgba(255,158,196,0.32); }
+  .ubtn.pig.on { border-color: #ff9ec4; background: rgba(255,158,196,0.32); box-shadow: 0 0 14px rgba(255,158,196,0.45); }
   .ubtn.dbl { background: rgba(255,200,97,0.14); }
-  .ubtn.dbl.on { border-color: #ffc861; background: rgba(255,200,97,0.3); }
+  .ubtn.dbl.on { border-color: #ffc861; background: rgba(255,200,97,0.3); box-shadow: 0 0 14px rgba(255,200,97,0.45); }
   .cbtns { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-  .copy-note { color: #ff9ec4; font-weight: 700; font-size: clamp(14px, 1.3vw, 28px); }
-  .gain { display: flex; align-items: center; justify-content: flex-end; gap: 0.6em; }
-  .gain .parts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
-  .pill { font-style: normal; white-space: nowrap; font-weight: 800; border-radius: 999px; padding: 0.15em 0.65em; font-size: clamp(14px, 1.35vw, 30px); }
+  .cbtns:has(.icon) { flex-wrap: nowrap; }
+  .copy-note { color: #ff9ec4; font-weight: 700; font-size: var(--fs); }
+  .gain { display: flex; align-items: center; justify-content: flex-end; gap: 0.4em; font-size: var(--fs); }
+  .gain .parts { display: flex; justify-content: flex-end; gap: 0.25em; }
+  .pill { font-style: normal; white-space: nowrap; font-weight: 800; border-radius: 999px; padding: 0.1em 0.45em; font-size: 1em; line-height: 1.3; }
   .pill.win { background: rgba(76,217,138,0.2); color: var(--ok); border: 2px solid var(--ok); }
-  .pill.extra { background: rgba(255,209,102,0.16); color: var(--gold); border: 2px solid rgba(255,209,102,0.55); font-size: clamp(11px, 0.95vw, 21px); }
-  .pill.mult { background: rgba(195,155,255,0.2); color: #c9a6ff; border: 2px solid #a77bff; font-size: clamp(11px, 0.95vw, 21px); }
+  .pill.extra { background: rgba(255,209,102,0.16); color: var(--gold); border: 2px solid rgba(255,209,102,0.55); }
+  .pill.mult { background: rgba(195,155,255,0.2); color: #c9a6ff; border: 2px solid #a77bff; }
   .pill.loss { background: rgba(255,107,107,0.18); color: var(--bad); border: 2px solid var(--bad); }
   /* The new score: a plain bold number after a divider, so it doesn't read as another pill */
-  .gain .total { flex: none; display: inline-flex; align-items: baseline; gap: 0.25em; padding-left: 0.6em; border-left: 2px solid rgba(255,255,255,0.22);
-    color: var(--gold); font-weight: 900; font-size: clamp(16px, 1.6vw, 36px); line-height: 1; text-shadow: 0 0 14px rgba(255,209,102,0.3); }
+  .gain .total { flex: none; display: inline-flex; align-items: baseline; gap: 0.25em; padding-left: 0.45em; border-left: 2px solid rgba(255,255,255,0.22);
+    color: var(--gold); font-weight: 900; font-size: 1em; line-height: 1.3; white-space: nowrap; text-shadow: 0 0 14px rgba(255,209,102,0.3); }
   .gain .total.neg { color: color-mix(in srgb, var(--bad) 75%, var(--muted)); text-shadow: none; }
-  .gain .total::before { content: '='; color: var(--muted); font-weight: 700; font-size: 0.75em; text-shadow: none; }
+  .gain .total::before { content: '='; color: var(--muted); font-weight: 700; text-shadow: none; }
   .gain.pop .pill { animation: pillPop .45s cubic-bezier(.2,1.6,.4,1) both; }
   .gain.pop .parts .pill:nth-child(2) { animation-delay: .07s; } .gain.pop .parts .pill:nth-child(3) { animation-delay: .14s; }
   .gain.pop .parts .pill:nth-child(4) { animation-delay: .21s; }
@@ -1056,6 +1068,7 @@ function renderSetup() {
     </section>
 
     <div class="start-row">
+      <button class="btn big rules-btn" data-act="rules-pdf" ${catProblem() ? 'disabled' : ''}>📄 Rules</button>
       ${catProblem() || allPlaced() ? '' : `<span class="muted">Place all ${POWERUP_COUNT} power-ups to start</span>`}
       <button class="btn primary big" data-act="start" ${catProblem() || !allPlaced() ? 'disabled' : ''}>Start game ▶</button>
     </div>
@@ -1287,7 +1300,6 @@ function setsHtml() {
       : SETS.deleting === id
         ? `<span class="ed-warn-inline">Delete for good?</span><button class="btn ed-mini danger" data-act="set-delete-yes" data-id="${id}">🗑 Delete</button><button class="btn ed-mini" data-act="set-delete" data-id="">Keep</button>`
         : `<button class="btn ed-mini" data-act="set-view" data-id="${id}">👁 View</button>
-           <button class="btn ed-mini" data-act="set-rules" data-id="${id}">📄 Rules</button>
            <button class="btn ed-mini" data-act="set-rename" data-id="${id}">✎ Rename</button>
            <button class="btn ed-mini" data-act="set-delete" data-id="${id}">🗑 Delete</button>`;
     return `
@@ -1522,14 +1534,14 @@ function piggyHtml(cur) {
 }
 
 // Power-up buttons for one team: Second guess, Piggy-back and Double points
-function cardButtons(cur, t, i) {
+// compact shows only the icons, for the answer screen
+function cardButtons(cur, t, i, compact) {
   const used = cur.used.includes(i), copy = copyBy(cur, i), doubled = (cur.doubled || []).includes(i);
-  const guess = t.cards > 0 || used
-    ? `<button class="ubtn ${used ? 'on' : ''}" data-act="use" data-i="${i}" title="The team gives a second answer">${powerLabel('guess')}${used ? '' : '?'}</button>` : '';
-  const piggy = t.piggy > 0 || copy
-    ? `<button class="ubtn pig ${copy ? 'on' : ''}" data-act="copy" data-i="${i}" title="The team copies another team's answer">${powerLabel('piggy')}${copy ? ` on ${esc(S.teams[copy.from].name)}` : '?'}</button>` : '';
-  const double = t.doubles > 0 || doubled
-    ? `<button class="ubtn dbl ${doubled ? 'on' : ''}" data-act="double" data-i="${i}" title="The team's points for this question count double">${powerLabel('double')}${doubled ? '' : '?'}</button>` : '';
+  const button = (kind, cls, act, on, extra = '') =>
+    `<button class="ubtn ${cls}${on ? ' on' : ''}${compact ? ' icon' : ''}" data-act="${act}" data-i="${i}" title="${POWERS[kind].name}${extra}">${compact ? powerIcon(kind) : powerLabel(kind) + extra}</button>`;
+  const guess = t.cards > 0 || used ? button('guess', '', 'use', used) : '';
+  const piggy = t.piggy > 0 || copy ? button('piggy', 'pig', 'copy', copy, copy ? ` on ${esc(S.teams[copy.from].name)}` : '') : '';
+  const double = t.doubles > 0 || doubled ? button('double', 'dbl', 'double', doubled) : '';
   return guess + piggy + double;
 }
 
@@ -1597,13 +1609,12 @@ function renderOverlay() {
         <h3>${closest ? 'Which team was closest?' : `How did each team answer? <small>Wrong answer −${penalty(v)}, blank costs nothing</small>`}</h3>
         <div class="score-grid">${S.teams.map((t, i) => {
           const res = resultOf(cur, i), exact = res === 'exact';
-          const buttons = cardButtons(cur, t, i), copy = copyBy(cur, i), doubled = (cur.doubled || []).includes(i);
-          const tag = i === cur.picker ? '<span class="tag">choosing</span>' : '';
+          const buttons = cardButtons(cur, t, i, true), copy = copyBy(cur, i), doubled = (cur.doubled || []).includes(i);
           const ok = isRight(res);
           const pills = ok ? [`<i class="pill win">+${v}</i>`,
             res === 'artist' ? `<i class="pill extra">+${ARTIST_BONUS} artist</i>` : '',
             exact ? `<i class="pill extra">+${EXACT_BONUS} exact</i>` : '',
-            doubled ? `<i class="pill mult">×2</i>` : '', getsBonus(cur, i) ? `<i class="pill extra">+${BONUS} choosing</i>` : '']
+            doubled ? `<i class="pill mult">×2</i>` : '', getsBonus(cur, i) ? `<i class="pill extra">+${BONUS} bonus</i>` : '']
             : res === 'only' ? [`<i class="pill win">+${ARTIST_BONUS} artist</i>`, doubled ? `<i class="pill mult">×2</i>` : '']
             : res === 'wrong' && !closest ? [`<i class="pill loss">−${penalty(v)}</i>`, doubled ? `<i class="pill mult">×2</i>` : ''] : [];
           const delta = teamPoints(cur, i, res, v, closest);
@@ -1621,7 +1632,7 @@ function renderOverlay() {
             : (music ? songButtons(i, mine) : `<button class="mbtn right ${mine === 'right' ? 'on' : ''}" data-act="mark" data-i="${i}" data-r="right">${labels.right}</button>`)
               + ['wrong', 'blank'].map((r) => `<button class="mbtn ${r} ${mine === r ? 'on' : ''}" data-act="mark" data-i="${i}" data-r="${r}">${labels[r]}</button>`).join(''));
           return `<div class="srow">
-            <span class="sname">${esc(t.name)}${tag}</span>
+            <span class="sname">${i === cur.picker ? `<span class="chose"><b>${esc(t.name)}</b><small>chose question</small></span>` : esc(t.name)}</span>
             <span class="marks">${marks}</span>
             ${buttons ? `<span class="cbtns">${buttons}</span>` : '<span></span>'}
             <span class="gain${pop}">${gain}</span>
@@ -2021,7 +2032,7 @@ const handlers = {
     SAVEUI.clearing = false; save(); render();
     await writeSave(); toast('Save file cleared'); render();
   },
-  'set-rules'(b) { openRules(b.dataset.id); },
+  'rules-pdf'() { openRules(); },
   'set-rename'(b) { SETS.renaming = b.dataset.id || null; SETS.deleting = null; render(); },
   async 'set-rename-save'(b) {
     const id = b.dataset.id, name = ($('[data-rename]').value || '').trim();
@@ -2474,7 +2485,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
     const lines = [[]]; let x = 0;
     for (const word of words) {
       if (word === 'break') { lines.push([]); x = 0; continue; }
-      const pieces = word.map((p) => { ctx.font = fontOf(p); return { ...p, w: ctx.measureText(p.text).width }; });
+      const pieces = word.map((p) => { ctx.font = fontOf(p); return { ...p, w: ctx.measureText(p.text).width + (p.chip ? p.size * 0.8 : 0) }; });
       const ink = pieces.filter((p) => !p.space).reduce((n, p) => n + p.w, 0);
       if (!ink && x === 0) continue;
       if (x > 0 && ink && x + ink > width) { lines.push([]); x = 0; }
@@ -2491,7 +2502,12 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
       const h = lineHeight(line, runs, mult);
       const used = line.length ? line[line.length - 1].x + line[line.length - 1].w : 0;
       const shift = align === 'center' ? (width - used) / 2 : 0;
-      for (const r of line) { ctx.font = fontOf(r); ctx.fillStyle = r.color; ctx.fillText(r.text, x + shift + r.x, top + h - r.size * 0.27); }
+      for (const r of line) {
+        const left = x + shift + r.x, base = top + h - r.size * 0.27;
+        // A chip run sits in a filled pill
+        if (r.chip) { rect(left, base - r.size * 0.95, r.w, r.size * 1.25, { fill: r.chip, radius: r.size * 0.62 }); }
+        ctx.font = fontOf(r); ctx.fillStyle = r.chip ? white : r.color; ctx.fillText(r.text, left + (r.chip ? r.size * 0.4 : 0), base);
+      }
       top += h;
     }
     return top - y + 2;
@@ -2501,6 +2517,10 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
   };
+  // A power-up's icon and name; the ×2 of Double points sits in a pill
+  const power = (kind, style = 'reg', suffix = '') => kind === 'double'
+    ? [{ ...R(POWERS.double.icon, 'bold'), chip: CARD_PRINT.double.color }, R(` ${POWERS.double.name}${suffix}`, style)]
+    : [R(`${powerText(kind)}${suffix}`, style)];
   const heading = (t, y, color = navy) => { rect(M, y + 2, 4, 16, { fill: color, radius: 1.5 }); return y + text([R(t, 'bold', 14.5, color)], M + 12, y, CW - 12) + 3; };
   const bullets = (items, y, dot = gold) => {
     for (const runs of items) {
@@ -2537,31 +2557,31 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
   y = bullets([
     [R('The team choosing names a category and points, e.g. '), R(`“${exampleCat} for 600”`, 'ital'), R('.')],
     [R('Every team', 'bold'), R(' writes an answer within '), R(`${timer} seconds`, 'bold'), R('.')],
-    [R('Right: you '), R('win the points', 'bold'), R('. Wrong: you '), R('lose a quarter of them', 'bold'), R('. Blank: nothing.')],
+    [R('Correct answer: you '), R('win the points', 'bold'), R('. Wrong answer: you '), R('lose a quarter of them', 'bold'), R('. Blank: nothing.')],
   ], y) + 3;
 
-  y = heading('The team choosing', y);
+  y = heading('The team choosing the question', y);
   y = bullets([
-    [R('Right: '), R('+100 bonus', 'bold'), R(' and choose again, '), R('up to 3 times in a row', 'bold'), R('.')],
+    [R('Correct answer: '), R('+100 bonus', 'bold'), R(' and choose again, '), R('up to 3 times in a row', 'bold'), R('.')],
     [R('Otherwise the next team chooses.')],
   ], y) + 3;
 
   const puTop = y;
   y = heading(`${PU_ICON} Power-ups`, y + 10, pu);
+  y += text([R('Some questions hide a power-up for the team choosing them. Play it '), R('before the answer is revealed', 'bold'), R('. Each works once, and you can combine them.')], M + 12, y, CW - 12, { mult: 1.18 }) + 6;
   y = bullets([
-    [R(`${POWERUP_COUNT} questions hide a power-up for your team: `), ...POWER_KINDS.flatMap((k, n) => [R(`${n ? (n === POWER_KINDS.length - 1 ? ' and ' : ', ') : ''}${POWERS[k].count} `), R(powerText(k), 'bold')]), R('.')],
-    [R(`${powerText('guess')}: `, 'bold'), R('write a backup answer. It counts if your main one is wrong.')],
-    [R(`${powerText('piggy')}: `, 'bold'), R("copy another team's answer and score what they score, with no choosing bonus.")],
-    [R(`${powerText('double')}: `, 'bold'), R('your answer counts double, and so does a loss.')],
-    [R('Play your power-ups '), R('before the answer is revealed', 'bold'), R('. Each works once, and you can combine them.')],
-  ], y, pu) + 6;
+    [...power('guess', 'bold', ': '), R('write a backup answer. It counts if your main one is wrong.')],
+    [...power('piggy', 'bold', ': '), R("copy another team's answer and score what they score, with no choosing bonus.")],
+    [...power('double', 'bold', ': '), R('your answer counts double, and so does a loss.')],
+  ], y, pu) + 4;
+  y += text([R('In this game: ', 'bold', 10.5, pu), ...POWER_KINDS.flatMap((k, n) => [R(`${n ? '  ·  ' : ''}${POWERS[k].count} × `), ...power(k)]), R(`  (${POWERUP_COUNT} in total)`, 'reg', 10.5, grey)], M + 12, y, CW - 12, { mult: 1.18 }) + 6;
   rect(M - 8, puTop, CW + 16, y - puTop, { stroke: pu, radius: 8, lineWidth: 1 });
   y += 12;
 
   const special = [];
   if (music) special.push([R(lead(music.name), 'bold'), R('a short clip, played '), R('once', 'bold'), R('. The song wins the points, '), R(`the artist +${ARTIST_BONUS}`, 'bold'), R('.')]);
-  if (ballpark) special.push([R(lead(ballpark.name), 'bold'), R('the closest guess wins (ties too), '), R(`an exact one +${EXACT_BONUS}`, 'bold'), R('. No points are lost.')]);
-  if (hasClosest) special.push([R('Year questions: ', 'bold'), R(ballpark ? `the closest year wins, like ${ballpark.name}.` : 'the closest year wins (ties too). No points are lost.')]);
+  if (ballpark) special.push([R(lead(ballpark.name), 'bold'), R('the closest guess wins. Spot on earns '), R(`+${EXACT_BONUS} more`, 'bold'), R('. No points are lost.')]);
+  if (hasClosest) special.push([R('Year questions: ', 'bold'), R(ballpark ? `the closest year wins, like ${ballpark.name}.` : 'the closest year wins. No points are lost.')]);
   if (special.length) { y = heading('Special categories', y); y = bullets(special, y) + 3; }
   return y;
 }
@@ -2599,7 +2619,7 @@ function pdfFromJpegs(pages, title) {
 }
 const canvasJpeg = async (canvas) => ({ jpeg: new Uint8Array(await (await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))).arrayBuffer()), w: canvas.width, h: canvas.height });
 
-// Draws the rules for a set and returns them as a PDF
+// Draws the rules for the given categories and returns them as a PDF
 async function rulesPdf(set) {
   const scale = 4, canvas = document.createElement('canvas');
   canvas.width = Math.round(595.28 * scale); canvas.height = Math.round(841.89 * scale);
@@ -2615,10 +2635,10 @@ async function rulesPdf(set) {
   return pdfFromJpegs([await canvasJpeg(canvas)], `${QUIZ_NAME} – How to play`);
 }
 
-// Opens a set's rules as a PDF in a new tab, ready to print or download
-async function openRules(id) {
-  // The set in play shows this game's categories
-  await openPdf(async () => ACTIVE && ACTIVE.id === id && !catProblem() ? rulesPdf({ categories: CATS }) : rulesPdf(await loadSet(id)), "Couldn't make the rules");
+// Opens this game's rules as a PDF in a new tab, ready to print or download:
+// its name, teams, chosen categories and timer as they are set up now
+async function openRules() {
+  await openPdf(async () => rulesPdf({ categories: CATS }), "Couldn't make the rules");
 }
 
 // Opens a PDF made by make() in a new tab
