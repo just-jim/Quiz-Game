@@ -1,11 +1,11 @@
 ---
 name: change-questions
-description: Replace the quiz categories and questions. Either run a sparring session with the user (suggest many categories, draft questions for the six they choose, offer 10 alternatives for every question they want to change) or, in surprise mode, pick everything yourself without showing the user any questions. Then update the game and the players' rules PDF. Use when the user wants new questions, new categories, or a quiz for a different group or event.
+description: Replace the quiz categories and questions. Either run a sparring session with the user (suggest many categories, draft questions for the ones they choose, offer 10 alternatives for every question they want to change) or, in surprise mode, pick everything yourself without showing the user any questions. Then update the game and the players' rules PDF. Use when the user wants new questions, new categories, or a quiz for a different group or event.
 ---
 
 # Change the quiz questions
 
-The game is a Jeopardy-style quiz in `index.html`: 6 categories × 5 questions worth 200, 400, 600, 800 and 1000 points. Teams write answers on paper, so every answer must be short.
+The game is a Jeopardy-style quiz in `index.html`: categories of 5 questions worth 200, 400, 600, 800 and 1000 points. A set has 3 to 12 categories (6 unless the user asks for another number). The host picks how many to play, 3 to 8, and which ones, on the setup screen. Teams write answers on paper, so every answer must be short.
 
 Work through the steps below as a conversation. Ask one thing at a time, keep messages scannable, and never move to the next step until the user has chosen.
 
@@ -40,9 +40,9 @@ Unless the user already said it, ask one short question about who is playing: ho
 - Offer **at least 20 categories**, grouped by kind (for example words and language, guessing and logic, pop culture, everyday mysteries, light-hearted, music). Give each one a single example question with its answer.
 - Mix in categories that are not classic trivia, so people who are not trivia fans still get their moment.
 - Two categories have special handling in the game. Both are optional, so offer them when they fit:
-  - **Music** (`type: 'music'`): the host plays a short clip and teams name the song, with 50 extra points for the artist. Difficulty comes from how well-known the song is.
-  - **Estimation** (`type: 'ballpark'`): teams write a number and only the closest team scores. No points are lost and power-up cards can't be used.
-- End with your 3 recommended picks and why, then let the user choose 6. If they keep some and want more ideas, give new options they have not seen yet.
+  - **Music** (`type: 'music'`): the host plays a short clip and teams name the song and the artist. The song scores the points and the artist +50, even on its own (the artist alone gives only the 50). A team playing Second guess gives two song and artist pairs and the better one counts. Difficulty comes from how well-known the song is.
+  - **Estimation** (`type: 'ballpark'`): teams write a number and only the closest team scores, with +100 for an exact answer. No points are lost. A team playing Second guess gives two numbers and the closer one counts.
+- End with your 3 recommended picks and why, then let the user choose 6 (or another number from 3 to 12 if they want). If they keep some and want more ideas, give new options they have not seen yet.
 
 ## 3. Draft the questions
 
@@ -77,30 +77,18 @@ For each chosen category show a table with the points, the question and the answ
    - The categories follow these rules:
    - Each category is `{ name, type?, qs: [...] }` with exactly 5 questions in point order.
    - A question is `{ q, a, h?, closest? }` where `h` is an optional hint shown to the host with the answer.
-   - Add `closest: true` to any question outside the estimation category whose answer is a year or a big number, such as "In what year did the Titanic sink?". The question then follows the estimation rules: the closest team wins, ties all score, no points are lost and cards can't be used. The screen also shows "🎯 Closest answer wins". Tell the user which questions you marked.
+   - Add `closest: true` to any question outside the estimation category whose answer is a year or a big number, such as "In what year did the Titanic sink?". The question then follows the estimation rules: the closest team wins, ties all score, an exact answer earns +100 and no points are lost. The screen also shows "🎯 Closest answer wins". Tell the user which questions you marked.
    - Music entries leave out `q`. Their `a` is the song and `h` is the artist.
    - Keep category names short enough for the board headers (about 25 characters at most).
-   - Keep exactly 6 categories.
-   - **Special categories are switched on only by their `type`.** If no category has `type: 'music'`, none of the song features are used: clip playback, the play counter, the Song + artist button and the artist bonus. Likewise, without `type: 'ballpark'` nothing uses closest-team-wins, the missing penalty or the card restriction. **Never remove that code.** Only leave the type out of the set, so the features can come back later.
-2. **Song clips** — if there is a music category, tell the user to put the clips in `songs/` as `200.mp3`, `400.mp3`, `600.mp3`, `800.mp3` and `1000.mp3`, each about 2 seconds long. Without the files the game tells the host to play the clip from a phone. Song files are ignored by git because they are copyrighted.
-3. **Rules PDF** — every set has its own rules PDF next to it, `question-sets/<id>.pdf`, which the 📄 Rules button opens. Build it from the set file. `tools/rules-pdf.swift` reads the category names and special categories from the set by itself:
-   - It shows the song bullet and "(or plays the song)" only when there is a music category.
-   - It shows the estimation bullet and the card restriction only when there is an estimation category or `closest` questions.
+   - Keep 3 to 12 categories, 6 unless the user asked for another number.
+   - **Special categories are switched on only by their `type`.** If no category has `type: 'music'`, none of the song features are used: clip playback, the play counter, the Song and Artist buttons and the artist points. Likewise, without `type: 'ballpark'` nothing uses closest-team-wins, the missing penalty or the exact-answer bonus. **Never remove that code.** Only leave the type out of the set, so the features can come back later.
+2. **Song clips** — if there is a music category, tell the user to put the clips in `songs/` as `200.mp3`, `400.mp3`, `600.mp3`, `800.mp3` and `1000.mp3`, each about 2 seconds long, replacing the ones there. Without the files the game simply doesn't show the Play clip button, and the host plays the songs from a phone.
+3. **Rules PDF** — nothing to build. The 📄 Rules button in the question sets list draws the players' rules for that set in the page (`rulesPdfLayout()` in `index.html`) and opens them as a PDF in a new tab. It reads the category names and special categories from the set by itself:
+   - It shows the song bullet only when there is a music category, and the estimation bullet only when there is an estimation category.
    - It shows the "Year questions" bullet when any question has `closest`, without naming the categories.
-
-   Pass the quiz name with `--title`: the `name` in `question-sets/settings.js`, or the page `<title>` if there is no settings file. The build prints `content ends at y=…`, which must stay below `801.89`. If it doesn't fit, tighten spacing in the script rather than shrinking the text.
-
-   ```bash
-   mkdir -p "$TMPDIR/mc"
-   swiftc -module-cache-path "$TMPDIR/mc" tools/rules-pdf.swift -o "$TMPDIR/rules-pdf"
-   "$TMPDIR/rules-pdf" question-sets/<id>.pdf --set question-sets/<id>.js --title "<quiz title>"
-   swiftc -module-cache-path "$TMPDIR/mc" tools/render-pdf.swift -o "$TMPDIR/render-pdf"
-   "$TMPDIR/render-pdf" question-sets/<id>.pdf "$TMPDIR"
-   ```
-
-   Then look at `$TMPDIR/page1.png`.
-4. **Saved games** — the browser keeps game progress in `localStorage` under `dinnerQuiz.v1`, and the chosen set under `dinnerQuiz.set`. Choosing a different set starts a new game.
-5. **From the page** — with the helper running (`start-quiz.command`), the host can do all of this without Claude Code: ⚙️ → 📋 Question sets… → + Set. The helper (`quiz-server.py`) follows this skill's quality rules through `claude -p`, and it writes the set file, the index and the rules PDF itself. Without the helper, the host can still make a set by hand (+ Set → ✍️ Write it yourself) or edit, rename or delete an existing one (👁 View → ✎ Edit this set, ✎ Rename, 🗑 Delete). Chrome and Edge save it straight into `question-sets/`; other browsers download the files to move there. A hand-made set can have at most one song-clip category and one closest-wins category. The helper rebuilds any rules PDF that is older than its set when it starts.
+   - Keep the rules short: say only what isn't obvious. Power-ups work in every kind of question, so the rules don't mention them there.
+4. **Saved games** — the browser keeps game progress in `localStorage` under `dinnerQuiz.v1`. The chosen set, theme and quiz name are in `question-sets/settings.js`. Teams, players and finished games are in `save_file.js`. Choosing a different set starts a new game.
+5. **From the page** — with the helper running (`start-quiz.command`), the host can do all of this without Claude Code: ⚙️ → 📋 Question sets… → + Set. The helper (`quiz-server.py`) follows this skill's quality rules through `claude -p`, and it writes the set file and the index itself. Without the helper, the host can still make a set by hand (+ Set → ✍️ Write it yourself) or edit, rename or delete an existing one (👁 View → ✎ Edit this set, ✎ Rename, 🗑 Delete). Chrome and Edge save it straight into `question-sets/`; other browsers download the files to move there. A hand-made set can have at most one song-clip category and one closest-wins category.
 
 ## 6. Verify
 

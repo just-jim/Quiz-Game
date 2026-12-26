@@ -14,7 +14,7 @@ Each theme is its own file, `themes/<id>.js`, listed in `themes/index.js`. The p
 Ask one question at a time:
 
 1. Which theme they want: an occasion (birthday, Halloween, New Year's Eve, summer, a sports night…) or a clean, modern look.
-2. Whether the quiz name should change too. It is stored in `question-sets/settings.js` as `"name"`. The host changes it from ⚙️ → 🏷️ Quiz name…, which also rebuilds the rules PDFs. Don't put the name in the theme file.
+2. Whether the quiz name should change too. It is stored in `question-sets/settings.js` as `"name"`. The host changes it from ⚙️ → 🏷️ Quiz name…, and the rules PDF uses it. Don't put the name in the theme file.
 
 Then propose the look in a few lines: the palette with its background, squares, accent and power-up colours, the decorations, and the icons. Wait for a yes before writing. If the user leaves it to you, say what you picked.
 
@@ -23,7 +23,7 @@ A **clean, modern look** means:
 - A calm palette: a deep slate or ink background with one strong accent, or a light version if the user prefers.
 - Flat or very subtle gradient squares with soft shadows.
 - No falling particles and no light string.
-- Neutral icons: ⭐ or ⚡ for power-ups and 🏆 for the winner.
+- Neutral icons: 🏆 for the winner.
 - Nothing decorative that loops in the background.
 
 `themes/generic.js` ("Generic") is the clean, modern theme to follow for a look with no particular occasion.
@@ -36,7 +36,7 @@ Read `themes/christmas.js` first: it is the reference for every part below. A th
 (window.QUIZ_THEMES = window.QUIZ_THEMES || {})["<id>"] = {
   name: "Short name shown in the theme list",
   css: `/* CSS added after the page's own styles */`,
-  icons: { title: "🎄", powerup: "🎁", winner: "🎅", tie: "🎄" },
+  icons: { title: "🎄", winner: "🎅", tie: "🎄" },
   confetti: ["#c8323a", "#ffd166", "#ffffff"],
   sounds: {
     powerup({ tone, bell }) { /* plays when a power-up is found */ },
@@ -51,8 +51,8 @@ Every field except `name` and `css` is optional; a missing one keeps the page's 
 | Field | What it changes |
 |---|---|
 | `css` → `:root` | `--bg1`/`--bg2` page background, `--cell1`/`--cell2` setup grid squares, `--gold` numbers and accents, `--ink` text, `--muted`, `--ok`, `--bad`, `--pu` power-up colour, `--panel` popups and the settings menu, `--panel-2` the editor side panel, `--veil` busy cover, `--veil-strong` power-up banner |
-| `css` → selectors | `.cell` board squares, `.cat` category headers (keep the 5px `border-top`, change only its colour), `#overlay` question screen background, `@keyframes flash` time-up flash, `.top-space` gap above the board, `.setup { padding-top }` and `.settings { top }` to make room for a top decoration |
-| `icons` | `title` before the quiz name (empty for none), `powerup` on squares, team cards, the banner, the setup popup and "Used a card?", `winner` and `tie` on the winner screen |
+| `css` → selectors | `.cell` board squares (a game has 3 to 8 columns, so style a column with `[data-col="0"]` to `[data-col="5"]`, which repeat after 6, never with `nth-child`), `.cat` category headers (keep the 5px `border-top`, change only its colour), `#overlay` question screen background, `@keyframes flash` time-up flash, `.top-space` gap above the board, `.setup { padding-top }` and `.settings { top }` to make room for a top decoration |
+| `icons` | `title` before the quiz name (empty for none), `winner` and `tie` on the winner screen. Power-up icons are the same in every theme (✌️ Second guess, 🐷 Piggy-back, 🔥 Double points, 🎁 power-ups in general), so a theme doesn't set them |
 | `confetti` | colours of the winner-screen confetti |
 | `sounds` | `tone(freq, start, dur, type, vol)` and `bell(freq, start, dur)` are the page's synth helpers |
 | `decorate` | `back` is a fixed layer behind the game (falling snow), `top` a fixed layer above it (the light string). Both sit outside `#app`, so clicks don't restart their animations. Style their children in `css` (`#decor-back i`, `#decor-top …`). |
