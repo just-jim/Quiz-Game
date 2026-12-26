@@ -68,7 +68,7 @@
     const bursts = colors.map((c, k) => {
       const dur = 7 + k * 0.6, r = 110 + Math.random() * 80;
       const sparks = Array.from({ length: 24 }, (_, i) => `<i style="--a:${i * 15}deg"></i>`).join('');
-      return `<div class="fw" style="left:${6 + Math.random() * 88}%;top:${8 + Math.random() * 55}%;--c:${c};--r:${r.toFixed(0)}px;--dur:${dur}s;--dl:${-(k * 1.5)}s">${sparks}</div>`;
+      return `<div class="fw" style="left:${6 + Math.random() * 88}%;top:${8 + Math.random() * 55}%;--c:${c};--r:calc(${r.toFixed(0)}px * var(--k));--dur:${dur}s;--dl:${-(k * 1.5)}s">${sparks}</div>`;
     }).join('');
     back.innerHTML = stars + bursts;
   },

@@ -4,13 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Christmas Dinner Quiz</title>
-<style>
+<style id="base-css">
   /* Futura draws ~ very high, so that one character comes from Avenir Next */
   @font-face { font-family: "Quiz Tilde"; src: local("AvenirNext-Regular"), local("Avenir Next Regular"); font-weight: 100 500; unicode-range: U+007E; }
   @font-face { font-family: "Quiz Tilde"; src: local("AvenirNext-DemiBold"), local("Avenir Next Demi Bold"); font-weight: 501 650; unicode-range: U+007E; }
   @font-face { font-family: "Quiz Tilde"; src: local("AvenirNext-Bold"), local("Avenir Next Bold"); font-weight: 651 750; unicode-range: U+007E; }
   @font-face { font-family: "Quiz Tilde"; src: local("AvenirNext-Heavy"), local("Avenir Next Heavy"); font-weight: 751 1000; unicode-range: U+007E; }
+  html { font-size: 16px; }
   :root {
+    --k: 1;
     --bg1: #0d131a; --bg2: #1c2734;
     --cell1: #34506b; --cell2: #233547;
     --pine1: #2c5a7a; --pine2: #1d3b52;
@@ -120,7 +122,7 @@
   .gv-chart { width: 100%; height: auto; display: block; margin-bottom: 12px; }
   .gv-chart line { stroke: rgba(255,255,255,0.1); }
   .gv-chart line.zero { stroke: rgba(255,255,255,0.35); }
-  .gv-chart text { fill: var(--muted); font-size: 13px; }
+  .gv-chart text { fill: var(--muted); }
   .gv-chart text.pu-double { fill: #ffc861; font-weight: 900; }
   .gv-found { display: inline-block; font-size: 0.8em; font-weight: 700; padding: 0.05em 0.5em; border-radius: 999px; background: rgba(127,220,255,0.16); color: var(--ink); }
   .gv-found.pu-piggy { background: rgba(255,158,196,0.2); }
@@ -219,6 +221,7 @@
   .ed-name-row b { color: var(--gold); }
   .ed-mode:disabled { opacity: 0.45; cursor: default; }
   .qa-empty { color: var(--muted); font-style: italic; font-weight: 400; }
+  .ed-check input[type=checkbox] { zoom: var(--k); }
   .ed-check { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: clamp(14px, 1vw, 20px); }
   .ed-ideas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; }
   .ed-idea { text-align: left; background: rgba(255,255,255,0.06); border: 2px solid transparent; border-radius: 10px; padding: 8px 10px; font-size: clamp(12px, 0.85vw, 17px); display: flex; flex-direction: column; gap: 3px; }
@@ -461,6 +464,14 @@
 <div id="decor-top"></div>
 
 <script>
+// Pixel sizes grow with screens larger than 1920 × 1080
+const scalePx = (css) => css.replace(/(-?\d*\.?\d+)px/g, 'calc($1px * var(--k))');
+const scaleK = () => parseFloat(document.documentElement.style.getPropertyValue('--k')) || 1;
+function setScale() { document.documentElement.style.setProperty('--k', Math.max(1, Math.min(innerWidth / 1920, innerHeight / 1080)).toFixed(3)); }
+setScale();
+document.getElementById('base-css').textContent = scalePx(document.getElementById('base-css').textContent);
+window.addEventListener('resize', setScale);
+
 // Quiz content
 const VALUES = [200, 400, 600, 800, 1000];
 const BONUS = 100;
@@ -846,7 +857,8 @@ function placeBelowSetup(t) {
   const bottom = Math.max(...[...s.children].map((e) => e.getBoundingClientRect().bottom));
   const gap = innerHeight - bottom, h = t.offsetHeight;
   t.style.bottom = 'auto';
-  t.style.top = `${gap > h + 16 ? bottom + (gap - h) / 2 : innerHeight - h - 12}px`;
+  const k = scaleK();
+  t.style.top = `${gap > h + 16 * k ? bottom + (gap - h) / 2 : innerHeight - h - 12 * k}px`;
 }
 
 // Rendering
@@ -863,7 +875,7 @@ const titleText = () => `${ICONS.title ? ICONS.title + ' ' : ''}${esc(QUIZ_NAME)
 function applyTheme(id, theme) {
   LOOK = theme || {}; THEME_ID = theme ? id : null;
   ICONS = { ...BASE_ICONS, ...(LOOK.icons || {}) };
-  $('#theme-css').textContent = LOOK.css || '';
+  $('#theme-css').textContent = scalePx(LOOK.css || '');
   $('#decor-back').innerHTML = ''; $('#decor-top').innerHTML = ''; DECOR = {};
   try { if (LOOK.decorate) DECOR = LOOK.decorate({ back: $('#decor-back'), top: $('#decor-top') }) || {}; } catch (e) { DECOR = {}; }
 }
@@ -1364,7 +1376,7 @@ let GAME_SETTINGS = false;
 // Burst of sparkles around a square where a power-up was found
 function sparkles() {
   return Array.from({ length: 14 }, (_, k) =>
-    `<i class="sparkle" style="--a:${k * (360 / 14)}deg;--r:${70 + (k % 3) * 25}px;--dl:${(k % 4) * 0.12}s">✦</i>`).join('');
+    `<i class="sparkle" style="--a:${k * (360 / 14)}deg;--r:calc(${70 + (k % 3) * 25}px * var(--k));--dl:${(k % 4) * 0.12}s">✦</i>`).join('');
 }
 
 // Message shown on the board while the team celebrates its power-up
@@ -2827,11 +2839,11 @@ function placeSuggest() {
   const box = SUGGEST, input = box && box.owner;
   if (!box || !box.classList.contains('open')) return;
   if (!input || !input.isConnected) { box.classList.remove('open'); return; }
-  const r = input.getBoundingClientRect(), below = innerHeight - r.bottom - 12, above = r.top - 12;
+  const k = scaleK(), r = input.getBoundingClientRect(), below = innerHeight - r.bottom - 12 * k, above = r.top - 12 * k;
   box.style.minWidth = `max(14em, ${r.width}px)`;
   box.style.maxHeight = `min(16em, ${Math.max(below, above)}px)`;
-  box.style.left = `${Math.max(8, Math.min(r.left, innerWidth - box.offsetWidth - 8))}px`;
-  box.style.top = `${below >= box.offsetHeight || below >= above ? r.bottom + 4 : r.top - box.offsetHeight - 4}px`;
+  box.style.left = `${Math.max(8 * k, Math.min(r.left, innerWidth - box.offsetWidth - 8 * k))}px`;
+  box.style.top = `${below >= box.offsetHeight || below >= above ? r.bottom + 4 * k : r.top - box.offsetHeight - 4 * k}px`;
 }
 document.addEventListener('scroll', placeSuggest, true);
 window.addEventListener('resize', placeSuggest);
@@ -3041,7 +3053,7 @@ function scoreChart(g, steps) {
     return `<polyline points="${pts.map((p) => p.join(',')).join(' ')}" style="stroke:${TEAM_COLORS[i % TEAM_COLORS.length]}"/>
       ${pts.slice(1).map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" style="fill:${TEAM_COLORS[i % TEAM_COLORS.length]}"/>`).join('')}`;
   }).join('');
-  return `<svg class="gv-chart" viewBox="0 0 ${W} ${H}">${grid}${marks}${lines}</svg>`;
+  return `<svg class="gv-chart" viewBox="0 0 ${W} ${H}" font-size="13">${grid}${marks}${lines}</svg>`;
 }
 
 // One saved game, question by question

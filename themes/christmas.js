@@ -31,7 +31,7 @@
   /* String of lights */
   .lights { position: relative; height: 58px; }
   .lights svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .lights path { fill: none; stroke: #1c221e; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .lights path { fill: none; stroke: #1c221e; stroke-width: 2px; vector-effect: non-scaling-stroke; }
   .lights i {
     position: absolute; top: calc(var(--y) + 3px); transform: translateX(-50%);
     width: 20px; height: 20px; border-radius: 50%;
@@ -67,7 +67,7 @@
     const flakes = ['❄', '❅', '❆', '•'];
     back.innerHTML = Array.from({ length: 45 }, () => {
       const size = 8 + Math.random() * 16;
-      return `<i style="left:${Math.random() * 100}%;font-size:${size}px;opacity:${0.1 + Math.random() * 0.2};--drift:${(Math.random() - 0.5) * 120}px;animation-duration:${8 + Math.random() * 10}s;animation-delay:${-Math.random() * 18}s">${flakes[Math.floor(Math.random() * flakes.length)]}</i>`;
+      return `<i style="left:${Math.random() * 100}%;font-size:calc(${size}px * var(--k));opacity:${0.1 + Math.random() * 0.2};--drift:calc(${(Math.random() - 0.5) * 120}px * var(--k));animation-duration:${8 + Math.random() * 10}s;animation-delay:${-Math.random() * 18}s">${flakes[Math.floor(Math.random() * flakes.length)]}</i>`;
     }).join('');
 
     // String of twinkling lights on one arching cable, redrawn when the window resizes
@@ -79,14 +79,15 @@
       const d = `M0,${hook} Q${W / 2},${ctrl} ${W},${hook}`;
       const bulbs = Array.from({ length: n }, (_, i) => {
         const t = (i + 0.5) / n;
-        return `<i style="left:${t * 100}%;--y:${cableY(t).toFixed(1)}px;--c:${colors[i % colors.length]};--d:${(i % 4) * -0.35}s"></i>`;
+        return `<i style="left:${t * 100}%;--y:calc(${cableY(t).toFixed(1)}px * var(--k));--c:${colors[i % colors.length]};--d:${(i % 4) * -0.35}s"></i>`;
       }).join('');
       return `<div class="lights"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}"/></svg>${bulbs}</div>`;
     };
     const spacing = 64;
     let count = 0;
     const draw = () => {
-      const n = Math.max(8, Math.round(top.clientWidth / spacing));
+      const k = parseFloat(getComputedStyle(top).getPropertyValue('--k')) || 1;
+      const n = Math.max(8, Math.round(top.clientWidth / (spacing * k)));
       if (n === count) return;
       count = n;
       top.innerHTML = lights(n);
