@@ -58,9 +58,8 @@ The players hear the clip once, and the timer starts when it ends. The host can 
    On other systems, run `python3 quiz-server.py` from the project folder instead.
 3. The game opens in your browser. Keep the small window that started it open while you use it.
 4. In ⚙️ → **Question sets** → **Set**, choose:
-   - **Build it together**: Claude suggests categories, you choose the ones you want or add your own, then swap in questions from 10 suggestions at each difficulty, and ask for more whenever you like.
+   - **Build from scratch**: works with or without Claude. Choose or add your own categories and write or review every question. With Claude it suggests categories, drafts the questions and offers 10 suggestions at each difficulty to swap in, with more whenever you like.
    - **Surprise me**: Claude writes the whole quiz without showing you, so you can play too.
-   - **Write it yourself**: type all the questions and answers.
 5. In ⚙️ → **Themes**, describe a new look and press **Make theme**.
 
 Claude can take a few minutes to make a quiz or a theme.

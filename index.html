@@ -215,7 +215,7 @@
   .ed-busy p { margin: 0; max-width: 32em; font-size: clamp(15px, 1.1vw, 22px); }
   .ed-spinner { width: 46px; height: 46px; border-radius: 50%; border: 5px solid rgba(255,255,255,0.15); border-top-color: var(--gold); animation: spin 0.9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .ed-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
+  .ed-modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 14px; }
   .ed-mode { text-align: left; background: rgba(255,255,255,0.06); border: 2px solid transparent; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; font-size: clamp(14px, 1vw, 20px); }
   .ed-mode span { color: var(--muted); font-size: 0.85em; }
   .ed-mode.on, .ed-idea.on { border-color: var(--gold); background: rgba(255,209,102,0.12); }
@@ -233,10 +233,15 @@
   }
   /* Boxes that grow with their text, up to 8 lines */
   .ed-field textarea.ed-grow { field-sizing: content; min-height: 2.4em; max-height: calc(8lh + 0.9em); line-height: 1.35; overflow-y: auto; }
-  .ed-names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; margin-bottom: 12px; }
-  .ed-name-row { display: grid; grid-template-columns: 1.5em 1fr auto auto; gap: 8px; align-items: center; font-size: clamp(16px, 1.25vw, 26px); }
-  .ed-name-row input, .ed-name-row select { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.25); color: var(--ink); border-radius: 8px; padding: 0.45em 0.7em; font: inherit; }
-  .ed-name-row b { color: var(--gold); }
+  /* Claude's status line with the round help button and its popup */
+  .ed-ai { position: relative; display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+  .ed-ai .ed-note { margin: 0; }
+  .help-q { flex: none; width: 1.8em; height: 1.8em; padding: 0; border-radius: 50%; font-weight: 800; color: var(--gold); background: rgba(255,209,102,0.12); border: 1px solid rgba(255,209,102,0.5); font-size: clamp(13px, 0.9vw, 18px); }
+  .help-q:hover, .help-q.on { background: rgba(255,209,102,0.25); }
+  .ai-help { position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; width: min(34em, 100%); padding: 12px 40px 12px 14px; background: var(--panel-2); border: 1px solid rgba(255,209,102,0.5); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,0.6); font-size: clamp(13px, 0.9vw, 18px); }
+  .ai-help p { margin: 0 0 8px; } .ai-help p:last-child { margin: 0; }
+  .ai-help .ai-help-x { position: absolute; top: 6px; right: 6px; width: 1.8em; height: 1.8em; padding: 0; border-radius: 50%; background: transparent; color: var(--muted); }
+  .ai-help .ai-help-x:hover { background: rgba(255,255,255,0.08); color: var(--ink); }
   .ed-mode:disabled { opacity: 0.45; cursor: default; }
   .qa-empty { color: var(--muted); font-style: italic; font-weight: 400; }
   .ed-check input[type=checkbox] { zoom: var(--k); }
@@ -1502,8 +1507,34 @@ function placeTypeMenu() {
   m.style.left = `${Math.max(edge, Math.min(r.left, innerWidth - edge - w))}px`;
 }
 const blankCat = () => ({ name: '', qs: Array.from({ length: 5 }, () => ({ q: '', a: '' })) });
-const blankCats = () => Array.from({ length: 6 }, blankCat);
-const newEditor = () => ({ step: 'mode', mode: AI_OK() ? 'together' : 'manual', group: '', language: 'English', ideas: [], chosen: [], cats: null, panel: null, tab: 0, sugg: {}, name: '', busy: '', error: '', result: null });
+const newEditor = () => ({ step: 'mode', mode: 'together', group: '', language: 'English', ideas: [], chosen: [], cats: null, panel: null, tab: 0, sugg: {}, name: '', busy: '', error: '', result: null });
+
+// Claude's status with the round help button
+function aiNoteHtml() {
+  const note = AI_OK() ? 'Claude is ready.' : !HELPER ? "Claude isn't available: the quiz helper isn't running." : "Claude isn't available: Claude Code wasn't found.";
+  return `<div class="ed-ai"><p class="ed-note">${note}</p><button class="help-q ${ED.aiHelp ? 'on' : ''}" data-act="ai-help" title="How Claude helps" aria-label="How Claude helps">?</button>${aiHelpHtml()}</div>`;
+}
+// How to make Claude available, by what is missing
+function aiHelpHtml() {
+  if (!ED || !ED.aiHelp) return '';
+  const body = AI_OK() ? '<p>Claude is ready: it will suggest categories and questions.</p>'
+    : !HELPER ? `<p>Claude needs the quiz helper. Start it by double-clicking <b>start-quiz.command</b> in the quiz folder.</p>
+      <p>Keep its window open, then reload this page.</p>`
+    : `<p>The quiz helper is running, but Claude Code wasn't found. Claude Code must be installed and signed in on this computer: typing <b>claude</b> in a terminal should start it.</p>
+      <p>Then close the helper's window and start <b>start-quiz.command</b> again.</p>`;
+  return `<div class="ai-help">${body}<button class="ai-help-x" data-act="ai-help-close" title="Close" aria-label="Close">✕</button></div>`;
+}
+// Old drafts from the write-it-yourself flow open on their questions
+function upgradeEditor(ed) {
+  if (ed.mode === 'manual') ed.mode = 'together';
+  if (ed.step === 'names') {
+    ed.cats = ed.cats || [blankCat()];
+    ed.ideas = ed.cats.filter((cat) => cat.name.trim()).map((cat) => ({ name: cat.name.trim(), ...(cat.type ? { type: cat.type } : {}), example: { q: '', a: '' } }));
+    ed.chosen = ed.ideas.map((_, i) => i);
+    ed.step = 'questions'; ed.panel = null; ed.tab = 0;
+  }
+  return ed;
+}
 
 function editorHtml() {
   const e = ED;
@@ -1511,12 +1542,11 @@ function editorHtml() {
   if (e.step === 'mode') {
     body = `
       <div class="ed-modes">
-        <button class="ed-mode ${e.mode === 'together' ? 'on' : ''}" data-act="ed-mode" data-mode="together" ${AI_OK() ? '' : 'disabled'}><b>🤝 Build it together</b><span>Pick the categories, review every question and swap any you don't like.</span></button>
+        <button class="ed-mode ${e.mode === 'together' ? 'on' : ''}" data-act="ed-mode" data-mode="together"><b>🛠️ Build from scratch</b><span>Pick the categories, then review and write every question.</span><span>With Claude available, it suggests categories and questions for you.</span></button>
         <button class="ed-mode ${e.mode === 'surprise' ? 'on' : ''}" data-act="ed-mode" data-mode="surprise" ${AI_OK() ? '' : 'disabled'}><b>🎁 Surprise me</b><span>Claude picks everything and you never see the questions, so you can play too.</span></button>
-        <button class="ed-mode ${e.mode === 'manual' ? 'on' : ''}" data-act="ed-mode" data-mode="manual"><b>✍️ Write it yourself</b><span>Name the categories and write every question and answer.</span></button>
       </div>
-      ${AI_OK() ? '' : helperNote()}
-      ${e.mode === 'manual' ? '' : `<label class="ed-field">Who is playing?
+      ${aiNoteHtml()}
+      ${!AI_OK() ? '' : `<label class="ed-field">Who is playing?
         <textarea data-ed="group" rows="2" placeholder="For example: 10 friends in their 30s, a few trivia fans, Christmas dinner">${esc(e.group)}</textarea>
       </label>
       <label class="ed-field">Extra Instructions (optional)
@@ -1526,24 +1556,11 @@ function editorHtml() {
         <label class="ed-field ed-short">Language <input type="text" data-ed="language" value="${esc(e.language)}"></label>
         ${e.mode === 'surprise' ? `<label class="ed-field">Categories <select data-ed="catCount">${Array.from({ length: SET_CAT_MAX - SET_CAT_MIN + 1 }, (_, i) => SET_CAT_MIN + i).map((n) => `<option value="${n}"${n === +(e.catCount || 6) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
       </div>`}`;
-    actions = `<span class="spacer"></span><button class="btn primary" data-act="ed-start">${e.mode === 'surprise' ? 'Make my surprise quiz ▶' : e.mode === 'manual' ? 'Name the categories ▶' : 'Suggest categories ▶'}</button>`;
-  } else if (e.step === 'names') {
-    body = `
-      <p class="muted">Name ${SET_CAT_MIN} to ${SET_CAT_MAX} categories. Song categories get a 2-second clip of each song, and theme tune categories a 5-second clip of each theme, when the set is saved.</p>
-      <div class="ed-names">
-        ${e.cats.map((cat, c) => `
-        <label class="ed-name-row"><b>${c + 1}</b>
-          <input type="text" data-cat-name="${c}" value="${esc(cat.name)}" maxlength="40" placeholder="Category name">
-          <select data-cat-type="${c}">${CAT_TYPES.map(([v, label]) => `<option value="${v}" ${(cat.type || '') === v ? 'selected' : ''}>${label}</option>`).join('')}</select>
-          ${e.cats.length > SET_CAT_MIN ? `<button class="btn ed-mini" data-act="ed-cat-remove" data-c="${c}" title="Remove category" aria-label="Remove category">×</button>` : ''}
-        </label>`).join('')}
-      </div>
-      ${e.cats.length < SET_CAT_MAX ? `<div class="row"><button class="btn" data-act="ed-cat-add">${PLUS}Add category</button></div>` : ''}`;
-    actions = `<button class="btn" data-act="ed-back" data-to="mode">← Back</button><span class="spacer"></span><button class="btn primary" data-act="ed-names-done">Write the questions ▶</button>`;
+    actions = `<span class="spacer"></span><button class="btn primary" data-act="ed-start">${e.mode === 'surprise' ? 'Make my surprise quiz ▶' : AI_OK() ? 'Suggest categories ▶' : 'Choose categories ▶'}</button>`;
   } else if (e.step === 'cats') {
     body = `
-      <div class="row bt-steer"><input type="text" data-ed="wish" value="${esc(e.wish || '')}" placeholder="Extra Instructions. ${esc(WISH_EXAMPLE)}" title="Extra Instructions" maxlength="500"><button class="btn" data-act="ed-wish">↻ Suggest</button></div>
-      <p class="muted">Choose ${SET_CAT_MIN} to ${SET_CAT_MAX} categories · ${e.chosen.length} chosen</p>
+      ${AI_OK() ? `<div class="row bt-steer"><input type="text" data-ed="wish" value="${esc(e.wish || '')}" placeholder="Extra Instructions. ${esc(WISH_EXAMPLE)}" title="Extra Instructions" maxlength="500"><button class="btn" data-act="ed-wish">↻ Suggest</button></div>` : ''}
+      <p class="muted">${AI_OK() ? 'Choose' : 'Add'} ${SET_CAT_MIN} to ${SET_CAT_MAX} categories · ${e.chosen.length} chosen</p>
       <div class="ed-ideas">
         ${e.ideas.map((idea, i) => `
         <div class="ed-idea-box">
@@ -1555,13 +1572,13 @@ function editorHtml() {
         </div>`).join('')}
       </div>
       <div class="row ed-own"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40">${typePill('own', e.ownType)}<button class="btn" data-act="ed-own-add">${PLUS}Add category</button></div>`;
-    actions = `<button class="btn" data-act="ed-back" data-to="mode">← Back</button><button class="btn" data-act="ed-more">More ideas</button><span class="spacer"></span>
-      <button class="btn primary" data-act="ed-draft" ${e.chosen.length >= SET_CAT_MIN && e.chosen.length <= SET_CAT_MAX ? '' : 'disabled'}>Draft the questions ▶</button>`;
+    actions = `<button class="btn" data-act="ed-back" data-to="mode">← Back</button>${AI_OK() ? '<button class="btn" data-act="ed-more">More ideas</button>' : ''}<span class="spacer"></span>
+      <button class="btn primary" data-act="ed-draft" ${e.chosen.length >= SET_CAT_MIN && e.chosen.length <= SET_CAT_MAX ? '' : 'disabled'}>${AI_OK() ? 'Draft the questions ▶' : 'Write the questions ▶'}</button>`;
   } else if (e.step === 'questions') {
     body = btHtml() + (e.panel ? panelHtml() : '');
     actions = e.editId && e.auto
       ? `<span class="spacer"></span><span class="row ed-autosave-box">${autosaveHtml()}</span>`
-      : `${e.editId ? '' : `<button class="btn" data-act="ed-back" data-to="${e.mode === 'manual' ? 'names' : 'cats'}">← Back to categories</button>`}<span class="spacer"></span><button class="btn primary" data-act="ed-to-save">Save this set ▶</button>`;
+      : `${e.editId ? '' : `<button class="btn" data-act="ed-back" data-to="cats">← Back to categories</button>`}<span class="spacer"></span><button class="btn primary" data-act="ed-to-save">Save this set ▶</button>`;
   } else if (e.step === 'save') {
     body = `
       <label class="ed-field ed-short">Name of the set <input type="text" data-ed="name" value="${esc(e.name)}" maxlength="60"></label>`;
@@ -1637,7 +1654,7 @@ function btHtml() {
     </span>`;
   };
   return `
-    <div class="bt-tabs">${e.cats.map((k, i) => `<button class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${esc(k.name)}${loadMark(catLoadState(i))}</button>`).join('')}${e.editId && e.cats.length < SET_CAT_MAX ? '<button class="btn bt-tab bt-tab-add" data-act="ed-cat-newpanel" title="Add a category" aria-label="Add a category">+</button>' : ''}</div>
+    <div class="bt-tabs">${e.cats.map((k, i) => `<button class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${k.name ? esc(k.name) : `<span class="qa-empty">Category ${i + 1}</span>`}${loadMark(catLoadState(i))}</button>`).join('')}${e.editId && e.cats.length < SET_CAT_MAX ? '<button class="btn bt-tab bt-tab-add" data-act="ed-cat-newpanel" title="Add a category" aria-label="Add a category">+</button>' : ''}</div>
     <div class="bt-cols">
       <div class="bt-col">
         <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)} <button class="btn ed-mini" data-act="ed-cat" data-c="${c}">✎ Rename</button>${removeHtml(c)}${clips && e.editId && HELPER ? ` <button class="btn ed-mini" data-act="ed-trim" title="Trim this set's song clips">✂ Song clips</button>` : ''}</h3>
@@ -2139,7 +2156,7 @@ function keepEditor() {
         .filter((x) => x.list.length || x.hidden.length || x.steer);
       if (ed.editId) { if (ed.cats) localStorage.setItem(suggKey(ed.editId), JSON.stringify(sugg)); }
       else if (ed.mode !== 'surprise' && (ed.step !== 'mode' || ed.group.trim())) {
-        const { panel, busy, error, result, sugg: _, ...keep } = ed;
+        const { panel, busy, error, result, typeMenu, aiHelp, sugg: _, ...keep } = ed;
         localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...keep, sugg, saved: localStamp() }));
       }
     } catch (e) { /* Browser storage full */ }
@@ -2150,7 +2167,7 @@ function continueDraft() {
   const d = loadDraft();
   if (!d) return;
   const { sugg, saved, ...rest } = d;
-  ED = { ...newEditor(), ...rest, sugg: suggFromStore(sugg, rest.cats), panel: null, busy: '', error: '' };
+  ED = upgradeEditor({ ...newEditor(), ...rest, sugg: suggFromStore(sugg, rest.cats), panel: null, busy: '', error: '', typeMenu: null, aiHelp: false });
   qaModal = 3; render(); fillSuggestions();
 }
 
@@ -3138,7 +3155,7 @@ const handlers = {
   'ed-autosave'() { AUTO.state = ''; autosave(); },
   'ed-mode'(b) { ED.mode = b.dataset.mode; render(); },
   'ed-start'() {
-    if (ED.mode === 'manual') { if (!ED.cats) ED.cats = blankCats(); ED.step = 'names'; ED.error = ''; render(); return; }
+    if (ED.mode !== 'surprise' && !AI_OK()) { ED.step = 'cats'; ED.error = ''; render(); return; }
     if (ED.mode === 'surprise') {
       return edBusy('Claude is writing your surprise quiz… this can take a minute or two', async () => {
         ED.result = await api('POST', 'ai/surprise', { ...edRequest(), count: +(ED.catCount || 6) }); ED.step = 'surprise-done';
@@ -3147,18 +3164,6 @@ const handlers = {
     return edBusy('Asking Claude for category ideas… this can take a minute', async () => {
       ED.ideas = (await api('POST', 'ai/categories', edRequest())).categories; ED.chosen = []; ED.step = 'cats';
     });
-  },
-  'ed-cat-add'() { if (ED.cats.length < SET_CAT_MAX) ED.cats.push(blankCat()); render(); },
-  'ed-cat-remove'(b) { if (ED.cats.length > SET_CAT_MIN) ED.cats.splice(+b.dataset.c, 1); render(); },
-  'ed-names-done'() {
-    const cats = ED.cats;
-    cats.forEach((cat) => { cat.name = cat.name.trim(); });
-    const count = (type) => cats.filter((cat) => cat.type === type).length;
-    ED.error = cats.some((cat) => !cat.name) ? 'Give every category a name.'
-      : new Set(cats.map((cat) => cat.name.toLowerCase())).size < cats.length ? 'Give every category a different name.'
-      : count('ballpark') > 1 ? 'Only one category can be a closest-wins category.' : '';
-    if (!ED.error) { ED.step = 'questions'; ED.panel = null; }
-    render();
   },
   // New ideas that follow the host's instructions; the chosen categories stay
   'ed-wish'() {
@@ -3186,6 +3191,8 @@ const handlers = {
     ED.own = ''; ED.ownType = ''; render();
     const next = document.querySelector('[data-ed="own"]'); if (next) next.focus();
   },
+  'ai-help'() { ED.aiHelp = !ED.aiHelp; render(); },
+  'ai-help-close'() { ED.aiHelp = false; render(); },
   'type-menu'(b) {
     ED.typeMenu = ED.typeMenu && ED.typeMenu.target === b.dataset.target ? null : { target: b.dataset.target };
     render();
@@ -3211,6 +3218,18 @@ const handlers = {
   },
   async 'ed-draft'() {
     if (ED.chosen.filter((i) => ED.ideas[i].type === 'ballpark').length > 1) { toast('Only one closest-wins category can be chosen'); return; }
+    // Without Claude the chosen categories start blank, keeping questions already written
+    if (!AI_OK()) {
+      const old = ED.cats || [];
+      ED.cats = ED.chosen.map((i) => {
+        const { name, type } = ED.ideas[i], had = old.find((cat) => cat.name.trim().toLowerCase() === name.toLowerCase());
+        const cat = had ? { ...had, name } : { ...blankCat(), name };
+        if (type) cat.type = type; else delete cat.type;
+        return cat;
+      });
+      ED.panel = null; ED.step = 'questions'; ED.tab = 0; ED.sugg = {}; ED.error = ''; render();
+      return;
+    }
     await edBusy(`Claude is writing ${ED.chosen.length * VALUES.length} questions… this can take a minute or two`, async () => {
       const cats = ED.chosen.map((i) => ({ name: ED.ideas[i].name, ...(ED.ideas[i].type ? { type: ED.ideas[i].type } : {}) }));
       ED.cats = (await api('POST', 'ai/questions', { ...edRequest(), categories: cats })).categories;
@@ -3724,6 +3743,8 @@ document.addEventListener('click', (e) => {
   // A click outside the type menu closes it
   const typeMenuOff = ED && ED.typeMenu && !e.target.closest('.type-menu') && !(b && b.dataset.act === 'type-menu');
   if (typeMenuOff) { ED.typeMenu = null; if (!b || b.disabled) render(); }
+  // A click outside the help popup closes it
+  if (ED && ED.aiHelp && !e.target.closest('.ai-help') && !(b && b.dataset.act === 'ai-help')) { ED.aiHelp = false; if (!b || b.disabled) render(); }
   if (!b || b.disabled) return;
   ac();
   if (SELECT_ACTS.has(b.dataset.act)) sound.select();
@@ -3741,6 +3762,7 @@ document.addEventListener('mousedown', (e) => { if (e.target.closest('.suggest')
 document.addEventListener('keydown', (e) => {
   const t = e.target;
   if (e.key === 'Escape' && ED && ED.typeMenu) { e.preventDefault(); ED.typeMenu = null; render(); return; }
+  if (e.key === 'Escape' && ED && ED.aiHelp) { e.preventDefault(); ED.aiHelp = false; render(); return; }
   if (!t.dataset) return;
   if (e.key === 'Escape' && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined)) hideSuggest(t);
   if (e.key !== 'Enter') return;
@@ -3794,11 +3816,6 @@ document.addEventListener('input', (e) => {
     save();
   } else if (t.dataset.playerFor !== undefined) {
     showSuggest(t);
-  } else if (t.dataset.catName !== undefined && ED) {
-    ED.cats[+t.dataset.catName].name = t.value;
-  } else if (t.dataset.catType !== undefined && ED) {
-    const cat = ED.cats[+t.dataset.catType];
-    if (t.value) cat.type = t.value; else delete cat.type;
   } else if (t.dataset.steer !== undefined && ED) {
     suggState(ED.tab || 0).steer = t.value;
   } else if (t.dataset.ed !== undefined && ED) {
@@ -4948,7 +4965,7 @@ async function restoreUi() {
     else if (ed.panel && ed.panel.searching) { searching = ed.panel.searching; ed.panel.searching = false; }
     if (ed.panel) ed.panel.linkBusy = false;
     if (ed.leaving) ed.error = '';
-    ED = { ...ed, busy: '', leaving: false }; qaModal = 3;
+    ED = upgradeEditor({ ...ed, busy: '', leaving: false }); qaModal = 3;
     if (ED.editId) ED.auto = await canAutosave();
     if (interrupted) await settleInterrupted();
   } else if (ui.sets) {
