@@ -85,9 +85,74 @@ def clean_set(data):
         out = {"name": cat["name"].strip()}
         if cat.get("type"):
             out["type"] = cat["type"]
+        if cat.get("type") == "music" and isinstance(cat.get("clips"), str) and re.fullmatch(r"[a-z0-9-]+", cat["clips"]):
+            out["clips"] = cat["clips"]
         out["qs"] = [clean_question(q, cat.get("type")) for q in cat["qs"]]
         cats.append(out)
-    return {"name": data["name"].strip(), "categories": cats}
+    out = {"name": data["name"].strip(), "categories": cats}
+    # A deleted set that the game history uses keeps its files but leaves the list
+    if data.get("deleted") is True:
+        out["deleted"] = True
+    return out
+
+
+def clean_clip(clip):
+    """A song clip: where its preview is and which 2 seconds to use, and the saved file once it is cut."""
+    if not isinstance(clip, dict):
+        return None
+    out = {}
+    if isinstance(clip.get("url"), str) and preview_allowed(clip["url"]):
+        out["url"] = clip["url"]
+        try:
+            out["start"] = round(min(max(float(clip.get("start", 0)), 0.0), 60.0), 2)
+        except (TypeError, ValueError):
+            out["start"] = 0.0
+        try:
+            length = float(clip.get("len", CLIP_SECONDS))
+        except (TypeError, ValueError):
+            length = CLIP_SECONDS
+        if abs(length - CLIP_SECONDS) > 0.01:
+            out["len"] = round(min(max(length, CLIP_MIN), CLIP_MAX), 2)
+    for field in ("file", "was"):
+        if isinstance(clip.get(field), str) and re.fullmatch(r"[0-9]+\.(wav|mp3|m4a)", clip[field]):
+            out[field] = clip[field]
+    return out or None
+
+
+# What Claude sometimes writes after the answer: alternatives, exclusions and explanations
+EXTRA_WORDS = r"(?:also\s+)?(?:accept(?:ed|s)?|or|also|aka|not|except|δεκτ\w*|επίσης|ή|όχι|οχι)"
+IN_BRACKETS = re.compile(r"\s*[(\[]([^)\]]*)[)\]]")
+EXTRA_IN_BRACKETS = re.compile(r"\s*[(\[]\s*(" + EXTRA_WORDS + r"\b[^)\]]*)[)\]]", re.IGNORECASE)
+EXTRA_AFTER = re.compile(r"\s*[;,/]\s*(" + EXTRA_WORDS + r"\b.*)$", re.IGNORECASE)
+EXPLAINED_AFTER = re.compile(r"\s+[–—-]\s+(.+)$")
+
+
+def answer_only(q, kind=None):
+    """Moves anything besides the answer itself over to the host hint. Song titles keep their brackets."""
+    a, moved = str(q.get("a") or ""), []
+    found = EXTRA_IN_BRACKETS if kind == "music" else IN_BRACKETS
+    moved += [m.group(1).strip() for m in found.finditer(a)]
+    a = found.sub("", a)
+    for after in ((EXTRA_AFTER,) if kind == "music" else (EXTRA_AFTER, EXPLAINED_AFTER)):
+        tail = after.search(a)
+        if tail:
+            moved.append(tail.group(1).strip())
+            a = a[:tail.start()]
+    a = a.strip()
+    moved = [m for m in moved if m]
+    if not moved or not a:
+        return q
+    notes = [m[0].upper() + m[1:] for m in moved]
+    h = str(q.get("h") or "").strip()
+    return {**q, "a": a, "h": " · ".join([h, *notes] if h else notes)}
+
+
+def pure_answers(data):
+    """answer_only for every question of a set Claude wrote."""
+    for cat in (data.get("categories") or []) if isinstance(data, dict) else []:
+        if isinstance(cat, dict) and isinstance(cat.get("qs"), list):
+            cat["qs"] = [answer_only(q, cat.get("type")) if isinstance(q, dict) else q for q in cat["qs"]]
+    return data
 
 
 def clean_question(q, kind=None):
@@ -201,11 +266,31 @@ def claude_cmd():
     return [shutil.which("claude") or "claude"]
 
 
-def run_claude(prompt, tools, timeout=300, cwd=ROOT, extra=()):
+# Model and effort for each kind of request: questions on Opus for reliable facts, category ideas on Sonnet
+MODELS = {
+    "categories": ("sonnet", "low"), "suggestions": ("opus", "low"), "alternatives": ("opus", "low"),
+    "questions": ("opus", "low"), "surprise": ("opus", "low"),
+}
+# The short system prompt for requests that only need a JSON answer
+JSON_SYSTEM = "You write content for a party quiz game. Answer with the JSON you are asked for and nothing else."
+
+
+def run_claude(prompt, tools, timeout=300, cwd=ROOT, extra=(), model=None, effort=None, system=None):
     """Runs `claude -p` and returns the text of its final answer."""
-    cmd = claude_cmd() + ["-p", prompt, "--output-format", "json", *extra]
+    # A lean session: no MCP servers, no plugins or hooks from the user's settings, nothing saved
+    cmd = claude_cmd() + ["-p", prompt, "--output-format", "json", "--strict-mcp-config",
+                          "--setting-sources", "project,local", "--no-session-persistence", *extra]
+    if model:
+        cmd += ["--model", model]
+    if effort:
+        cmd += ["--effort", effort]
+    if system:
+        cmd += ["--system-prompt", system]
     if tools:
-        cmd += ["--allowedTools", *tools]
+        names = sorted({t.split("(")[0] for t in tools})
+        cmd += ["--tools", ",".join(names), "--allowedTools", *tools]
+    else:
+        cmd += ["--tools", ""]
     try:
         proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
     except FileNotFoundError:
@@ -242,17 +327,54 @@ def extract_json(text):
     raise ValueError("no JSON object found")
 
 
+def skill_rules():
+    """The category and question rules from the change-questions skill, given in the prompt instead of read by Claude."""
+    path = ROOT / ".claude" / "skills" / "change-questions" / "SKILL.md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    parts = re.split(r"(?m)^## ", text)
+    keep = [p for p in parts if p.startswith(("2. Suggest categories", "3. Draft the questions"))]
+    return "\n".join("## " + p.strip() for p in keep)
+
+
+# Alternatives belong in the host's note, not in the answer the room sees
+ANSWER_ONLY = (
+    "The answer (a) is the answer and nothing else: no alternatives (\"accept ...\", \"also ...\", \"or ...\"), "
+    "no exclusions (\"not ...\"), no explanations and nothing in brackets. Put all of that in the host hint (h) "
+    "instead, for example a: \"Venus\", h: \"Not Mercury: Venus's thick atmosphere traps the heat\"."
+)
+
 QUALITY = (
-    "Read .claude/skills/change-questions/SKILL.md and follow its quality rules for categories and "
-    "questions: short answers that fit on paper, difficulty rising from 200 to 1000, correct facts only, "
-    "exactly one right answer, and host hints (h) for accepted alternatives. Do not edit or create any files."
+    "Follow these rules for categories and questions: short answers that fit on paper, difficulty rising from "
+    "200 to 1000, correct facts only, exactly one right answer, and host hints (h) for accepted alternatives. "
+    + ANSWER_ONLY + " Write from your own knowledge; don't search or open any files."
+)
+
+
+# The brief for the 10 replacement questions, given inline so Claude answers without reading any files
+ALT_QUALITY = (
+    "Write from your own knowledge; don't search or open any files. Aim for the standard of the best trivia apps "
+    "and pub quizzes, such as Quizoid, QI and r/trivia. Write for the room, not for yourself: subjects an ordinary "
+    "table has a chance at. Pitch each value: 200 nearly every team gets, 400 most, 600 about half, 800 a few, 1000 "
+    "only the strongest team. One question, one answer: if a second answer could be defended, tighten the wording "
+    "(\"the largest hot desert\", \"by population\"), avoid disputed \"who invented\" or \"the first\" credits, and say "
+    "what form the answer takes (full name, year). Give each question a hook, a small detail or a few options that "
+    "let a team reason towards the answer, and an answer that makes the table go \"oh!\". Mix challenging facts "
+    "with fun and curious ones, and vary the angle (who, what, where, how many, what links them), the topics, "
+    "places and eras. Keep each question one short sentence that reads well aloud in a noisy room, with nothing "
+    "that depends on spelling. Avoid pure recall with nothing to reason from, trick questions, anything upsetting, "
+    "and records or \"currently\" facts that may have changed. Every answer is short enough for paper and certainly "
+    "correct. Put the reasoning or accepted alternatives in the host hint (h). Mark year or big-number answers with "
+    "\"closest\": true. " + ANSWER_ONLY
 )
 
 
 def question_shape(n):
     return (
         '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "ballpark" (omit for normal), '
-        '"qs": [5 x {"q": "question (omit for music)", "a": "short answer", "h": "optional host hint", '
+        '"qs": [5 x {"q": "question (omit for music)", "a": "short answer, nothing else", "h": "optional host hint, with any accepted alternatives", '
         '"closest": true (only for year or big-number answers outside the ballpark category)}]}]}'
     )
 
@@ -262,6 +384,13 @@ def question_key(q, kind=None):
     text = str((q or {}).get("a" if kind == "music" else "q") or "")
     text = unicodedata.normalize("NFKD", text.lower())
     return "".join(ch for ch in text if ch.isalnum())
+
+
+# Categories offered in every set of ideas, since the game has special handling for them
+FIXED_IDEAS = [
+    {"name": "Name That Tune", "type": "music", "example": {"q": "A short song clip plays", "a": "The song and the artist"}},
+    {"name": "Ballpark It", "type": "ballpark", "example": {"q": "How many keys does a piano have?", "a": "88"}},
+]
 
 
 def describe_group(req):
@@ -341,9 +470,12 @@ class App:
                 used.add(key)
         return cats
 
-    def _ask(self, task, body, shape):
-        prompt = f"TASK: {task}\n{QUALITY}\n{body}\nReply with JSON only, no other text, in exactly this shape:\n{shape}"
-        text = run_claude(prompt, ["Read"])
+    def _ask(self, task, body, shape, quality=None):
+        if quality is None:
+            quality = QUALITY + "\n" + skill_rules()
+        prompt = f"TASK: {task}\n{quality}\n{body}\nReply with JSON only, no other text, in exactly this shape:\n{shape}"
+        model, effort = MODELS.get(task, (None, None))
+        text = run_claude(prompt, [], model=model, effort=effort, system=JSON_SYSTEM)
         try:
             return extract_json(text)
         except ValueError:
@@ -378,7 +510,7 @@ class App:
         listing = "\n".join(f"- {c.get('name')}" + (f" (type {c['type']})" if c.get("type") else "") for c in cats)
         body = (f"{describe_group(req)}\nWrite 5 questions worth 200, 400, 600, 800 and 1000 points for each of these "
                 f"{len(cats)} categories, in this order:\n{listing}{self.existing_note()}")
-        out = self._ask("questions", body, question_shape(len(cats)))
+        out = pure_answers(self._ask("questions", body, question_shape(len(cats))))
         out.setdefault("name", "New quiz")
         errors = validate_set(out)
         if not errors and len(out["categories"]) != len(cats):
@@ -394,18 +526,21 @@ class App:
         avoid = [str(x) for x in req.get("avoid") or []]
         body = (
             f"{describe_group(req)}\nGive 10 different replacement questions for the category \"{cat.get('name')}\" at "
-            f"{req.get('points')} points. The current one is: {json.dumps(current, ensure_ascii=False)}."
+            f"{req.get('points')} points, where 200 is one most of the table knows and 1000 only the sharpest guess. "
+            f"The current one is: {json.dumps(current, ensure_ascii=False)}. "
+            "Make 3 of them fit the players described above; make the other 7 anything that suits the category and "
+            "would be a great question at this party, beyond what the description mentions."
             + (" It is a music category: give songs as answers and the artist as the hint, with no question text." if kind == "music" else "")
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
-            + self.existing_note()
         )
-        out = self._ask("alternatives", body, '{"options": [10 x {"q": "...", "a": "...", "h": "optional", "closest": true (optional)}]}')
-        options = [clean_question(o, kind) for o in out.get("options") or []
+        out = self._ask("alternatives", body, '{"options": [10 x {"q": "...", "a": "...", "h": "optional", "closest": true (optional)}]}',
+                        quality=ALT_QUALITY)
+        options = [clean_question(answer_only(o, kind), kind) for o in out.get("options") or []
                    if isinstance(o, dict) and _text(o.get("a")) and (kind == "music" or _text(o.get("q")))]
         if not options:
             raise ApiError(502, "Claude gave too few options. Please try again.")
-        # Leave out anything already in a saved set or in the avoid list
-        taken = (self.existing_keys() if skip is None else skip) | {question_key({"q": x, "a": x}, kind) for x in avoid}
+        # Leave out anything in the avoid list, and when replacing a repeat, anything in skip
+        taken = (skip or set()) | {question_key({"q": x, "a": x}, kind) for x in avoid}
         fresh, seen = [], set()
         for o in options:
             key = question_key(o, kind)
@@ -413,16 +548,83 @@ class App:
                 fresh.append(o)
                 seen.add(key)
         if not fresh and skip is None:
-            raise ApiError(502, "Claude only suggested questions that are already used. Please try again.")
+            raise ApiError(502, "Claude only suggested questions that are already in this category. Please try again.")
         return {"options": fresh[:10]}
 
-    def ai_surprise(self, req):
+    def _suggest(self, req, count, points):
+        """One request to Claude for count questions at one difficulty, or spread across them when points is None."""
+        cat = req.get("category") or {}
+        kind = cat.get("type")
+        avoid = [str(x) for x in req.get("avoid") or []]
+        steer = str(req.get("steer") or "").strip()[:300]
+        level = (f"All of them are for {points} points, " if points else
+                 "Spread them across the difficulty levels and give each one the points it suits, ")
         body = (
-            f"{describe_group(req)}\nChoose 6 varied categories yourself and write the whole quiz. Leave out music unless "
-            "the request asks for it. Give the set a short, fun name."
+            f"{describe_group(req)}\nGive {count} different questions for the category \"{cat.get('name')}\". {level}"
+            "where 200 is one most of the table knows and 1000 only the sharpest can guess. Make about a third of them "
+            "fit the players described above; make the rest anything that suits the category and would be a great "
+            "question at this party, beyond what the description mentions."
+            + (" It is a music category: give songs as answers and the artist as the hint, with no question text." if kind == "music" else "")
+            + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
+            + (f"\nThe host wants the questions to go in this direction, so follow it for every one: {steer}" if steer else "")
+        )
+        shape = '{"options": [' + str(count) + ' x {"points": 200 | 400 | 600 | 800 | 1000, "q": "...", "a": "...", "h": "optional", "closest": true (optional)}]}'
+        out = self._ask("suggestions", body, shape, quality=ALT_QUALITY)
+        options = []
+        for o in out.get("options") or []:
+            if isinstance(o, dict) and _text(o.get("a")) and (kind == "music" or _text(o.get("q"))):
+                q = clean_question(answer_only(o, kind), kind)
+                q["points"] = points or (o.get("points") if o.get("points") in VALUES else VALUES[len(options) % len(VALUES)])
+                options.append(q)
+        return options
+
+    def ai_suggestions(self, req):
+        """Questions for one category for the host to pick from: exactly count at the given points, or at every
+        difficulty when no points are given. Each difficulty is its own request, all at once, and a difficulty left
+        short by repeats or a failed request is asked again."""
+        kind = (req.get("category") or {}).get("type")
+        count = max(1, min(30, int(req.get("count") or SUGGESTIONS)))
+        levels = [req["points"]] if req.get("points") in VALUES else list(VALUES)
+        avoid = [str(x) for x in req.get("avoid") or []]
+        seen = {question_key({"q": x, "a": x}, kind) for x in avoid}
+        picked, errors = {v: [] for v in levels}, []
+        for extra in (SUGGEST_SPARE, SUGGEST_SPARE * 2):
+            short = [v for v in levels if len(picked[v]) < count]
+            if not short:
+                break
+            ask = {**req, "avoid": avoid + [q.get("q") or q["a"] for v in levels for q in picked[v]]}
+            with ThreadPoolExecutor(max_workers=len(short)) as pool:
+                futures = [(v, pool.submit(self._suggest, ask, count - len(picked[v]) + extra, v)) for v in short]
+                # Lower difficulties keep a question that two of them suggested
+                for v, future in futures:
+                    try:
+                        batch = future.result()
+                    except ApiError as err:
+                        errors.append(err)
+                        continue
+                    for q in batch:
+                        key = question_key(q, kind)
+                        if key and key not in seen and len(picked[v]) < count:
+                            seen.add(key)
+                            picked[v].append(q)
+        options = [q for v in levels for q in picked[v]]
+        if not options:
+            raise errors[0] if errors else ApiError(502, "Claude gave no new suggestions. Please try again.")
+        return {"options": options}
+
+    def ai_surprise(self, req):
+        try:
+            count = min(MAX_CATS, max(MIN_CATS, int(req.get("count") or 6)))
+        except (TypeError, ValueError):
+            count = 6
+        wish = str(req.get("wish") or "").strip()[:500]
+        body = (
+            f"{describe_group(req)}\nChoose {count} varied categories yourself and write the whole quiz. Leave out music "
+            "unless the request asks for it. Give the set a short, fun name."
+            + (f"\nThe host's extra instructions, which every category and question must follow: {wish}" if wish else "")
             + self.existing_note()
         )
-        out = self._ask("surprise", body, question_shape(6))
+        out = pure_answers(self._ask("surprise", body, question_shape(count)))
         if not _text(out.get("name")):
             out["name"] = "Surprise quiz"
         errors = validate_set(out)

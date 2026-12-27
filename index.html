@@ -2273,6 +2273,8 @@ document.addEventListener('input', (e) => {
   } else if (t.dataset.catType !== undefined && ED) {
     const cat = ED.cats[+t.dataset.catType];
     if (t.value) cat.type = t.value; else delete cat.type;
+  } else if (t.dataset.steer !== undefined && ED) {
+    suggState(ED.tab || 0).steer = t.value;
   } else if (t.dataset.ed !== undefined && ED) {
     ED[t.dataset.ed] = t.type === 'checkbox' ? t.checked : t.value;
   } else if (t.dataset.quizName !== undefined && NAME) {
@@ -2291,6 +2293,8 @@ async function api(method, path, body) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
+  // A helper started before the game was updated doesn't know newer requests
+  if (res.status === 404 && data.error === 'Unknown helper request.') throw new Error('The quiz helper is out of date. Close its window and double-click start-quiz.command again.');
   if (!res.ok) throw new Error(data.error || `The quiz helper answered with an error (${res.status}).`);
   return data;
 }

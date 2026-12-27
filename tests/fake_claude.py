@@ -25,8 +25,19 @@ elif mode in ("theme", "theme-bad"):
         else:
             f.write("oops")
     reply("Done.")
+elif "TASK: categories" in prompt and "host's instructions" in prompt:
+    reply({"categories": [{"name": f"Decade {i}", "type": "music", "example": {"q": "A clip plays", "a": f"Song {i}"}} for i in range(20)]
+           + [{"name": "Odd one", "type": "weird", "example": {}}]})
 elif "TASK: categories" in prompt:
     reply({"categories": [{"name": f"Idea {i}", "example": {"q": f"Q{i}?", "a": f"A{i}"}} for i in range(22)]})
+elif "TASK: suggestions" in prompt:
+    import re
+    asked = re.search(r"Give (\d+) different questions", prompt)
+    count = int(asked.group(1)) if asked else 20
+    level = re.search(r"All of them are for (\d+) points", prompt)
+    pts = int(level.group(1)) if level else None
+    tag = f"{pts}-" if pts else ""
+    reply({"options": [{"points": pts or [200, 400, 600, 800, 1000][i % 5], "q": f"Idea {tag}{i}?", "a": f"Ans {tag}{i}"} for i in range(count)]})
 elif "TASK: alternatives" in prompt:
     reply({"options": [{"q": f"Option {i}?", "a": f"Ans {i}"} for i in range(10)]})
 elif "TASK: questions" in prompt or "TASK: surprise" in prompt:

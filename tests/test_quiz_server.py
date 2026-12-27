@@ -126,6 +126,160 @@ class ClaudeTests(unittest.TestCase):
         out = self.app.ai_categories({"group": "friends", "language": "English"})
         self.assertGreaterEqual(len(out["categories"]), 20)
 
+    def test_ideas_always_start_with_the_song_and_estimation_categories(self):
+        out = self.app.ai_categories({"group": "friends", "language": "English"})["categories"]
+        self.assertEqual([(c["name"], c.get("type")) for c in out[:2]], [("Name That Tune", "music"), ("Ballpark It", "ballpark")])
+        self.assertTrue(all(not c.get("type") for c in out[2:]))
+
+    def test_more_ideas_do_not_offer_them_again(self):
+        out = self.app.ai_categories({"group": "friends", "exclude": ["Name That Tune", "Ballpark It"]})["categories"]
+        self.assertNotIn("Name That Tune", [c["name"] for c in out])
+        self.assertNotIn("Ballpark It", [c["name"] for c in out])
+
+    def test_category_instructions_decide_the_ideas(self):
+        out = self.app.ai_categories({"group": "friends", "wish": "only music categories, one per decade"})["categories"]
+        self.assertEqual(len(out), 20)
+        self.assertTrue(all(c["type"] == "music" and c["name"].startswith("Decade") for c in out))
+
+    def test_category_instructions_go_in_the_prompt(self):
+        seen = []
+        run = self.app._ask
+        self.app._ask = lambda task, body, shape, quality=None: seen.append(body) or run(task, body, shape, quality)
+        self.app.ai_categories({"group": "friends", "wish": "only music, different decades"})
+        self.assertIn("only music, different decades", seen[0])
+        self.assertNotIn("Don't suggest song", seen[0])
+
+    def test_answers_keep_only_the_answer(self):
+        cases = [
+            ({"a": "Hedwig (also accept Hedwig the owl)"}, "Hedwig", "Also accept Hedwig the owl"),
+            ({"a": "Venus, not Mercury", "h": "Hottest planet"}, "Venus", "Hottest planet · Not Mercury"),
+            ({"a": "Ravenclaw (Δεκτό και «Ράβενκλο»)"}, "Ravenclaw", "Δεκτό και «Ράβενκλο»"),
+            ({"a": "1912 (the Titanic)"}, "1912", "The Titanic"),
+            ({"a": "8 minutes — light is fast"}, "8 minutes", "Light is fast"),
+            ({"a": "Paris; accept Lutetia"}, "Paris", "Accept Lutetia"),
+        ]
+        for q, a, h in cases:
+            out = qs.answer_only(q)
+            self.assertEqual((out["a"], out["h"]), (a, h), q)
+        # Answers that are only the answer stay as they are
+        for a in ("Romeo and Juliet", "Spider-Man", "Wingardium Leviosa", "Alpha Centauri", "Rock, Paper, Scissors"):
+            self.assertEqual(qs.answer_only({"a": a}), {"a": a})
+
+    def test_song_titles_keep_their_brackets(self):
+        self.assertEqual(qs.answer_only({"a": "(I Can't Get No) Satisfaction"}, "music")["a"], "(I Can't Get No) Satisfaction")
+        out = qs.answer_only({"a": "Last Christmas (or Last Xmas)", "h": "Wham!"}, "music")
+        self.assertEqual((out["a"], out["h"]), ("Last Christmas", "Wham! · Or Last Xmas"))
+
+    def test_suggestions_and_drafts_get_pure_answers(self):
+        self.app._ask = lambda task, body, shape, quality=None: (
+            {"options": [{"q": "Owl?", "a": "Hedwig (accept Hedwig)", "points": 200}]} if task == "suggestions"
+            else {"name": "x", "categories": [{"name": f"C{c}", "qs": [{"q": f"Q{c}{i}?", "a": f"A{c}{i} (not B)"} for i in range(5)]} for c in range(3)]})
+        sugg = self.app.ai_suggestions({"category": {"name": "Cat"}, "count": 1, "points": 200})["options"][0]
+        self.assertEqual((sugg["a"], sugg["h"]), ("Hedwig", "Accept Hedwig"))
+        cats = self.app.ai_questions({"categories": [{"name": f"C{c}"} for c in range(3)]})["categories"]
+        self.assertEqual((cats[0]["qs"][0]["a"], cats[0]["qs"][0]["h"]), ("A00", "Not B"))
+        self.assertIn("nothing else", qs.ALT_QUALITY)
+
+    def test_suggestions_give_ten_at_each_difficulty(self):
+        out = self.app.ai_suggestions({"category": {"name": "Cat"}})["options"]
+        self.assertEqual([sum(o["points"] == v for o in out) for v in qs.VALUES], [10] * 5)
+
+    def test_repeats_across_difficulties_are_topped_up(self):
+        calls = []
+        def suggest(req, count, points):
+            calls.append((points, count))
+            # Every difficulty first suggests the same three songs
+            same = [{"a": f"Shared {i}", "points": points} for i in range(3)] if len(calls) <= 5 else []
+            return same + [{"a": f"Song {points}-{len(calls)}-{i}", "points": points} for i in range(count - len(same))]
+        self.app._suggest = suggest
+        out = self.app.ai_suggestions({"category": {"name": "Hits", "type": "music"}})["options"]
+        self.assertEqual([sum(o["points"] == v for o in out) for v in qs.VALUES], [10] * 5)
+        self.assertEqual(len({o["a"] for o in out}), 50)
+        # Only the difficulties left short are asked again
+        self.assertEqual(sorted(p for p, _ in calls[5:]), [400, 600, 800, 1000])
+
+    def test_a_failed_difficulty_is_asked_again(self):
+        failed = []
+        def suggest(req, count, points):
+            if points == 600 and not failed:
+                failed.append(points)
+                raise qs.ApiError(502, "busy")
+            return [{"q": f"Q {points}-{len(failed)}-{i}?", "a": "a", "points": points} for i in range(count)]
+        self.app._suggest = suggest
+        out = self.app.ai_suggestions({"category": {"name": "Cat"}})["options"]
+        self.assertEqual(sum(o["points"] == 600 for o in out), 10)
+
+    def test_suggestions_take_a_count_and_skip_shown_ones(self):
+        out = self.app.ai_suggestions({"category": {"name": "Cat"}, "count": 2, "avoid": ["Idea 400-1?"]})["options"]
+        self.assertEqual(len(out), 10)
+        self.assertNotIn("Idea 400-1?", [o["q"] for o in out])
+
+    def test_suggestions_ask_each_difficulty_on_its_own(self):
+        prompts = []
+        run = qs.run_claude
+        qs.run_claude = lambda prompt, tools, **kw: prompts.append((prompt, kw)) or run(prompt, tools, **kw)
+        try:
+            out = self.app.ai_suggestions({"category": {"name": "Cat"}})["options"]
+        finally:
+            qs.run_claude = run
+        self.assertEqual(len(prompts), 5)
+        self.assertEqual(sorted(o["points"] for o in out), sorted([200, 400, 600, 800, 1000] * 10))
+        self.assertTrue(all(kw["model"] == "opus" and kw["effort"] == "low" for _, kw in prompts))
+
+    def test_claude_starts_without_plugins_mcp_or_tools(self):
+        seen = []
+        real = qs.subprocess.run
+        qs.subprocess.run = lambda cmd, **kw: seen.append(cmd) or real(cmd, **kw)
+        try:
+            self.app.ai_categories({"group": "x"})
+        finally:
+            qs.subprocess.run = real
+        cmd = seen[0]
+        for flag in ("--strict-mcp-config", "--no-session-persistence", "--system-prompt"):
+            self.assertIn(flag, cmd)
+        self.assertEqual(cmd[cmd.index("--setting-sources") + 1], "project,local")
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "")
+        self.assertEqual(cmd[cmd.index("--model") + 1], "sonnet")
+
+    def test_suggestions_route(self):
+        out = self.app.ai_suggestions({"category": {"name": "Songs", "type": "music"}, "count": 5})["options"]
+        self.assertTrue(all("q" not in o for o in out))
+
+    def test_suggestions_for_one_difficulty(self):
+        calls = []
+        run = qs.run_claude
+        qs.run_claude = lambda prompt, tools, **kw: calls.append(prompt) or run(prompt, tools, **kw)
+        try:
+            out = self.app.ai_suggestions({"category": {"name": "Cat"}, "count": 5, "points": 600})["options"]
+        finally:
+            qs.run_claude = run
+        self.assertTrue(all(o["points"] == 600 for o in out))
+        self.assertIn("All of them are for 600 points", calls[0])
+
+    def test_suggestions_follow_the_hosts_direction(self):
+        prompts = []
+        run = qs.run_claude
+        qs.run_claude = lambda prompt, tools, **kw: prompts.append(prompt) or run(prompt, tools, **kw)
+        try:
+            self.app.ai_suggestions({"category": {"name": "Songs", "type": "music"}, "count": 3, "points": 400,
+                                     "steer": "songs from the 90s and 2000s"})
+        finally:
+            qs.run_claude = run
+        self.assertIn("follow it for every one: songs from the 90s and 2000s", prompts[0])
+
+    def test_suggestions_request_is_routed(self):
+        import io
+        body = json.dumps({"category": {"name": "Cat"}, "count": 5, "points": 400}).encode()
+        handler = qs.Handler.__new__(qs.Handler)
+        handler.app, handler.path = self.app, "/api/ai/suggestions"
+        handler.headers = {"X-Quiz": "1", "Content-Length": str(len(body))}
+        handler.rfile = io.BytesIO(body)
+        out = handler._api("POST")
+        self.assertEqual(len(out["options"]), 5)
+
+    def test_alternatives_brief_says_not_to_search(self):
+        self.assertIn("don't search", qs.ALT_QUALITY)
+
     def test_ai_questions_returns_valid_set(self):
         cats = [{"name": f"C{i}"} for i in range(6)]
         out = self.app.ai_questions({"group": "x", "language": "English", "categories": cats})
@@ -178,13 +332,24 @@ class ClaudeTests(unittest.TestCase):
         note = self.app.existing_note()
         self.assertIn("What is the capital of Peru?", note)
 
-    def test_alternatives_skip_questions_in_saved_sets(self):
-        self._saved_with({(1, 0): "option 0", (1, 1): "Option 1?"})
-        out = self.app.ai_alternatives({"category": {"name": "Cat"}, "points": 200, "current": {}})
+    def test_alternatives_do_not_check_saved_sets(self):
+        self._saved_with({(1, 0): "Option 0?"})
+        calls = []
+        run = qs.run_claude
+        qs.run_claude = lambda prompt, tools, **kw: calls.append((prompt, tools)) or run(prompt, tools, **kw)
+        try:
+            out = self.app.ai_alternatives({"category": {"name": "Cat"}, "points": 200, "current": {}})
+        finally:
+            qs.run_claude = run
+        self.assertIn("Option 0?", [o["q"] for o in out["options"]])
+        self.assertNotIn("Option 0?", calls[0][0])
+        self.assertEqual(calls[0][1], [])
+
+    def test_alternatives_still_skip_the_category_questions(self):
+        out = self.app.ai_alternatives({"category": {"name": "Cat"}, "points": 200, "current": {}, "avoid": ["Option 3?"]})
         texts = [o["q"] for o in out["options"]]
-        self.assertNotIn("Option 0?", texts)
-        self.assertNotIn("Option 1?", texts)
-        self.assertIn("Option 2?", texts)
+        self.assertNotIn("Option 3?", texts)
+        self.assertEqual(len(texts), 9)
 
     def test_new_questions_never_repeat_saved_ones(self):
         self._saved_with({(1, 0): "Q00?", (2, 3): "Q13?"})
@@ -346,6 +511,17 @@ class HttpTests(unittest.TestCase):
                 return res.status, json.loads(res.read())
         except urllib.error.HTTPError as err:
             return err.code, json.loads(err.read())
+
+    def test_suggestions_over_http(self):
+        status, out = self.call("POST", "/api/ai/suggestions", {"category": {"name": "Cat"}, "count": 3, "points": 200})
+        self.assertEqual(status, 200)
+        self.assertEqual(len(out["options"]), 3)
+
+    def test_preview_audio_is_served_as_wav(self):
+        import urllib.request
+        with urllib.request.urlopen(self.base + "/api/clips/audio?url=https%3A%2F%2Faudio-ssl.itunes.apple.com%2Fx.m4a") as res:
+            self.assertEqual(res.headers["Content-Type"], "audio/wav")
+            self.assertTrue(res.read(4) == b"RIFF")
 
     def test_post_without_header_is_refused(self):
         status, _ = self.call("POST", "/api/sets", sample_set(), header=False)

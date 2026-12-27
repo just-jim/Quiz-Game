@@ -1,6 +1,6 @@
 ---
 name: change-questions
-description: Replace the quiz categories and questions. Either run a sparring session with the user (suggest many categories, draft questions for the ones they choose, offer 10 alternatives for every question they want to change) or, in surprise mode, pick everything yourself without showing the user any questions. Then update the game and the players' rules PDF. Use when the user wants new questions, new categories, or a quiz for a different group or event.
+description: Replace the quiz categories and questions. Either run a sparring session with the user (suggest many categories, draft questions for the ones they choose, offer 10 suggestions at each difficulty to swap in) or, in surprise mode, pick everything yourself without showing the user any questions. Then update the game and the players' rules PDF. Use when the user wants new questions, new categories, or a quiz for a different group or event.
 ---
 
 # Change the quiz questions
@@ -49,17 +49,29 @@ Unless the user already said it, ask one short question about who is playing: ho
 For each chosen category show a table with the points, the question and the answer.
 
 - **Short answers**: a word, a name, a number or a short phrase that fits on paper.
+- **The answer is only the answer.** No alternatives ("accept …", "also …", "or …"), no exclusions ("not …"), no explanations and nothing in brackets. All of that goes in the host hint, for example answer "Venus", hint "Not Mercury: Venus's thick atmosphere traps the heat".
 - **Rising difficulty** from 200 to 1000.
 - **Correct facts only.** Use facts you are confident about, word questions so they have exactly one right answer (for example "closest star *system*"), and flag anything disputed. Put accepted alternatives or a one-line explanation in the host hint.
+- **Write from your own knowledge.** Don't search the web or open other sources for questions; it makes the user wait.
+- **The standard to aim for** is the best trivia apps and pub quizzes, such as Quizoid, QI and r/trivia, and the pub quiz writing advice on pubquizzes.org:
+  - **Write for the room, not for yourself.** Pick subjects an ordinary table has a chance at, not your own favourite topics. A table of people who aren't quiz fans should have a fair chance at most questions.
+  - **Pitch each value.** 200 is one nearly every team gets, 400 most teams, 600 about half, 800 a few, and 1000 only the strongest team. Across a category the best team should get about 4 of 5 and a casual team about 2. A category nobody can answer is as dull as one everybody gets.
+  - **One question, one answer.** Try to argue with each question. If a second answer could be defended, tighten the wording: "the largest *hot* desert" (Antarctica counts as a desert), "the biggest city *by population*". Be careful with "who invented" and "the first" questions, where the credit is disputed (Bell or Meucci for the telephone). Say what form the answer takes ("full name", "in what year").
+  - **Know why the answer is right.** Use only facts you are sure of, and put the reasoning or the accepted alternatives in the host hint, so the host can settle an argument.
+  - **Give it a hook.** A small detail in the question (a date, a number, a place, or a few options to choose from) lets a team reason its way to the answer instead of simply knowing it or not. "Which of these three chillies is the hottest?" starts a debate at the table; "Name the hottest chilli" doesn't. The best questions make the table go "oh!" when the answer is read out.
+  - **Mix it up.** Challenging facts with fun and curious ones, and different angles (who, what, where, how many, what links them), topics, places and eras.
+  - **Easy to read aloud.** One short sentence in a noisy room: no long two-part questions, nothing that depends on spelling, and no names that are hard to say.
+  - **Avoid** pure recall with nothing to reason from (such as "What is the 47th element?"), more than one trick question per quiz, questions about the host's own life unless the group all knows it, anything that could upset someone, and records ("tallest", "fastest", "oldest") or "currently" facts that may have changed since.
 - Music: list the songs with the artist as the hint, ordered from most to least well-known.
 - Estimation: give approximate answers with `~`.
-- **No repeats:** read every set in `question-sets/` first and don't reuse any of their questions (or songs), even reworded. The same goes for the 10 alternatives and for surprise mode.
+- **No repeats:** read every set in `question-sets/` first and don't reuse any of their questions (or songs), even reworded. The same goes for surprise mode. The suggestions skip this check so they come quickly.
 - **Other languages:** write the questions in the chosen language, but keep names in their original language and spelling instead of translating or transliterating them: people, characters, fictional places and things (Hogwarts, Middle-earth, Gandalf), titles of films, books and songs, brands, spells and breeds. Use the local word only for real places and things that have a well-known local name, such as countries, planets or stars.
 
 ## 4. Revise
 
-- Ask which questions the user wants to change. They will name them like "Trivia 200 and 600".
-- For **each** question they name, give **10 numbered options** with short answers, all different from anything already shown.
+- Work one category at a time. Next to its 5 questions, give **10 numbered suggestions at each difficulty** (200 to 1000) for that category, grouped by points and all different from anything already shown. Make about a third of them fit the group; make the rest anything that suits the category and would be a great question at the party, beyond what the user mentioned.
+- The user swaps suggestions in, like "put 7 in at 600". A question that is swapped out joins the suggestions. Drop any suggestion they don't want, and never offer it again. Give 10 more suggestions whenever they ask.
+- Follow the standard in step 3, and come up with them yourself without searching.
 - Accept their own questions or rewording, and repeat until they are happy.
 - Before changing any files, show the complete final list of all 30 questions and answers and get a clear yes.
 
