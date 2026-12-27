@@ -21,7 +21,7 @@ import unicodedata
 import wave
 import webbrowser
 from array import array
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -1023,9 +1023,21 @@ class App:
             except ApiError:
                 return False
 
+        # At most 4 checks at a time, in order, until 6 have passed
+        ok, running, todo = {}, {}, iter(range(len(candidates)))
         with ThreadPoolExecutor(max_workers=4) as pool:
-            ok = list(pool.map(works, [c[0] for c in candidates]))
-        good = [c for c, fine in zip(candidates, ok) if fine][:6]
+            while True:
+                while len(running) < 4 and sum(ok.values()) + len(running) < 6:
+                    i = next(todo, None)
+                    if i is None:
+                        break
+                    running[pool.submit(works, candidates[i][0])] = i
+                if not running:
+                    break
+                done, _ = wait(running, return_when=FIRST_COMPLETED)
+                for f in done:
+                    ok[running.pop(f)] = f.result()
+        good = [c for i, c in enumerate(candidates) if ok.get(i)][:6]
         images, sources = [c[0] for c in good], [c[1] for c in good]
         if not images:
             raise ApiError(502, "No pictures found. Try again or paste a link.")
@@ -1181,7 +1193,8 @@ class App:
                         continue
                     except (ApiError, OSError):
                         missing.append(q["a"])
-                if not saved:
+                # A logo whose new picture failed doesn't fall back to the old one
+                if not saved and cat["type"] != "logo":
                     saved = was.get((k, r))
                 if saved:
                     suffix, raw = saved

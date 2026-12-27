@@ -655,6 +655,21 @@ class PictureTests(unittest.TestCase):
         img = self.app.store.get_set(sid)["categories"][1]["qs"][0]["img"]
         self.assertEqual((img["was"], img["url"]), ("200.jpg", "https://image.tmdb.org/t/p/original/dead.jpg"))
 
+    def test_a_dead_logo_link_drops_the_old_file(self):
+        sid = self.app.save_set(logo_set())["id"]
+        cat = self.app.store.get_set(sid)["categories"][1]
+        path = self.dir / "question-sets" / sid / cat["media"] / "200.png"
+        self.assertTrue(path.is_file())
+        data = self.app.store.get_set(sid)
+        data["categories"][1]["qs"][0]["img"] = {"url": "https://img.example/dead.png", "was": "200.png", "checked": True}
+        out = self.app.save_set(data, sid)
+        self.assertIn("No picture could be saved for Brand 0", out["note"])
+        img = self.app.store.get_set(sid)["categories"][1]["qs"][0]["img"]
+        self.assertNotIn("file", img)
+        self.assertNotIn("was", img)
+        self.assertEqual(img["url"], "https://img.example/dead.png")
+        self.assertFalse(path.exists())
+
     def test_unchecked_pictures_are_named_in_the_note(self):
         data = still_set()
         del data["categories"][1]["qs"][3]["img"]["checked"]
@@ -803,6 +818,18 @@ class PictureTests(unittest.TestCase):
     def test_link_checks_keep_the_candidates_order(self):
         out = self.app.find_images({"type": "logo", "a": "Shell"})
         self.assertEqual(out["images"], ["https://img.example/a.jpg", "https://img.example/b.jpg", "https://img.example/c.jpg"])
+
+    def test_link_checks_stop_once_six_have_passed(self):
+        self.app.set_tmdb_key("eyJ.test")
+        TMDB["images"] = json.dumps({"backdrops": [
+            {"file_path": f"/many{i}.jpg", "width": 4000 - i} for i in range(12)]}).encode()
+        seen = []
+        orig = qs.fetch
+        qs.fetch = lambda url, *a, **k: (seen.append(url) if url.startswith("https://image.tmdb.org/") else None) or orig(url, *a, **k)
+        self.addCleanup(setattr, qs, "fetch", orig)
+        out = self.app.find_images({"type": "still", "a": "Jaws"})
+        self.assertEqual(out["images"], [f"https://image.tmdb.org/t/p/w1280/many{i}.jpg" for i in range(6)])
+        self.assertLess(len(seen), 12)
 
     def test_the_picture_cache_drops_its_oldest_files_over_the_cap(self):
         cache = self.dir / "cache"
