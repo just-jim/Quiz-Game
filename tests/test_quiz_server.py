@@ -824,6 +824,19 @@ class PictureTests(unittest.TestCase):
             self.app.find_images({"type": "still", "a": "Jaws"})
         self.assertIn("MovieStillsDB has no stills for this film.", str(e.exception))
 
+    def test_moviestillsdb_without_usable_stills_says_so(self):
+        saved = json.loads(json.dumps(MSDB_ITEMS))
+        self.addCleanup(lambda: MSDB_ITEMS.__setitem__(slice(None), saved))
+        for item in MSDB_ITEMS:
+            item["category"] = {"name": "Poster"}
+        with self.assertRaises(qs.ApiError) as e:
+            self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})
+        self.assertIn("MovieStillsDB has no stills for this film.", str(e.exception))
+        MSDB_ITEMS[:] = []
+        with self.assertRaises(qs.ApiError) as e:
+            self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})
+        self.assertIn("MovieStillsDB has no stills for this film.", str(e.exception))
+
     def test_more_from_moviestillsdb_reads_the_next_page(self):
         first = self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})["images"]
         usable = [f"https://www.moviestillsdb.com/i/500x/f{i}/jaws-lg.jpg" for i in (0, 3, 4, 5, 6, 7)]

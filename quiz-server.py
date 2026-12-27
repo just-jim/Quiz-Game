@@ -785,6 +785,8 @@ def msdb_stills(title, year=None, page=1):
         if item.get("has_nudity") or any(w in name for w in MSDB_SKIP) or not isinstance(path, str):
             continue
         links.append(path)
+    if not links and page == 1:
+        raise ApiError(502, "MovieStillsDB has no stills for this film. Try the TMDB or Web tab.")
     return links
 
 
