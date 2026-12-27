@@ -3120,7 +3120,7 @@ async function loadIndex() {
 }
 
 async function loadSet(id) {
-  await loadScript(`question-sets/${id}.js`);
+  await loadScript(`question-sets/${id}/set.js`);
   const set = (window.QUIZ_SETS || {})[id];
   if (!set || !validCats(set.categories)) throw new Error('That question set file is incomplete.');
   return set;
@@ -3232,15 +3232,14 @@ async function saveSetLocally(id, data) {
   const renamed = isNew || (SET_INDEX.find((x) => x.id === id) || {}).name !== set.name;
   if (window.showDirectoryPicker) {
     const dir = await setsFolder();
-    await writeFile(dir, `${id}.js`, setFileText(id, set));
+    await writeFile(await dir.getDirectoryHandle(id, { create: true }), 'set.js', setFileText(id, set));
     await writeFile(dir, 'index.js', indexFileText(index));
     return { id, note: '' };
   }
-  download(`${id}.js`, setFileText(id, set));
+  download('set.js', setFileText(id, set));
   if (renamed) download('index.js', indexFileText(index));
-  const files = renamed ? `<b>${esc(id)}.js</b> and <b>index.js</b>` : `<b>${esc(id)}.js</b>`;
-  const replacing = isNew ? 'replacing the old index.js' : `replacing the old ${renamed ? 'files' : 'file'}`;
-  return { id, downloaded: true, note: `“${esc(set.name)}” was downloaded as ${files}. Move ${renamed ? 'them' : 'it'} into the question-sets folder, ${replacing}.` };
+  const where = `Move <b>set.js</b> into the <b>${esc(id)}</b> folder in the question-sets folder${isNew ? ' (make the folder first)' : ', replacing the old one'}`;
+  return { id, downloaded: true, note: `“${esc(set.name)}” was downloaded. ${where}${renamed ? ', and <b>index.js</b> into the question-sets folder, replacing the old one' : ''}.` };
 }
 
 // Saves settings to question-sets/settings.js; returns { downloaded } when the file was downloaded instead

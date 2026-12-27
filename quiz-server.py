@@ -34,6 +34,8 @@ MIN_CATS, MAX_CATS = 3, 12
 VALUES = (200, 400, 600, 800, 1000)
 # Files in question-sets/ that aren't sets
 RESERVED = ("index", "settings")
+# Each set's questions, in its own folder next to its song clips
+SET_FILE = "set.js"
 
 
 class ApiError(Exception):
@@ -203,14 +205,23 @@ class Store:
         self.root.mkdir(parents=True, exist_ok=True)
         self.index_file = self.root / "index.js"
         self.settings_file = self.root / "settings.js"
+        self.move_old_sets()
 
-    def _path(self, sid, ext="js"):
+    def move_old_sets(self):
+        """Moves sets saved as question-sets/<id>.js into their own folders."""
+        for old in self.root.glob("*.js"):
+            path = self._path(old.stem)
+            if path and not path.exists():
+                path.parent.mkdir(exist_ok=True)
+                old.replace(path)
+
+    def _path(self, sid):
         if not isinstance(sid, str) or not re.fullmatch(r"[a-z0-9-]+", sid) or sid in RESERVED:
             return None
-        return self.root / f"{sid}.{ext}"
+        return self.root / sid / SET_FILE
 
     def ids(self):
-        return sorted(p.stem for p in self.root.glob("*.js") if p.stem not in RESERVED)
+        return sorted(p.parent.name for p in self.root.glob(f"*/{SET_FILE}") if self._path(p.parent.name))
 
     def list_sets(self):
         sets = []
@@ -241,11 +252,12 @@ class Store:
             if base in RESERVED:
                 base = f"{base}-set"
             sid, n = base, 2
-            while self._path(sid).exists():
+            while (self.root / sid).exists():
                 sid, n = f"{base}-{n}", n + 1
         elif not self._path(sid):
             raise ApiError(400, "That set id is not valid.")
         body = json.dumps(clean_set(data), indent=2, ensure_ascii=False)
+        self._path(sid).parent.mkdir(exist_ok=True)
         self._path(sid).write_text(f"(window.QUIZ_SETS = window.QUIZ_SETS || {{}})[{json.dumps(sid)}] = {body};\n", encoding="utf-8")
         self.write_index()
         return sid

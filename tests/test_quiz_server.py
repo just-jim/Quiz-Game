@@ -92,9 +92,20 @@ class StoreTests(unittest.TestCase):
         self.assertIsNone(self.store.get_set("../quiz-server"))
         self.assertIsNone(self.store.get_set("index"))
 
+    def test_sets_in_the_old_place_move_into_their_folders(self):
+        sid = self.store.save_set(sample_set("Old Place"))
+        (self.dir / sid / "set.js").replace(self.dir / f"{sid}.js")
+        (self.dir / sid).rmdir()
+        store = qs.Store(self.dir)
+        self.assertFalse((self.dir / f"{sid}.js").exists())
+        self.assertEqual(store.get_set(sid)["name"], "Old Place")
+        # The list and the settings stay where they are
+        self.assertTrue((self.dir / "index.js").exists())
+        self.assertFalse((self.dir / "index").exists())
+
     def test_set_file_is_a_loadable_script(self):
         sid = self.store.save_set(sample_set("My Quiz"))
-        text = (self.dir / f"{sid}.js").read_text()
+        text = (self.dir / sid / "set.js").read_text()
         self.assertTrue(text.startswith('(window.QUIZ_SETS = window.QUIZ_SETS || {})["my-quiz"] = {'))
         self.assertTrue(text.rstrip().endswith("};"))
 

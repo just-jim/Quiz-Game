@@ -29,7 +29,7 @@ Ask the user which way they want to do it:
    - every question has exactly one right answer
 5. **Never reveal the content.** Don't put questions, answers or hints in your messages, in summaries or in output you print while editing and verifying. Don't paste parts of `index.html`.
 6. Tell the user only the 6 category names, which they will see on the board anyway, unless they ask for a full surprise.
-7. Remind the user that the answers now sit in the set's file in `question-sets/`, so they shouldn't open it or choose 👁 View before the game.
+7. Remind the user that the answers now sit in the set's `set.js` in `question-sets/<id>/`, so they shouldn't open it or choose 👁 View before the game.
 
 ## 1. Understand the group
 
@@ -77,15 +77,15 @@ For each chosen category show a table with the points, the question and the answ
 
 ## 5. Apply the changes
 
-1. **Question set** — each set is its own script file in `question-sets/`. The page loads these files directly, so they work with or without the helper.
-   - Save the new set as `question-sets/<id>.js`, where `<id>` is a short lowercase name with dashes, for example `office-party`. The file assigns one JSON object:
+1. **Question set** — each set has its own folder in `question-sets/`, holding its script file `set.js` and its song clips. The page loads these files directly, so they work with or without the helper.
+   - Save the new set as `question-sets/<id>/set.js`, where `<id>` is a short lowercase name with dashes, for example `office-party`. The file assigns one JSON object:
 
      ```js
      (window.QUIZ_SETS = window.QUIZ_SETS || {})["office-party"] = { "name": "Office Party Quiz", "categories": [...] };
      ```
 
    - Add the set to `question-sets/index.js`, which lists every set: `window.QUIZ_SET_INDEX = [{ "id": "office-party", "name": "Office Party Quiz", "updated": "2026-12-24T20:00:00" }, ...];`
-   - The host picks the set to play from ⚙️ → 📋 Question sets… on the setup screen. Leave `christmas-dinner.js` and the `BUILTIN_CATS` array in `index.html` as they are. The page only uses `BUILTIN_CATS` if no set file can be loaded.
+   - The host picks the set to play from ⚙️ → 📋 Question sets… on the setup screen. Leave `christmas-dinner/set.js` and the `BUILTIN_CATS` array in `index.html` as they are. The page only uses `BUILTIN_CATS` if no set file can be loaded.
    - The categories follow these rules:
    - Each category is `{ name, type?, qs: [...] }` with exactly 5 questions in point order.
    - A question is `{ q, a, h?, closest? }` where `h` is an optional hint shown to the host with the answer.
