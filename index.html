@@ -246,11 +246,17 @@
   .ed-idea small { color: var(--muted); font-size: 0.85em; }
   .ed-own { margin-top: 10px; }
   .ed-own input { flex: 1; max-width: 420px; }
-  .ed-idea .ed-badge { align-self: flex-start; }
-  .ed-idea-box { display: flex; flex-direction: column; gap: 4px; }
-  .ed-idea-box .ed-idea { flex: 1; }
-  .ed-type { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.25); color: var(--ink); border-radius: 8px; padding: 0.3em 0.5em; font: inherit; font-size: clamp(12px, 0.85vw, 17px); }
-  .ed-own .ed-type { font-size: inherit; padding: 0.45em 0.7em; }
+  .ed-idea-box { position: relative; display: flex; flex-direction: column; font-size: clamp(12px, 0.85vw, 17px); }
+  .ed-idea-box .ed-idea { flex: 1; padding-bottom: 2.6em; }
+  .ed-idea-box .type-pill { position: absolute; left: 10px; bottom: 8px; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; }
+  .type-pill { font-size: 0.85em; font-weight: 600; color: var(--gold); background: rgba(255,209,102,0.12); border: 1px solid rgba(255,209,102,0.4); border-radius: 20px; padding: 0.2em 0.75em; white-space: nowrap; }
+  .type-pill:hover { background: rgba(255,209,102,0.22); }
+  .ed-own .type-pill, .ed-panel .type-pill { font-size: 1em; padding: 0.4em 0.9em; }
+  .type-menu { position: fixed; top: 0; left: 0; z-index: 40; display: flex; flex-direction: column; gap: 2px; padding: 6px; background: var(--panel-2); border: 1px solid rgba(255,209,102,0.5); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,0.6); font-size: clamp(13px, 0.9vw, 18px); }
+  .type-menu button { text-align: left; white-space: nowrap; padding: 0.4em 0.8em 0.4em 0.4em; border-radius: 8px; background: transparent; }
+  .type-menu button:hover { background: rgba(255,255,255,0.08); }
+  .type-menu button.on { color: var(--gold); }
+  .tm-check { display: inline-block; width: 1.4em; text-align: center; }
   .ed-badge { display: inline-block; font-size: 0.75em; font-weight: 600; color: var(--gold); background: rgba(255,209,102,0.12); border-radius: 20px; padding: 0.1em 0.6em; white-space: nowrap; }
   .btn.ed-mini { font-size: clamp(11px, 0.7vw, 14px); padding: 0 0.6em; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; height: 2.1em; line-height: 1; white-space: nowrap; }
   .btn.danger { background: rgba(255,107,107,0.25); border-color: var(--bad); }
@@ -1161,7 +1167,7 @@ function render() {
   else if (S.phase === 'end') renderEnd();
   else renderBoard();
   renderOverlay();
-  if (ED) { keepEditor(); fillClips(); pumpPictures(); }
+  if (ED) { keepEditor(); fillClips(); pumpPictures(); placeTypeMenu(); }
   drawTrim();
   keepUi();
   if (trimList && document.querySelector('.trim-list')) document.querySelector('.trim-list').scrollTop = trimTop;
@@ -1469,8 +1475,32 @@ function qaGrid(cats) {
 // Question editor state
 let ED = null;
 const AI_OK = () => HELPER && CLAUDE_OK;
-const CAT_TYPES = [['', 'Questions'], ['music', '🎵 Song clips'], ['theme', '🎼 Theme tune'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie still'], ['logo', '🏷️ Logos']];
-const typeSelect = (attr, type) => `<select class="ed-type" ${attr}>${CAT_TYPES.map(([v, label]) => `<option value="${v}" ${(type || '') === v ? 'selected' : ''}>${label}</option>`).join('')}</select>`;
+const CAT_TYPES = [['', '📝 Questions'], ['music', '🎵 Song clips'], ['theme', '🎼 Theme tune'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie still'], ['logo', '🏷️ Logos']];
+// A category's type as a button that opens the type menu
+const typePill = (target, type) => `<button class="type-pill" data-act="type-menu" data-target="${target}">${(CAT_TYPES.find(([v]) => v === (type || '')) || CAT_TYPES[0])[1]} ▾</button>`;
+// The type the menu's pill shows
+function typeMenuType(target) {
+  if (target === 'own') return ED.ownType || '';
+  if (target === 'newcat') return (ED.panel && ED.panel.type) || '';
+  const idea = ED.ideas[+target.split(':')[1]];
+  return (idea && idea.type) || '';
+}
+// The open type menu, placed under its pill after drawing
+function typeMenuHtml() {
+  if (!ED || !ED.typeMenu) return '';
+  const cur = typeMenuType(ED.typeMenu.target);
+  return `<div class="type-menu">${CAT_TYPES.map(([v, label]) => `<button class="${v === cur ? 'on' : ''}" data-act="type-pick" data-type="${v}"><span class="tm-check">${v === cur ? '✓' : ''}</span>${label}</button>`).join('')}</div>`;
+}
+// Puts the type menu under its pill, or above it, inside the window
+function placeTypeMenu() {
+  const m = document.querySelector('.type-menu'); if (!m) return;
+  const pill = ED && ED.typeMenu && document.querySelector(`.type-pill[data-target="${ED.typeMenu.target}"]`);
+  if (!pill) { if (ED) ED.typeMenu = null; m.remove(); return; }
+  const k = scaleK(), r = pill.getBoundingClientRect(), gap = 4 * k, edge = 8 * k, w = m.offsetWidth, h = m.offsetHeight;
+  const top = r.bottom + gap + h <= innerHeight - edge ? r.bottom + gap : r.top - gap - h;
+  m.style.top = `${Math.max(edge, Math.min(top, innerHeight - edge - h))}px`;
+  m.style.left = `${Math.max(edge, Math.min(r.left, innerWidth - edge - w))}px`;
+}
 const blankCat = () => ({ name: '', qs: Array.from({ length: 5 }, () => ({ q: '', a: '' })) });
 const blankCats = () => Array.from({ length: 6 }, blankCat);
 const newEditor = () => ({ step: 'mode', mode: AI_OK() ? 'together' : 'manual', group: '', language: 'English', ideas: [], chosen: [], cats: null, panel: null, tab: 0, sugg: {}, name: '', busy: '', error: '', result: null });
@@ -1518,13 +1548,13 @@ function editorHtml() {
         ${e.ideas.map((idea, i) => `
         <div class="ed-idea-box">
         <button class="ed-idea ${e.chosen.includes(i) ? 'on' : ''}" data-act="ed-pick" data-i="${i}">
-          <b>${esc(idea.name)}</b> ${typeBadge(idea.type)}
+          <b>${esc(idea.name)}</b>
           ${idea.example && idea.example.q ? `<small>${esc(idea.example.q)} → ${esc(idea.example.a)}</small>` : ''}
         </button>
-        ${e.chosen.includes(i) ? typeSelect(`data-idea-type="${i}"`, idea.type) : ''}
+        ${typePill(`idea:${i}`, idea.type)}
         </div>`).join('')}
       </div>
-      <div class="row ed-own"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40">${typeSelect('data-ed="ownType"', e.ownType)}<button class="btn" data-act="ed-own-add">${PLUS}Add category</button></div>`;
+      <div class="row ed-own"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40">${typePill('own', e.ownType)}<button class="btn" data-act="ed-own-add">${PLUS}Add category</button></div>`;
     actions = `<button class="btn" data-act="ed-back" data-to="mode">← Back</button><button class="btn" data-act="ed-more">More ideas</button><span class="spacer"></span>
       <button class="btn primary" data-act="ed-draft" ${e.chosen.length >= SET_CAT_MIN && e.chosen.length <= SET_CAT_MAX ? '' : 'disabled'}>Draft the questions ▶</button>`;
   } else if (e.step === 'questions') {
@@ -1554,6 +1584,7 @@ function editorHtml() {
       <div class="row modal-actions">${actions}</div>
       ${e.busy ? busyNote(e.busy) : ''}
     </div>
+    ${typeMenuHtml()}
   </div>`;
 }
 
@@ -2209,8 +2240,8 @@ function panelHtml() {
     return `
       <div class="ed-panel">
         <h3>Add a category</h3>
-        <label class="ed-field">Category name <input type="text" data-panel="name" value="" maxlength="40"></label>
-        <label class="ed-field">Type ${typeSelect('data-panel="type"', '')}</label>
+        <label class="ed-field">Category name <input type="text" data-panel="name" value="${esc(p.name || '')}" maxlength="40"></label>
+        <div class="ed-field">Type <span>${typePill('newcat', p.type)}</span></div>
         <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="ed-cat-new">Add category</button></div>
       </div>`;
   }
@@ -3155,6 +3186,22 @@ const handlers = {
     ED.own = ''; ED.ownType = ''; render();
     const next = document.querySelector('[data-ed="own"]'); if (next) next.focus();
   },
+  'type-menu'(b) {
+    ED.typeMenu = ED.typeMenu && ED.typeMenu.target === b.dataset.target ? null : { target: b.dataset.target };
+    render();
+  },
+  'type-pick'(b) {
+    const target = ED.typeMenu.target, type = b.dataset.type;
+    ED.typeMenu = null;
+    if (target === 'own') ED.ownType = type;
+    else if (target === 'newcat') ED.panel.type = type;
+    else {
+      const i = +target.split(':')[1], idea = ED.ideas[i];
+      if (type === 'ballpark' && ED.chosen.includes(i) && ED.chosen.some((j) => j !== i && ED.ideas[j].type === 'ballpark')) toast('Only one closest-wins category can be chosen');
+      else if (type) idea.type = type; else delete idea.type;
+    }
+    render();
+  },
   'ed-pick'(b) {
     const i = +b.dataset.i, k = ED.chosen.indexOf(i);
     if (k >= 0) ED.chosen.splice(k, 1);
@@ -3240,7 +3287,7 @@ const handlers = {
   'ed-cat'(b) { ED.panel = { kind: 'cat', c: +b.dataset.c }; ED.error = ''; render(); },
   'ed-cat-newpanel'() { ED.panel = { kind: 'newcat' }; ED.error = ''; render(); const f = document.querySelector('[data-panel="name"]'); if (f) f.focus(); },
   'ed-cat-new'() {
-    const name = ($('[data-panel="name"]').value || '').trim(), type = $('[data-panel="type"]').value;
+    const name = ($('[data-panel="name"]').value || '').trim(), type = ED.panel.type || '';
     ED.error = !name ? 'Give the category a name.'
       : ED.cats.some((cat) => cat.name.trim().toLowerCase() === name.toLowerCase()) ? 'Give every category a different name.'
       : type === 'ballpark' && ED.cats.some((cat) => cat.type === 'ballpark') ? 'Only one category can be a closest-wins category.' : '';
@@ -3674,12 +3721,16 @@ const OWN_SOUND_ACTS = new Set(['clip-play', 'clip-nudge', 'clip-next', 'bt-prev
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (MENU && (!b || b.dataset.act !== 'menu')) { MENU = false; if (!b || b.disabled) render(); }
+  // A click outside the type menu closes it
+  const typeMenuOff = ED && ED.typeMenu && !e.target.closest('.type-menu') && !(b && b.dataset.act === 'type-menu');
+  if (typeMenuOff) { ED.typeMenu = null; if (!b || b.disabled) render(); }
   if (!b || b.disabled) return;
   ac();
   if (SELECT_ACTS.has(b.dataset.act)) sound.select();
   else if (!OWN_SOUND_ACTS.has(b.dataset.act)) sound.click();
   const fn = handlers[b.dataset.act];
   if (fn) fn(b);
+  if (typeMenuOff && !(ED && ED.typeMenu)) { const m = $('.type-menu'); if (m) m.remove(); }
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 });
 
@@ -3689,6 +3740,7 @@ document.addEventListener('focusout', (e) => { const t = e.target; if (t.dataset
 document.addEventListener('mousedown', (e) => { if (e.target.closest('.suggest')) e.preventDefault(); });
 document.addEventListener('keydown', (e) => {
   const t = e.target;
+  if (e.key === 'Escape' && ED && ED.typeMenu) { e.preventDefault(); ED.typeMenu = null; render(); return; }
   if (!t.dataset) return;
   if (e.key === 'Escape' && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined)) hideSuggest(t);
   if (e.key !== 'Enter') return;
@@ -3747,10 +3799,6 @@ document.addEventListener('input', (e) => {
   } else if (t.dataset.catType !== undefined && ED) {
     const cat = ED.cats[+t.dataset.catType];
     if (t.value) cat.type = t.value; else delete cat.type;
-  } else if (t.dataset.ideaType !== undefined && ED) {
-    const idea = ED.ideas[+t.dataset.ideaType];
-    if (t.value) idea.type = t.value; else delete idea.type;
-    render();
   } else if (t.dataset.steer !== undefined && ED) {
     suggState(ED.tab || 0).steer = t.value;
   } else if (t.dataset.ed !== undefined && ED) {
@@ -3759,7 +3807,7 @@ document.addEventListener('input', (e) => {
     NAME.value = t.value;
   } else if (t.dataset.tmdbKey !== undefined && TMDB) {
     TMDB.value = t.value;
-  } else if (t.dataset.panel !== undefined && ED && ED.panel && ED.panel.kind === 'picture') {
+  } else if (t.dataset.panel !== undefined && ED && ED.panel && (ED.panel.kind === 'picture' || ED.panel.kind === 'newcat')) {
     ED.panel[t.dataset.panel] = t.value;
   } else if (t.dataset.theme !== undefined && THEME) {
     THEME[t.dataset.theme] = t.value;
@@ -4511,6 +4559,8 @@ function placeSuggest() {
 }
 document.addEventListener('scroll', placeSuggest, true);
 window.addEventListener('resize', placeSuggest);
+document.addEventListener('scroll', placeTypeMenu, true);
+window.addEventListener('resize', placeTypeMenu);
 
 function showSuggest(input) {
   const box = suggestBox();
@@ -4918,6 +4968,7 @@ async function restoreUi() {
   if (ED) { resend.forEach(([c, pending]) => askSuggestions(c, pending.count, pending.points)); fillSuggestions(); }
   render();
   restoreFields(ui);
+  placeTypeMenu();
   if (searching && ED && ED.panel && ED.panel.kind === 'song') handlers['song-find']();
   if (searching && ED && ED.panel && ED.panel.kind === 'picture') panelPictures(ED.panel, searching === 'more');
   if (ui.wheel && S.phase === 'setup') spinWheel(ui.wheel);
