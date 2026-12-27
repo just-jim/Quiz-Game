@@ -998,8 +998,13 @@ class PictureTests(unittest.TestCase):
         self._serve()
         out = self.app.upload_image({"data": base64.b64encode(STILL_JPEG).decode(), "name": "frame.jpg"})
         self.assertRegex(out["url"], r"^upload:[0-9a-f]{16}$")
-        path = qs.cached_image(out["url"])
-        self.assertEqual((path.parent, path.suffix, path.read_bytes()), (qs.IMAGE_CACHE, ".jpg", STILL_JPEG))
+        uploads = self.dir / "question-sets" / "uploads"
+        path = qs.cached_image(out["url"], uploads)
+        self.assertEqual((path.parent, path.suffix, path.read_bytes()), (uploads, ".jpg", STILL_JPEG))
+        # Uploads are kept with the sets, not in the picture cache
+        self.assertEqual(list(qs.IMAGE_CACHE.glob("*")), [])
+        with self.assertRaises(qs.ApiError):
+            qs.cached_image(out["url"])
         # The same picture again gives the same link
         self.assertEqual(self.app.upload_image({"data": base64.b64encode(STILL_JPEG).decode()})["url"], out["url"])
         data = still_set()
@@ -1015,7 +1020,27 @@ class PictureTests(unittest.TestCase):
         img = self.app.store.get_set(sid)["categories"][1]["qs"][1]["img"]
         self.assertRegex(img["url"], r"^upload:[0-9a-f]{16}$")
         self.assertEqual(img["file"], "400.jpg")
-        self.assertEqual(qs.cached_image(img["url"]).read_bytes(), BIG_PNG)
+        self.assertEqual(qs.cached_image(img["url"], uploads).read_bytes(), BIG_PNG)
+
+    def test_an_upload_outlasts_the_picture_cache_and_is_not_a_set(self):
+        import base64
+        self._serve()
+        url = self.app.upload_image({"data": base64.b64encode(STILL_JPEG).decode()})["url"]
+        self.app.save_set({**draft_body("Later"), "draft": True})
+        for f in qs.IMAGE_CACHE.glob("*"):
+            f.unlink()
+        with mock.patch.object(qs, "IMAGE_CACHE_MAX", 0), mock.patch.object(qs, "IMAGE_CACHE_KEEP", 0):
+            qs.trim_image_cache()
+        self.assertEqual(self.app.store.ids(), ["later"])
+        self.assertNotIn("uploads", [s["id"] for s in self.app.store.list_sets()])
+        self.assertIn("uploads", qs.RESERVED)
+        # The draft is finished later and its picture is still there
+        data = still_set("Later")
+        data["categories"][1]["qs"][0]["img"] = {"url": url, "checked": True}
+        sid = self.app.save_set(data, "later")["id"]
+        self.assertEqual(self.app.store.get_set(sid)["categories"][1]["qs"][0]["img"]["file"], "200.jpg")
+        # A set named Uploads gets another id
+        self.assertNotEqual(self.app.save_set(sample_set("Uploads"))["id"], "uploads")
 
     def test_upload_rejects_non_images_and_big_files(self):
         import base64
@@ -1034,10 +1059,11 @@ class PictureTests(unittest.TestCase):
                 self.app.upload_image({"data": b64(STILL_JPEG)})
         self.assertIn("too big", str(ctx.exception))
         self.assertEqual(list(qs.IMAGE_CACHE.glob("*")), [])
+        self.assertFalse((self.dir / "question-sets" / "uploads").exists())
         # Unknown and malformed upload links
         for url in ("upload:0123456789abcdef", "upload:../../x", "data:text/html;base64,aGk="):
             with self.assertRaises(qs.ApiError):
-                qs.cached_image(url)
+                qs.cached_image(url, self.dir / "question-sets" / "uploads")
         self.assertIsNone(qs.clean_img({"url": "upload:../../x"}))
         self.assertEqual(qs.clean_img({"url": "upload:0123456789abcdef"}), {"url": "upload:0123456789abcdef"})
 
@@ -2831,6 +2857,7 @@ class HttpTests(unittest.TestCase):
         status, out = self.call("POST", "/api/images/upload", body)
         self.assertEqual(status, 200)
         self.assertRegex(out["url"], r"^upload:[0-9a-f]{16}$")
+        self.assertTrue(list((self.dir / "question-sets" / "uploads").glob(out["url"][7:] + ".jpg")))
         with urllib.request.urlopen(self.base + "/api/images/file?url=" + out["url"]) as res:
             self.assertEqual((res.headers["Content-Type"], res.read()), ("image/jpeg", STILL_JPEG))
         status, out = self.call("POST", "/api/images/upload", {"data": base64.b64encode(b"text").decode()})

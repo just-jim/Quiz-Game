@@ -2574,13 +2574,15 @@ function picturePanelHtml(p, cat) {
   const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" title="Use this picture"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>`).join('')}</div>` : '';
   const noKey = from === 'tmdb' && !TMDB_OK, noWeb = picWebNote(cat, from);
   const tabs = cat.type === 'still' ? `<div class="pic-tabs">${STILL_SOURCES.map(([k, label]) => `<button class="btn ed-mini bt-ptab${k === from ? ' on' : ''}" data-act="pic-src" data-src="${k}" ${k === 'web' && !AI_CAN('web') ? `disabled title="${esc(aiCant('web'))}"` : ''}>${label}</button>`).join('')}</div>` : '';
-  const local = `<button class="btn" data-act="pic-local" ${p.localBusy ? 'disabled' : ''}>${p.localBusy ? 'Reading…' : '📁 From this computer'}</button>`;
+  const local = `<button class="btn" data-act="pic-local" ${p.localBusy ? 'disabled' : ''}>📁 From this computer</button>`;
+  // The link row's note: a local picture being read, else what went wrong
+  const linkNote = p.localBusy ? '<p class="ed-note">Reading the picture…</p>' : errorNote(p.linkError);
   const linkRow = (more) => `<div class="row song-find"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>${p.linkBusy ? 'Checking…' : 'Use link'}</button>${more}${local}</div>
-          ${errorNote(p.linkError)}`;
+          ${linkNote}`;
   // On the web pictures come from pasted links and this computer only
   const tools = WEB ? linkRow('') : !HELPER ? `<p class="ed-note">To find pictures, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>
           <div class="row song-find">${local}</div>
-          ${errorNote(p.linkError)}` : `
+          ${linkNote}` : `
           ${tabs}
           ${linkRow(`<button class="btn" data-act="pic-more" ${searching || !q.a || noKey || noWeb ? 'disabled' : ''}>↻ More</button>`)}
           ${searching ? `<p class="muted bt-wait">Finding pictures…${from === 'msdb' || from === 'tmdb' ? '' : ' this can take a few minutes when the AI helper searches the web.'}</p>` : ''}
@@ -2884,14 +2886,15 @@ function writeDraft(ed) {
   })();
   return DRAFTW.run;
 }
-// Keeps a new set in this browser, then in its draft file when the helper is there
+// Keeps a new set in this browser, then in its draft file when the helper is there; false when this browser is full
 function keepDraft(ed) {
   if (FINISHING === ed) return;
   if (!ed.draftKey) ed.draftKey = newDraftKey();
   if (!ed.draftId) ed.draftId = (readStore(PENDING_PREFIX + ed.draftKey) || {}).id || null;
   ed.edited = localStamp();
-  keepStore(PENDING_PREFIX + ed.draftKey, { id: ed.draftId || null, body: draftBody(ed), saved: ed.edited });
+  const kept = keepStore(PENDING_PREFIX + ed.draftKey, { id: ed.draftId || null, body: draftBody(ed), saved: ed.edited });
   if (HELPER) writeDraft(ed);
+  return kept;
 }
 // The single browser draft of older versions becomes a browser copy like the others
 function moveOldDraft() {
@@ -4230,7 +4233,7 @@ const handlers = {
   async 'pics-save'() {
     const e = ED, w = e.pics;
     e.error = ''; w.done = '';
-    if (!e.editId) { keepDraft(e); w.done = 'The pictures are kept with the draft.'; }
+    if (!e.editId) { if (keepDraft(e) === false && !HELPER) e.error = BROWSER_FULL; else w.done = 'The pictures are kept with the draft.'; }
     else if (e.auto) {
       const id = await savedNow(e);
       if (ED !== e) return;

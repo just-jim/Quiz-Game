@@ -56,7 +56,7 @@ TITLE_TYPES = (*CLIP_TYPES, "still")
 MIN_CATS, MAX_CATS = 3, 12
 VALUES = (200, 400, 600, 800, 1000)
 # Files in question-sets/ that aren't sets
-RESERVED = ("index", "settings")
+RESERVED = ("index", "settings", "uploads")
 # Each set's questions, in its own folder next to its song clips
 SET_FILE = "set.js"
 
@@ -942,14 +942,14 @@ def zoom_too_small(path):
     return bool(size) and max(size) < ZOOM_MIN_SIDE
 
 
-# A picture from this computer, kept in the picture cache by its contents
+# A picture from this computer, kept in question-sets/uploads/ by its contents
 UPLOAD_URL = re.compile(r"upload:([0-9a-f]{16})")
 # A picture kept in a browser set
 DATA_URL = re.compile(r"data:image/(?:jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})")
 
 
-def store_upload(raw):
-    """Keeps a picture from this computer in the picture cache and returns its upload: link."""
+def store_upload(raw, folder):
+    """Keeps a picture from this computer in folder (question-sets/uploads) and returns its upload: link."""
     suffix = image_suffix(raw)
     if not suffix:
         raise ApiError(400, "That file isn't a picture.")
@@ -957,11 +957,10 @@ def store_upload(raw):
     if len(raw) > IMAGE_MAX_BYTES or (size and max(size) > IMAGE_MAX_SIDE):
         raise ApiError(400, "That picture is too big.")
     key = hashlib.sha1(raw).hexdigest()[:16]
-    IMAGE_CACHE.mkdir(parents=True, exist_ok=True)
-    work = IMAGE_CACHE / f"part-{key}-{os.getpid()}-{threading.get_ident()}"
+    folder.mkdir(parents=True, exist_ok=True)
+    work = folder / f".part-{key}-{os.getpid()}-{threading.get_ident()}"
     work.write_bytes(raw)
-    os.replace(work, IMAGE_CACHE / f"{key}{suffix}")
-    trim_image_cache()
+    os.replace(work, folder / f"{key}{suffix}")
     return f"upload:{key}"
 
 
@@ -977,13 +976,13 @@ def decode_picture(text):
         raise ApiError(400, "That file isn't a picture.")
 
 
-def cached_image(url):
-    """Downloads a picture once and returns its cached file; an upload: or data:image link gives its stored file."""
-    if isinstance(url, str) and DATA_URL.fullmatch(url):
-        url = store_upload(decode_picture(url))
+def cached_image(url, uploads=None):
+    """Downloads a picture once and returns its cached file; an upload: or data:image link gives its file in uploads."""
+    if isinstance(url, str) and DATA_URL.fullmatch(url) and uploads:
+        url = store_upload(decode_picture(url), uploads)
     upload = UPLOAD_URL.fullmatch(url) if isinstance(url, str) else None
     if upload:
-        found = next(IMAGE_CACHE.glob(f"{upload.group(1)}.*"), None) if IMAGE_CACHE.is_dir() else None
+        found = next(uploads.glob(f"{upload.group(1)}.*"), None) if uploads and uploads.is_dir() else None
         if not found:
             raise ApiError(502, "That picture couldn't be loaded.")
         try:
@@ -1521,6 +1520,8 @@ class App:
     def __init__(self, root=ROOT):
         self.root = Path(root)
         self.store = Store(self.root / "question-sets")
+        # Pictures chosen on this computer, kept with the sets so drafts keep them
+        self.uploads = self.store.root / "uploads"
         self.page = self.root / "index.html"
         self.themes = self.root / "themes"
         self._jeopardy = (None, {})
@@ -1592,11 +1593,11 @@ class App:
 
     def upload_image(self, body):
         """Keeps a picture chosen on this computer, sent as base64, like a downloaded one."""
-        return {"url": store_upload(decode_picture((body or {}).get("data")))}
+        return {"url": store_upload(decode_picture((body or {}).get("data")), self.uploads)}
 
     def place_picture(self, kind, url, answer):
         """The AI helper's crop of a zoom photo or covers of a logo, or None when the AI helper failed."""
-        path = cached_image(url)
+        path = cached_image(url, self.uploads)
         answer = str(answer or "").strip()
         subject = f' of "{answer}"' if answer else ""
         shape = '{"x": 0.2, "y": 0.3, "w": 0.15, "h": 0.4}'
@@ -1924,8 +1925,8 @@ class App:
                         target.parent.mkdir(parents=True, exist_ok=True)
                         # A picture kept in a browser set is kept as an upload
                         if DATA_URL.fullmatch(img["url"]):
-                            img["url"] = store_upload(decode_picture(img["url"]))
-                        save_picture(cached_image(img["url"]), target, cat["type"])
+                            img["url"] = store_upload(decode_picture(img["url"]), self.uploads)
+                        save_picture(cached_image(img["url"], self.uploads), target, cat["type"])
                         q["img"] = {**img, "file": target.name}
                         continue
                     except (ApiError, OSError):
@@ -2540,7 +2541,7 @@ class Handler(SimpleHTTPRequestHandler):
             return app.upload_image(self._body())
         if route == ("GET", "images") and parts[1:] == ["file"]:
             query = parse_qs(urlparse(self.path).query)
-            path = cached_image((query.get("url") or [""])[0])
+            path = cached_image((query.get("url") or [""])[0], app.uploads)
             if (query.get("type") or [""])[0] == "zoom" and zoom_too_small(path):
                 raise ApiError(422, "That picture is too small to zoom into. Pick a larger one.")
             return path
