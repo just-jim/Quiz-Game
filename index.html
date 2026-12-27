@@ -1255,6 +1255,7 @@ function renderSetup() {
       <button class="btn" data-act="stats-open">📊 Statistics</button>
       <button class="btn" data-act="history-open">📜 Game history</button>
       ${HELPER ? '<button class="btn" data-act="tmdb-open">🔑 TMDB key</button>' : ''}
+      <button class="btn" data-act="clear-open">🗑 Clear all data</button>
     </div>` : ''}
   </div>
   ${puModal ? `
@@ -1283,7 +1284,8 @@ function renderSetup() {
   ${TMDB ? tmdbHtml() : ''}
   ${PEOPLE ? peopleHtml() : ''}
   ${STATS ? statsHtml() : ''}
-  ${HISTORY ? (GAME ? gameHtml() : historyHtml()) + deleteGameHtml() : ''}`;
+  ${HISTORY ? (GAME ? gameHtml() : historyHtml()) + deleteGameHtml() : ''}
+  ${CLEAR ? clearHtml() : ''}`;
 }
 
 // Host popups on the setup screen. Steps of qaModal:
@@ -2865,7 +2867,7 @@ function trimMoveTo(x) {
 }
 
 // Question sets list state
-let SETS = { list: [], busy: '', error: '', done: '', renaming: null, deleting: null };
+let SETS = { list: [], busy: '', error: '', done: '', renaming: null, deleting: null, clearing: false };
 
 // The unfinished sets: draft files and browser copies, a copy standing in for its file's row, newest first
 function draftList() {
@@ -2892,7 +2894,9 @@ function draftRow(d) {
       </div>`;
 }
 
+const SETS_HELPER = 'Start the quiz helper to delete question sets.';
 function setsHtml() {
+  const drafts = draftList(), hasSets = drafts.length > 0 || SETS.list.some((x) => !x.draft);
   const row = ({ id, name, updated, songs }) => {
     const playing = (ACTIVE ? ACTIVE.id : null) === id;
     const tools = SETS.renaming === id
@@ -2917,14 +2921,18 @@ function setsHtml() {
       <div class="qa-head">
         <h2>📋 Question sets</h2>
         <div class="row">
+          ${SETS.clearing
+            ? '<span class="ed-warn-inline">Delete all question sets?</span><button class="btn danger" data-act="sets-clear-yes">🗑 Delete</button><button class="btn" data-act="sets-clear">Keep</button>'
+            : `<button class="btn" data-act="sets-clear" ${HELPER && hasSets ? '' : 'disabled'} ${HELPER ? '' : `title="${SETS_HELPER}"`}>🗑 Delete all</button>`}
           <button class="btn" data-act="ed-open">${PLUS}Set</button>
           ${closeX('qa-hide')}
         </div>
       </div>
       ${helperNote()}
+      ${!HELPER && hasSets ? `<p class="ed-note">${SETS_HELPER}</p>` : ''}
       ${errorNote(SETS.error)}
       ${SETS.done ? `<p class="ed-done">${SETS.done}</p>` : ''}
-      ${draftList().map(draftRow).join('')}
+      ${drafts.map(draftRow).join('')}
       <div class="set-list">${SETS.list.some((x) => !x.draft) ? SETS.list.filter((x) => !x.draft).map(row).join('') : '<p class="muted">No question sets found.</p>'}</div>
       ${SETS.busy ? busyNote(SETS.busy) : ''}
     </div>
@@ -2939,7 +2947,7 @@ async function loadSets() {
 
 function openSets(done = '') {
   ED = null; VIEW = null; qaModal = 4;
-  SETS = { list: [], busy: '', error: '', done, renaming: null, deleting: null };
+  SETS = { list: [], busy: '', error: '', done, renaming: null, deleting: null, clearing: false };
   loadSets();
 }
 
@@ -3911,7 +3919,7 @@ const handlers = {
   'stats-open'() { STATS = true; render(); },
   'stats-close'() { STATS = false; render(); },
   'history-open'() { HISTORY = true; GAME = null; render(); },
-  'history-close'() { HISTORY = false; GAME = null; DELETING_GAME = null; render(); },
+  'history-close'() { HISTORY = false; GAME = null; DELETING_GAME = null; CLEARING_GAMES = false; render(); },
   'game-delete'(b) { DELETING_GAME = b.dataset.id; render(); },
   'game-delete-no'() { DELETING_GAME = null; render(); },
   async 'game-delete-yes'() {
@@ -3924,15 +3932,51 @@ const handlers = {
   'game-back'() { GAME = null; render(); },
   'stats-pdf'() { openPdf(statsPdf, "Couldn't make the PDF"); },
   'game-pdf'(b) { openPdf(() => gamePdf(b.dataset.id), "Couldn't make the PDF"); },
-  'save-clear'() { PEOPLE.clearing = !PEOPLE.clearing; render(); },
-  async 'save-clear-yes'() {
-    SAVE = emptySave();
+  'people-clear'() { PEOPLE.clearing = !PEOPLE.clearing; render(); },
+  async 'people-clear-yes'() {
+    SAVE.teams = []; SAVE.players = [];
     S.teams.forEach((t) => { t.teamId = null; t.players = []; });
     PEOPLE.clearing = false; save(); render();
-    await writeSave(); toast('Save file cleared'); render();
+    await writeSave(); toast('Teams and players deleted'); render();
+  },
+  'history-clear'() { CLEARING_GAMES = !CLEARING_GAMES; render(); },
+  async 'history-clear-yes'() {
+    SAVE.games = []; CLEARING_GAMES = false; render();
+    await writeSave(); toast('Game history deleted'); render();
+  },
+  'clear-open'() { CLEAR = { busy: '', error: '' }; render(); loadIndex().then(render); },
+  'clear-close'() { if (CLEAR && !CLEAR.busy) { CLEAR = null; render(); } },
+  async 'clear-yes'() {
+    if (!CLEAR || CLEAR.busy || (!HELPER && setCounts().all)) return;
+    CLEAR.busy = 'Deleting…'; CLEAR.error = ''; render();
+    try {
+      SAVE = emptySave();
+      S.teams.forEach((t) => { t.teamId = null; t.players = []; });
+      save();
+      if (!await writeSave() && HELPER) throw new Error("The save file couldn't be written, so the question sets were kept.");
+      if (HELPER) await api('DELETE', 'sets');
+      dropBrowserSets();
+      if (ACTIVE) dropActiveSet(); else localStorage.removeItem(SET_KEY);
+      await loadIndex();
+      CLEAR = null; toast('All data deleted');
+    } catch (err) { if (CLEAR) { CLEAR.busy = ''; CLEAR.error = err.message; } }
+    render();
   },
   'rules-pdf'() { if (!catProblem()) openRules(); },
   'set-rename'(b) { SETS.renaming = b.dataset.id || null; SETS.deleting = null; render(); },
+  'sets-clear'() { SETS.clearing = !SETS.clearing; SETS.renaming = null; SETS.deleting = null; render(); },
+  async 'sets-clear-yes'() {
+    if (!HELPER) return;
+    SETS.busy = 'Deleting…'; SETS.error = ''; SETS.done = ''; SETS.clearing = false; render();
+    try {
+      const out = await api('DELETE', 'sets');
+      dropBrowserSets();
+      if (out.kept > 0) SETS.done = `Kept for the game history: ${out.kept}`;
+      await loadIndex();
+      if (ACTIVE && !SET_INDEX.some((x) => x.id === ACTIVE.id && !x.draft)) dropActiveSet();
+    } catch (err) { SETS.error = err.message; }
+    SETS.busy = ''; await loadSets();
+  },
   async 'set-rename-save'(b) {
     const id = b.dataset.id, name = ($('[data-rename]').value || '').trim();
     if (!name) return;
@@ -5053,7 +5097,7 @@ function computeStats() {
 }
 
 // Teams & players and statistics popups on the setup screen
-let PEOPLE = null, STATS = false, HISTORY = false, GAME = null, DELETING_GAME = null;
+let PEOPLE = null, STATS = false, HISTORY = false, GAME = null, DELETING_GAME = null, CLEARING_GAMES = false;
 
 function peopleHtml() {
   const teamRows = SAVE.teams.map((t) => `
@@ -5093,8 +5137,8 @@ function peopleHtml() {
       <div class="row modal-actions">
         <span class="spacer"></span>
         ${PEOPLE.clearing
-          ? '<span class="ed-warn-inline">Delete all teams, players and games?</span><button class="btn danger" data-act="save-clear-yes">🗑 Clear</button><button class="btn" data-act="save-clear">Keep</button>'
-          : '<button class="btn" data-act="save-clear">🗑 Clear all</button>'}
+          ? '<span class="ed-warn-inline">Delete all teams and players?</span><button class="btn danger" data-act="people-clear-yes">🗑 Delete</button><button class="btn" data-act="people-clear">Keep</button>'
+          : `<button class="btn" data-act="people-clear" ${SAVE.teams.length || SAVE.players.length ? '' : 'disabled'}>🗑 Delete all</button>`}
       </div>
     </div>
   </div>`;
@@ -5132,6 +5176,12 @@ function historyHtml() {
     <div class="modal qa stats-modal">
       <div class="qa-head"><h2>📜 Game history</h2>${closeX('history-close')}</div>
       <div class="stats-body">${games || '<p class="muted">No games played yet.</p>'}</div>
+      <div class="row modal-actions">
+        <span class="spacer"></span>
+        ${CLEARING_GAMES
+          ? '<span class="ed-warn-inline">Delete all games in the history?</span><button class="btn danger" data-act="history-clear-yes">🗑 Delete</button><button class="btn" data-act="history-clear">Keep</button>'
+          : `<button class="btn" data-act="history-clear" ${SAVE.games.length ? '' : 'disabled'}>🗑 Delete all</button>`}
+      </div>
     </div>
   </div>`;
 }
@@ -5149,6 +5199,38 @@ function deleteGameHtml() {
       <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="game-delete-no">Keep</button><button class="btn danger" data-act="game-delete-yes">🗑 Delete</button></div>
     </div>
   </div>`;
+}
+
+// Clear all data popup state
+let CLEAR = null;
+// How many sets Clear all data deletes; browser copies without a file count as unfinished
+function setCounts() {
+  const files = SET_INDEX.filter((x) => x.draft).length, finished = SET_INDEX.length - files;
+  const copies = pendingDrafts().filter((c) => !c.id || !SET_INDEX.some((x) => x.id === c.id)).length;
+  return { all: finished + files + copies, unfinished: files + copies };
+}
+const countOf = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+// Asks before every team, player, game and question set goes
+function clearHtml() {
+  const sets = setCounts(), blocked = !HELPER && sets.all > 0;
+  const counts = [countOf(SAVE.teams.length, 'team', 'teams'), countOf(SAVE.players.length, 'player', 'players'),
+    countOf(SAVE.games.length, 'game in the history', 'games in the history'),
+    countOf(sets.all, 'question set', 'question sets') + (sets.unfinished ? ` (${sets.unfinished} unfinished)` : '')];
+  return `
+  <div class="modal-backdrop">
+    <div class="modal fit confirm-modal">
+      <div class="qa-head"><h2>🗑 Clear all data</h2>${closeX('clear-close')}</div>
+      <p class="ed-done">${counts.join(' · ')}</p>
+      <p class="ed-note">The quiz name, theme and TMDB key stay.</p>
+      ${blocked ? `<p class="ed-note">${SETS_HELPER}</p>` : ''}
+      ${errorNote(CLEAR.error)}
+      <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="clear-close" ${CLEAR.busy ? 'disabled' : ''}>Keep</button><button class="btn danger" data-act="clear-yes" ${blocked || CLEAR.busy ? 'disabled' : ''}>🗑 Delete everything</button></div>
+    </div>
+  </div>`;
+}
+// Removes this browser's copies of unfinished sets and its kept suggestions
+function dropBrowserSets() {
+  Object.keys(localStorage).filter((k) => k.startsWith(DRAFT_KEY) || k.startsWith('dinnerQuiz.sugg.')).forEach((k) => localStorage.removeItem(k));
 }
 
 const gameDate = (g) => String(g.date).replace('T', ' ').slice(0, 16);
@@ -5285,7 +5367,7 @@ function uiSnapshot() {
     const { busy, ...ed } = ED;
     ui.ed = { ...ed, ...(busy ? { interrupted: true } : {}) };
   }
-  if (qaModal === 4) ui.sets = { renaming: SETS.renaming, deleting: SETS.deleting, ...(SETS.busy && !SETS.busy.startsWith('Loading') ? { error: RELOADED_BUSY } : {}) };
+  if (qaModal === 4) ui.sets = { renaming: SETS.renaming, deleting: SETS.deleting, clearing: SETS.clearing, ...(SETS.busy && !SETS.busy.startsWith('Loading') ? { error: RELOADED_BUSY } : {}) };
   if (qaModal === 5 && TRIM) ui.trim = { id: TRIM.id, tab: TRIM.tab, back: TRIM.back, ...(TRIM.dirty && TRIM.set ? { set: TRIM.set } : {}), ...(TRIM.busy && TRIM.set ? { error: RELOADED_BUSY } : {}) };
   if (THEME) {
     const making = THEME.busy.startsWith('Claude'), other = THEME.busy && !making && !THEME.busy.startsWith('Loading');
@@ -5296,7 +5378,8 @@ function uiSnapshot() {
   if (TMDB) ui.tmdb = TMDB.busy ? { error: RELOADED_BUSY } : {};
   if (PEOPLE) ui.people = PEOPLE;
   if (STATS) ui.stats = true;
-  if (HISTORY) ui.history = { game: GAME, deleting: DELETING_GAME };
+  if (HISTORY) ui.history = { game: GAME, deleting: DELETING_GAME, clearing: CLEARING_GAMES };
+  if (CLEAR) ui.clear = CLEAR.busy ? { error: RELOADED_BUSY } : {};
   if (GAME_SETTINGS) ui.gameSettings = true;
   if (PIGGY !== null) ui.piggy = PIGGY;
   if (drawing) ui.wheel = { win: +drawing.dataset.win };
@@ -5366,7 +5449,8 @@ async function restoreUi() {
   if (ui.tmdb) TMDB = { value: '', busy: '', error: ui.tmdb.error || '', done: '' };
   if (ui.people) PEOPLE = ui.people;
   STATS = !!ui.stats;
-  if (ui.history) { HISTORY = true; GAME = SAVE.games.some((g) => g.id === ui.history.game) ? ui.history.game : null; DELETING_GAME = ui.history.deleting || null; }
+  if (ui.history) { HISTORY = true; GAME = SAVE.games.some((g) => g.id === ui.history.game) ? ui.history.game : null; DELETING_GAME = ui.history.deleting || null; CLEARING_GAMES = !!ui.history.clearing; }
+  if (ui.clear) { await loadIndex(); CLEAR = { busy: '', error: ui.clear.error || '' }; }
   GAME_SETTINGS = !!ui.gameSettings && S.phase === 'board';
   if (typeof ui.piggy === 'number' && S.current) PIGGY = ui.piggy;
   if (ED) { resend.forEach(([c, pending]) => askSuggestions(c, pending.count, pending.points)); fillSuggestions(); }
