@@ -310,6 +310,53 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.store.get_set(sid)["name"], "New name")
 
 
+class DraftAppTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.app = qs.App(self.dir)
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def test_finish_draft_moves_it_to_its_name(self):
+        sid = self.app.save_set({**draft_body(""), "draft": True})["id"]
+        out = self.app.save_set({**sample_set("Office Party"), "suggestions": []}, sid)
+        self.assertEqual(out["id"], "office-party")
+        self.assertFalse((self.app.store.root / sid).exists())
+        self.assertIs(self.app.store.get_set("office-party")["draft"], False)
+
+    def test_finish_draft_keeps_id_when_name_folder_is_taken(self):
+        self.app.save_set(sample_set("Office Party"))
+        before = (self.app.store.root / "office-party" / "set.js").read_text()
+        sid = self.app.save_set({**draft_body("Office Party"), "draft": True})["id"]
+        out = self.app.save_set(sample_set("Office Party"), sid)
+        self.assertEqual(out["id"], sid)
+        self.assertEqual((self.app.store.root / "office-party" / "set.js").read_text(), before)
+
+    def test_finishing_an_incomplete_draft_leaves_it_a_draft(self):
+        sid = self.app.save_set({**draft_body("Half"), "draft": True})["id"]
+        with self.assertRaises(qs.ApiError):
+            self.app.save_set({"name": "Half", "categories": []}, sid)
+        self.assertIsNotNone(self.app.store.get_draft(sid))
+
+    def test_finished_set_cannot_become_a_draft(self):
+        sid = self.app.save_set(sample_set("Done"))["id"]
+        with self.assertRaises(qs.ApiError):
+            self.app.save_set({**draft_body("Done"), "draft": True}, sid)
+
+    def test_draft_cannot_be_the_active_set(self):
+        sid = self.app.save_set({**draft_body("Half"), "draft": True})["id"]
+        with self.assertRaises(qs.ApiError):
+            self.app.set_active_set({"set": sid})
+
+    def test_delete_counts_finished_sets_only(self):
+        done = self.app.save_set(sample_set("Done"))["id"]
+        sid = self.app.save_set({**draft_body("Half"), "draft": True})["id"]
+        with self.assertRaises(qs.ApiError):
+            self.app.delete_set(done)
+        self.assertEqual(self.app.delete_set(sid), {"ok": True, "kept": False})
+
+
 class ClipTests(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
@@ -1990,6 +2037,14 @@ class HttpTests(unittest.TestCase):
                 return res.status, json.loads(res.read())
         except urllib.error.HTTPError as err:
             return err.code, json.loads(err.read())
+
+    def test_draft_over_http(self):
+        status, out = self.call("POST", "/api/sets", {**draft_body("Http Draft"), "draft": True})
+        self.assertEqual(status, 200)
+        status, data = self.call("GET", f"/api/sets/{out['id']}")
+        self.assertIs(data["draft"], True)
+        status, _ = self.call("PUT", "/api/settings/set", {"set": out["id"]})
+        self.assertEqual(status, 400)
 
     def test_suggestions_over_http(self):
         status, out = self.call("POST", "/api/ai/suggestions", {"category": {"name": "Cat"}, "count": 3, "points": 200})

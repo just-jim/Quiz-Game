@@ -1412,9 +1412,27 @@ class App:
 
     def save_set(self, data, sid=None):
         """Saves a set, and the clips of its song categories and the pictures of its picture categories next to it."""
-        before = self.store.get_set(sid) if sid is not None else None
-        if sid is not None and not before:
+        existing = self.store.read_set(sid) if sid is not None else None
+        if sid is not None and not existing:
             raise ApiError(404, "That question set wasn't found. It may have been deleted.")
+        if isinstance(data, dict) and data.get("draft") is True:
+            if existing and existing.get("draft") is not True:
+                raise ApiError(400, "That question set is already finished.")
+            return {"id": self.store.save_draft(data, sid)}
+        finishing = bool(existing) and existing.get("draft") is True
+        before = None if finishing else existing
+        if finishing:
+            errors = validate_set(data)
+            if errors:
+                raise ApiError(400, "The set is not complete: " + "; ".join(errors) + ".")
+            new_id = slugify(data["name"])
+            if new_id in RESERVED:
+                new_id = f"{new_id}-set"
+            if new_id != sid and not (self.store.root / new_id).exists() and self.store._path(new_id):
+                self.store.save_set(data, new_id)
+                shutil.rmtree(self.store.root / sid, ignore_errors=True)
+                self.store.write_index()
+                sid = new_id
         sid = self.store.save_set(data, sid)
         missing = self.save_clips(sid, clip_owners(before))
         no_picture = self.save_media(sid, media_owners(before))
@@ -1886,6 +1904,8 @@ class App:
     def set_active_set(self, req):
         sid = req.get("set")
         if not self.store.get_set(sid):
+            if self.store.get_draft(sid):
+                raise ApiError(400, "That question set isn't finished yet.")
             raise ApiError(404, "That question set wasn't found. It may have been deleted.")
         self.store.write_settings({**self.store.get_settings(), "set": sid})
         return {"ok": True}
@@ -2001,7 +2021,7 @@ class App:
         return {g["set"]["id"] for g in games or [] if isinstance(g, dict) and isinstance(g.get("set"), dict) and g["set"].get("id")}
 
     def delete_set(self, sid):
-        keep = sid in self.played_sets()
+        keep = sid in self.played_sets() and not self.store.get_draft(sid)
         self.store.delete(sid, keep=keep)
         return {"ok": True, "kept": keep}
 
@@ -2082,7 +2102,7 @@ class Handler(SimpleHTTPRequestHandler):
             if method == "GET" and len(parts) == 1:
                 return {"sets": app.store.list_sets()}
             if method == "GET" and len(parts) == 2:
-                data = app.store.get_set(parts[1])
+                data = app.store.read_set(parts[1])
                 if not data:
                     raise ApiError(404, "That question set wasn't found. It may have been deleted.")
                 return data
