@@ -41,6 +41,45 @@ qs.find_preview = lambda term: "https://audio-ssl.itunes.apple.com/" + qs.slugif
 qs.preview_wav = lambda url: PREVIEW_WAV
 
 
+def make_jpeg(folder):
+    """A small noisy JPEG, made with sips or ffmpeg from a generated PNG."""
+    import random
+    import struct
+    import subprocess
+    import zlib
+    rng = random.Random(1)
+    w, h = 96, 64
+    raw = b"".join(b"\x00" + bytes(rng.randrange(256) for _ in range(3 * w)) for _ in range(h))
+    chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    png = folder / "still.png"
+    png.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+                    + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+    out = folder / "still.jpg"
+    for cmd in (["sips", "-s", "format", "jpeg", str(png), "--out", str(out)],
+                ["ffmpeg", "-y", "-loglevel", "error", "-i", str(png), "-q:v", "2", str(out)]):
+        if shutil.which(cmd[0]) and subprocess.run(cmd, capture_output=True).returncode == 0 and out.exists():
+            return out.read_bytes()
+    raise RuntimeError("making a test JPEG needs sips or ffmpeg")
+
+
+# Pictures come from a stand-in fetch: one JPEG for TMDB, a page for .html, and an error for dead links
+STILL_JPEG = make_jpeg(OFFLINE)
+qs.IMAGE_CACHE = OFFLINE / "images"
+
+
+def fake_fetch(url, timeout, headers=None):
+    if "dead" in url:
+        raise qs.ApiError(502, "dead link")
+    if url.endswith(".html"):
+        return b"<html>"
+    if url.startswith("https://image.tmdb.org/"):
+        return STILL_JPEG
+    raise OSError(f"no network in tests: {url}")
+
+
+qs.fetch = fake_fetch
+
+
 def sample_set(name="Test Set"):
     cats = [{"name": "Name That Tune", "type": "music", "qs": [{"a": f"Song {i}", "h": "Artist"} for i in range(5)]}]
     cats += [{"name": f"Cat {c}", "qs": [{"q": f"Q{c}{i}?", "a": f"A{c}{i}"} for i in range(5)]} for c in range(5)]
@@ -457,6 +496,129 @@ class ClipTests(unittest.TestCase):
         with self.assertRaises(qs.ApiError):
             self.app.pick_clip({"term": "Friends theme", "url": "https://example.com/friends.m4a"})
 
+
+
+def still_set(name="Films"):
+    data = sample_set(name)
+    data["categories"][1] = {"name": "Movie stills", "type": "still",
+                             "qs": [{"a": f"Film {i}", "img": {"url": f"https://image.tmdb.org/t/p/original/f{i}.jpg", "checked": True}} for i in range(5)]}
+    return data
+
+
+class PictureTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.app = qs.App(self.dir)
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def test_a_still_category_saves_its_pictures(self):
+        data = sample_set("Films")
+        data["categories"][1] = {"name": "Movie stills", "type": "still",
+                                 "qs": [{"a": f"Film {i}", "img": {"url": f"https://image.tmdb.org/t/p/original/f{i}.jpg", "checked": True}} for i in range(5)]}
+        sid = self.app.save_set(data)["id"]
+        cat = self.app.store.get_set(sid)["categories"][1]
+        self.assertEqual(cat["media"], "movie-stills")
+        self.assertEqual([q["img"]["file"] for q in cat["qs"]], ["200.jpg", "400.jpg", "600.jpg", "800.jpg", "1000.jpg"])
+        self.assertTrue((self.dir / "question-sets" / sid / "movie-stills" / "200.jpg").read_bytes().startswith(b"\xff\xd8"))
+
+    def test_a_dead_picture_link_keeps_the_old_file(self):
+        sid = self.app.save_set(still_set())["id"]
+        path = self.dir / "question-sets" / sid / "movie-stills" / "200.jpg"
+        old = path.read_bytes()
+        data = self.app.store.get_set(sid)
+        data["categories"][1]["qs"][0]["img"] = {"url": "https://image.tmdb.org/t/p/original/dead.jpg", "was": "200.jpg", "checked": True}
+        out = self.app.save_set(data, sid)
+        self.assertEqual(path.read_bytes(), old)
+        self.assertIn("No picture could be saved for Film 0", out["note"])
+        img = self.app.store.get_set(sid)["categories"][1]["qs"][0]["img"]
+        self.assertEqual((img["was"], img["url"]), ("200.jpg", "https://image.tmdb.org/t/p/original/dead.jpg"))
+
+    def test_unchecked_pictures_are_named_in_the_note(self):
+        data = still_set()
+        del data["categories"][1]["qs"][3]["img"]["checked"]
+        out = self.app.save_set(data)
+        self.assertIn("Pictures not checked yet: Film 3", out["note"])
+
+    def test_not_a_picture_is_refused(self):
+        with self.assertRaises(qs.ApiError):
+            qs.cached_image("https://example.com/page.html")
+
+    def test_removing_a_still_category_removes_its_pictures(self):
+        sid = self.app.save_set(still_set())["id"]
+        folder = self.dir / "question-sets" / sid / "movie-stills"
+        self.assertTrue(folder.is_dir())
+        data = self.app.store.get_set(sid)
+        data["categories"][1] = {"name": "Plain", "qs": [{"q": f"P{i}?", "a": "a"} for i in range(5)]}
+        self.app.save_set(data, sid)
+        self.assertFalse(folder.exists())
+
+    def test_a_moved_question_keeps_its_picture(self):
+        sid = self.app.save_set(still_set())["id"]
+        folder = self.dir / "question-sets" / sid / "movie-stills"
+        first = (folder / "200.jpg").read_bytes()
+        data = self.app.store.get_set(sid)
+        qs_ = data["categories"][1]["qs"]
+        qs_[0], qs_[1] = qs_[1], qs_[0]
+        # The new link would fail, so only the kept file can fill 400
+        qs_[1]["img"]["url"] = "https://image.tmdb.org/t/p/original/dead.jpg"
+        out = self.app.save_set(data, sid)
+        self.assertNotIn("note", out)
+        saved = self.app.store.get_set(sid)["categories"][1]["qs"]
+        self.assertEqual([(q["a"], q["img"]["file"]) for q in saved[:2]], [("Film 1", "200.jpg"), ("Film 0", "400.jpg")])
+        self.assertEqual((folder / "400.jpg").read_bytes(), first)
+
+    def test_a_stale_file_name_is_not_reused_for_another_question(self):
+        sid = self.app.save_set(still_set())["id"]
+        data = self.app.store.get_set(sid)
+        data["categories"][1]["qs"][0] = {"a": "Other film", "img": {"url": "https://image.tmdb.org/t/p/original/dead.jpg", "file": "200.jpg", "checked": True}}
+        out = self.app.save_set(data, sid)
+        self.assertIn("No picture could be saved for Other film", out["note"])
+        q = self.app.store.get_set(sid)["categories"][1]["qs"][0]
+        self.assertNotIn("file", q["img"])
+        self.assertNotIn("was", q["img"])
+        self.assertFalse((self.dir / "question-sets" / sid / "movie-stills" / "200.jpg").exists())
+
+    def test_a_song_and_a_still_category_with_one_name_get_their_own_folders(self):
+        data = still_set("Same")
+        data["categories"][0]["name"] = data["categories"][1]["name"] = "Films"
+        sid = self.app.save_set(data)["id"]
+        cats = self.app.store.get_set(sid)["categories"]
+        self.assertEqual((cats[0]["clips"], cats[1]["media"]), ("films", "films-2"))
+        folder = self.dir / "question-sets" / sid
+        self.assertTrue((folder / "films" / "200.wav").exists() and (folder / "films-2" / "200.jpg").exists())
+        # Saving again keeps both
+        self.app.save_set(self.app.store.get_set(sid), sid)
+        self.assertTrue((folder / "films" / "200.wav").exists() and (folder / "films-2" / "200.jpg").exists())
+
+    def test_a_picture_without_a_link_is_named_in_the_note(self):
+        data = still_set()
+        del data["categories"][1]["qs"][2]["img"]
+        out = self.app.save_set(data)
+        self.assertIn("No picture could be saved for Film 2", out["note"])
+
+    def test_picture_questions_need_no_question_text(self):
+        data = still_set()
+        self.assertEqual(qs.validate_set(data), [])
+        data["categories"][1]["qs"][0]["q"] = "Which film is this?"
+        cat = qs.clean_set(data)["categories"][1]
+        self.assertEqual(cat["qs"][0]["q"], "Which film is this?")
+        self.assertNotIn("q", cat["qs"][1])
+
+    def test_clean_img_keeps_only_known_fields(self):
+        box = {"x": 0.1, "y": 0.2, "w": 0.5, "h": 0.5}
+        out = qs.clean_img({"url": "https://a.example/x.jpg", "file": "200.jpg", "was": "../x.jpg", "checked": "yes",
+                            "crop": box, "cover": [box] * 10, "extra": 1})
+        self.assertEqual(out, {"url": "https://a.example/x.jpg", "file": "200.jpg", "crop": box, "cover": [box] * 8})
+        self.assertIsNone(qs.clean_img({"url": "file:///etc/passwd", "crop": {"x": 2, "y": 0, "w": 1, "h": 1}}))
+        self.assertEqual(qs.clean_img({"was": "400.png", "checked": True}), {"was": "400.png", "checked": True})
+
+    def test_sets_with_pictures_are_marked(self):
+        self.app.save_set(still_set("Stills"))
+        self.app.save_set(sample_set("Plain"))
+        marks = {s["name"]: s.get("pictures", False) for s in self.app.store.list_sets()}
+        self.assertEqual(marks, {"Stills": True, "Plain": False})
 
 class ClaudeTests(unittest.TestCase):
     def setUp(self):

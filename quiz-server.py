@@ -28,9 +28,11 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 PORT = 8765
-TYPES = (None, "music", "theme", "ballpark")
 # Category types whose answers are played as audio clips
 CLIP_TYPES = ("music", "theme")
+# Category types whose questions show a picture
+PICTURE_TYPES = ("logo", "zoom", "still", "figure")
+TYPES = (None, "music", "theme", "ballpark", *PICTURE_TYPES)
 # How many categories a set can have
 MIN_CATS, MAX_CATS = 3, 12
 VALUES = (200, 400, 600, 800, 1000)
@@ -85,7 +87,7 @@ def validate_set(data):
         for i, q in enumerate(qs, 1):
             if not isinstance(q, dict) or not _text(q.get("a")):
                 errors.append(f"{cat['name']} question {i}: needs an answer")
-            elif cat.get("type") not in CLIP_TYPES and not _text(q.get("q")):
+            elif cat.get("type") not in CLIP_TYPES + PICTURE_TYPES and not _text(q.get("q")):
                 errors.append(f"{cat['name']} question {i}: needs a question")
     return errors
 
@@ -99,6 +101,8 @@ def clean_set(data):
             out["type"] = cat["type"]
         if cat.get("type") in CLIP_TYPES and isinstance(cat.get("clips"), str) and re.fullmatch(r"[a-z0-9-]+", cat["clips"]):
             out["clips"] = cat["clips"]
+        if cat.get("type") in PICTURE_TYPES and isinstance(cat.get("media"), str) and re.fullmatch(r"[a-z0-9-]+", cat["media"]):
+            out["media"] = cat["media"]
         out["qs"] = [clean_question(q, cat.get("type")) for q in cat["qs"]]
         cats.append(out)
     out = {"name": data["name"].strip(), "categories": cats}
@@ -130,6 +134,40 @@ def clean_clip(clip, kind=None):
     for field in ("file", "was"):
         if isinstance(clip.get(field), str) and re.fullmatch(r"[0-9]+\.(wav|mp3|m4a)", clip[field]):
             out[field] = clip[field]
+    return out or None
+
+
+def _box(box):
+    """A part of a picture as fractions {x, y, w, h}, or None."""
+    if not isinstance(box, dict):
+        return None
+    out = {}
+    for key in ("x", "y", "w", "h"):
+        value = box.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
+            return None
+        out[key] = value
+    return out
+
+
+def clean_img(img):
+    """A picture: where it came from, the saved file once it is downloaded, and the host's crop and covers."""
+    if not isinstance(img, dict):
+        return None
+    out = {}
+    if isinstance(img.get("url"), str) and urlparse(img["url"]).scheme in ("http", "https") and urlparse(img["url"]).hostname:
+        out["url"] = img["url"]
+    for field in ("file", "was"):
+        if isinstance(img.get(field), str) and re.fullmatch(r"[0-9]+\.(jpg|png)", img[field]):
+            out[field] = img[field]
+    if img.get("checked") is True:
+        out["checked"] = True
+    if _box(img.get("crop")):
+        out["crop"] = _box(img["crop"])
+    if isinstance(img.get("cover"), list):
+        cover = [b for b in map(_box, img["cover"]) if b][:8]
+        if cover:
+            out["cover"] = cover
     return out or None
 
 
@@ -170,7 +208,10 @@ def pure_answers(data):
 
 
 def clean_question(q, kind=None):
-    out = {} if kind in CLIP_TYPES else {"q": str(q.get("q", "")).strip()}
+    if kind in CLIP_TYPES or (kind in PICTURE_TYPES and not _text(q.get("q"))):
+        out = {}
+    else:
+        out = {"q": str(q.get("q", "")).strip()}
     out["a"] = str(q["a"]).strip()
     if _text(q.get("h")):
         out["h"] = q["h"].strip()
@@ -179,6 +220,9 @@ def clean_question(q, kind=None):
     clip = clean_clip(q.get("clip"), kind) if kind in CLIP_TYPES else None
     if clip:
         out["clip"] = clip
+    img = clean_img(q.get("img")) if kind in PICTURE_TYPES else None
+    if img:
+        out["img"] = img
     return out
 
 
@@ -202,6 +246,59 @@ def clip_owners(data):
                     if name:
                         owners[(cat["clips"], name)] = song_key(q, cat.get("type"))
     return owners
+
+
+def picture_key(q):
+    """Which question a picture belongs to: its answer."""
+    return str(q.get("a", "")).strip().lower()
+
+
+def media_owners(data):
+    """Which question each saved picture file belongs to, as {(category folder, file): answer}; None for a new set."""
+    if not data:
+        return None
+    owners = {}
+    for cat in data["categories"]:
+        if cat.get("type") in PICTURE_TYPES and cat.get("media"):
+            for q in cat["qs"]:
+                for field in ("file", "was"):
+                    name = (q.get("img") or {}).get(field)
+                    if name:
+                        owners[(cat["media"], name)] = picture_key(q)
+    return owners
+
+
+def used_files(data):
+    """The category folders a set's clips and pictures are in, and their (folder, file) pairs."""
+    folders, files = set(), set()
+    for cat in data["categories"]:
+        sub, field = (cat.get("clips"), "clip") if cat.get("type") in CLIP_TYPES else (cat.get("media"), "img")
+        if not sub:
+            continue
+        folders.add(sub)
+        for q in cat["qs"]:
+            for name in ((q.get(field) or {}).get("file"), (q.get(field) or {}).get("was")):
+                if name:
+                    files.add((sub, name))
+    return folders, files
+
+
+def remove_unused(folder, data):
+    """Removes the clips, pictures and category folders a set no longer uses, and its folder once empty."""
+    if not folder.is_dir():
+        return
+    folders, files = used_files(data)
+    for sub in folder.iterdir():
+        if sub.name == SET_FILE:
+            continue
+        if not sub.is_dir() or sub.name not in folders:
+            shutil.rmtree(sub, ignore_errors=True) if sub.is_dir() else sub.unlink()
+            continue
+        for f in sub.iterdir():
+            if (sub.name, f.name) not in files:
+                f.unlink()
+    if not any(folder.iterdir()):
+        folder.rmdir()
 
 
 class Store:
@@ -239,6 +336,8 @@ class Store:
                 entry = {"id": sid, "name": data["name"], "updated": updated}
                 if any(c.get("type") in CLIP_TYPES for c in data["categories"]):
                     entry["songs"] = True
+                if any(c.get("type") in PICTURE_TYPES for c in data["categories"]):
+                    entry["pictures"] = True
                 sets.append(entry)
         return sorted(sets, key=lambda s: s["name"].lower())
 
@@ -492,6 +591,78 @@ def cut_clip(path, start, out, seconds=CLIP_SECONDS):
         w.writeframes(part.tobytes())
 
 
+# Pictures downloaded for the editor and for saving, kept once per link
+IMAGE_CACHE = Path(tempfile.gettempdir()) / "quiz-helper" / "images"
+# Smallest download that counts as a picture rather than an icon
+IMAGE_MIN_BYTES = 8 * 1024
+# Longest side of a saved picture
+IMAGE_MAX_SIDE = 2560
+
+
+def image_suffix(raw):
+    """The file extension for a JPEG, PNG, WebP or GIF, or None for anything else."""
+    if raw.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return ".webp"
+    if raw.startswith((b"GIF87a", b"GIF89a")):
+        return ".gif"
+    return None
+
+
+def cached_image(url):
+    """Downloads a picture once and returns its cached file."""
+    if not isinstance(url, str) or urlparse(url).scheme not in ("http", "https"):
+        raise ApiError(502, "That picture couldn't be loaded.")
+    key = hashlib.sha1(url.encode()).hexdigest()[:16]
+    found = next(IMAGE_CACHE.glob(f"{key}.*"), None) if IMAGE_CACHE.is_dir() else None
+    if found:
+        return found
+    try:
+        raw = fetch(url, 20)
+    except (ApiError, OSError, ValueError):
+        raise ApiError(502, "That picture couldn't be loaded.")
+    suffix = image_suffix(raw)
+    if not suffix or len(raw) < IMAGE_MIN_BYTES:
+        raise ApiError(502, "That picture couldn't be loaded.")
+    IMAGE_CACHE.mkdir(parents=True, exist_ok=True)
+    final = IMAGE_CACHE / f"{key}{suffix}"
+    work = IMAGE_CACHE / f"part-{key}-{os.getpid()}-{threading.get_ident()}"
+    work.write_bytes(raw)
+    os.replace(work, final)
+    return final
+
+
+def save_picture(src, out, kind):
+    """Writes a picture to out as JPEG (PNG for silhouettes), with its longest side at most 2560 pixels."""
+    fmt = "png" if kind == "figure" else "jpeg"
+    sips, ffmpeg = shutil.which("sips"), shutil.which("ffmpeg")
+    if not sips and not ffmpeg:
+        raise ApiError(503, "Saving pictures needs a Mac (the sips tool) or ffmpeg.")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    work = out.with_name(f".{out.name}.part{out.suffix}")
+    commands = []
+    # sips comes with macOS; ffmpeg is tried when it is missing or fails
+    if sips:
+        size = subprocess.run([sips, "-g", "pixelWidth", "-g", "pixelHeight", str(src)], capture_output=True, text=True)
+        sides = [int(n) for n in re.findall(r"pixel(?:Width|Height): (\d+)", size.stdout)]
+        shrink = ["-Z", str(IMAGE_MAX_SIDE)] if not sides or max(sides) > IMAGE_MAX_SIDE else []
+        commands.append([sips, "-s", "format", fmt, *shrink, str(src), "--out", str(work)])
+    if ffmpeg:
+        scale = f"scale='min({IMAGE_MAX_SIDE},iw)':'min({IMAGE_MAX_SIDE},ih)':force_original_aspect_ratio=decrease"
+        commands.append([ffmpeg, "-y", "-loglevel", "error", "-i", str(src), "-vf", scale, "-frames:v", "1",
+                         *(["-q:v", "2"] if fmt == "jpeg" else []), str(work)])
+    for cmd in commands:
+        run = subprocess.run(cmd, capture_output=True)
+        if run.returncode == 0 and work.is_file() and work.stat().st_size:
+            os.replace(work, out)
+            return
+        work.unlink(missing_ok=True)
+    raise ApiError(502, "That picture couldn't be saved.")
+
+
 def claude_cmd():
     custom = os.environ.get("QUIZ_CLAUDE_CMD")
     if custom:
@@ -617,8 +788,8 @@ def question_shape(n):
 
 
 def question_key(q, kind=None):
-    """Text that identifies a question: the song for music, else the question, ignoring case, accents and punctuation."""
-    text = str((q or {}).get("a" if kind in CLIP_TYPES else "q") or "")
+    """Text that identifies a question: the answer for songs and pictures, else the question, ignoring case, accents and punctuation."""
+    text = str((q or {}).get("a" if kind in CLIP_TYPES + PICTURE_TYPES else "q") or "")
     text = unicodedata.normalize("NFKD", text.lower())
     return "".join(ch for ch in text if ch.isalnum())
 
@@ -662,16 +833,27 @@ class App:
         return {"ok": True, "claude": found}
 
     def save_set(self, data, sid=None):
-        """Saves a set, and the 2-second clips of its song categories next to it."""
+        """Saves a set, and the clips of its song categories and the pictures of its picture categories next to it."""
         before = self.store.get_set(sid) if sid is not None else None
         if sid is not None and not before:
             raise ApiError(404, "That question set wasn't found. It may have been deleted.")
         sid = self.store.save_set(data, sid)
         missing = self.save_clips(sid, clip_owners(before))
-        # The set as saved, so the editor gets the clip files without asking again
-        out = {"id": sid, "set": self.store.get_set(sid)}
+        no_picture = self.save_media(sid, media_owners(before))
+        # The set as saved, so the editor gets the clip and picture files without asking again
+        saved = self.store.get_set(sid)
+        out = {"id": sid, "set": saved}
+        unchecked = [q["a"] for cat in saved["categories"] if cat.get("type") in PICTURE_TYPES
+                     for q in cat["qs"] if not (q.get("img") or {}).get("checked")]
+        notes = []
         if missing:
-            out["note"] = "No clip could be saved for " + ", ".join(missing) + "."
+            notes.append("No clip could be saved for " + ", ".join(missing) + ".")
+        if no_picture:
+            notes.append("No picture could be saved for " + ", ".join(no_picture) + ".")
+        if unchecked:
+            notes.append("Pictures not checked yet: " + ", ".join(unchecked) + ".")
+        if notes:
+            out["note"] = " ".join(notes)
         return out
 
     def pick_clip(self, req):
@@ -756,20 +938,71 @@ class App:
             else:
                 cat.pop("clips", None)
         # Clips of songs and categories that are no longer in the set
-        if folder.is_dir():
-            files = {(c["clips"], q["clip"].get("file") or q["clip"].get("was")) for c in data["categories"] if c.get("clips")
-                     for q in c["qs"] if (q.get("clip") or {}).get("file") or (q.get("clip") or {}).get("was")}
-            for sub in folder.iterdir():
-                if sub.name == SET_FILE:
-                    continue
-                if not sub.is_dir() or sub.name not in used:
-                    shutil.rmtree(sub, ignore_errors=True) if sub.is_dir() else sub.unlink()
-                    continue
-                for f in sub.iterdir():
-                    if (sub.name, f.name) not in files:
-                        f.unlink()
-            if not any(folder.iterdir()):
-                folder.rmdir()
+        remove_unused(folder, data)
+        self.store.save_set(data, sid)
+        return missing
+
+    def save_media(self, sid, owners=None):
+        """Downloads each picture into question-sets/<set>/<category>/<points>.jpg and removes old ones.
+        Returns the questions that have no picture."""
+        data = self.store.get_set(sid)
+        folder = self.store.root / sid
+        cats = [cat for cat in data["categories"] if cat.get("type") in PICTURE_TYPES]
+        # Every saved file is read before anything is written, as a renamed category may take another's folder.
+        # keep: files whose picture is unchanged; was: the file a changed picture had, used if its download fails
+        keep, was = {}, {}
+        for k, cat in enumerate(cats):
+            old = folder / cat["media"] if cat.get("media") else None
+            for r, q in enumerate(cat["qs"]):
+                img = q.get("img") or {}
+                for field, store in (("file", keep), ("was", was)):
+                    name = img.get(field)
+                    # A file is only reused for the question it was saved for, in case the editor sent an old name
+                    if owners is not None and owners.get((cat.get("media"), name)) != picture_key(q):
+                        continue
+                    if old and name and (old / name).is_file():
+                        store[(k, r)] = (Path(name).suffix, (old / name).read_bytes())
+        # Song categories keep their folders
+        used = {cat["clips"] for cat in data["categories"] if cat.get("clips")}
+        missing = []
+        for k, cat in enumerate(cats):
+            base = slugify(cat["name"])
+            name, n = base, 2
+            while name in used:
+                name, n = f"{base}-{n}", n + 1
+            for r, q in enumerate(cat["qs"]):
+                img = {key: v for key, v in (q.get("img") or {}).items() if key not in ("file", "was")}
+                saved = keep.get((k, r))
+                if not saved:
+                    try:
+                        if not img.get("url"):
+                            raise ApiError(400, "No picture chosen.")
+                        target = folder / name / f"{VALUES[r]}{'.png' if cat['type'] == 'figure' else '.jpg'}"
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        save_picture(cached_image(img["url"]), target, cat["type"])
+                        q["img"] = {**img, "file": target.name}
+                        continue
+                    except (ApiError, OSError):
+                        missing.append(q["a"])
+                        saved = was.get((k, r))
+                if saved:
+                    suffix, raw = saved
+                    target = folder / name / f"{VALUES[r]}{suffix}"
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(raw)
+                    # A picture whose download failed keeps the old file as "was", so the next save tries again
+                    q["img"] = {**img, "file": target.name} if (k, r) in keep else {**img, "was": target.name}
+                elif img:
+                    q["img"] = img
+                else:
+                    q.pop("img", None)
+            if (folder / name).is_dir():
+                cat["media"] = name
+                used.add(name)
+            else:
+                cat.pop("media", None)
+        # Pictures of questions and categories that are no longer in the set
+        remove_unused(folder, data)
         self.store.save_set(data, sid)
         return missing
 
@@ -788,7 +1021,7 @@ class App:
         used = []
         for s in self.store.list_sets():
             for cat in self.store.get_set(s["id"])["categories"]:
-                used += [q["a"] if cat.get("type") in CLIP_TYPES else q["q"] for q in cat["qs"]]
+                used += [q["a"] if cat.get("type") in CLIP_TYPES + PICTURE_TYPES else q["q"] for q in cat["qs"]]
         if not used:
             return ""
         return ("\nThese questions (and songs) are already in the saved question sets. Don't use any of them, "
