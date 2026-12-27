@@ -293,6 +293,11 @@
   .btn.bt-preview.on { border-color: var(--gold); color: var(--gold); }
   .btn.bt-hide:hover { opacity: 1; }
   .bt-wait { margin: 6px 0; }
+  .ld-mark { display: inline-block; width: 0.9em; height: 0.9em; margin-left: 0.4em; vertical-align: -0.1em; text-align: center; line-height: 0.9em; font-size: 0.9em; box-sizing: border-box; }
+  .ld-mark.ld-run { border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.9s linear infinite; }
+  .ld-mark.ld-wait::before { content: ''; display: block; width: 0.35em; height: 0.35em; margin: 0.275em; border-radius: 50%; background: currentColor; opacity: 0.4; }
+  .ld-mark.ld-fail { color: #ff9f6b; font-weight: 700; }
+  @media (prefers-reduced-motion: reduce) { .ld-mark.ld-run { animation: none; border-right-color: currentColor; border-style: dotted; } }
   /* Picture questions in the editor: thumbnails, the check badge and the picture panel */
   .bt-thumb { flex: none; width: 4.6em; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: clamp(12px, 0.8vw, 17px); }
   .bt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1601,7 +1606,7 @@ function btHtml() {
     </span>`;
   };
   return `
-    <div class="bt-tabs">${e.cats.map((k, i) => `<button class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${esc(k.name)}</button>`).join('')}${e.editId && e.cats.length < SET_CAT_MAX ? '<button class="btn bt-tab bt-tab-add" data-act="ed-cat-newpanel" title="Add a category" aria-label="Add a category">+</button>' : ''}</div>
+    <div class="bt-tabs">${e.cats.map((k, i) => `<button class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${esc(k.name)}${loadMark(catLoadState(i))}</button>`).join('')}${e.editId && e.cats.length < SET_CAT_MAX ? '<button class="btn bt-tab bt-tab-add" data-act="ed-cat-newpanel" title="Add a category" aria-label="Add a category">+</button>' : ''}</div>
     <div class="bt-cols">
       <div class="bt-col">
         <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)} <button class="btn ed-mini" data-act="ed-cat" data-c="${c}">✎ Rename</button>${removeHtml(c)}${clips && e.editId && HELPER ? ` <button class="btn ed-mini" data-act="ed-trim" title="Trim this set's song clips">✂ Song clips</button>` : ''}</h3>
@@ -1622,8 +1627,9 @@ function btHtml() {
       </div>
       <div class="bt-col">
         <h3>Suggestions</h3>
-        <div class="bt-ptabs">${VALUES.map((v) => `<button class="btn ed-mini bt-ptab${pt === v ? ' on' : ''}" data-act="bt-ptab" data-v="${v}">${v} <small>${st.list.filter((o) => o.points === v).length}</small></button>`).join('')}</div>
+        <div class="bt-ptabs">${VALUES.map((v) => `<button class="btn ed-mini bt-ptab${pt === v ? ' on' : ''}" data-act="bt-ptab" data-v="${v}">${v} <small>${st.list.filter((o) => o.points === v).length}</small>${loadMark(st.loading && (!st.pending || !st.pending.points || st.pending.points === v) ? 'run' : '')}</button>`).join('')}</div>
         <div class="bt-list">
+          ${st.loading ? '<p class="muted bt-wait">Claude is thinking of suggestions…</p>' : ''}
           ${st.list.map((o, i) => o.points !== pt ? '' : `
           <div class="bt-sugg-row">
             ${pics ? picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o) : ''}
@@ -1633,7 +1639,6 @@ function btHtml() {
             ${listen(o)}
             ${sameQuestion(o, chosen) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : `<button class="btn ed-mini bt-hide" data-act="bt-hide" data-i="${i}" title="Not wanted" aria-label="Not wanted">✕</button>`}
           </div>`).join('')}
-          ${st.loading ? '<p class="muted bt-wait">Claude is thinking of suggestions…</p>' : ''}
           ${errorNote(st.error)}
         </div>
         ${AI_OK() ? `<div class="row bt-steer"><input type="text" data-steer value="${esc(st.steer || '')}" maxlength="300" placeholder="Steer the suggestions, for example: ${esc(steerExample(c))}"><button class="btn" data-act="bt-steer" ${st.loading ? 'disabled' : ''}>↻ Suggest</button></div>` : ''}
@@ -2123,6 +2128,15 @@ const sortSuggestions = (st) => st.list.sort((x, y) => x.points - y.points);
 // Suggestions for each category: { list, hidden (not wanted), steer (the host's direction), loading, asked, error }
 const suggState = (c) => ED.sugg[c] || (ED.sugg[c] = { list: [], hidden: [], loading: false, asked: false, error: '' });
 const SUGGESTIONS_FIRST = 10;
+// Fixed-size mark for a tab: run (spinner), wait (dot), fail (warning) or empty
+const loadMark = (state) => `<span class="ld-mark ld-${state}"${state === 'fail' ? ' title="Suggestions failed"' : ''}>${state === 'fail' ? '⚠' : ''}</span>`;
+// Mark state of a category tab
+function catLoadState(c) {
+  const st = suggState(c);
+  if (st.loading) return 'run';
+  if (st.error) return 'fail';
+  return !st.asked && AI_OK() && (ED.mode === 'together' || ED.editId) ? 'wait' : '';
+}
 // Takes a category out of the set; the suggestions of the later ones move down with them
 function removeCategory(c) {
   if (removeBlock(c)) return;
