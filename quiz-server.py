@@ -643,6 +643,10 @@ def cut_clip(path, start, out, seconds=CLIP_SECONDS):
 IMAGE_CACHE = Path(tempfile.gettempdir()) / "quiz-helper" / "images"
 # Smallest download that counts as a picture rather than an icon
 IMAGE_MIN_BYTES = 8 * 1024
+# Shortest longer side a zoomed photo may have
+ZOOM_MIN_SIDE = 600
+# Picture types whose old file is dropped when the new link fails
+NO_FALLBACK_TYPES = ("logo", "zoom")
 # Longest side of a saved picture
 IMAGE_MAX_SIDE = 2560
 # Size the picture cache is trimmed from, and down to
@@ -661,6 +665,50 @@ def image_suffix(raw):
     if raw.startswith((b"GIF87a", b"GIF89a")):
         return ".gif"
     return None
+
+
+def image_size(raw):
+    """The (width, height) in a JPEG, PNG, GIF or WebP header, or None when unknown."""
+    try:
+        if raw.startswith(b"\xff\xd8"):
+            i = 2
+            while i + 9 < len(raw):
+                if raw[i] != 0xFF:
+                    i += 1
+                    continue
+                marker = raw[i + 1]
+                if marker == 0xFF or marker == 0x01 or 0xD0 <= marker <= 0xD8:
+                    i += 1 if marker == 0xFF else 2
+                    continue
+                if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                    return int.from_bytes(raw[i + 7:i + 9], "big"), int.from_bytes(raw[i + 5:i + 7], "big")
+                i += 2 + int.from_bytes(raw[i + 2:i + 4], "big")
+        elif raw.startswith(b"\x89PNG\r\n\x1a\n") and raw[12:16] == b"IHDR":
+            return int.from_bytes(raw[16:20], "big"), int.from_bytes(raw[20:24], "big")
+        elif raw.startswith((b"GIF87a", b"GIF89a")):
+            return int.from_bytes(raw[6:8], "little"), int.from_bytes(raw[8:10], "little")
+        elif raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+            kind = raw[12:16]
+            if kind == b"VP8X":
+                return int.from_bytes(raw[24:27], "little") + 1, int.from_bytes(raw[27:30], "little") + 1
+            if kind == b"VP8L" and raw[20] == 0x2F:
+                bits = int.from_bytes(raw[21:25], "little")
+                return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+            if kind == b"VP8 " and raw[23:26] == b"\x9d\x01\x2a":
+                return int.from_bytes(raw[26:28], "little") & 0x3FFF, int.from_bytes(raw[28:30], "little") & 0x3FFF
+    except IndexError:
+        pass
+    return None
+
+
+def zoom_too_small(path):
+    """True when a cached picture's known longer side is under ZOOM_MIN_SIDE."""
+    try:
+        with open(path, "rb") as f:
+            size = image_size(f.read())
+    except OSError:
+        return False
+    return bool(size) and max(size) < ZOOM_MIN_SIDE
 
 
 def cached_image(url):
@@ -799,7 +847,7 @@ def msdb_stills(film_url, page=1):
 IMAGE_WANTS = {
     "still": "real frames from the film \"{a}\"{context}, without titles, captions or text on them (sites such as FILMGRAB have these)",
     "logo": "the logo of the brand \"{a}\"{context}, ideally its symbol without the brand name written on it, on a plain or transparent background",
-    "zoom": "a large, sharp picture of \"{a}\"{context}",
+    "zoom": "a large, sharp photo of \"{a}\"{context}, with the subject filling most of the picture",
     "figure": "a clear picture of \"{a}\"{context} with a plain background",
 }
 
@@ -1085,8 +1133,8 @@ class App:
 
         def works(url):
             try:
-                cached_image(url)
-                return True
+                path = cached_image(url)
+                return not (kind == "zoom" and zoom_too_small(path))
             except ApiError:
                 return False
 
@@ -1261,8 +1309,8 @@ class App:
                         continue
                     except (ApiError, OSError):
                         missing.append(q["a"])
-                # A logo whose new picture failed doesn't fall back to the old one
-                if not saved and cat["type"] != "logo":
+                # A logo or zoomed photo whose new picture failed doesn't fall back to the old one
+                if not saved and cat["type"] not in NO_FALLBACK_TYPES:
                     saved = was.get((k, r))
                 if saved:
                     suffix, raw = saved
@@ -1713,7 +1761,11 @@ class Handler(SimpleHTTPRequestHandler):
         if route == ("POST", "images") and parts[1:] == ["find"]:
             return app.find_images(self._body())
         if route == ("GET", "images") and parts[1:] == ["file"]:
-            return cached_image((parse_qs(urlparse(self.path).query).get("url") or [""])[0])
+            query = parse_qs(urlparse(self.path).query)
+            path = cached_image((query.get("url") or [""])[0])
+            if (query.get("type") or [""])[0] == "zoom" and zoom_too_small(path):
+                raise ApiError(422, "That picture is too small to zoom into. Pick a larger one.")
+            return path
         if route == ("PUT", "tmdb-key"):
             return app.set_tmdb_key(self._body().get("key"))
         if parts[:1] == ["sets"]:

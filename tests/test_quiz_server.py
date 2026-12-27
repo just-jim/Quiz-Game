@@ -65,6 +65,21 @@ def make_jpeg(folder):
 
 # Pictures come from a stand-in fetch: one JPEG for TMDB, a page for .html, and an error for dead links
 STILL_JPEG = make_jpeg(OFFLINE)
+
+
+def make_png(w, h):
+    """A noisy PNG of the given size."""
+    import random
+    import struct
+    import zlib
+    rng = random.Random(2)
+    raw = b"".join(b"\x00" + rng.randbytes(3 * w) for _ in range(h))
+    chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 1)) + chunk(b"IEND", b""))
+
+
+BIG_PNG = make_png(800, 500)
 qs.IMAGE_CACHE = OFFLINE / "images"
 
 
@@ -116,6 +131,8 @@ def fake_fetch(url, timeout, headers=None, **_):
         raise qs.ApiError(502, "dead link")
     if url.endswith(".html"):
         return b"<html>"
+    if url == "https://img.example/a.jpg":
+        return BIG_PNG
     if url.startswith(("https://image.tmdb.org/", "https://img.example/")):
         return STILL_JPEG
     raise OSError(f"no network in tests: {url}")
@@ -707,6 +724,64 @@ class PictureTests(unittest.TestCase):
         self.assertNotIn("was", img)
         self.assertEqual(img["url"], "https://img.example/dead.png")
         self.assertFalse(path.exists())
+
+    def test_image_size_reads_jpeg_and_png_headers(self):
+        self.assertEqual(qs.image_size(STILL_JPEG), (96, 64))
+        self.assertEqual(qs.image_size(BIG_PNG), (800, 500))
+        self.assertIsNone(qs.image_size(b"not a picture"))
+
+    def test_image_size_reads_gif_and_webp_headers(self):
+        import struct
+        self.assertEqual(qs.image_size(b"GIF89a" + struct.pack("<HH", 640, 480) + b"\0" * 20), (640, 480))
+        vp8x = b"RIFF\0\0\0\0WEBPVP8X" + b"\x0a\0\0\0" + b"\0" * 4 + (999).to_bytes(3, "little") + (599).to_bytes(3, "little")
+        self.assertEqual(qs.image_size(vp8x), (1000, 600))
+        vp8 = b"RIFF\0\0\0\0WEBPVP8 " + b"\0" * 4 + b"\0" * 3 + b"\x9d\x01\x2a" + struct.pack("<HH", 700, 400)
+        self.assertEqual(qs.image_size(vp8), (700, 400))
+        bits = 1199 | (799 << 14)
+        vp8l = b"RIFF\0\0\0\0WEBPVP8L" + b"\0" * 4 + b"\x2f" + bits.to_bytes(4, "little")
+        self.assertEqual(qs.image_size(vp8l), (1200, 800))
+
+    def test_zoom_candidates_smaller_than_600px_are_skipped(self):
+        for f in qs.IMAGE_CACHE.glob("*"):
+            f.unlink()
+        out = self.app.find_images({"type": "zoom", "a": "Eiffel Tower"})
+        self.assertEqual(out["images"], ["https://img.example/a.jpg"])
+
+    def test_a_small_pasted_zoom_link_is_refused(self):
+        handler = qs.Handler.__new__(qs.Handler)
+        handler.app, handler.headers = self.app, {}
+        handler.path = "/api/images/file?type=zoom&url=https%3A%2F%2Fimg.example%2Fb.jpg"
+        with self.assertRaises(qs.ApiError) as ctx:
+            handler._api("GET")
+        self.assertEqual((ctx.exception.status, str(ctx.exception)), (422, "That picture is too small to zoom into. Pick a larger one."))
+        handler.path = "/api/images/file?url=https%3A%2F%2Fimg.example%2Fb.jpg"
+        self.assertEqual(handler._api("GET").read_bytes(), STILL_JPEG)
+
+    def test_a_dead_zoom_link_drops_the_old_file(self):
+        data = sample_set("Zooms")
+        data["categories"][1] = {"name": "Zoomed", "type": "zoom",
+                                 "qs": [{"a": f"Thing {i}", "img": {"url": f"https://img.example/z{i}.jpg", "checked": True,
+                                                                    "crop": {"x": 0.1, "y": 0.1, "w": 0.5, "h": 0.4}}} for i in range(5)]}
+        sid = self.app.save_set(data)["id"]
+        cat = self.app.store.get_set(sid)["categories"][1]
+        path = self.dir / "question-sets" / sid / cat["media"] / "200.jpg"
+        self.assertTrue(path.is_file())
+        data = self.app.store.get_set(sid)
+        data["categories"][1]["qs"][0]["img"] = {"url": "https://img.example/dead.jpg", "was": "200.jpg", "checked": True,
+                                                 "crop": {"x": 0.1, "y": 0.1, "w": 0.5, "h": 0.4}}
+        out = self.app.save_set(data, sid)
+        self.assertIn("No picture could be saved for Thing 0", out["note"])
+        img = self.app.store.get_set(sid)["categories"][1]["qs"][0]["img"]
+        self.assertNotIn("file", img)
+        self.assertNotIn("was", img)
+        self.assertEqual(img["crop"], {"x": 0.1, "y": 0.1, "w": 0.5, "h": 0.4})
+        self.assertFalse(path.exists())
+
+    def test_zoom_search_asks_for_a_large_photo_with_the_hint(self):
+        prompts = self.stub_claude()
+        self.app.find_images({"type": "zoom", "a": "Eiffel Tower", "h": "Paris landmark"})
+        self.assertIn('a large, sharp photo of "Eiffel Tower" (Paris landmark)', prompts[0])
+        self.assertIn("with the subject filling most of the picture", prompts[0])
 
     def test_unchecked_pictures_are_named_in_the_note(self):
         data = still_set()
