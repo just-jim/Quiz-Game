@@ -290,6 +290,14 @@
   .bt-col { display: flex; flex-direction: column; min-height: 0; background: rgba(255,255,255,0.05); border-radius: 12px; padding: 10px 12px; }
   .bt-col h3 { margin: 0 0 6px; font-size: clamp(14px, 1vw, 20px); color: var(--gold); }
   .bt-col h3 .btn { text-transform: none; }
+  .qa-head h2 .ed-rename { font-size: 0.7em; height: 1.7em; padding: 0 0.5em; width: 16em; vertical-align: middle; }
+  .qa-head h2 .btn.ed-mini { vertical-align: middle; }
+  /* Copy to…: the other sets over the questions, so nothing moves */
+  .ed-copy-at { position: relative; height: 0; }
+  .ed-copy { position: absolute; top: 2px; left: 0; right: 0; z-index: 4; display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--panel-2); border: 1px solid rgba(255,209,102,0.5); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,0.6); font-size: clamp(12px, 0.85vw, 17px); }
+  .ed-copy p { margin: 0; color: var(--muted); }
+  .ed-copy-list { display: flex; flex-direction: column; gap: 4px; max-height: 30vh; overflow-y: auto; }
+  .ed-copy-list .btn { text-align: left; font-size: inherit; padding: 0.35em 0.8em; }
   .bt-q-row { display: grid; grid-template-columns: 3em 1fr; gap: 6px; align-items: center; border-top: 1px solid rgba(255,255,255,0.08); padding: 4px 0; }
   .bt-q-row > .qa-pts { font-size: clamp(12px, 0.8vw, 17px); }
   .bt-q { display: flex; align-items: center; gap: 8px; min-width: 0; border-radius: 8px; }
@@ -1595,6 +1603,7 @@ function editorHtml() {
   let body = '', actions = '';
   if (e.step === 'mode') {
     body = `
+      <label class="ed-field ed-short">Set name <input type="text" data-ed="name" value="${esc(e.name)}" maxlength="60" placeholder="${e.mode === 'surprise' ? 'Leave empty to let the AI helper name it' : 'My quiz'}"></label>
       <div class="ed-modes">
         <button class="ed-mode ${e.mode === 'together' ? 'on' : ''}" data-act="ed-mode" data-mode="together"><b>🛠️ Build from scratch</b><span>Pick the categories, then review and write every question.</span><span>With the AI helper available, it suggests categories and questions for you.</span></button>
         <button class="ed-mode ${e.mode === 'surprise' ? 'on' : ''}" data-act="ed-mode" data-mode="surprise" ${AI_OK() ? '' : 'disabled'}><b>🎁 Surprise me</b><span>The AI helper picks everything and you never see the questions, so you can play too.</span></button>
@@ -1648,7 +1657,7 @@ function editorHtml() {
   <div class="modal-backdrop">
     <div class="modal qa ed">
       <div class="qa-head">
-        <h2>${e.editId ? `✎ Edit “${esc(e.name)}”` : '✏️ New question set'}</h2>
+        <h2>${e.editId ? `✎ Edit “${esc(e.name)}”` : draftTitleHtml()}</h2>
         ${closeX('ed-close')}
       </div>
       ${errorNote(e.error)}
@@ -1658,6 +1667,54 @@ function editorHtml() {
     </div>
     ${typeMenuHtml()}
   </div>`;
+}
+
+// A new set's name, which can be changed on every step that has no name field
+function draftTitleHtml() {
+  const e = ED, name = (e.name || '').trim();
+  if (e.step === 'mode' || e.step === 'save' || e.step === 'surprise-done') return '✏️ New question set';
+  if (e.naming) return `✏️ <input type="text" class="ed-rename" data-ed-name value="${esc(e.name || '')}" maxlength="60" placeholder="My quiz"> <button class="btn ed-mini" data-act="ed-name-save">✓ Save</button> <button class="btn ed-mini" data-act="ed-name">Cancel</button>`;
+  return `✏️ ${name ? `“${esc(name)}”` : 'New question set'} <button class="btn ed-mini" data-act="ed-name">✎ Rename</button>`;
+}
+
+// Copy to…: the other question sets with files, finished first; full ones are disabled
+function copyHtml(c) {
+  const k = ED.copy;
+  if (!k || k.c !== c || !HELPER) return '';
+  const list = !k.sets ? '<p>Loading the question sets…</p>'
+    : !k.sets.length ? '<p>There are no other question sets yet.</p>'
+    : `<div class="ed-copy-list">${k.sets.map((x) => `<button class="btn" data-act="ed-copy-to" data-id="${esc(x.id)}" ${x.full || k.busy ? 'disabled' : ''}${x.full ? ` title="It already has ${SET_CAT_MAX} categories"` : ''}>${x.draft ? '📝 ' : ''}${esc(x.name || 'Unfinished question set')}${x.full ? ' · full' : ''}</button>`).join('')}</div>`;
+  return `<div class="ed-copy-at"><div class="ed-copy"><p>Copy “${esc(ED.cats[c].name || `Category ${c + 1}`)}” to:</p>${list}</div></div>`;
+}
+// The sets in the index but the source, each with its number of categories
+async function copyTargets(from) {
+  const index = await loadIndex();
+  const sets = await Promise.all(index.filter((x) => x.id !== from).map(async (x) => {
+    let n = 0;
+    try {
+      await loadScript(`question-sets/${x.id}/set.js`);
+      const d = (window.QUIZ_SETS || {})[x.id];
+      n = d && Array.isArray(d.categories) ? d.categories.length : 0;
+    } catch (e) { /* Not counted: the helper says when it is full */ }
+    return { id: x.id, name: x.name, draft: !!x.draft, count: n, full: n >= SET_CAT_MAX };
+  }));
+  return sets.sort((a, b) => a.draft - b.draft);
+}
+// Writes a new set's draft now; its file's id, or null when the write failed
+async function draftNow(ed) {
+  clearTimeout(keepTimer);
+  keepDraft(ed);
+  while (DRAFTW.run) await DRAFTW.run;
+  return ed.draftId && !readStore(PENDING_PREFIX + ed.draftKey) ? ed.draftId : null;
+}
+// Saves a saved set's waiting changes now; its id, or null when changes are still unsaved
+async function savedNow(ed) {
+  if (ed.auto) {
+    clearTimeout(AUTO.timer);
+    if (AUTO.run) await AUTO.run;
+    if (edDirty(ed)) await autosave();
+  }
+  return edDirty(ed) ? null : ed.editId;
 }
 
 // The questions step shows each category's questions next to its suggestions
@@ -1714,7 +1771,8 @@ function btHtml() {
     <div class="bt-tabs">${e.cats.map((k, i) => `<button class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${k.name ? esc(k.name) : `<span class="qa-empty">Category ${i + 1}</span>`}${loadMark(catLoadState(i))}</button>`).join('')}${e.editId && e.cats.length < SET_CAT_MAX ? '<button class="btn bt-tab bt-tab-add" data-act="ed-cat-newpanel" title="Add a category" aria-label="Add a category">+</button>' : ''}</div>
     <div class="bt-cols">
       <div class="bt-col">
-        <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)} <button class="btn ed-mini" data-act="ed-cat" data-c="${c}">✎ Rename</button>${removeHtml(c)}${clips && e.editId && HELPER ? ` <button class="btn ed-mini" data-act="ed-trim" title="Trim this set's song clips">✂ Song clips</button>` : ''}</h3>
+        <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)} <button class="btn ed-mini" data-act="ed-cat" data-c="${c}">✎ Rename</button>${removeHtml(c)}${clips && HELPER ? ` <button class="btn ed-mini" data-act="ed-trim" title="Trim this set's audio clips">✂ Audio clipping</button>` : ''}${HELPER ? ` <button class="btn ed-mini${e.copy && e.copy.c === c ? ' on' : ''}" data-act="ed-copy" data-c="${c}" title="Copy this category to another question set">⧉ Copy to…</button>` : ''}</h3>
+        ${copyHtml(c)}
         ${cat.qs.map((q, r) => `
         <div class="bt-q-row" data-qrow="${r}">
         <span class="qa-pts">${VALUES[r]}</span>
@@ -2448,7 +2506,7 @@ const loadDraft = () => readStore(DRAFT_KEY);
 const newDraftKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // A new set as the helper saves it as a draft
 function draftBody(ed) {
-  const { panel, busy, error, result, typeMenu, aiHelp, sugg, cats, draftId, draftKey, ...editor } = ed;
+  const { panel, busy, error, result, typeMenu, aiHelp, sugg, cats, draftId, draftKey, naming, copy, ...editor } = ed;
   return { draft: true, name: ed.name || '', categories: cats || [], editor, suggestions: suggToStore(ed) };
 }
 // The new sets kept in this browser: { key, id (draft file or null), body, saved }
@@ -2561,7 +2619,7 @@ function keepEditor() {
   const ed = ED;
   keepTimer = setTimeout(() => {
     if (ed.editId) { try { if (ed.cats) localStorage.setItem(suggKey(ed.editId), JSON.stringify(suggToStore(ed))); } catch (e) { /* Browser storage full */ } }
-    else if (ed.mode !== 'surprise' && (ed.step !== 'mode' || ed.group.trim())) keepDraft(ed);
+    else if (ed.mode !== 'surprise' && (ed.step !== 'mode' || ed.group.trim() || ed.name.trim())) keepDraft(ed);
   }, 300);
 }
 // Opens a draft where it was left: from its browser copy, else from its file
@@ -2584,7 +2642,7 @@ async function openDraft(id, key) {
   }
   const editor = body.editor || {}, cats = Array.isArray(body.categories) && body.categories.length ? JSON.parse(JSON.stringify(body.categories)) : null;
   ED = upgradeEditor({ ...newEditor(), ...editor, name: typeof body.name === 'string' ? body.name : editor.name || '', cats, sugg: suggFromStore(body.suggestions, cats),
-    draftId: (copy && copy.id) || id || null, draftKey: copy ? copy.key : newDraftKey(), panel: null, busy: '', error: '', typeMenu: null, aiHelp: false });
+    draftId: (copy && copy.id) || id || null, draftKey: copy ? copy.key : newDraftKey(), panel: null, busy: '', error: '', typeMenu: null, aiHelp: false, naming: false, copy: null });
   qaModal = 3; render(); fillSuggestions();
 }
 // Deletes a draft's file, when it has one, and its browser copies
@@ -2746,6 +2804,16 @@ async function openTrim(id, kept) {
   TRIM.busy = ''; render();
   loadTrimAudio();
 }
+// The clipping page for a new set, on a copy of the editor's categories
+function openDraftTrim(kept) {
+  stopTrimSound(); stopPreview();
+  const ed = ED, tab = ed.tab || 0, clips = ed.cats.map((cat, c) => isClips(cat) ? c : -1).filter((c) => c >= 0);
+  TRIM = { id: null, ed, set: { name: (ed.name || '').trim() || 'New question set', categories: JSON.parse(JSON.stringify(ed.cats)) }, audio: {},
+    tab: kept ? kept.tab || 0 : Math.max(0, clips.indexOf(tab)), back: (kept && kept.back) || { tab }, busy: '', error: '', done: '', dirty: false };
+  if (kept && kept.set) { TRIM.set = kept.set; TRIM.dirty = true; }
+  VIEW = null; ED = null; qaModal = 5; render();
+  loadTrimAudio();
+}
 // The songs of every clip category, as [key, category, question]
 const trimSongs = () => !TRIM || !TRIM.set ? [] : TRIM.set.categories.flatMap((cat, c) => !isClips(cat) ? []
   : cat.qs.map((q, r) => [`${c}:${r}`, cat, q]));
@@ -2755,7 +2823,7 @@ async function loadTrimAudio() {
   for (;;) {
     if (TRIM !== t) return;
     // The open tab's songs first
-    const songs = trimSongs().filter(([k]) => !t.audio[k]), next = songs.find(([k]) => +k.split(':')[0] === trimTabCat()) || songs[0];
+    const songs = trimSongs().filter(([k, , q]) => !t.audio[k] && q.a), next = songs.find(([k]) => +k.split(':')[0] === trimTabCat()) || songs[0];
     if (!next) return;
     const [k, cat, q] = next;
     const a = t.audio[k] = { status: 'loading' };
@@ -2799,7 +2867,7 @@ function trimHtml() {
   const rows = trimSongs().filter(([k]) => +k.split(':')[0] === open).map(([k, cat, q]) => {
     const a = t.audio[k] || {}, w = a.status === 'ready' ? trimWindow(k, cat, q) : null;
     const sel = w ? `<div class="trim-sel" style="left:${(w.start / a.duration) * 100}%;width:${(w.len / a.duration) * 100}%"><span class="trim-len">${fmtLen(w.len)}</span><i class="trim-h l"></i><i class="trim-h r"></i></div>` : '';
-    const state = a.status === 'error' ? `<span class="trim-note">${esc(a.msg)}</span>` : a.status === 'ready' ? '' : '<span class="trim-note">Loading the preview…</span>';
+    const state = !q.a ? '<span class="trim-note">No answer yet</span>' : a.status === 'error' ? `<span class="trim-note">${esc(a.msg)}</span>` : a.status === 'ready' ? '' : '<span class="trim-note">Loading the preview…</span>';
     const r = +k.split(':')[1], lifted = trimRowDrag && trimRowDrag.c === open && trimRowDrag.r === r;
     return `
       <div class="trim-row" data-row="${r}">
@@ -2816,13 +2884,13 @@ function trimHtml() {
   <div class="modal-backdrop">
     <div class="modal qa trim">
       <div class="qa-head">
-        <h2>✂ Song clips${t.set ? ` · ${esc(t.set.name)}` : ''}</h2>
+        <h2>✂ Audio clipping${t.set ? ` · ${esc(t.set.name)}` : ''}</h2>
         <div class="row">${closeX('trim-back')}</div>
       </div>
       ${errorNote(t.error)}
       ${t.done ? `<p class="ed-done">${esc(t.done)}</p>` : ''}
       ${tabs}
-      <div class="trim-list">${rows || (t.set ? '<p class="muted">This set has no song categories.</p>' : '')}</div>
+      <div class="trim-list">${rows || (t.set ? '<p class="muted">This set has no song or theme tune categories.</p>' : '')}</div>
       ${t.busy ? busyNote(t.busy) : ''}
       <div class="row modal-actions"><span class="spacer"></span><button class="btn primary" data-act="trim-save" ${t.dirty && !t.busy ? '' : 'disabled'}>Save clips</button></div>
     </div>
@@ -2992,7 +3060,7 @@ function setsHtml() {
         ? `<span class="ed-warn-inline">${setPlayed(id) ? 'Delete? Its games stay in the history.' : 'Delete for good?'}</span><button class="btn ed-mini danger" data-act="set-delete-yes" data-id="${id}">🗑 Delete</button><button class="btn ed-mini" data-act="set-delete" data-id="">Keep</button>`
         : `<button class="btn ed-mini" data-act="set-view" data-id="${id}">👁 View</button>
            <button class="btn ed-mini" data-act="set-edit" data-id="${id}">✎ Edit</button>
-           ${songs && HELPER ? `<button class="btn ed-mini" data-act="set-trim" data-id="${id}">✂ Song clips</button>` : ''}
+           ${songs && HELPER ? `<button class="btn ed-mini" data-act="set-trim" data-id="${id}">✂ Audio clipping</button>` : ''}
            <button class="btn ed-mini" data-act="set-rename" data-id="${id}">✎ Rename</button>
            <button class="btn ed-mini" data-act="set-delete" data-id="${id}">🗑 Delete</button>`;
     return `
@@ -3591,13 +3659,14 @@ const handlers = {
     Object.assign(AUTO, { state: '', note: '', saved: false, again: false });
     qaModal = 3; render(); fillSuggestions();
   },
-  // From the editor to the set's song clips, saving changes first since that page works on the saved set
+  // From the editor to audio clipping: a saved set's changes are saved first, a new set's page works on the editor's songs
   async 'ed-trim'() {
+    if (!ED.editId) { openDraftTrim(); return; }
     const id = ED.editId, tab = ED.tab || 0;
     if (ED.auto) { if (!await leaveEditor()) return; }
     else if (edDirty(ED)) {
       let ok = false;
-      await edBusy('Saving the set and cutting the song clips…', async () => {
+      await edBusy('Saving the set and cutting the audio clips…', async () => {
         await api('PUT', `sets/${id}`, { name: ED.name.trim(), categories: ED.cats, suggestions: suggToStore() });
         try { localStorage.setItem(suggKey(id), JSON.stringify(suggToStore())); } catch (e) { /* Browser storage full */ }
         ok = true;
@@ -3642,11 +3711,50 @@ const handlers = {
   async 'ed-close'() { if (await leaveEditor()) openSets(); },
   'ed-autosave'() { AUTO.state = ''; autosave(); },
   'ed-mode'(b) { ED.mode = b.dataset.mode; render(); },
+  'ed-name'() {
+    ED.naming = !ED.naming; render();
+    setTimeout(() => { const f = document.querySelector('[data-ed-name]'); if (f) { f.focus(); f.select(); } });
+  },
+  'ed-name-save'() {
+    const f = document.querySelector('[data-ed-name]');
+    if (f) ED.name = f.value.trim();
+    ED.naming = false; keepEditor(); render();
+  },
+  // Lists the other sets; a new set's draft is written first so it is left out and can be copied from
+  async 'ed-copy'(b) {
+    const c = +b.dataset.c;
+    if (ED.copy && ED.copy.c === c) { ED.copy = null; render(); return; }
+    const ed = ED, copy = ed.copy = { c, sets: null, busy: false };
+    render();
+    const from = ed.editId || await draftNow(ed) || ed.draftId;
+    const sets = await copyTargets(from);
+    if (ed.copy !== copy) return;
+    copy.sets = sets;
+    if (ED === ed) render();
+  },
+  // Copies the category, as saved, to the chosen set
+  async 'ed-copy-to'(b) {
+    const ed = ED, copy = ed.copy, to = copy && (copy.sets || []).find((x) => x.id === b.dataset.id);
+    if (!to || to.full || copy.busy) return;
+    copy.busy = true; render();
+    try {
+      const from = ed.editId ? await savedNow(ed) : await draftNow(ed);
+      if (!from) throw new Error(ed.editId ? "Your last changes aren't saved yet. Save the set first, then copy the category." : "The set couldn't be written as a draft, so the category can't be copied. Try again.");
+      const out = await api('POST', `sets/${to.id}/copy-category`, { from, cat: copy.c });
+      to.count += 1; to.full = to.count >= SET_CAT_MAX;
+      toast(`Copied to “${to.name}”.${out.note ? ` ${out.note}` : ''}`);
+    } catch (err) { toast(err.message); }
+    copy.busy = false;
+    if (ED === ed) render();
+  },
   'ed-start'() {
     if (!AI_OK()) { ED.mode = 'together'; ED.step = 'cats'; ED.error = ''; render(); return; }
     if (ED.mode === 'surprise') {
       return edBusy('The AI helper is writing your surprise quiz… this takes a few minutes, longer with picture categories', async () => {
-        ED.result = await api('POST', 'ai/surprise', { ...edRequest(), count: +(ED.catCount || 6) }); ED.step = 'surprise-done';
+        const result = await api('POST', 'ai/surprise', { ...edRequest(), count: +(ED.catCount || 6) }), name = (ED.name || '').trim();
+        // The host's name replaces the AI helper's
+        if (name && name !== result.name) { try { await api('POST', `sets/${result.id}/rename`, { name }); result.name = name; } catch (e) { /* Keeps the AI helper's name */ } }
+        ED.result = result; ED.step = 'surprise-done';
       });
     }
     return edBusy('Asking the AI helper for category ideas… this can take a minute', async () => {
@@ -3736,13 +3844,21 @@ const handlers = {
   'set-trim'(b) { openTrim(b.dataset.id); },
   'trim-back'() {
     stopTrimSound();
-    const { id, back } = TRIM; TRIM = null;
+    const { id, back, ed } = TRIM; TRIM = null;
+    if (ed) { ED = ed; ED.tab = back.tab; qaModal = 3; render(); fillSuggestions(); return; }
     if (back) handlers['set-edit']({ dataset: { id, tab: back.tab } }); else openSets();
   },
   'trim-play'(b) { playTrim(b.dataset.k); },
   'trim-tab'(b) { stopTrimSound(); TRIM.tab = +b.dataset.i; render(); const l = document.querySelector('.trim-list'); if (l) l.scrollTop = 0; },
   async 'trim-save'() {
     const t = TRIM;
+    // A new set's clips go back to its editor and draft; they are cut when the set is saved
+    if (t.ed) {
+      trimCats().forEach((c) => { t.ed.cats[c].qs = JSON.parse(JSON.stringify(t.set.categories[c].qs)); });
+      keepDraft(t.ed);
+      t.dirty = false; t.done = 'The clips are kept with the draft. They are cut when the set is saved.'; render();
+      return;
+    }
     t.busy = 'Cutting the clips…'; t.error = ''; render();
     try {
       const out = await api('PUT', `sets/${t.id}`, { name: t.set.name, categories: t.set.categories, suggestions: t.set.suggestions });
@@ -3933,7 +4049,7 @@ const handlers = {
     if (!ED.name.trim()) { ED.error = 'Give the set a name.'; render(); return; }
     const songs = HELPER && ED.cats.some(isClips);
     const ed = ED;
-    return edBusy(songs ? 'Saving the set and cutting the song clips…' : 'Saving the set…', async () => {
+    return edBusy(songs ? 'Saving the set and cutting the audio clips…' : 'Saving the set…', async () => {
       const body = { name: ED.name.trim(), categories: ED.cats, suggestions: suggToStore() };
       let id = ED.editId, note = '';
       // Stop draft writes and wait for the one in flight
@@ -4286,6 +4402,8 @@ document.addEventListener('click', (e) => {
   if (typeMenuOff) { ED.typeMenu = null; if (!b || b.disabled) { const m = $('.type-menu'); if (m) m.remove(); } }
   // A click outside the help popup closes it
   if (ED && ED.aiHelp && !e.target.closest('.ai-help') && !(b && b.dataset.act === 'ai-help')) { ED.aiHelp = false; if (!b || b.disabled) render(); }
+  // A click outside Copy to… closes it
+  if (ED && ED.copy && !e.target.closest('.ed-copy') && !(b && b.dataset.act === 'ed-copy')) { ED.copy = null; if (!b || b.disabled) render(); }
   if (!b || b.disabled) return;
   ac();
   if (SELECT_ACTS.has(b.dataset.act)) sound.select();
@@ -4304,7 +4422,9 @@ document.addEventListener('keydown', (e) => {
   const t = e.target;
   if (e.key === 'Escape' && ED && ED.typeMenu) { e.preventDefault(); ED.typeMenu = null; render(); return; }
   if (e.key === 'Escape' && ED && ED.aiHelp) { e.preventDefault(); ED.aiHelp = false; render(); return; }
+  if (e.key === 'Escape' && ED && ED.copy) { e.preventDefault(); ED.copy = null; render(); return; }
   if (!t.dataset) return;
+  if (t.dataset.edName !== undefined && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); handlers[e.key === 'Enter' ? 'ed-name-save' : 'ed-name'](); return; }
   if (e.key === 'Escape' && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined)) hideSuggest(t);
   if (e.key !== 'Enter') return;
   if (t.dataset.ed === 'own') { e.preventDefault(); handlers['ed-own-add'](); return; }
@@ -5478,7 +5598,9 @@ function uiSnapshot() {
     ui.ed = { ...ed, ...(busy ? { interrupted: true } : {}) };
   }
   if (qaModal === 4) ui.sets = { renaming: SETS.renaming, deleting: SETS.deleting, clearing: SETS.clearing, ...(SETS.busy && !SETS.busy.startsWith('Loading') ? { error: RELOADED_BUSY } : {}) };
-  if (qaModal === 5 && TRIM) ui.trim = { id: TRIM.id, tab: TRIM.tab, back: TRIM.back, ...(TRIM.dirty && TRIM.set ? { set: TRIM.set } : {}), ...(TRIM.busy && TRIM.set ? { error: RELOADED_BUSY } : {}) };
+  // A new set's clipping page comes back over its editor
+  if (qaModal === 5 && TRIM && TRIM.ed) { const { busy, ...ed } = TRIM.ed; ui.ed = ed; }
+  if (qaModal === 5 && TRIM) ui.trim = { id: TRIM.id, ...(TRIM.ed ? { draft: true } : {}), tab: TRIM.tab, back: TRIM.back, ...(TRIM.dirty && TRIM.set ? { set: TRIM.set } : {}), ...(TRIM.busy && TRIM.set ? { error: RELOADED_BUSY } : {}) };
   if (THEME) {
     const making = THEME.busy.startsWith('The AI helper'), other = THEME.busy && !making && !THEME.busy.startsWith('Loading');
     ui.theme = { description: THEME.description, deleting: THEME.deleting,
@@ -5545,10 +5667,10 @@ async function restoreUi() {
     else if (ed.panel && ed.panel.searching) { searching = ed.panel.searching; ed.panel.searching = false; }
     if (ed.panel) ed.panel.linkBusy = false;
     if (ed.leaving) ed.error = '';
-    ED = upgradeEditor({ ...ed, busy: '', leaving: false }); qaModal = 3;
+    ED = upgradeEditor({ ...ed, busy: '', leaving: false, copy: null }); qaModal = 3;
     if (ED.editId) ED.auto = await canAutosave();
     const stale = !ED.editId && (ED.draftId || ED.draftKey) ? (await loadIndex(), staleEditor()) : null;
-    if (stale) { await reopenStale(stale); resend = []; searching = false; ui = { ...ui, fields: {}, scrolls: {} }; }
+    if (stale) { await reopenStale(stale); resend = []; searching = false; ui = { ...ui, fields: {}, scrolls: {}, trim: null }; }
     else if (interrupted) await settleInterrupted();
   } else if (ui.sets) {
     openSets(); await loadSets(); Object.assign(SETS, ui.sets);
@@ -5566,6 +5688,7 @@ async function restoreUi() {
   GAME_SETTINGS = !!ui.gameSettings && S.phase === 'board';
   if (typeof ui.piggy === 'number' && S.current) PIGGY = ui.piggy;
   if (ED) { resend.forEach(([c, pending]) => askSuggestions(c, pending.count, pending.points)); fillSuggestions(); }
+  if (ui.trim && ui.trim.draft && ED && !ED.editId && ED.cats) openDraftTrim(ui.trim);
   render();
   restoreFields(ui);
   placeTypeMenu();

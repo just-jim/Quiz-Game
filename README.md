@@ -44,9 +44,9 @@ Teams, players and every finished game are kept in `save_file.js`, which is part
 
 ### Song clips
 
-Song categories play a 2-second clip of each song. When you save a set with the helper running (on a Mac), it cuts each clip from the song's 30-second Apple preview and saves it in the set's folder, `question-sets/<set>/<category>/`, next to the set's questions in `set.js`. Clips are named after their points (`200.wav` to `1000.wav`). A set can have more than one song category; each gets its own folder.
+Song categories play a 2-second clip of each song. When you save a set with the helper running (on a Mac), it cuts each clip from the song's 30-second Apple preview and saves it in the set's folder, `question-sets/<set>/<category>/`, next to the set's questions in `set.js`. Clips are named after their points (`200.wav` to `1000.wav`). A set can have more than one song category; each gets its own folder. Theme tune categories work the same way with 5-second clips.
 
-To fine-tune them, open ⚙️ → Question sets and click **✂ Song clips** on the set. Each song shows its preview as a waveform with the clip as a highlighted window: drag the window to move it, drag its edges to make it shorter or longer (1 to 6 seconds), or click anywhere in the waveform to move it there. It plays each time you let go; **Save clips** cuts the new clips.
+To fine-tune them, open ⚙️ → Question sets and click **✂ Audio clipping** on the set, or click it on a song or theme tune category in the question editor. Each song shows its preview as a waveform with the clip as a highlighted window: drag the window to move it, drag its edges to make it shorter or longer (1 to 10 seconds), or click anywhere in the waveform to move it there. It plays each time you let go; **Save clips** cuts the new clips.
 
 In the question editor each song also shows its clip: ▶ plays the 2 seconds, ‹ and › move them half a second earlier or later, and ↻ jumps to another lively part of the song. The helper's first pick skips the opening seconds, but it can't hear the lyrics, so listen to each clip and move it if it gives the song away or sings the title. A song without a clip has no Play clip button in the game; the host can play it from a phone instead.
 
@@ -64,6 +64,10 @@ The players hear the clip once, and the timer starts when it ends. The host can 
 5. In ⚙️ → **Themes**, describe a new look and press **Make theme**.
 
 The AI helper can take a few minutes to make a quiz or a theme.
+
+Give the set a name on the first step. While the set is unfinished, **✎ Rename** next to its title changes the name.
+
+With the helper running, **⧉ Copy to…** on a category copies it, with its clips and pictures, to another finished or unfinished set.
 
 A **🔢 Multiple choice** category has questions with a few written options (one of 3 or one of 4). Second guess can't be played on its squares.
 
