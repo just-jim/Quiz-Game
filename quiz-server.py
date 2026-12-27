@@ -28,7 +28,9 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 PORT = 8765
-TYPES = (None, "music", "ballpark")
+TYPES = (None, "music", "theme", "ballpark")
+# Category types whose answers are played as audio clips
+CLIP_TYPES = ("music", "theme")
 # How many categories a set can have
 MIN_CATS, MAX_CATS = 3, 12
 VALUES = (200, 400, 600, 800, 1000)
@@ -83,7 +85,7 @@ def validate_set(data):
         for i, q in enumerate(qs, 1):
             if not isinstance(q, dict) or not _text(q.get("a")):
                 errors.append(f"{cat['name']} question {i}: needs an answer")
-            elif cat.get("type") != "music" and not _text(q.get("q")):
+            elif cat.get("type") not in CLIP_TYPES and not _text(q.get("q")):
                 errors.append(f"{cat['name']} question {i}: needs a question")
     return errors
 
@@ -95,7 +97,7 @@ def clean_set(data):
         out = {"name": cat["name"].strip()}
         if cat.get("type"):
             out["type"] = cat["type"]
-        if cat.get("type") == "music" and isinstance(cat.get("clips"), str) and re.fullmatch(r"[a-z0-9-]+", cat["clips"]):
+        if cat.get("type") in CLIP_TYPES and isinstance(cat.get("clips"), str) and re.fullmatch(r"[a-z0-9-]+", cat["clips"]):
             out["clips"] = cat["clips"]
         out["qs"] = [clean_question(q, cat.get("type")) for q in cat["qs"]]
         cats.append(out)
@@ -106,8 +108,8 @@ def clean_set(data):
     return out
 
 
-def clean_clip(clip):
-    """A song clip: where its preview is and which 2 seconds to use, and the saved file once it is cut."""
+def clean_clip(clip, kind=None):
+    """A song or theme clip: where its preview is and which part to use, and the saved file once it is cut."""
     if not isinstance(clip, dict):
         return None
     out = {}
@@ -118,10 +120,10 @@ def clean_clip(clip):
         except (TypeError, ValueError):
             out["start"] = 0.0
         try:
-            length = float(clip.get("len", CLIP_SECONDS))
+            length = float(clip.get("len", clip_seconds(kind)))
         except (TypeError, ValueError):
-            length = CLIP_SECONDS
-        if abs(length - CLIP_SECONDS) > 0.01:
+            length = clip_seconds(kind)
+        if abs(length - clip_seconds(kind)) > 0.01:
             out["len"] = round(min(max(length, CLIP_MIN), CLIP_MAX), 2)
     for field in ("file", "was"):
         if isinstance(clip.get(field), str) and re.fullmatch(r"[0-9]+\.(wav|mp3|m4a)", clip[field]):
@@ -140,10 +142,10 @@ EXPLAINED_AFTER = re.compile(r"\s+[–—-]\s+(.+)$")
 def answer_only(q, kind=None):
     """Moves anything besides the answer itself over to the host hint. Song titles keep their brackets."""
     a, moved = str(q.get("a") or ""), []
-    found = EXTRA_IN_BRACKETS if kind == "music" else IN_BRACKETS
+    found = EXTRA_IN_BRACKETS if kind in CLIP_TYPES else IN_BRACKETS
     moved += [m.group(1).strip() for m in found.finditer(a)]
     a = found.sub("", a)
-    for after in ((EXTRA_AFTER,) if kind == "music" else (EXTRA_AFTER, EXPLAINED_AFTER)):
+    for after in ((EXTRA_AFTER,) if kind in CLIP_TYPES else (EXTRA_AFTER, EXPLAINED_AFTER)):
         tail = after.search(a)
         if tail:
             moved.append(tail.group(1).strip())
@@ -166,13 +168,13 @@ def pure_answers(data):
 
 
 def clean_question(q, kind=None):
-    out = {} if kind == "music" else {"q": str(q.get("q", "")).strip()}
+    out = {} if kind in CLIP_TYPES else {"q": str(q.get("q", "")).strip()}
     out["a"] = str(q["a"]).strip()
     if _text(q.get("h")):
         out["h"] = q["h"].strip()
     if q.get("closest") is True and kind != "ballpark":
         out["closest"] = True
-    clip = clean_clip(q.get("clip")) if kind == "music" else None
+    clip = clean_clip(q.get("clip"), kind) if kind in CLIP_TYPES else None
     if clip:
         out["clip"] = clip
     return out
@@ -188,7 +190,7 @@ def clip_owners(data):
         return None
     owners = {}
     for cat in data["categories"]:
-        if cat.get("type") == "music" and cat.get("clips"):
+        if cat.get("type") in CLIP_TYPES and cat.get("clips"):
             for q in cat["qs"]:
                 for field in ("file", "was"):
                     name = (q.get("clip") or {}).get(field)
@@ -230,7 +232,7 @@ class Store:
             if data and not data.get("deleted"):
                 updated = datetime.fromtimestamp(self._path(sid).stat().st_mtime).isoformat(timespec="seconds")
                 entry = {"id": sid, "name": data["name"], "updated": updated}
-                if any(c.get("type") == "music" for c in data["categories"]):
+                if any(c.get("type") in CLIP_TYPES for c in data["categories"]):
                     entry["songs"] = True
                 sets.append(entry)
         return sorted(sets, key=lambda s: s["name"].lower())
@@ -311,8 +313,10 @@ class Store:
 
 # Song clips: 2 seconds of a song's 30-second preview from Apple, decoded with macOS's afconvert
 CLIP_SECONDS = 2.0
+# Length of a theme tune clip
+THEME_SECONDS = 5.0
 # Shortest and longest clip the host can trim to
-CLIP_MIN, CLIP_MAX = 1.0, 6.0
+CLIP_MIN, CLIP_MAX = 1.0, 10.0
 # Suggestions at each difficulty for a category, and how many extra to ask for in case some repeat
 SUGGESTIONS, SUGGEST_SPARE = 10, 2
 # Seconds the clip fades in and out over
@@ -354,6 +358,18 @@ def preview_allowed(url):
     """Previews are only fetched from Apple's servers."""
     host = urlparse(url).hostname or ""
     return url.startswith("https://") and (host.endswith(".apple.com") or host.endswith(".mzstatic.com"))
+
+
+def clip_seconds(kind):
+    """The default clip length for a category type."""
+    return THEME_SECONDS if kind == "theme" else CLIP_SECONDS
+
+
+def search_term(q, kind):
+    """What to search Apple for to find a question's preview."""
+    if kind == "theme":
+        return f"{q['a']} theme"
+    return f"{q['a']} {q.get('h', '')}".strip()
 
 
 def find_preview(term):
@@ -593,7 +609,7 @@ def question_shape(n):
 
 def question_key(q, kind=None):
     """Text that identifies a question: the song for music, else the question, ignoring case, accents and punctuation."""
-    text = str((q or {}).get("a" if kind == "music" else "q") or "")
+    text = str((q or {}).get("a" if kind in CLIP_TYPES else "q") or "")
     text = unicodedata.normalize("NFKD", text.lower())
     return "".join(ch for ch in text if ch.isalnum())
 
@@ -667,7 +683,7 @@ class App:
         A song without a chosen clip gets the automatic one. Returns the songs that couldn't get a clip."""
         data = self.store.get_set(sid)
         folder = self.store.root / sid
-        songs = [cat for cat in data["categories"] if cat.get("type") == "music"]
+        songs = [cat for cat in data["categories"] if cat.get("type") in CLIP_TYPES]
         # Every saved file is read before anything is written, as a renamed category may take another's folder.
         # keep: files whose clip is unchanged; was: the file a changed clip had, used if its new cut fails
         keep, was = {}, {}
@@ -689,16 +705,17 @@ class App:
             while name in used:
                 name, n = f"{base}-{n}", n + 1
             for r, q in enumerate(cat["qs"]):
+                kind = cat["type"]
                 clip = {key: v for key, v in (q.get("clip") or {}).items() if key in ("url", "start", "len")}
                 saved = keep.get((k, r))
                 if not saved:
                     try:
                         if not clip.get("url"):
-                            url = find_preview(f"{q['a']} {q.get('h', '')}".strip())
+                            url = find_preview(search_term(q, kind))
                             clip = {"url": url, "start": clip_starts(preview_wav(url))[0][0]}
                         target = folder / name / f"{VALUES[r]}.wav"
                         target.parent.mkdir(parents=True, exist_ok=True)
-                        cut_clip(preview_wav(clip["url"]), clip["start"], target, clip.get("len", CLIP_SECONDS))
+                        cut_clip(preview_wav(clip["url"]), clip["start"], target, clip.get("len", clip_seconds(kind)))
                         q["clip"] = {**clip, "file": target.name}
                         continue
                     except (ApiError, OSError, ValueError, EOFError, wave.Error, IndexError):
@@ -753,7 +770,7 @@ class App:
         used = []
         for s in self.store.list_sets():
             for cat in self.store.get_set(s["id"])["categories"]:
-                used += [q["a"] if cat.get("type") == "music" else q["q"] for q in cat["qs"]]
+                used += [q["a"] if cat.get("type") in CLIP_TYPES else q["q"] for q in cat["qs"]]
         if not used:
             return ""
         return ("\nThese questions (and songs) are already in the saved question sets. Don't use any of them, "
@@ -769,7 +786,7 @@ class App:
                 if key in used:
                     options = self.ai_alternatives({**req, "category": {"name": cat["name"], "type": kind},
                                                     "points": VALUES[r], "current": q,
-                                                    "avoid": [x.get("a" if kind == "music" else "q") for x in cat["qs"]]},
+                                                    "avoid": [x.get("a" if kind in CLIP_TYPES else "q") for x in cat["qs"]]},
                                                    skip=used)["options"]
                     if not options:
                         raise ApiError(502, "Claude kept suggesting questions that are already used. Please try again.")

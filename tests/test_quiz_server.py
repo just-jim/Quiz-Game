@@ -370,6 +370,41 @@ class ClipTests(unittest.TestCase):
         self.assertEqual(qs.clean_clip({"url": "https://a.apple.com/x", "start": 1, "len": 30})["len"], qs.CLIP_MAX)
         self.assertNotIn("len", qs.clean_clip({"url": "https://a.apple.com/x", "start": 1, "len": 2}))
 
+    def test_theme_categories_get_five_second_clips(self):
+        import wave
+        data = sample_set("Themes")
+        data["categories"][0]["type"] = "theme"
+        sid = self.app.save_set(data)["id"]
+        cat = self.app.store.get_set(sid)["categories"][0]
+        self.assertEqual((cat["type"], cat["clips"]), ("theme", "name-that-tune"))
+        with wave.open(str(self.dir / "question-sets" / sid / "name-that-tune" / "200.wav")) as w:
+            self.assertAlmostEqual(w.getnframes() / w.getframerate(), 5.0, places=2)
+
+    def test_a_theme_trimmed_to_two_seconds_stays_two(self):
+        self.assertEqual(qs.clean_clip({"url": "https://a.apple.com/x", "start": 1, "len": 2}, "theme")["len"], 2.0)
+        self.assertNotIn("len", qs.clean_clip({"url": "https://a.apple.com/x", "start": 1, "len": 5}, "theme"))
+        self.assertNotIn("len", qs.clean_clip({"url": "https://a.apple.com/x", "start": 1, "len": 2}, "music"))
+
+    def test_themes_are_searched_as_themes(self):
+        self.assertEqual(qs.search_term({"a": "Friends", "h": "TV series, 1994"}, "theme"), "Friends theme")
+        self.assertEqual(qs.search_term({"a": "Toxic", "h": "Britney Spears"}, "music"), "Toxic Britney Spears")
+
+    def test_theme_answers_keep_their_brackets(self):
+        self.assertEqual(qs.answer_only({"a": "Star Wars (A New Hope)"}, "theme")["a"], "Star Wars (A New Hope)")
+
+    def test_a_theme_without_a_preview_has_no_clip(self):
+        data = sample_set("No preview")
+        data["categories"][0]["type"] = "theme"
+        find = qs.find_preview
+        qs.find_preview = lambda term: (_ for _ in ()).throw(qs.ApiError(404, "none"))
+        try:
+            out = self.app.save_set(data)
+        finally:
+            qs.find_preview = find
+        self.assertIn("No clip could be saved", out["note"])
+        self.assertNotIn("file", self.app.store.get_set(out["id"])["categories"][0]["qs"][0].get("clip") or {})
+
+
     def test_sets_with_songs_are_marked(self):
         self.app.save_set(sample_set("Songs"))
         plain = sample_set("Plain")
