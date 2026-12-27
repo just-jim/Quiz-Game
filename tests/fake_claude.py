@@ -38,6 +38,8 @@ elif "TASK: suggestions" in prompt:
     pts = int(level.group(1)) if level else None
     tag = f"{pts}-" if pts else ""
     reply({"options": [{"points": pts or [200, 400, 600, 800, 1000][i % 5], "q": f"Idea {tag}{i}?", "a": f"Ans {tag}{i}"} for i in range(count)]})
+elif "TASK: images" in prompt:
+    reply({"images": [f"https://img.example/{n}.jpg" for n in ("a", "dead", "b", "c")]})
 elif "TASK: alternatives" in prompt:
     reply({"options": [{"q": f"Option {i}?", "a": f"Ans {i}"} for i in range(10)]})
 elif "TASK: questions" in prompt or "TASK: surprise" in prompt:

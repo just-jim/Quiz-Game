@@ -67,12 +67,19 @@ STILL_JPEG = make_jpeg(OFFLINE)
 qs.IMAGE_CACHE = OFFLINE / "images"
 
 
+# What the TMDB stand-in answers, and the requests it saw
+TMDB = {"search": b'{"results": []}', "images": b'{"backdrops": []}', "calls": []}
+
+
 def fake_fetch(url, timeout, headers=None):
+    if url.startswith("https://api.themoviedb.org/"):
+        TMDB["calls"].append((url, headers or {}))
+        return TMDB["images"] if "/images" in url else TMDB["search"]
     if "dead" in url:
         raise qs.ApiError(502, "dead link")
     if url.endswith(".html"):
         return b"<html>"
-    if url.startswith("https://image.tmdb.org/"):
+    if url.startswith(("https://image.tmdb.org/", "https://img.example/")):
         return STILL_JPEG
     raise OSError(f"no network in tests: {url}")
 
@@ -509,9 +516,73 @@ class PictureTests(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
         self.app = qs.App(self.dir)
+        self.old_key_file = qs.TMDB_KEY_FILE
+        qs.TMDB_KEY_FILE = self.dir / "tmdb-key.txt"
+        TMDB["calls"].clear()
+        TMDB["search"] = b'{"results": [{"id": 7}]}'
+        TMDB["images"] = json.dumps({"backdrops": [
+            {"file_path": "/small.jpg", "width": 1920}, {"file_path": "/big.jpg", "width": 3840}]}).encode()
+        os.environ["QUIZ_CLAUDE_CMD"] = json.dumps(FAKE)
 
     def tearDown(self):
+        qs.TMDB_KEY_FILE = self.old_key_file
+        os.environ.pop("QUIZ_CLAUDE_CMD", None)
         shutil.rmtree(self.dir)
+
+    def test_stills_come_from_tmdb_with_a_key(self):
+        self.app.set_tmdb_key("eyJ.test")
+        out = self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})
+        self.assertEqual(out["source"], "tmdb")
+        self.assertEqual(out["images"][:2], ["https://image.tmdb.org/t/p/w1280/big.jpg", "https://image.tmdb.org/t/p/w1280/small.jpg"])
+        search_url, headers = TMDB["calls"][0]
+        self.assertIn("query=Jaws", search_url)
+        self.assertIn("year=1975", search_url)
+        self.assertEqual(headers.get("Authorization"), "Bearer eyJ.test")
+
+    def test_a_short_key_goes_in_the_address(self):
+        self.app.set_tmdb_key("abc123")
+        self.app.find_images({"type": "still", "a": "Jaws"})
+        url, headers = TMDB["calls"][0]
+        self.assertIn("api_key=abc123", url)
+        self.assertNotIn("Authorization", headers)
+
+    def test_without_a_key_claude_searches_the_web(self):
+        out = self.app.find_images({"type": "still", "a": "Jaws"})
+        self.assertEqual(out["source"], "web")
+        self.assertEqual(TMDB["calls"], [])
+        self.assertTrue(out["images"])
+
+    def test_skipped_and_broken_links_are_left_out(self):
+        out = self.app.find_images({"type": "still", "a": "Jaws", "skip": ["https://img.example/a.jpg"]})
+        self.assertNotIn("https://img.example/a.jpg", out["images"])
+        self.assertFalse([u for u in out["images"] if "dead" in u])
+        self.assertIn("https://img.example/b.jpg", out["images"])
+
+    def test_no_working_pictures_is_an_error(self):
+        skip = [f"https://img.example/{n}.jpg" for n in "abc"]
+        with self.assertRaises(qs.ApiError) as ctx:
+            self.app.find_images({"type": "still", "a": "Jaws", "skip": skip})
+        self.assertEqual(ctx.exception.status, 502)
+
+    def test_the_key_is_kept_out_of_git_and_status_tells_if_it_is_set(self):
+        self.assertFalse(self.app.status()["tmdb"])
+        self.assertEqual(self.app.set_tmdb_key("abc123"), {"ok": True})
+        status = self.app.status()
+        self.assertTrue(status["tmdb"])
+        self.assertNotIn("abc123", json.dumps(status))
+        self.assertIn("tmdb-key.txt", (qs.ROOT / ".gitignore").read_text())
+        with self.assertRaises(qs.ApiError):
+            self.app.set_tmdb_key("  ")
+        with self.assertRaises(qs.ApiError):
+            self.app.set_tmdb_key("x" * 501)
+
+    def test_the_picture_route_serves_the_cached_file(self):
+        handler = qs.Handler.__new__(qs.Handler)
+        handler.app, handler.headers = self.app, {}
+        handler.path = "/api/images/file?url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw1280%2Fbig.jpg"
+        out = handler._api("GET")
+        self.assertEqual(out.read_bytes(), STILL_JPEG)
+        self.assertEqual(qs.picture_type(out), "image/jpeg")
 
     def test_a_still_category_saves_its_pictures(self):
         data = sample_set("Films")

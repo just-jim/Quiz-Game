@@ -443,16 +443,18 @@ def _ssl_context():
 SSL_CONTEXT = _ssl_context()
 
 
-def fetch(url, timeout):
+def fetch(url, timeout, headers=None):
     """The bytes at an https address, through curl when Python's own download fails."""
+    sent = {**HEADERS, **(headers or {})}
     try:
-        with urlopen(Request(url, headers=HEADERS), timeout=timeout, context=SSL_CONTEXT) as res:
+        with urlopen(Request(url, headers=sent), timeout=timeout, context=SSL_CONTEXT) as res:
             return res.read()
     except OSError as err:
         curl = shutil.which("curl")
         if not curl:
             raise
-        run = subprocess.run([curl, "-fsSL", "--max-time", str(timeout), "-A", HEADERS["User-Agent"], url], capture_output=True)
+        extra = [arg for k, v in (headers or {}).items() for arg in ("-H", f"{k}: {v}")]
+        run = subprocess.run([curl, "-fsSL", "--max-time", str(timeout), "-A", HEADERS["User-Agent"], *extra, url], capture_output=True)
         if run.returncode != 0:
             raise OSError(run.stderr.decode("utf-8", "replace").strip()[:200] or str(err))
         return run.stdout
@@ -635,6 +637,47 @@ def cached_image(url):
     return final
 
 
+def picture_type(path):
+    """The content type of a cached picture."""
+    return {".png": "image/png", ".webp": "image/webp", ".gif": "image/gif"}.get(path.suffix, "image/jpeg")
+
+
+def tmdb_get(key, path, **params):
+    """The JSON TMDB answers for a request, sent with the key."""
+    headers = {}
+    if key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {key}"
+    else:
+        params["api_key"] = key
+    try:
+        return json.loads(fetch(f"https://api.themoviedb.org/3/{path}?{urlencode(params)}", 20, headers))
+    except (ApiError, OSError, ValueError):
+        return {}
+
+
+def tmdb_stills(key, title, year=None):
+    """Picture links for a film from TMDB, widest first, at most 12."""
+    params = {"query": title}
+    if year:
+        params["year"] = year
+    found = tmdb_get(key, "search/movie", **params).get("results") or []
+    if not found or not isinstance(found[0], dict) or "id" not in found[0]:
+        return []
+    images = tmdb_get(key, f"movie/{found[0]['id']}/images", include_image_language="null")
+    backdrops = [b for b in images.get("backdrops") or [] if isinstance(b, dict) and b.get("file_path")]
+    backdrops.sort(key=lambda b: b.get("width") or 0, reverse=True)
+    return ["https://image.tmdb.org/t/p/w1280" + b["file_path"] for b in backdrops[:12]]
+
+
+# What Claude is asked to find for each picture type
+IMAGE_WANTS = {
+    "still": "real frames from the film \"{a}\"{year}, without titles, captions or text on them (sites such as FILMGRAB have these)",
+    "logo": "the logo of \"{a}\"{year}, on a plain background",
+    "zoom": "a large, sharp picture of \"{a}\"{year}",
+    "figure": "a clear picture of \"{a}\"{year} with a plain background",
+}
+
+
 def save_picture(src, out, kind):
     """Writes a picture to out as JPEG (PNG for silhouettes), with its longest side at most 2560 pixels."""
     fmt = "png" if kind == "figure" else "jpeg"
@@ -815,6 +858,10 @@ def describe_group(req):
     return text
 
 
+# Where the TMDB key is kept
+TMDB_KEY_FILE = ROOT / "tmdb-key.txt"
+
+
 class App:
     def __init__(self, root=ROOT):
         self.root = Path(root)
@@ -830,7 +877,64 @@ class App:
             found = proc.returncode == 0
         except (OSError, subprocess.TimeoutExpired):
             found = False
-        return {"ok": True, "claude": found}
+        return {"ok": True, "claude": found, "tmdb": bool(self.tmdb_key())}
+
+    def tmdb_key(self):
+        try:
+            return TMDB_KEY_FILE.read_text(encoding="utf-8").strip()
+        except OSError:
+            return ""
+
+    def set_tmdb_key(self, key):
+        key = str(key or "").strip()
+        if not key or len(key) > 500:
+            raise ApiError(400, "Paste the TMDB key (up to 500 characters).")
+        TMDB_KEY_FILE.write_text(key + "\n", encoding="utf-8")
+        return {"ok": True}
+
+    def web_images(self, kind, title, year):
+        """Picture links Claude finds on the web."""
+        wants = IMAGE_WANTS[kind].format(a=title, year=f" ({year})" if year else "")
+        prompt = (f"TASK: images\nSearch the web for {wants}. Give direct links to image files (.jpg, .png or .webp), "
+                  "not pages, at most 10.\nReply with JSON only, no other text, in exactly this shape:\n"
+                  '{"images": ["https://...", "https://..."]}')
+        text = run_claude(prompt, ["WebSearch", "WebFetch"], timeout=180, model="sonnet", effort="low", system=JSON_SYSTEM)
+        try:
+            links = extract_json(text).get("images")
+        except ValueError:
+            raise ApiError(502, "Claude did not answer in the expected format. Please try again.")
+        return [u for u in links if isinstance(u, str)] if isinstance(links, list) else []
+
+    def find_images(self, req):
+        """Up to 6 working pictures for a question: TMDB first for stills, then Claude's web search."""
+        kind, title, year = req.get("type"), str(req.get("a") or "").strip(), str(req.get("h") or "").strip()
+        if kind not in PICTURE_TYPES or not title:
+            raise ApiError(400, "Say what kind of picture and what it shows.")
+        skip = {u for u in req.get("skip") or [] if isinstance(u, str)}
+        key = self.tmdb_key()
+        tmdb = tmdb_stills(key, title, year) if kind == "still" and key else []
+        links = [(u, "tmdb") for u in tmdb]
+        if len(tmdb) < 3:
+            try:
+                links += [(u, "web") for u in self.web_images(kind, title, year)]
+            except ApiError:
+                if not tmdb:
+                    raise
+        images, sources = [], []
+        for url, source in links:
+            if url in skip or url in images:
+                continue
+            try:
+                cached_image(url)
+            except ApiError:
+                continue
+            images.append(url)
+            sources.append(source)
+            if len(images) == 6:
+                break
+        if not images:
+            raise ApiError(502, "No pictures found. Try again or paste a link.")
+        return {"images": images, "source": "tmdb" if "tmdb" in sources else "web"}
 
     def save_set(self, data, sid=None):
         """Saves a set, and the clips of its song categories and the pictures of its picture categories next to it."""
@@ -1415,6 +1519,12 @@ class Handler(SimpleHTTPRequestHandler):
         route = (method, *parts[:1])
         if route == ("GET", "status"):
             return app.status()
+        if route == ("POST", "images") and parts[1:] == ["find"]:
+            return app.find_images(self._body())
+        if route == ("GET", "images") and parts[1:] == ["file"]:
+            return cached_image((parse_qs(urlparse(self.path).query).get("url") or [""])[0])
+        if route == ("PUT", "tmdb-key"):
+            return app.set_tmdb_key(self._body().get("key"))
         if parts[:1] == ["sets"]:
             if method == "GET" and len(parts) == 1:
                 return {"sets": app.store.list_sets()}
@@ -1462,7 +1572,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             out = self._api(method)
             if isinstance(out, Path):
-                return self._file(out, "audio/wav")
+                return self._file(out, "audio/wav" if out.suffix == ".wav" else picture_type(out))
             self._json(200, out)
         except ApiError as err:
             self._json(err.status, {"error": str(err)})
