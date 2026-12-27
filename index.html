@@ -212,6 +212,8 @@
   .ed-note { margin: 0 0 12px; color: var(--muted); font-size: clamp(13px, 0.9vw, 18px); }
   .ed-error { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255,107,107,0.16); color: #ffd0d0; font-size: clamp(13px, 0.9vw, 18px); }
   .ed-done { font-size: clamp(15px, 1.1vw, 22px); margin: 0 0 12px; }
+  .clear-list { padding-left: 1.4em; }
+  .clear-list li { margin: 2px 0; }
   .ed-hint { margin: 12px 0 0; font-size: clamp(12px, 0.85vw, 16px); }
   .ed-busy { position: absolute; inset: 0; border-radius: 18px; background: var(--veil); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 3; }
   .ed-busy p { margin: 0; max-width: 32em; font-size: clamp(15px, 1.1vw, 22px); }
@@ -5220,7 +5222,7 @@ function clearHtml() {
   <div class="modal-backdrop">
     <div class="modal fit confirm-modal">
       <div class="qa-head"><h2>🗑 Clear all data</h2>${closeX('clear-close')}</div>
-      <p class="ed-done">${counts.join(' · ')}</p>
+      <ul class="ed-done clear-list">${counts.map((c) => `<li>${c}</li>`).join('')}</ul>
       <p class="ed-note">The quiz name, theme and TMDB key stay.</p>
       ${blocked ? `<p class="ed-note">${SETS_HELPER}</p>` : ''}
       ${errorNote(CLEAR.error)}
