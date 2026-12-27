@@ -3638,7 +3638,7 @@ const handlers = {
     const t = TRIM;
     t.busy = 'Cutting the clips…'; t.error = ''; render();
     try {
-      const out = await api('PUT', `sets/${t.id}`, { name: t.set.name, categories: t.set.categories });
+      const out = await api('PUT', `sets/${t.id}`, { name: t.set.name, categories: t.set.categories, suggestions: t.set.suggestions });
       t.set = JSON.parse(JSON.stringify(await loadSet(t.id)));
       // The set in play picks up the new clips
       if (ACTIVE && ACTIVE.id === t.id) await useSet(t.id);
@@ -3955,7 +3955,7 @@ const handlers = {
       if (HELPER) await api('POST', `sets/${id}/rename`, { name });
       else {
         const set = await loadSet(id);
-        const saved = await saveSetLocally(id, { name, categories: set.categories });
+        const saved = await saveSetLocally(id, { name, categories: set.categories, suggestions: set.suggestions });
         if (saved.downloaded) SETS.done = saved.note;
       }
       if (ACTIVE && ACTIVE.id === id && !SETS.done) ACTIVE.name = name;
