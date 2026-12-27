@@ -437,6 +437,40 @@ class ClaudeTests(unittest.TestCase):
         self.assertIn("Hogwarts", text)
         self.assertNotIn("Hogwarts", qs.describe_group({"group": "friends", "language": "English"}))
 
+    def test_theme_suggestions_are_titles_with_what_they_are(self):
+        prompts = []
+        self.app._ask = lambda task, body, shape, quality=None: prompts.append(body) or {"options": [{"a": "Friends (TV)", "h": "TV series, 1994", "points": 200}]}
+        out = self.app.ai_suggestions({"category": {"name": "TV themes", "type": "theme"}, "count": 1, "points": 200})["options"][0]
+        self.assertEqual((out["a"], out["h"]), ("Friends (TV)", "TV series, 1994"))
+        self.assertNotIn("q", out)
+        self.assertIn("theme", prompts[0].lower())
+
+    def test_theme_alternatives_need_no_q(self):
+        self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Jaws", "h": "Film, 1975"}]}
+        out = self.app.ai_alternatives({"category": {"name": "Film themes", "type": "theme"}, "points": 400})["options"]
+        self.assertEqual([(o["a"], o["h"]) for o in out], [("Jaws", "Film, 1975")])
+
+    def test_category_ideas_may_be_theme_tunes(self):
+        self.app._ask = lambda task, body, shape, quality=None: {"categories": [{"name": f"Idea {i}", "example": {"q": "", "a": ""}} for i in range(19)] + [{"name": "TV Themes", "type": "theme", "example": {"q": "A clip plays", "a": "Friends"}}]}
+        out = self.app.ai_categories({"group": "friends"})["categories"]
+        self.assertIn(("TV Themes", "theme"), [(c["name"], c.get("type")) for c in out])
+
+    def test_category_ideas_still_drop_music_without_instructions(self):
+        self.app._ask = lambda task, body, shape, quality=None: {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": "Hits", "type": "music", "example": {}}]}
+        out = self.app.ai_categories({"group": "friends"})["categories"]
+        self.assertNotIn("Hits", [c["name"] for c in out])
+
+    def test_question_shape_offers_theme_and_surprise_leaves_it_out(self):
+        self.assertIn('"theme"', qs.question_shape(6))
+        prompts = []
+        def ask(task, body, shape, quality=None):
+            prompts.append(body)
+            raise qs.ApiError(502, "stop")
+        self.app._ask = ask
+        with self.assertRaises(qs.ApiError):
+            self.app.ai_surprise({})
+        self.assertIn("Leave out music and theme", prompts[0])
+
     def test_extract_json_from_fenced_text(self):
         self.assertEqual(qs.extract_json('Sure!\n```json\n{"a": 1}\n```'), {"a": 1})
         self.assertEqual(qs.extract_json('{"a": {"b": 2}}'), {"a": {"b": 2}})

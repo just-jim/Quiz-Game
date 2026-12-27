@@ -599,10 +599,14 @@ ALT_QUALITY = (
 )
 
 
+THEME_NOTE = (" It is a theme tune category: give films or series whose main theme is well known, the title as the answer "
+              "and what it is (film or TV series and year) as the hint, with no question text.")
+
+
 def question_shape(n):
     return (
-        '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "ballpark" (omit for normal), '
-        '"qs": [5 x {"q": "question (omit for music)", "a": "short answer, nothing else", "h": "optional host hint, with any accepted alternatives", '
+        '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "theme" | "ballpark" (omit for normal), '
+        '"qs": [5 x {"q": "question (omit for music and theme)", "a": "short answer, nothing else", "h": "optional host hint, with any accepted alternatives", '
         '"closest": true (only for year or big-number answers outside the ballpark category)}]}]}'
     )
 
@@ -815,6 +819,7 @@ class App:
                 f"{describe_group(req)}\nSuggest at least 20 quiz categories that follow the host's instructions "
                 f"exactly: {wish}\nEvery category must fit those instructions; don't add other kinds for variety. "
                 "A category where teams hear a short song clip and name the song and artist gets \"type\": \"music\"; "
+                "one where teams hear a short clip of a film or series theme tune and name the title gets \"type\": \"theme\"; "
                 "one where teams guess a number and the closest team wins gets \"type\": \"ballpark\"; leave out type "
                 "for any other category."
             )
@@ -823,17 +828,19 @@ class App:
                 f"{describe_group(req)}\nSuggest at least 20 varied quiz categories, grouped across kinds (words and "
                 "language, guessing and logic, pop culture, everyday mysteries, light-hearted, music). Mix classic trivia "
                 "with other kinds. Don't suggest song or estimation categories: the game always offers Name That Tune and "
-                "Ballpark It."
+                "Ballpark It. You may suggest up to 2 categories of film or series theme tunes, each with \"type\": \"theme\"."
             )
         if exclude:
             body += f"\nDo not repeat these: {', '.join(exclude)}."
-        out = self._ask("categories", body, '{"categories": [20+ x {"name": "...", "type?": "music|ballpark", "example": {"q": "...", "a": "..."}}]}')
+        out = self._ask("categories", body, '{"categories": [20+ x {"name": "...", "type?": "music|theme|ballpark", "example": {"q": "...", "a": "..."}}]}')
         ideas, taken = [], {x.lower() for x in exclude}
         for c in out.get("categories") or []:
             if not isinstance(c, dict) or not _text(c.get("name")) or c["name"].strip().lower() in taken:
                 continue
-            kind = c.get("type") if wish and c.get("type") in ("music", "ballpark") else None
+            kind = c.get("type") if c.get("type") in (TYPES[1:] if wish else ("theme",)) else None
             if c.get("type") and not kind:
+                continue
+            if kind == "theme" and not wish and sum(i.get("type") == "theme" for i in ideas) >= 2:
                 continue
             ex = c.get("example") if isinstance(c.get("example"), dict) else {}
             ideas.append({"name": c["name"].strip(), **({"type": kind} if kind else {}),
@@ -875,12 +882,13 @@ class App:
             "Make 3 of them fit the players described above; make the other 7 anything that suits the category and "
             "would be a great question at this party, beyond what the description mentions."
             + (" It is a music category: give songs as answers and the artist as the hint, with no question text." if kind == "music" else "")
+            + (THEME_NOTE if kind == "theme" else "")
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
         )
         out = self._ask("alternatives", body, '{"options": [10 x {"q": "...", "a": "...", "h": "optional", "closest": true (optional)}]}',
                         quality=ALT_QUALITY)
         options = [clean_question(answer_only(o, kind), kind) for o in out.get("options") or []
-                   if isinstance(o, dict) and _text(o.get("a")) and (kind == "music" or _text(o.get("q")))]
+                   if isinstance(o, dict) and _text(o.get("a")) and (kind in CLIP_TYPES or _text(o.get("q")))]
         if not options:
             raise ApiError(502, "Claude gave too few options. Please try again.")
         # Leave out anything in the avoid list, and when replacing a repeat, anything in skip
@@ -909,6 +917,7 @@ class App:
             "fit the players described above; make the rest anything that suits the category and would be a great "
             "question at this party, beyond what the description mentions."
             + (" It is a music category: give songs as answers and the artist as the hint, with no question text." if kind == "music" else "")
+            + (THEME_NOTE if kind == "theme" else "")
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
             + (f"\nThe host wants the questions to go in this direction, so follow it for every one: {steer}" if steer else "")
         )
@@ -916,7 +925,7 @@ class App:
         out = self._ask("suggestions", body, shape, quality=ALT_QUALITY)
         options = []
         for o in out.get("options") or []:
-            if isinstance(o, dict) and _text(o.get("a")) and (kind == "music" or _text(o.get("q"))):
+            if isinstance(o, dict) and _text(o.get("a")) and (kind in CLIP_TYPES or _text(o.get("q"))):
                 q = clean_question(answer_only(o, kind), kind)
                 q["points"] = points or (o.get("points") if o.get("points") in VALUES else VALUES[len(options) % len(VALUES)])
                 options.append(q)
@@ -964,7 +973,7 @@ class App:
         wish = str(req.get("wish") or "").strip()[:500]
         body = (
             f"{describe_group(req)}\nChoose {count} varied categories yourself and write the whole quiz. Leave out music "
-            "unless the request asks for it. Give the set a short, fun name."
+            "and theme tune categories unless the request asks for them. Give the set a short, fun name."
             + (f"\nThe host's extra instructions, which every category and question must follow: {wish}" if wish else "")
             + self.existing_note()
         )
