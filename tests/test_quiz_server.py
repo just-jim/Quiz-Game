@@ -475,6 +475,14 @@ class ClipTests(unittest.TestCase):
         self.assertFalse((self.dir / "question-sets" / other).exists())
         self.assertEqual(self.app.store.list_sets(), [])
 
+    def test_delete_all_sets_removes_sets_hidden_earlier(self):
+        sid = self.app.save_set(sample_set("Hidden"))["id"]
+        self.app.write_save({"players": [], "teams": [], "games": [{"id": "g1", "set": {"id": sid, "name": "Hidden"}, "teams": []}]})
+        self.assertTrue(self.app.delete_set(sid)["kept"])
+        self.app.write_save({"players": [], "teams": [], "games": []})
+        self.app.delete_all_sets()
+        self.assertFalse((self.dir / "question-sets" / sid).exists())
+
     def test_a_kept_file_without_a_preview_stays(self):
         sid = self.app.save_set(sample_set("Old"))["id"]
         data = self.app.store.get_set(sid)

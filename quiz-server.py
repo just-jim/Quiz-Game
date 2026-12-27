@@ -2033,10 +2033,20 @@ class App:
 
     def delete_all_sets(self):
         """Deletes every set, drafts included; sets the history uses are kept hidden."""
+        played = self.played_sets()
         deleted = kept = 0
         for entry in self.store.list_sets():
-            kept += self.delete_set(entry["id"])["kept"]
+            sid = entry["id"]
+            keep = sid in played and not self.store.get_draft(sid)
+            self.store.delete(sid, keep=keep)
+            kept += keep
             deleted += 1
+        # Sets hidden earlier that the history no longer uses
+        for sid in self.store.ids():
+            data = self.store.read_set(sid)
+            if data and data.get("deleted") and sid not in played:
+                shutil.rmtree(self.store.root / sid, ignore_errors=True)
+        self.store.write_index()
         return {"deleted": deleted, "kept": kept}
 
     def write_save(self, data):
