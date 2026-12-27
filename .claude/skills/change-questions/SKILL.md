@@ -92,7 +92,7 @@ For each chosen category show a table with the points, the question and the answ
 
    - Add the set to `question-sets/index.js`, which lists every set: `window.QUIZ_SET_INDEX = [{ "id": "office-party", "name": "Office Party Quiz", "updated": "2026-12-24T20:00:00" }, ...];`
    - Sets whose file has `"draft": true` are the host's unfinished work: leave them, and their index entries, as they are.
-   - The host picks the set to play from ⚙️ → 📋 Question sets… on the setup screen. Leave `christmas-dinner/set.js` and the `BUILTIN_CATS` array in `index.html` as they are. The page only uses `BUILTIN_CATS` if no set file can be loaded.
+   - The host picks the set to play from ⚙️ → 📋 Question sets… on the setup screen. The page plays only the set chosen with Use; with no set in use the game can't start.
    - The categories follow these rules:
    - Each category is `{ name, type?, qs: [...] }` with exactly 5 questions in point order.
    - A question is `{ q, a, h?, closest? }` where `h` is an optional hint shown to the host with the answer.

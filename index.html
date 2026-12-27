@@ -154,6 +154,9 @@
   .cat-count .btn svg.icon { margin: 0; }
   .cat-n { min-width: 1.6em; text-align: center; font-weight: 800; font-size: 1.2em; }
   .cat-pick { margin-top: 10px; gap: 6px; }
+  .cat-none { font-size: clamp(16px, 1.25vw, 26px); padding: 0.55em 0; border: 1px solid transparent; color: var(--gold); font-weight: 700; }
+  /* Emoji keep the message as tall as a row of chips */
+  .cat-none i { font-style: normal; line-height: 0; }
   .cat-warn { margin-left: 8px; color: var(--gold); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .setup label { display: inline-flex; align-items: center; margin-right: 28px; }
   .mini { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-bottom: 12px; }
@@ -716,53 +719,8 @@ const POWERUP_COUNT = POWER_KINDS.reduce((n, k) => n + POWERS[k].count, 0);
 // Where a team keeps each kind of card
 const HOLD = { guess: 'cards', piggy: 'piggy', double: 'doubles' };
 
-const BUILTIN_CATS = [
-  { name: 'Name That Tune', type: 'music', clips: 'name-that-tune', qs: [
-    { a: 'Seven Nation Army', h: 'The White Stripes', clip: { file: '200.mp3' } },
-    { a: 'Let It Go', h: 'Frozen (Disney)', clip: { file: '400.mp3' } },
-    { a: 'Smells Like Teen Spirit', h: 'Nirvana', clip: { file: '600.mp3' } },
-    { a: 'Barbie Girl', h: 'Aqua', clip: { file: '800.mp3' } },
-    { a: 'Dancing Queen', h: 'ABBA', clip: { file: '1000.mp3' } },
-  ]},
-  { name: 'Ballpark It', type: 'ballpark', qs: [
-    { q: 'How tall is the Eiffel Tower, in metres?', a: '~330 m' },
-    { q: 'How many countries are members of the UN?', a: '193' },
-    { q: 'How long is the Great Wall of China, all sections combined?', a: '~21,000 km' },
-    { q: 'How many litres of water fill an Olympic swimming pool?', a: '~2,500,000 litres' },
-    { q: 'How far is the Moon from Earth, on average?', a: '~384,400 km' },
-  ]},
-  { name: 'General Trivia', qs: [
-    { q: "What's the largest ocean?", a: 'The Pacific' },
-    { q: 'In what year did the Titanic sink?', a: '1912', closest: true },
-    { q: 'In what year did the Berlin Wall fall?', a: '1989', closest: true },
-    { q: "Apart from the Sun, what's the closest star system to Earth?", a: 'Alpha Centauri', h: 'Also accept Proxima Centauri' },
-    { q: "What is Scotland's national animal?", a: 'The unicorn' },
-  ]},
-  { name: 'Body & Science Weirdness', qs: [
-    { q: "What's the largest planet in our solar system?", a: 'Jupiter' },
-    { q: "What's the chemical symbol for gold?", a: 'Au' },
-    { q: 'Which is the hottest planet?', a: 'Venus', h: "Not Mercury, even though it's closer to the Sun. Venus's thick atmosphere traps the heat" },
-    { q: 'Roughly how long does sunlight take to reach Earth?', a: '8 minutes' },
-    { q: 'Which part of your body has no blood supply and gets its oxygen straight from the air?', a: 'The cornea', h: 'The clear front of the eye' },
-  ]},
-  { name: 'Animal Kingdom', qs: [
-    { q: "What's the fastest land animal?", a: 'The cheetah' },
-    { q: 'How many hearts does an octopus have?', a: 'Three' },
-    { q: "What colour is a polar bear's skin?", a: 'Black', h: "Its fur isn't white either, it's transparent" },
-    { q: 'Which animal has fingerprints so like ours they could confuse a crime scene?', a: 'The koala' },
-    { q: "What's a group of flamingos called?", a: 'A flamboyance' },
-  ]},
-  { name: 'Hidden in Plain Sight', qs: [
-    { q: 'Why do most pencils have six sides?', a: "So they don't roll away" },
-    { q: 'What was the tiny pocket on jeans originally for?', a: 'A pocket watch' },
-    { q: 'Why do many pen caps have a hole in the top?', a: 'So air can get through if someone swallows one' },
-    { q: 'Why are manhole covers round?', a: "So they can't fall into the hole" },
-    { q: "What's the official name for the # symbol?", a: 'An octothorpe' },
-  ]},
-];
-
-// Categories of the chosen set, replaced by the set from question-sets/ when it loads, and the ones this game plays
-let SET_CATS = BUILTIN_CATS, CATS = BUILTIN_CATS;
+// Categories of the set in use, empty when no set is in use, and the ones this game plays
+let SET_CATS = [], CATS = [];
 // Categories a game can play, and a set can have
 const CAT_MIN = 3, CAT_MAX = 8, SET_CAT_MIN = 3, SET_CAT_MAX = 12;
 const clampCats = (n) => Math.max(CAT_MIN, Math.min(CAT_MAX, n));
@@ -824,7 +782,7 @@ function freshState(keep) {
   const teams = keep ? keep.teams : ['Team 1', 'Team 2', 'Team 3'].map((name) => ({ name }));
   // A new game with the same set keeps its categories; another set starts from its first ones
   const sameSet = keep && keep.setId === (ACTIVE ? ACTIVE.id : null) && catsFit(keep.cats);
-  const catCount = sameSet && keep.catCount ? keep.catCount : clampCats(Math.min((keep && keep.catCount) || 6, SET_CATS.length));
+  const catCount = sameSet && keep.catCount ? keep.catCount : clampCats(Math.min((keep && keep.catCount) || 6, SET_CATS.length || CAT_MAX));
   const cats = sameSet ? [...keep.cats] : firstCats(catCount);
   return {
     phase: 'setup',
@@ -842,8 +800,14 @@ function load() { try { return JSON.parse(localStorage.getItem(STORE)); } catch 
 function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
 // Whether a list of category numbers all belong to the chosen set
 const catsFit = (cats) => Array.isArray(cats) && cats.length > 0 && cats.every((i) => Number.isInteger(i) && i >= 0 && i < SET_CATS.length);
+// Why no game can start for want of a set in use, or ''
+function noSetMessage() {
+  if (ACTIVE) return '';
+  return SET_INDEX.some((x) => !x.draft) ? 'No question set in use. Choose one with Use in ⚙️ → 📋 Question sets.' : 'No question set yet. Make one in ⚙️ → 📋 Question sets.';
+}
 // What stops the chosen categories from being played, or ''
 function catProblem() {
+  if (!ACTIVE) return noSetMessage();
   if (S.catCount > SET_CATS.length) return `This question set has only ${SET_CATS.length} categories.`;
   if (S.cats.length !== S.catCount) return `Choose ${S.catCount} categories · ${S.cats.length} chosen`;
   return '';
@@ -1066,8 +1030,7 @@ function prepareClip(cat, q) {
   clip.audio = null;
   const file = q.clip && (q.clip.file || q.clip.was);
   if (!cat.clips || !file) return;
-  // The built-in categories, used when no set loads, are the Christmas set's
-  const a = new Audio(`question-sets/${ACTIVE ? ACTIVE.id : 'christmas-dinner'}/${cat.clips}/${file}`);
+  const a = new Audio(`question-sets/${ACTIVE.id}/${cat.clips}/${file}`);
   a.preload = 'auto';
   clip.audio = a; clip.type = cat.type;
   a.addEventListener('loadedmetadata', () => { const b = $('#clipbtn'); if (b) b.classList.remove('hidden'); });
@@ -1255,12 +1218,12 @@ function renderSetup() {
     <section>
       <h2>Categories</h2>
       <div class="row cat-count">
-        <button class="btn" data-act="cat-count" data-d="-1" ${S.catCount <= CAT_MIN ? 'disabled' : ''} aria-label="Fewer categories">${MINUS}</button>
+        <button class="btn" data-act="cat-count" data-d="-1" ${!ACTIVE || S.catCount <= CAT_MIN ? 'disabled' : ''} aria-label="Fewer categories">${MINUS}</button>
         <span class="cat-n">${S.catCount}</span>
-        <button class="btn" data-act="cat-count" data-d="1" ${S.catCount >= CAT_MAX ? 'disabled' : ''} aria-label="More categories">${PLUS}</button>
-        <span class="cat-warn">${catProblem() ? `⚠️ ${esc(catProblem())}` : ''}</span>
+        <button class="btn" data-act="cat-count" data-d="1" ${!ACTIVE || S.catCount >= CAT_MAX ? 'disabled' : ''} aria-label="More categories">${PLUS}</button>
+        <span class="cat-warn">${ACTIVE && catProblem() ? `⚠️ ${esc(catProblem())}` : ''}</span>
       </div>
-      <div class="row cat-pick">${SET_CATS.map((c, i) => `<button class="btn chip ${S.cats.includes(i) ? 'on' : ''}" data-act="cat-pick" data-i="${i}">${esc(c.name)}</button>`).join('')}</div>
+      <div class="row cat-pick">${ACTIVE ? SET_CATS.map((c, i) => `<button class="btn chip ${S.cats.includes(i) ? 'on' : ''}" data-act="cat-pick" data-i="${i}">${esc(c.name)}</button>`).join('') : `<span class="cat-none">${esc(noSetMessage()).replace(/\p{Extended_Pictographic}\uFE0F?/gu, '<i>$&</i>')}</span>`}</div>
     </section>
 
     <section>
@@ -1271,8 +1234,8 @@ function renderSetup() {
     <section>
       <h2>Power-ups</h2>
       <div class="row">
-        <button class="btn" data-act="pu-show">${PU_ICON} Place power-ups</button>
-        <button class="btn" data-act="pu-random">🔀 Shuffle power-ups</button>
+        <button class="btn" data-act="pu-show" ${ACTIVE ? '' : 'disabled'}>${PU_ICON} Place power-ups</button>
+        <button class="btn" data-act="pu-random" ${ACTIVE ? '' : 'disabled'}>🔀 Shuffle power-ups</button>
       </div>
     </section>
 
@@ -1887,7 +1850,7 @@ const pictureFrame = (src, { cover = [], plate = false, shape = false, cls = '',
 // Silhouettes on a plate, black on the question screen
 const pictureHtml = (cat, q, cls, covered) => {
   const logo = cat.type === 'logo', figure = cat.type === 'figure', zoom = cat.type === 'zoom', img = q.img || {}, crop = zoom ? fitCrop(img.crop || FALLBACK_CROP) : null;
-  return pictureFrame(pictureSrc(cat, q, ACTIVE ? ACTIVE.id : 'christmas-dinner'), {
+  return pictureFrame(pictureSrc(cat, q, ACTIVE.id), {
     cover: logo && covered && Array.isArray(img.cover) ? img.cover.map(cleanBox).filter(Boolean) : [], plate: logo || figure, shape: figure && covered, cls,
     crop: covered ? crop : null, outline: covered ? null : crop,
   });
@@ -3487,7 +3450,7 @@ const handlers = {
     save(); render();
   },
   menu() { MENU = !MENU; render(); },
-  'pu-show'() { puModal = true; render(); },
+  'pu-show'() { if (!ACTIVE) return; puModal = true; render(); },
   'pu-hide'() { puModal = false; render(); },
   async 'qa-hide'() { stopTrimSound(); if (ED && !await leaveEditor()) return; qaModal = 0; ED = null; VIEW = null; TRIM = null; render(); },
   'view-back'() { VIEW = null; qaModal = 4; render(); },
@@ -3968,7 +3931,7 @@ const handlers = {
     PEOPLE.clearing = false; save(); render();
     await writeSave(); toast('Save file cleared'); render();
   },
-  'rules-pdf'() { openRules(); },
+  'rules-pdf'() { if (!catProblem()) openRules(); },
   'set-rename'(b) { SETS.renaming = b.dataset.id || null; SETS.deleting = null; render(); },
   async 'set-rename-save'(b) {
     const id = b.dataset.id, name = ($('[data-rename]').value || '').trim();
@@ -3995,8 +3958,8 @@ const handlers = {
       localStorage.removeItem(suggKey(id));
       if (saved.downloaded) SETS.done = saved.note;
       else if (saved.kept) SETS.done = 'Deleted. Its games stay in the game history.';
-      const index = (await loadIndex()).filter((x) => !x.draft);
-      if (!saved.downloaded && ACTIVE && ACTIVE.id === id && index.length) await useSet((index.find((x) => x.id === 'christmas-dinner') || index[0]).id);
+      await loadIndex();
+      if (!saved.downloaded && ACTIVE && ACTIVE.id === id) dropActiveSet();
     } catch (err) { SETS.error = err.message; }
     SETS.deleting = null; SETS.busy = ''; await loadSets();
   },
@@ -4070,6 +4033,7 @@ const handlers = {
     THEME.busy = ''; render();
   },
   'pu-random'() {
+    if (!ACTIVE) return;
     shufflePowerups(); save(); render();
     if (!puModal) toast(`${PU_ICON} Power-ups shuffled`);
   },
@@ -4287,7 +4251,7 @@ function loadScript(src) {
 }
 
 async function loadIndex() {
-  try { await loadScript('question-sets/index.js'); } catch (e) { /* No sets folder: the page's own questions are used */ }
+  try { await loadScript('question-sets/index.js'); } catch (e) { /* No sets folder: no set can be used */ }
   SET_INDEX = Array.isArray(window.QUIZ_SET_INDEX) ? window.QUIZ_SET_INDEX : [];
   return SET_INDEX;
 }
@@ -4392,7 +4356,6 @@ const setPlayed = (id) => SAVE.games.some((g) => g.set && g.set.id === id);
 // A set the game history uses is only marked as deleted, so its files stay.
 async function deleteSetLocally(id) {
   const index = await loadIndex(), draft = index.some((x) => x.id === id && x.draft);
-  if (!draft && index.filter((x) => !x.draft).length <= 1) throw new Error('Keep at least one question set.');
   const rest = index.filter((x) => x.id !== id), keep = !draft && setPlayed(id);
   if (window.showDirectoryPicker) {
     const dir = await setsFolder();
@@ -5271,6 +5234,16 @@ async function useSet(id) {
   try { return await saveSettings({ set: id }); } catch (e) { return {}; }
 }
 
+// Leaves no set in use and starts a new setup
+function dropActiveSet() {
+  const id = ACTIVE && ACTIVE.id;
+  SET_CATS = []; ACTIVE = null;
+  localStorage.removeItem(SET_KEY);
+  if (window.QUIZ_SETTINGS && window.QUIZ_SETTINGS.set === id) { const { set, ...rest } = window.QUIZ_SETTINGS; window.QUIZ_SETTINGS = rest; }
+  timerStop(); stopClip();
+  S = freshState(S); useGameCats(); save();
+}
+
 // The set in play after it was edited: new questions and clips, same game
 async function refreshActiveSet(id, edited) {
   const set = await loadSet(id), kept = CATS.map((c) => c.name);
@@ -5363,7 +5336,7 @@ async function restoreUi() {
   let ui = null;
   try { ui = JSON.parse(sessionStorage.getItem(UI_KEY) || 'null'); } catch (e) { /* Unreadable: start from the setup screen */ }
   if (!ui) return;
-  MENU = !!ui.menu; puModal = !!ui.pu;
+  MENU = !!ui.menu; puModal = !!ui.pu && !!ACTIVE;
   let resend = [], searching = false;
   if (ui.view) {
     // The list behind it is ready for Back to question sets
@@ -5452,18 +5425,18 @@ async function boot() {
   });
   const index = await loadIndex();
   const finished = index.filter((x) => !x.draft), known = (id) => id && finished.some((x) => x.id === id);
-  const pick = [(window.QUIZ_SETTINGS || {}).set, localStorage.getItem(SET_KEY), 'christmas-dinner', finished[0] && finished[0].id].find(known);
+  const pick = [(window.QUIZ_SETTINGS || {}).set, localStorage.getItem(SET_KEY)].find(known);
   if (pick) {
     try {
       const set = await loadSet(pick);
       SET_CATS = set.categories; ACTIVE = { id: pick, name: set.name };
-    } catch (e) { /* Keep the page's own questions */ }
+    } catch (e) { /* No set in use */ }
   }
   if (HELPER) {
     try { const st = await api('GET', 'status'); CLAUDE_OK = !!st.claude; TMDB_OK = !!st.tmdb; } catch (e) { HELPER = false; }
   }
-  // A game saved with another set starts fresh
-  if ((S.setId || null) !== (ACTIVE ? ACTIVE.id : null)) S = freshState(S);
+  // A game saved with another set, or with no set in use, starts fresh
+  if ((S.setId || null) !== (ACTIVE ? ACTIVE.id : null) || (!ACTIVE && S.phase !== 'setup')) S = freshState(S);
   useGameCats(); save();
   render();
   if (S.current && S.current.step === 'question') timerDraw();
