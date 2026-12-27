@@ -35,6 +35,10 @@ CLIP_TYPES = ("music", "theme")
 # Category types whose questions show a picture
 PICTURE_TYPES = ("logo", "zoom", "still", "figure")
 TYPES = (None, "music", "theme", "ballpark", *PICTURE_TYPES)
+# Category types Claude may suggest, the ones the page offers
+IDEA_TYPES = ("music", "theme", "ballpark", "still")
+# Category types whose answers are titles that keep their brackets and dashes
+TITLE_TYPES = (*CLIP_TYPES, "still")
 # How many categories a set can have
 MIN_CATS, MAX_CATS = 3, 12
 VALUES = (200, 400, 600, 800, 1000)
@@ -182,12 +186,12 @@ EXPLAINED_AFTER = re.compile(r"\s+[–—-]\s+(.+)$")
 
 
 def answer_only(q, kind=None):
-    """Moves anything besides the answer itself over to the host hint. Song titles keep their brackets."""
+    """Moves anything besides the answer itself over to the host hint. Song and film titles keep their brackets."""
     a, moved = str(q.get("a") or ""), []
-    found = EXTRA_IN_BRACKETS if kind in CLIP_TYPES else IN_BRACKETS
+    found = EXTRA_IN_BRACKETS if kind in TITLE_TYPES else IN_BRACKETS
     moved += [m.group(1).strip() for m in found.finditer(a)]
     a = found.sub("", a)
-    for after in ((EXTRA_AFTER,) if kind in CLIP_TYPES else (EXTRA_AFTER, EXPLAINED_AFTER)):
+    for after in ((EXTRA_AFTER,) if kind in TITLE_TYPES else (EXTRA_AFTER, EXPLAINED_AFTER)):
         tail = after.search(a)
         if tail:
             moved.append(tail.group(1).strip())
@@ -695,10 +699,10 @@ def tmdb_get(key, path, **params):
 
 def tmdb_stills(key, title, year=None):
     """Picture links for a film from TMDB, widest first, at most 12."""
-    params = {"query": title}
-    if year:
-        params["year"] = year
-    found = tmdb_get(key, "search/movie", **params).get("results") or []
+    found = tmdb_get(key, "search/movie", query=title, **({"year": year} if year else {})).get("results") or []
+    # Again without the year when that finds nothing
+    if not found and year:
+        found = tmdb_get(key, "search/movie", query=title).get("results") or []
     if not found or not isinstance(found[0], dict) or "id" not in found[0]:
         return []
     images = tmdb_get(key, f"movie/{found[0]['id']}/images", include_image_language="null")
@@ -725,7 +729,7 @@ def save_picture(src, out, kind):
     out.parent.mkdir(parents=True, exist_ok=True)
     work = out.with_name(f".{out.name}.part{out.suffix}")
     commands = []
-    # sips comes with macOS; ffmpeg is tried when it is missing or fails
+    # sips first, then ffmpeg when it is missing or fails
     if sips:
         size = subprocess.run([sips, "-g", "pixelWidth", "-g", "pixelHeight", str(src)], capture_output=True, text=True)
         sides = [int(n) for n in re.findall(r"pixel(?:Width|Height): (\d+)", size.stdout)]
@@ -901,6 +905,8 @@ def describe_group(req):
 
 # Where the TMDB key is kept
 TMDB_KEY_FILE = ROOT / "tmdb-key.txt"
+# Files in the project folder the helper never serves
+PRIVATE_FILES = ("tmdb-key.txt",)
 
 
 class App:
@@ -951,18 +957,21 @@ class App:
 
     def find_images(self, req):
         """Up to 6 working pictures for a question: TMDB first for stills, then Claude's web search."""
-        kind, title, year = req.get("type"), str(req.get("a") or "").strip(), str(req.get("h") or "").strip()
+        kind, title = req.get("type"), str(req.get("a") or "").strip()
+        year = re.search(r"\b\d{4}\b", str(req.get("h") or ""))
+        year = year.group() if year else ""
         if kind not in PICTURE_TYPES or not title:
             raise ApiError(400, "Say what kind of picture and what it shows.")
         skip = {u for u in req.get("skip") or [] if isinstance(u, str)}
         key = self.tmdb_key()
         tmdb = tmdb_stills(key, title, year) if kind == "still" and key else []
-        links = [(u, "tmdb") for u in tmdb]
-        if len(tmdb) < 3:
+        fresh = [u for u in tmdb if u not in skip]
+        links = [(u, "tmdb") for u in fresh]
+        if len(fresh) < 3:
             try:
                 links += [(u, "web") for u in self.web_images(kind, title, year)]
             except ApiError:
-                if not tmdb:
+                if not fresh:
                     raise
         images, sources = [], []
         for url, source in links:
@@ -1092,11 +1101,11 @@ class App:
 
     def save_media(self, sid, owners=None):
         """Downloads each picture into question-sets/<set>/<category>/<points>.jpg and removes old ones.
-        Returns the questions that have no picture."""
+        Returns the questions whose picture couldn't be saved."""
         data = self.store.get_set(sid)
         folder = self.store.root / sid
         cats = [cat for cat in data["categories"] if cat.get("type") in PICTURE_TYPES]
-        # Every saved file is read before anything is written, as a renamed category may take another's folder.
+        # Every saved file is read before anything is written
         # keep: files whose picture is unchanged; was: the file a changed picture had, used if its download fails
         keep, was = {}, {}
         for k, cat in enumerate(cats):
@@ -1105,7 +1114,7 @@ class App:
                 img = q.get("img") or {}
                 for field, store in (("file", keep), ("was", was)):
                     name = img.get(field)
-                    # A file is only reused for the question it was saved for, in case the editor sent an old name
+                    # A file is only reused for the question it was saved for
                     if owners is not None and owners.get((cat.get("media"), name)) != picture_key(q):
                         continue
                     if old and name and (old / name).is_file():
@@ -1121,10 +1130,8 @@ class App:
             for r, q in enumerate(cat["qs"]):
                 img = {key: v for key, v in (q.get("img") or {}).items() if key not in ("file", "was")}
                 saved = keep.get((k, r))
-                if not saved:
+                if not saved and img.get("url"):
                     try:
-                        if not img.get("url"):
-                            raise ApiError(400, "No picture chosen.")
                         target = folder / name / f"{VALUES[r]}{'.png' if cat['type'] == 'figure' else '.jpg'}"
                         target.parent.mkdir(parents=True, exist_ok=True)
                         save_picture(cached_image(img["url"]), target, cat["type"])
@@ -1132,13 +1139,14 @@ class App:
                         continue
                     except (ApiError, OSError):
                         missing.append(q["a"])
-                        saved = was.get((k, r))
+                if not saved:
+                    saved = was.get((k, r))
                 if saved:
                     suffix, raw = saved
                     target = folder / name / f"{VALUES[r]}{suffix}"
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(raw)
-                    # A picture whose download failed keeps the old file as "was", so the next save tries again
+                    # A picture whose download failed keeps the old file as "was"
                     q["img"] = {**img, "file": target.name} if (k, r) in keep else {**img, "was": target.name}
                 elif img:
                     q["img"] = img
@@ -1234,7 +1242,7 @@ class App:
         for c in out.get("categories") or []:
             if not isinstance(c, dict) or not _text(c.get("name")) or c["name"].strip().lower() in taken:
                 continue
-            kind = c.get("type") if c.get("type") in (TYPES[1:] if wish else ("theme", "still")) else None
+            kind = c.get("type") if c.get("type") in (IDEA_TYPES if wish else ("theme", "still")) else None
             if c.get("type") and not kind:
                 continue
             if kind and not wish and (sum(i.get("type") == kind for i in ideas) >= 2
@@ -1534,6 +1542,12 @@ class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
+
+    def send_head(self):
+        if Path(self.translate_path(self.path)).name.lower() in PRIVATE_FILES:
+            self.send_error(404)
+            return None
+        return super().send_head()
 
     def _json(self, status, body):
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")

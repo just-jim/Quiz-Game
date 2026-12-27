@@ -74,7 +74,9 @@ TMDB = {"search": b'{"results": []}', "images": b'{"backdrops": []}', "calls": [
 def fake_fetch(url, timeout, headers=None, **_):
     if url.startswith("https://api.themoviedb.org/"):
         TMDB["calls"].append((url, headers or {}))
-        return TMDB["images"] if "/images" in url else TMDB["search"]
+        if "/images" in url:
+            return TMDB["images"]
+        return TMDB["search"](url) if callable(TMDB["search"]) else TMDB["search"]
     if "dead" in url:
         raise qs.ApiError(502, "dead link")
     if url.endswith(".html"):
@@ -702,11 +704,45 @@ class PictureTests(unittest.TestCase):
         self.app.save_set(self.app.store.get_set(sid), sid)
         self.assertTrue((folder / "films" / "200.wav").exists() and (folder / "films-2" / "200.jpg").exists())
 
-    def test_a_picture_without_a_link_is_named_in_the_note(self):
+    def test_a_picture_without_a_link_is_named_only_as_not_checked(self):
         data = still_set()
         del data["categories"][1]["qs"][2]["img"]
         out = self.app.save_set(data)
-        self.assertIn("No picture could be saved for Film 2", out["note"])
+        self.assertNotIn("No picture could be saved", out["note"])
+        self.assertIn("Pictures not checked yet: Film 2", out["note"])
+
+    def test_the_key_file_is_not_served(self):
+        (self.dir / "tmdb-key.txt").write_text("secret-key\n")
+        for path in ("/tmdb-key.txt", "/TMDB-Key.txt", "/./tmdb-key.txt?x=1", "/%74mdb-key.txt"):
+            handler = qs.Handler.__new__(qs.Handler)
+            handler.directory, handler.path, errors = str(self.dir), path, []
+            handler.send_error = lambda code, *a, **k: errors.append(code)
+            self.assertIsNone(handler.send_head(), path)
+            self.assertEqual(errors, [404], path)
+
+    def test_still_answers_keep_the_whole_title(self):
+        for a in ("Mission: Impossible – Fallout", "(500) Days of Summer", "Star Wars - The Empire Strikes Back"):
+            self.assertEqual(qs.answer_only({"a": a, "h": "2018"}, "still"), {"a": a, "h": "2018"})
+        out = qs.answer_only({"a": "Alien (also accept Aliens)", "h": "1979"}, "still")
+        self.assertEqual((out["a"], out["h"]), ("Alien", "1979 · Also accept Aliens"))
+
+    def test_a_wrong_year_still_finds_the_film(self):
+        TMDB["search"] = lambda url: b'{"results": []}' if "year=" in url else b'{"results": [{"id": 7}]}'
+        self.app.set_tmdb_key("eyJ.test")
+        out = self.app.find_images({"type": "still", "a": "Jaws", "h": "Film, 1976"})
+        self.assertEqual(out["source"], "tmdb")
+        searches = [url for url, _ in TMDB["calls"] if "search/movie" in url]
+        self.assertIn("year=1976", searches[0])
+        self.assertNotIn("year=", searches[1])
+
+    def test_more_goes_to_the_web_once_tmdb_links_are_shown(self):
+        TMDB["images"] = json.dumps({"backdrops": [{"file_path": f"/s{i}.jpg", "width": 1920} for i in range(4)]}).encode()
+        self.app.set_tmdb_key("eyJ.test")
+        shown = self.app.find_images({"type": "still", "a": "Jaws"})["images"]
+        self.assertEqual(len(shown), 4)
+        out = self.app.find_images({"type": "still", "a": "Jaws", "skip": shown})
+        self.assertEqual(out["source"], "web")
+        self.assertTrue(out["images"] and all(u.startswith("https://img.example/") for u in out["images"]))
 
     def test_picture_questions_need_no_question_text(self):
         data = still_set()
@@ -847,6 +883,19 @@ class ClaudeTests(unittest.TestCase):
         out = self.app.ai_categories({"group": "friends", "wish": "only music categories, one per decade"})["categories"]
         self.assertEqual(len(out), 20)
         self.assertTrue(all(c["type"] == "music" and c["name"].startswith("Decade") for c in out))
+
+    def test_category_instructions_give_only_types_the_page_offers(self):
+        ideas = [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": "Logos", "type": "logo", "example": {}}]
+        self.app._ask = lambda task, body, shape, quality=None: {"categories": ideas}
+        out = self.app.ai_categories({"group": "friends", "wish": "brands"})["categories"]
+        self.assertFalse([c for c in out if c.get("type") == "logo"])
+
+    def test_normal_suggestions_without_a_question_are_dropped(self):
+        self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Paris", "points": 200}, {"q": "Capital of Italy?", "a": "Rome", "points": 200}]}
+        out = self.app.ai_suggestions({"category": {"name": "Capitals"}, "count": 2, "points": 200})["options"]
+        self.assertEqual([o["a"] for o in out], ["Rome"])
+        alt = self.app.ai_alternatives({"category": {"name": "Capitals"}, "points": 200})["options"]
+        self.assertEqual([o["a"] for o in alt], ["Rome"])
 
     def test_category_instructions_go_in_the_prompt(self):
         seen = []
