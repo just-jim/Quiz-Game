@@ -6,6 +6,13 @@ window.QUIZ_SET_INDEX = [
     "songs": true
   },
   {
+    "id": "jim-test",
+    "name": "Jim Test",
+    "updated": "2026-12-27T09:38:07",
+    "songs": true,
+    "pictures": true
+  },
+  {
     "id": "new-years-s-eve",
     "name": "New years's eve",
     "updated": "2026-12-27T00:30:37",
