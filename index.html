@@ -231,7 +231,7 @@
   .ed-autosave { color: var(--muted); font-size: clamp(12px, 0.8vw, 16px); }
   .ed-autosave.bad { color: #ff9b9b; }
   .ed-mode-opts .ed-field.ed-short { flex: 1; }
-  .ed-field textarea, .ed-field input, .ed-field select, .ed-rename, .ed-own input, .bt-steer input, .song-find input {
+  .ed-field textarea, .ed-field input, .ed-field select, .ed-rename, .ed-slot input, .bt-steer input, .song-find input {
     background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.25); color: var(--ink);
     border-radius: 8px; padding: 0.45em 0.7em; font: inherit; resize: none;
   }
@@ -254,14 +254,31 @@
   .ed-ideas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; }
   .ed-idea { text-align: left; background: rgba(255,255,255,0.06); border: 2px solid transparent; border-radius: 10px; padding: 8px 10px; font-size: clamp(12px, 0.85vw, 17px); display: flex; flex-direction: column; gap: 3px; }
   .ed-idea small { color: var(--muted); font-size: 0.85em; }
-  .ed-own { margin-top: 10px; }
-  .ed-own input { flex: 1; max-width: 420px; }
+  .ed-idea:disabled { opacity: 0.45; cursor: default; }
+  /* The chosen categories in fixed slots, two rows of six */
+  .ed-slots-box { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+  .ed-slots-box .muted { margin: 0 0 6px; }
+  .ed-slots { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(2, 4.4em); gap: 8px; font-size: clamp(12px, 0.85vw, 17px); }
+  .ed-slot { min-width: 0; border: 2px dashed rgba(255,255,255,0.15); border-radius: 10px; padding: 6px 8px; display: flex; align-items: center; gap: 6px; background: transparent; font-size: 1em; text-align: left; overflow: hidden; }
+  .ed-slot.on { border: 2px solid var(--gold); background: rgba(255,209,102,0.12); }
+  .ed-slot.on b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .ed-slot.add { justify-content: center; border-color: rgba(255,209,102,0.5); }
+  .ed-slot.add svg.badge { width: 1.6em; height: 1.6em; }
+  .ed-slot.add svg.badge circle { fill: var(--gold); stroke: none; }
+  .ed-slot.add svg.badge path { stroke: #1d1600; stroke-width: 2.6; fill: none; stroke-linecap: round; }
+  .ed-slot.add:hover, .ed-slot.on:hover { background: rgba(255,209,102,0.22); }
+  .ed-slot.edit { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; padding: 4px 6px; border-style: solid; border-color: var(--gold); }
+  .ed-slot.edit input { min-width: 0; font-size: 1em; padding: 0.2em 0.4em; }
+  .ed-slot.edit .row { gap: 4px; flex-wrap: nowrap; }
+  .ed-slot.edit .type-pill { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* Category suggestions, a list of fixed height under its tabs */
+  .ed-sugg-list { height: 17.5em; overflow-y: auto; font-size: clamp(12px, 0.85vw, 17px); }
   .ed-idea-box { position: relative; display: flex; flex-direction: column; font-size: clamp(12px, 0.85vw, 17px); }
   .ed-idea-box .ed-idea { flex: 1; padding-bottom: 2.6em; }
   .ed-idea-box .type-pill { position: absolute; left: 10px; bottom: 8px; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; }
   .type-pill { font-size: 0.85em; font-weight: 600; color: var(--gold); background: rgba(255,209,102,0.12); border: 1px solid rgba(255,209,102,0.4); border-radius: 20px; padding: 0.2em 0.75em; white-space: nowrap; }
   .type-pill:hover { background: rgba(255,209,102,0.22); }
-  .ed-own .type-pill, .ed-panel .type-pill { font-size: 1em; padding: 0.4em 0.9em; }
+  .ed-panel .type-pill { font-size: 1em; padding: 0.4em 0.9em; }
   .type-menu { position: fixed; top: 0; left: 0; z-index: 40; display: flex; flex-direction: column; gap: 2px; padding: 6px; background: var(--panel-2); border: 1px solid rgba(255,209,102,0.5); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,0.6); font-size: clamp(13px, 0.9vw, 18px); }
   .type-menu button { text-align: left; white-space: nowrap; padding: 0.4em 0.8em 0.4em 0.4em; border-radius: 8px; background: transparent; }
   .type-menu button:hover { background: rgba(255,255,255,0.08); }
@@ -751,6 +768,8 @@ let HELPER = location.protocol === 'http:';
 let AI = { tool: null, name: '', can: new Set() };
 // Whether the helper has a TMDB key for movie stills
 let TMDB_OK = false;
+// Whether the helper has the real Jeopardy questions file
+let JEO_OK = false;
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -1526,7 +1545,7 @@ const typePill = (target, type) => `<button class="type-pill" data-act="type-men
 function typeMenuType(target) {
   if (target === 'own') return ED.ownType || '';
   if (target === 'newcat') return (ED.panel && ED.panel.type) || '';
-  const idea = ED.ideas[+target.split(':')[1]];
+  const idea = ED.ideas[target.startsWith('jeo:') ? jeoIdea(ED.jeo.list[+target.split(':')[1]].name) : +target.split(':')[1]];
   return (idea && idea.type) || '';
 }
 // The open type menu, placed under its pill after drawing
@@ -1569,20 +1588,24 @@ function upgradeEditor(ed) {
   if (manual) {
     ed.cats = ed.cats || [blankCat()];
     if (!(ed.ideas && ed.ideas.length)) {
-      ed.ideas = ed.cats.filter((cat) => cat.name.trim()).map((cat) => ({ name: cat.name.trim(), ...(cat.type ? { type: cat.type } : {}), example: { q: '', a: '' } }));
+      ed.ideas = ed.cats.filter((cat) => cat.name.trim()).map((cat) => ({ name: cat.name.trim(), ...(cat.type ? { type: cat.type } : {}), own: true, example: { q: '', a: '' } }));
       ed.chosen = ed.ideas.map((_, i) => i);
     }
   }
   if (ed.step === 'names') { ed.step = 'questions'; ed.panel = null; ed.tab = 0; }
+  // Category suggestions that were on their way are asked again
+  if (ed.jeo) ed.jeo = { ...ed.jeo, loading: false, error: '' };
+  if (ed.aiTab) ed.aiTab = { ...ed.aiTab, loading: false, error: '' };
+  ed.slotEdit = false;
   return ed;
 }
 // The chosen categories already written, with their questions and suggestions, in the chosen order (null for new ones)
 function keptCats() {
   const old = ED.cats || [], sugg = {};
   const cats = ED.chosen.map((i, k) => {
-    const { name, type } = ED.ideas[i], j = old.findIndex((cat) => cat.name.trim().toLowerCase() === name.toLowerCase());
+    const { name, type, jeopardy } = ED.ideas[i], j = old.findIndex((cat) => cat.name.trim().toLowerCase() === name.toLowerCase());
     if (j < 0) return null;
-    const cat = { ...old[j], name };
+    const cat = { ...old[j], name, ...(jeopardy ? { jeopardy } : {}) };
     if ((cat.type || '') === (type || '') && ED.sugg && ED.sugg[j]) sugg[k] = ED.sugg[j];
     if (type) cat.type = type; else delete cat.type;
     return cat;
@@ -1594,8 +1617,114 @@ function renameIdea(cat, name) {
   const old = cat.name.trim().toLowerCase();
   const i = old ? ED.chosen.find((k) => ED.ideas[k].name.toLowerCase() === old) : undefined;
   if (i !== undefined) { ED.ideas[i].name = name; return; }
-  ED.ideas.push({ name, ...(cat.type ? { type: cat.type } : {}), example: { q: '', a: '' } });
+  ED.ideas.push({ name, ...(cat.type ? { type: cat.type } : {}), ...(cat.jeopardy ? { jeopardy: cat.jeopardy } : {}), own: true, example: { q: '', a: '' } });
   if (ED.chosen.length < SET_CAT_MAX) ED.chosen.push(ED.ideas.length - 1);
+}
+// The category suggestion tabs there are, and the open one
+const catTabs = () => [...(JEO_OK ? ['jeo'] : []), ...(AI_OK() ? ['ai'] : [])];
+const catTab = () => { const tabs = catTabs(); return tabs.includes(ED.ctab) ? ED.ctab : tabs[0]; };
+// The ideas the AI helper suggested, by their place in ED.ideas
+const aiIdeas = () => ED.ideas.map((idea, i) => (idea.jeopardy || idea.own ? -1 : i)).filter((i) => i >= 0);
+// The idea for a Jeopardy category, or -1
+const jeoIdea = (name) => ED.ideas.findIndex((idea) => idea.jeopardy === name);
+// Mark state of a category suggestion tab
+function catTabState(t) {
+  const st = (t === 'jeo' ? ED.jeo : ED.aiTab) || {};
+  if (st.loading) return 'run';
+  return st.error ? 'fail' : '';
+}
+const typeIcon = (type) => (CAT_TYPES.find(([v]) => v === (type || '')) || CAT_TYPES[0])[1].split(' ')[0];
+// The chosen categories in order, then empty slots; the first empty one adds the host's own category
+function slotsHtml() {
+  const e = ED, n = e.chosen.length;
+  const slots = Array.from({ length: SET_CAT_MAX }, (_, k) => {
+    if (k < n) { const idea = e.ideas[e.chosen[k]]; return `<button class="ed-slot on" data-act="ed-slot-del" data-k="${k}" title="Remove ${esc(idea.name)}">${typeIcon(idea.type)} <b>${esc(idea.name)}</b></button>`; }
+    if (k > n) return '<div class="ed-slot"></div>';
+    if (e.slotEdit) return `<div class="ed-slot edit"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40"><div class="row">${typePill('own', e.ownType)}<button class="btn ed-mini" data-act="ed-own-add" title="Add category" aria-label="Add category">✓</button></div></div>`;
+    return `<button class="ed-slot add" data-act="ed-slot-new" title="Your own category" aria-label="Your own category">${PLUS}</button>`;
+  });
+  return `<div class="ed-slots-box"><p class="muted">Categories: ${SET_CAT_MIN} to ${SET_CAT_MAX} · ${n} chosen</p><div class="ed-slots">${slots.join('')}</div></div>`;
+}
+function jeoIdeasHtml() {
+  const full = ED.chosen.length >= SET_CAT_MAX;
+  return `<div class="ed-ideas">${((ED.jeo || {}).list || []).map((x, k) => {
+    const i = jeoIdea(x.name), on = i >= 0 && ED.chosen.includes(i);
+    return `
+        <div class="ed-idea-box">
+        <button class="ed-idea ${on ? 'on' : ''}" data-act="ed-jeo-pick" data-k="${k}" ${full && !on ? 'disabled' : ''}>
+          <b>${esc(x.name)}</b>
+          <small>🎯 ${x.count} question${x.count === 1 ? '' : 's'}</small>
+        </button>
+        ${typePill(`jeo:${k}`, i >= 0 ? ED.ideas[i].type : '')}
+        </div>`;
+  }).join('')}</div>`;
+}
+function aiIdeasHtml() {
+  const e = ED, full = e.chosen.length >= SET_CAT_MAX;
+  return `<div class="ed-ideas">${aiIdeas().map((i) => {
+    const idea = e.ideas[i], on = e.chosen.includes(i);
+    return `
+        <div class="ed-idea-box">
+        <button class="ed-idea ${on ? 'on' : ''}" data-act="ed-pick" data-i="${i}" ${full && !on ? 'disabled' : ''}>
+          <b>${esc(idea.name)}</b>
+          ${idea.example && idea.example.q ? `<small>${esc(idea.example.q)} → ${esc(idea.example.a)}</small>` : ''}
+        </button>
+        ${typePill(`idea:${i}`, idea.type)}
+        </div>`;
+  }).join('')}</div>`;
+}
+// Jeopardy categories for the players; more never repeats those shown
+async function loadJeopardy(more) {
+  const ed = ED, j = ed.jeo = ed.jeo || { list: [], loading: false, error: '', asked: false };
+  if (j.loading) return;
+  j.loading = true; j.error = ''; render();
+  try {
+    const got = (await api('POST', 'jeopardy/categories', { ...edRequest(), exclude: more ? j.list.map((x) => x.name) : [], count: 12 })).categories;
+    const known = new Set(more ? j.list.map((x) => x.name) : []);
+    j.list = [...(more ? j.list : []), ...got.filter((x) => !known.has(x.name))];
+    j.asked = true;
+  } catch (err) { j.error = err.message; }
+  j.loading = false;
+  if (ED !== ed) return;
+  keepEditor(); render();
+}
+// The AI helper's category ideas, the first time their tab opens
+async function loadAiIdeas() {
+  const ed = ED, st = ed.aiTab = ed.aiTab || { loading: false, error: '', asked: false };
+  if (st.loading) return;
+  st.loading = true; st.error = ''; render();
+  try {
+    const got = (await api('POST', 'ai/categories', { ...edRequest(), exclude: ed.chosen.map((i) => ed.ideas[i].name) })).categories;
+    const known = new Set(ed.ideas.map((i) => i.name.toLowerCase()));
+    ed.ideas.push(...got.filter((i) => !known.has(i.name.toLowerCase())));
+    st.asked = true;
+  } catch (err) { st.error = err.message; }
+  st.loading = false;
+  if (ED !== ed) return;
+  keepEditor(); render();
+}
+// Loads the open category tab when it was never asked
+function fillCatTab() {
+  if (!ED || ED.step !== 'cats' || ED.editId) return;
+  const tab = catTab();
+  if (tab === 'jeo' && !(ED.jeo && (ED.jeo.asked || ED.jeo.loading))) loadJeopardy(false);
+  if (tab === 'ai' && !(ED.aiTab && (ED.aiTab.asked || ED.aiTab.loading)) && !aiIdeas().length) loadAiIdeas();
+}
+// Chooses an idea in the next free slot, or frees its slot
+function toggleIdea(i) {
+  const k = ED.chosen.indexOf(i);
+  if (k >= 0) ED.chosen.splice(k, 1);
+  else if (ED.ideas[i].type === 'ballpark' && ED.chosen.some((j) => ED.ideas[j].type === 'ballpark')) toast('Only one closest-wins category can be chosen');
+  else if (ED.chosen.length < SET_CAT_MAX) ED.chosen.push(i);
+  if (ED.chosen.length >= SET_CAT_MAX) ED.slotEdit = false;
+}
+// The idea for a Jeopardy suggestion, added when it has none
+function jeoIdeaFor(name) {
+  let i = jeoIdea(name);
+  if (i < 0) i = ED.ideas.findIndex((idea) => !idea.jeopardy && idea.name.toLowerCase() === name.toLowerCase());
+  if (i < 0) { ED.ideas.push({ name, jeopardy: name, example: { q: '', a: '' } }); return ED.ideas.length - 1; }
+  ED.ideas[i].jeopardy = name;
+  return i;
 }
 
 function editorHtml() {
@@ -1621,21 +1750,13 @@ function editorHtml() {
       </div>`}`;
     actions = `<span class="spacer"></span><button class="btn primary" data-act="ed-start">${e.mode === 'surprise' ? 'Make my surprise quiz ▶' : AI_OK() ? 'Suggest categories ▶' : 'Choose categories ▶'}</button>`;
   } else if (e.step === 'cats') {
+    const tabs = catTabs(), tab = catTab(), st = tab === 'jeo' ? e.jeo || {} : e.aiTab || {};
     body = `
-      ${AI_OK() ? `<div class="row bt-steer"><input type="text" data-ed="wish" value="${esc(e.wish || '')}" placeholder="Extra Instructions. ${esc(WISH_EXAMPLE)}" title="Extra Instructions" maxlength="500"><button class="btn" data-act="ed-wish">↻ Suggest</button></div>` : ''}
-      <p class="muted">${AI_OK() ? 'Choose' : 'Add'} ${SET_CAT_MIN} to ${SET_CAT_MAX} categories · ${e.chosen.length} chosen</p>
-      <div class="ed-ideas">
-        ${e.ideas.map((idea, i) => `
-        <div class="ed-idea-box">
-        <button class="ed-idea ${e.chosen.includes(i) ? 'on' : ''}" data-act="ed-pick" data-i="${i}">
-          <b>${esc(idea.name)}</b>
-          ${idea.example && idea.example.q ? `<small>${esc(idea.example.q)} → ${esc(idea.example.a)}</small>` : ''}
-        </button>
-        ${typePill(`idea:${i}`, idea.type)}
-        </div>`).join('')}
-      </div>
-      <div class="row ed-own"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40">${typePill('own', e.ownType)}<button class="btn" data-act="ed-own-add">${PLUS}Add category</button></div>`;
-    actions = `<button class="btn" data-act="ed-back" data-to="mode">← Back</button>${AI_OK() ? '<button class="btn" data-act="ed-more">More ideas</button>' : ''}<span class="spacer"></span>
+      ${slotsHtml()}
+      ${tabs.length ? `<div class="bt-ptabs">${tabs.map((t) => `<button class="btn ed-mini bt-ptab${t === tab ? ' on' : ''}" data-act="ed-ctab" data-t="${t}">${t === 'jeo' ? '🎯 Jeopardy' : '💡 AI ideas'}${loadMark(catTabState(t))}</button>`).join('')}</div>
+      ${AI_OK() ? `<div class="row bt-steer"><input type="text" data-ed="wish" value="${esc(e.wish || '')}" placeholder="Extra Instructions. ${esc(WISH_EXAMPLE)}" title="Extra Instructions" maxlength="500"><button class="btn" data-act="ed-wish" ${st.loading ? 'disabled' : ''}>↻ Suggest</button></div>` : ''}
+      <div class="ed-sugg-list">${errorNote(st.error)}${tab === 'jeo' ? jeoIdeasHtml() : aiIdeasHtml()}</div>` : ''}`;
+    actions = `<button class="btn" data-act="ed-back" data-to="mode">← Back</button>${tabs.length ? `<button class="btn" data-act="ed-more" ${st.loading ? 'disabled' : ''}>↻ More</button>` : ''}<span class="spacer"></span>
       <button class="btn primary" data-act="ed-draft" ${e.chosen.length >= SET_CAT_MIN && e.chosen.length <= SET_CAT_MAX ? '' : 'disabled'}>${AI_OK() ? 'Draft the questions ▶' : 'Write the questions ▶'}</button>`;
   } else if (e.step === 'questions') {
     body = btHtml() + (e.panel ? panelHtml() : '');
@@ -2643,7 +2764,7 @@ async function openDraft(id, key) {
   const editor = body.editor || {}, cats = Array.isArray(body.categories) && body.categories.length ? JSON.parse(JSON.stringify(body.categories)) : null;
   ED = upgradeEditor({ ...newEditor(), ...editor, name: typeof body.name === 'string' ? body.name : editor.name || '', cats, sugg: suggFromStore(body.suggestions, cats),
     draftId: (copy && copy.id) || id || null, draftKey: copy ? copy.key : newDraftKey(), panel: null, busy: '', error: '', typeMenu: null, aiHelp: false, naming: false, copy: null });
-  qaModal = 3; render(); fillSuggestions();
+  qaModal = 3; render(); fillSuggestions(); fillCatTab();
 }
 // Deletes a draft's file, when it has one, and its browser copies
 async function deleteDraft(id, key) {
@@ -3748,7 +3869,12 @@ const handlers = {
     if (ED === ed) render();
   },
   'ed-start'() {
-    if (!AI_OK()) { ED.mode = 'together'; ED.step = 'cats'; ED.error = ''; render(); return; }
+    // With the Jeopardy file the step opens on its tab, which loads there
+    if (!AI_OK() || (JEO_OK && ED.mode !== 'surprise')) {
+      if (AI_OK()) Object.assign(ED, { ideas: [], chosen: [], ctab: 'jeo', jeo: null, aiTab: null });
+      Object.assign(ED, { mode: 'together', step: 'cats', error: '', slotEdit: false });
+      render(); fillCatTab(); return;
+    }
     if (ED.mode === 'surprise') {
       return edBusy('The AI helper is writing your surprise quiz… this takes a few minutes, longer with picture categories', async () => {
         const result = await api('POST', 'ai/surprise', { ...edRequest(), count: +(ED.catCount || 6) }), name = (ED.name || '').trim();
@@ -3759,11 +3885,13 @@ const handlers = {
     }
     return edBusy('Asking the AI helper for category ideas… this can take a minute', async () => {
       ED.ideas = (await api('POST', 'ai/categories', edRequest())).categories; ED.chosen = []; ED.step = 'cats';
+      Object.assign(ED, { ctab: 'ai', jeo: null, aiTab: { loading: false, error: '', asked: true }, slotEdit: false });
     });
   },
   // New ideas that follow the host's instructions; the chosen categories stay
   'ed-wish'() {
     const input = document.querySelector('[data-ed="wish"]'); if (input) ED.wish = input.value;
+    if (catTab() === 'jeo') return loadJeopardy(false);
     return edBusy('Asking the AI helper for category ideas…', async () => {
       const keep = ED.chosen.map((i) => ED.ideas[i]);
       const ideas = (await api('POST', 'ai/categories', { ...edRequest(), exclude: keep.map((i) => i.name) })).categories;
@@ -3771,6 +3899,7 @@ const handlers = {
     });
   },
   'ed-more'() {
+    if (catTab() === 'jeo') return loadJeopardy(true);
     return edBusy('Asking the AI helper for more ideas…', async () => {
       const more = (await api('POST', 'ai/categories', { ...edRequest(), exclude: ED.ideas.map((i) => i.name) })).categories;
       const known = new Set(ED.ideas.map((i) => i.name.toLowerCase()));
@@ -3784,10 +3913,10 @@ const handlers = {
     let i = ED.ideas.findIndex((idea) => idea.name.toLowerCase() === name.toLowerCase());
     const type = i < 0 ? ED.ownType : ED.ideas[i].type;
     if (type === 'ballpark' && !ED.chosen.includes(i) && ED.chosen.some((j) => ED.ideas[j].type === 'ballpark')) { toast('Only one closest-wins category can be chosen'); return; }
-    if (i < 0) { ED.ideas.push({ name, ...(ED.ownType ? { type: ED.ownType } : {}), example: { q: '', a: '' } }); i = ED.ideas.length - 1; }
+    if (i < 0) { ED.ideas.push({ name, ...(ED.ownType ? { type: ED.ownType } : {}), own: true, example: { q: '', a: '' } }); i = ED.ideas.length - 1; }
     if (!ED.chosen.includes(i) && ED.chosen.length < SET_CAT_MAX) ED.chosen.push(i);
-    ED.own = ''; ED.ownType = ''; render();
-    const next = document.querySelector('[data-ed="own"]'); if (next) next.focus();
+    ED.own = ''; ED.ownType = ''; ED.slotEdit = ED.chosen.length < SET_CAT_MAX; render();
+    setTimeout(() => { const next = document.querySelector('[data-ed="own"]'); if (next) next.focus(); });
   },
   'ai-help'() { ED.aiHelp = !ED.aiHelp; render(); },
   'ai-help-close'() { ED.aiHelp = false; render(); },
@@ -3801,26 +3930,31 @@ const handlers = {
     if (target === 'own') ED.ownType = type;
     else if (target === 'newcat') ED.panel.type = type;
     else {
-      const i = +target.split(':')[1], idea = ED.ideas[i];
+      const i = target.startsWith('jeo:') ? jeoIdeaFor(ED.jeo.list[+target.split(':')[1]].name) : +target.split(':')[1], idea = ED.ideas[i];
       if (type === 'ballpark' && ED.chosen.includes(i) && ED.chosen.some((j) => j !== i && ED.ideas[j].type === 'ballpark')) toast('Only one closest-wins category can be chosen');
       else if (type) idea.type = type; else delete idea.type;
     }
     render();
   },
-  'ed-pick'(b) {
-    const i = +b.dataset.i, k = ED.chosen.indexOf(i);
-    if (k >= 0) ED.chosen.splice(k, 1);
-    else if (ED.ideas[i].type === 'ballpark' && ED.chosen.some((j) => ED.ideas[j].type === 'ballpark')) toast('Only one closest-wins category can be chosen');
-    else if (ED.chosen.length < SET_CAT_MAX) ED.chosen.push(i);
-    render();
+  'ed-pick'(b) { toggleIdea(+b.dataset.i); render(); },
+  'ed-jeo-pick'(b) {
+    const name = ED.jeo.list[+b.dataset.k].name, i = jeoIdea(name);
+    toggleIdea(i >= 0 ? i : jeoIdeaFor(name)); render();
   },
+  'ed-slot-del'(b) { ED.chosen.splice(+b.dataset.k, 1); render(); },
+  'ed-slot-new'() {
+    ED.slotEdit = true; ED.own = ''; ED.ownType = ''; render();
+    setTimeout(() => { const f = document.querySelector('[data-ed="own"]'); if (f) f.focus(); });
+  },
+  'ed-ctab'(b) { ED.ctab = b.dataset.t; render(); fillCatTab(); },
   async 'ed-draft'() {
     if (ED.chosen.filter((i) => ED.ideas[i].type === 'ballpark').length > 1) { toast('Only one closest-wins category can be chosen'); return; }
     const kept = keptCats();
     const fresh = ED.chosen.map((i, k) => (kept.cats[k] ? null : { name: ED.ideas[i].name, ...(ED.ideas[i].type ? { type: ED.ideas[i].type } : {}) })).filter(Boolean);
+    const links = ED.chosen.filter((_, k) => !kept.cats[k]).map((i) => ED.ideas[i].jeopardy);
     const done = (made) => {
       let n = 0;
-      ED.cats = kept.cats.map((cat) => { if (cat) return cat; const k = n++; return made[k] || { ...blankCat(), ...fresh[k] }; });
+      ED.cats = kept.cats.map((cat) => { if (cat) return cat; const k = n++; return { ...(made[k] || { ...blankCat(), ...fresh[k] }), ...(links[k] ? { jeopardy: links[k] } : {}) }; });
       ED.sugg = kept.sugg; ED.panel = null; ED.step = 'questions'; ED.tab = 0; ED.error = '';
     };
     // Without the AI helper the new categories start blank
@@ -3905,7 +4039,7 @@ const handlers = {
   'bt-hide'(b) { const st = suggState(ED.tab); st.hidden.push(...st.list.splice(+b.dataset.i, 1)); render(); },
   async 'ed-back'(b) {
     if (b.dataset.to === 'sets') { if (await leaveEditor()) openSets(); return; }
-    ED.step = b.dataset.to; ED.panel = null; ED.error = ''; render();
+    ED.step = b.dataset.to; ED.panel = null; ED.error = ''; render(); fillCatTab();
   },
   'ed-edit'(b) { ED.panel = { kind: 'edit', c: +b.dataset.c, r: +b.dataset.r }; ED.error = ''; render(); },
   'ed-panel-close'() { ED.panel = null; ED.error = ''; render(); },
@@ -4391,7 +4525,7 @@ const handlers = {
 };
 
 // Clicks that choose an option, and clicks whose action already plays its own sound
-const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-tab', 'pic-pick', 'pic-src', 'piggy-pick', 'first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-mode', 'ed-play', 'theme-use']);
+const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-tab', 'pic-pick', 'pic-src', 'piggy-pick', 'first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-jeo-pick', 'ed-slot-del', 'ed-ctab', 'ed-mode', 'ed-play', 'theme-use']);
 const OWN_SOUND_ACTS = new Set(['clip-play', 'clip-nudge', 'clip-next', 'bt-preview', 'open', 'show-q', 'show-a', 'cards-done', 'done', 'results', 'draw', 'play-clip']);
 
 document.addEventListener('click', (e) => {
@@ -4426,6 +4560,7 @@ document.addEventListener('keydown', (e) => {
   if (!t.dataset) return;
   if (t.dataset.edName !== undefined && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); handlers[e.key === 'Enter' ? 'ed-name-save' : 'ed-name'](); return; }
   if (e.key === 'Escape' && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined)) hideSuggest(t);
+  if (e.key === 'Escape' && t.dataset.ed === 'own') { e.preventDefault(); ED.slotEdit = false; ED.own = ''; ED.ownType = ''; render(); return; }
   if (e.key !== 'Enter') return;
   if (t.dataset.ed === 'own') { e.preventDefault(); handlers['ed-own-add'](); return; }
   if (t.dataset.ed === 'wish' && t.tagName === 'INPUT') { e.preventDefault(); handlers['ed-wish'](); return; }
@@ -4562,6 +4697,7 @@ function cleanImg(img) {
 function cleanSet(data) {
   const cats = data.categories.map((cat) => ({
     name: cat.name.trim(), ...(cat.type ? { type: cat.type } : {}),
+    ...(typeof cat.jeopardy === 'string' && cat.jeopardy.trim() ? { jeopardy: cat.jeopardy.trim() } : {}),
     ...(isClips(cat) && cat.clips ? { clips: cat.clips } : {}),
     ...(isPictures(cat) && typeof cat.media === 'string' && /^[a-z0-9-]+$/.test(cat.media) ? { media: cat.media } : {}),
     qs: cat.qs.map((q) => ({
@@ -5687,7 +5823,7 @@ async function restoreUi() {
   if (ui.clear) { await loadIndex(); CLEAR = { busy: '', error: ui.clear.error || '' }; }
   GAME_SETTINGS = !!ui.gameSettings && S.phase === 'board';
   if (typeof ui.piggy === 'number' && S.current) PIGGY = ui.piggy;
-  if (ED) { resend.forEach(([c, pending]) => askSuggestions(c, pending.count, pending.points)); fillSuggestions(); }
+  if (ED) { resend.forEach(([c, pending]) => askSuggestions(c, pending.count, pending.points)); fillSuggestions(); fillCatTab(); }
   if (ui.trim && ui.trim.draft && ED && !ED.editId && ED.cats) openDraftTrim(ui.trim);
   render();
   restoreFields(ui);
@@ -5752,7 +5888,7 @@ async function boot() {
     } catch (e) { /* No set in use */ }
   }
   if (HELPER) {
-    try { const st = await api('GET', 'status'); AI = { tool: st.ai || null, name: st.ai_name || '', can: new Set(st.can || []) }; TMDB_OK = !!st.tmdb; } catch (e) { HELPER = false; }
+    try { const st = await api('GET', 'status'); AI = { tool: st.ai || null, name: st.ai_name || '', can: new Set(st.can || []) }; TMDB_OK = !!st.tmdb; JEO_OK = !!st.jeopardy; } catch (e) { HELPER = false; }
   }
   // A game saved with another set, or with no set in use, starts fresh
   if ((S.setId || null) !== (ACTIVE ? ACTIVE.id : null) || (!ACTIVE && S.phase !== 'setup')) S = freshState(S);
