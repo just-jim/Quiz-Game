@@ -723,6 +723,30 @@ def image_size(raw):
     return None
 
 
+def has_alpha(raw):
+    """True when a PNG or WebP header says the picture has transparency."""
+    try:
+        if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+            if raw[25] in (4, 6):
+                return True
+            i = 8
+            while i + 8 <= len(raw):
+                kind = raw[i + 4:i + 8]
+                if kind == b"tRNS":
+                    return True
+                if kind == b"IDAT":
+                    return False
+                i += 12 + int.from_bytes(raw[i:i + 4], "big")
+        elif raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+            kind = raw[12:16]
+            if kind == b"VP8X":
+                return bool(raw[20] & 0x10)
+            return kind == b"VP8L"
+    except IndexError:
+        pass
+    return False
+
+
 def zoom_too_small(path):
     """True when a cached picture's known longer side is under ZOOM_MIN_SIDE."""
     try:
@@ -870,7 +894,7 @@ IMAGE_WANTS = {
     "still": "real frames from the film \"{a}\"{context}, without titles, captions or text on them (sites such as FILMGRAB have these)",
     "logo": "the logo of the brand \"{a}\"{context}, ideally its symbol without the brand name written on it, on a plain or transparent background",
     "zoom": "a large, sharp photo of \"{a}\"{context}, with the subject filling most of the picture",
-    "figure": "a clear picture of \"{a}\"{context} with a plain background",
+    "figure": "a picture of \"{a}\"{context} on a transparent background (a PNG cut-out of the whole character or object)",
 }
 
 
@@ -1209,15 +1233,17 @@ class App:
         def works(url):
             try:
                 path = cached_image(url)
-                return not (kind == "zoom" and zoom_too_small(path))
-            except ApiError:
-                return False
+                if kind == "zoom" and zoom_too_small(path):
+                    return None
+                return has_alpha(path.read_bytes())
+            except (ApiError, OSError):
+                return None
 
-        # At most 4 checks at a time, in order, until 6 have passed
+        # At most 4 checks at a time, in order, until 6 have passed (silhouettes check them all)
         ok, running, todo = {}, {}, iter(range(len(candidates)))
         with ThreadPoolExecutor(max_workers=4) as pool:
             while True:
-                while len(running) < 4 and sum(ok.values()) + len(running) < 6:
+                while len(running) < 4 and (kind == "figure" or sum(v is not None for v in ok.values()) + len(running) < 6):
                     i = next(todo, None)
                     if i is None:
                         break
@@ -1227,12 +1253,16 @@ class App:
                 done, _ = wait(running, return_when=FIRST_COMPLETED)
                 for f in done:
                     ok[running.pop(f)] = f.result()
-        images = [c for i, c in enumerate(candidates) if ok.get(i)][:6]
+        passed = [(c, ok[i]) for i, c in enumerate(candidates) if ok.get(i) is not None]
+        if kind == "figure":
+            passed = [p for p in passed if p[1]] + [p for p in passed if not p[1]]
+        images = [c for c, _ in passed][:6]
+        alpha = [a for _, a in passed][:6]
         if not images and source == "msdb" and candidates:
             raise ApiError(502, "MovieStillsDB didn't answer. Try the TMDB or Web tab.")
         if not images:
             raise ApiError(502, "No pictures found. Try again or paste a link.")
-        return {"images": images, "source": source}
+        return {"images": images, "alpha": alpha, "source": source}
 
     def save_set(self, data, sid=None):
         """Saves a set, and the clips of its song categories and the pictures of its picture categories next to it."""
@@ -1673,13 +1703,18 @@ class App:
         def fill(kind, q):
             try:
                 req = {"type": kind, "a": q.get("a"), "h": q.get("h")}
-                links = self.find_images({**req, "source": "msdb"} if kind == "still" else req)["images"]
-                if kind == "still":
+                found = self.find_images({**req, "source": "msdb"} if kind == "still" else req)
+                links = found["images"]
+                if kind == "figure":
+                    # Only a transparent picture makes a silhouette
+                    if found["alpha"][0]:
+                        q["img"] = {"url": links[0]}
+                elif kind == "still":
                     q["img"] = {"url": links[0]}
                 elif kind == "zoom":
                     q["img"] = {"url": links[0], **self.auto_picture({"type": kind, "url": links[0], "a": q.get("a")})}
                     q["img"].pop("fallback", None)
-                else:
+                elif kind == "logo":
                     # A logo is used only once Claude placed its covers, trying at most 3 links
                     for url in links[:3]:
                         try:
@@ -1689,6 +1724,8 @@ class App:
                         if got is not None:
                             q["img"] = {"url": url, **got}
                             break
+                else:
+                    q["img"] = {"url": links[0]}
             except (ApiError, OSError, ValueError, IndexError, KeyError):
                 pass
 

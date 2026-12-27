@@ -69,15 +69,16 @@ def make_jpeg(folder):
 STILL_JPEG = make_jpeg(OFFLINE)
 
 
-def make_png(w, h):
-    """A noisy PNG of the given size."""
+def make_png(w, h, alpha=False):
+    """A noisy PNG of the given size, with an alpha channel when asked."""
     import random
     import struct
     import zlib
     rng = random.Random(2)
-    raw = b"".join(b"\x00" + rng.randbytes(3 * w) for _ in range(h))
+    step = 4 if alpha else 3
+    raw = b"".join(b"\x00" + rng.randbytes(step * w) for _ in range(h))
     chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6 if alpha else 2, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(raw, 1)) + chunk(b"IEND", b""))
 
 
@@ -742,6 +743,54 @@ class PictureTests(unittest.TestCase):
         bits = 1199 | (799 << 14)
         vp8l = b"RIFF\0\0\0\0WEBPVP8L" + b"\0" * 4 + b"\x2f" + bits.to_bytes(4, "little")
         self.assertEqual(qs.image_size(vp8l), (1200, 800))
+
+    def _serve(self, **pics):
+        name = lambda url: url.rsplit("/", 1)[1][0] if url.startswith("https://img.example/") else None
+        qs.fetch = lambda url, *a, **k: pics[name(url)] if name(url) in pics else fake_fetch(url, *a, **k)
+        self.addCleanup(setattr, qs, "fetch", fake_fetch)
+        for f in qs.IMAGE_CACHE.glob("*"):
+            f.unlink()
+        self.addCleanup(lambda: [f.unlink() for f in qs.IMAGE_CACHE.glob("*")])
+
+    def test_has_alpha_reads_png_and_webp_headers(self):
+        import struct
+        import zlib
+        self.assertTrue(qs.has_alpha(make_png(800, 500, alpha=True)))
+        self.assertFalse(qs.has_alpha(make_png(800, 500)))
+        self.assertFalse(qs.has_alpha(STILL_JPEG))
+        png = make_png(800, 500)
+        trns = struct.pack(">I", 1) + b"tRNS" + b"\0" + struct.pack(">I", zlib.crc32(b"tRNS\0"))
+        self.assertTrue(qs.has_alpha(png[:33] + trns + png[33:]))
+        self.assertTrue(qs.has_alpha(b"RIFF\0\0\0\0WEBPVP8L" + b"\0" * 4 + b"\x2f" + b"\0" * 4))
+        self.assertTrue(qs.has_alpha(b"RIFF\0\0\0\0WEBPVP8X" + b"\x0a\0\0\0" + b"\x10" + b"\0" * 9))
+        self.assertFalse(qs.has_alpha(b"RIFF\0\0\0\0WEBPVP8X" + b"\x0a\0\0\0" + b"\0" * 10))
+
+    def test_silhouette_candidates_put_transparent_pictures_first(self):
+        self._serve(b=make_png(800, 500, alpha=True))
+        out = self.app.find_images({"type": "figure", "a": "Pikachu"})
+        self.assertEqual(out["images"][0], "https://img.example/b.jpg")
+        self.assertEqual(out["alpha"][0], True)
+        self.assertEqual(out["alpha"][1:], [False, False])
+
+    def test_surprise_silhouettes_use_only_transparent_pictures(self):
+        data = lambda: {"categories": [{"type": "figure", "qs": [{"a": "Pikachu"}]}]}
+        self._serve(b=make_png(800, 500, alpha=True))
+        got = data()
+        self.app.fill_pictures(got)
+        self.assertEqual(got["categories"][0]["qs"][0]["img"], {"url": "https://img.example/b.jpg"})
+        self._serve()
+        got = data()
+        self.app.fill_pictures(got)
+        self.assertNotIn("img", got["categories"][0]["qs"][0])
+
+    def test_a_figure_category_in_surprise_does_not_ask_for_covers(self):
+        self._serve(b=make_png(800, 500, alpha=True))
+        prompts = []
+        orig = qs.run_claude
+        qs.run_claude = lambda prompt, *a, **k: prompts.append(prompt) or orig(prompt, *a, **k)
+        self.addCleanup(setattr, qs, "run_claude", orig)
+        self.app.fill_pictures({"categories": [{"type": "figure", "qs": [{"a": "Pikachu"}]}]})
+        self.assertFalse([p for p in prompts if p.startswith("TASK: covers")])
 
     def test_zoom_candidates_smaller_than_600px_are_skipped(self):
         for f in qs.IMAGE_CACHE.glob("*"):
