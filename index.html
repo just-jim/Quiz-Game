@@ -1541,7 +1541,7 @@ function placeTypeMenu() {
   m.style.left = `${Math.max(edge, Math.min(r.left, innerWidth - edge - w))}px`;
 }
 const blankCat = () => ({ name: '', qs: Array.from({ length: 5 }, () => ({ q: '', a: '' })) });
-const newEditor = () => ({ step: 'mode', mode: 'together', group: '', language: 'English', ideas: [], chosen: [], cats: null, panel: null, tab: 0, sugg: {}, name: '', busy: '', error: '', result: null });
+const newEditor = () => ({ step: 'mode', mode: 'together', group: '', language: 'English', ideas: [], chosen: [], cats: null, panel: null, tab: 0, sugg: {}, name: '', busy: '', error: '', result: null, draftId: null, draftKey: null });
 
 // Claude's status with the round help button
 function aiNoteHtml() {
@@ -2375,11 +2375,11 @@ function steerExample(c) {
   return ideas[n % ideas.length];
 }
 
-// Kept in this browser: the unfinished new set, and each saved set's suggestions
-const DRAFT_KEY = 'dinnerQuiz.draft', suggKey = (id) => `dinnerQuiz.sugg.${id}`;
+// Kept in this browser: new sets not yet in their draft file, and each saved set's suggestions
+const DRAFT_KEY = 'dinnerQuiz.draft', PENDING_PREFIX = 'dinnerQuiz.draft.', suggKey = (id) => `dinnerQuiz.sugg.${id}`;
 // The suggestions of every category, by category name, ready to store
-const suggToStore = () => (ED.cats || []).map((cat, c) => {
-  const st = ED.sugg[c] || {};
+const suggToStore = (ed = ED) => (ed.cats || []).map((cat, c) => {
+  const st = ed.sugg[c] || {};
   return { name: cat.name, list: st.list || [], hidden: st.hidden || [], steer: st.steer || '' };
 }).filter((x) => x.list.length || x.hidden.length || x.steer);
 // Stored suggestions matched to the categories by name; a category with some is not asked again
@@ -2393,31 +2393,111 @@ function suggFromStore(stored, cats) {
 }
 const readStore = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
 const loadDraft = () => readStore(DRAFT_KEY);
+const newDraftKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// A new set as the helper saves it as a draft
+function draftBody(ed) {
+  const { panel, busy, error, result, typeMenu, aiHelp, sugg, cats, draftId, draftKey, ...editor } = ed;
+  return { draft: true, name: ed.name || '', categories: cats || [], editor, suggestions: suggToStore(ed) };
+}
+// The new sets kept in this browser: { key, id (draft file or null), body, saved }
+const pendingDrafts = () => Object.keys(localStorage).filter((k) => k.startsWith(PENDING_PREFIX)).map((k) => {
+  const d = readStore(k);
+  return d && d.body ? { key: k.slice(PENDING_PREFIX.length), id: d.id || null, body: d.body, saved: d.saved || '' } : null;
+}).filter(Boolean);
+const sendDraft = (id, body) => id ? api('PUT', `sets/${id}`, body) : api('POST', 'sets', body);
+// Drops a browser copy once the file has what it holds, else notes the file's id on it
+function settleCopy(key, id, body) {
+  const k = PENDING_PREFIX + key, d = readStore(k);
+  if (!d) return;
+  try {
+    if (JSON.stringify(d.body) === JSON.stringify(body)) localStorage.removeItem(k);
+    else localStorage.setItem(k, JSON.stringify({ ...d, id }));
+  } catch (e) { /* Browser storage full */ }
+}
+// Draft file writes, one at a time
+const DRAFTW = { run: null, again: false };
+// The new set being saved as finished, which gets no more draft writes
+let FINISHING = null;
+function writeDraft(ed) {
+  if (DRAFTW.run) { DRAFTW.again = ed; return DRAFTW.run; }
+  DRAFTW.run = (async () => {
+    const body = draftBody(ed);
+    try {
+      const out = await sendDraft(ed.draftId, body);
+      ed.draftId = out.id;
+      settleCopy(ed.draftKey, out.id, body);
+    } catch (e) { /* Kept in this browser for the next write */ }
+    DRAFTW.run = null;
+    const next = DRAFTW.again;
+    DRAFTW.again = false;
+    if (next && !next.editId && FINISHING !== next) writeDraft(next);
+  })();
+  return DRAFTW.run;
+}
+// Keeps a new set in this browser, then in its draft file when the helper is there
+function keepDraft(ed) {
+  if (FINISHING === ed) return;
+  if (!ed.draftKey) ed.draftKey = newDraftKey();
+  if (!ed.draftId) ed.draftId = (readStore(PENDING_PREFIX + ed.draftKey) || {}).id || null;
+  try { localStorage.setItem(PENDING_PREFIX + ed.draftKey, JSON.stringify({ id: ed.draftId || null, body: draftBody(ed), saved: localStamp() })); } catch (e) { /* Browser storage full */ }
+  if (HELPER) writeDraft(ed);
+}
+// The single browser draft of older versions becomes a browser copy like the others
+function moveOldDraft() {
+  const d = loadDraft();
+  if (!d) return;
+  const { sugg, saved, ...rest } = d;
+  try {
+    localStorage.setItem(PENDING_PREFIX + newDraftKey(), JSON.stringify({ id: null, body: draftBody({ ...rest, sugg: suggFromStore(sugg, rest.cats) }), saved: saved || localStamp() }));
+    localStorage.removeItem(DRAFT_KEY);
+  } catch (e) { /* Browser storage full */ }
+}
+let FLUSH = null;
+// Writes every browser copy to its draft file, the open editor's through its own writes
+function flushDrafts() {
+  if (!FLUSH) FLUSH = (async () => {
+    moveOldDraft();
+    for (const d of pendingDrafts()) {
+      if (ED && ED.draftKey === d.key) { if (!ED.editId && FINISHING !== ED) await writeDraft(ED); continue; }
+      try { const out = await sendDraft(d.id, d.body); settleCopy(d.key, out.id, d.body); } catch (e) { /* Tried again next time */ }
+    }
+  })().finally(() => { FLUSH = null; });
+  return FLUSH;
+}
 let keepTimer = null;
-// Stores the editor's work shortly after each change: a new set as the draft, a saved set's suggestions under its id
+// Stores the editor's work shortly after each change: a new set as a draft, a saved set's suggestions under its id
 function keepEditor() {
   scheduleAutosave();
   clearTimeout(keepTimer);
   const ed = ED;
   keepTimer = setTimeout(() => {
-    try {
-      const sugg = (ed.cats || []).map((cat, c) => ({ name: cat.name, list: (ed.sugg[c] || {}).list || [], hidden: (ed.sugg[c] || {}).hidden || [], steer: (ed.sugg[c] || {}).steer || '' }))
-        .filter((x) => x.list.length || x.hidden.length || x.steer);
-      if (ed.editId) { if (ed.cats) localStorage.setItem(suggKey(ed.editId), JSON.stringify(sugg)); }
-      else if (ed.mode !== 'surprise' && (ed.step !== 'mode' || ed.group.trim())) {
-        const { panel, busy, error, result, typeMenu, aiHelp, sugg: _, ...keep } = ed;
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...keep, sugg, saved: localStamp() }));
-      }
-    } catch (e) { /* Browser storage full */ }
+    if (ed.editId) { try { if (ed.cats) localStorage.setItem(suggKey(ed.editId), JSON.stringify(suggToStore(ed))); } catch (e) { /* Browser storage full */ } }
+    else if (ed.mode !== 'surprise' && (ed.step !== 'mode' || ed.group.trim())) keepDraft(ed);
   }, 300);
 }
-// Opens the draft where it was left
-function continueDraft() {
-  const d = loadDraft();
-  if (!d) return;
-  const { sugg, saved, ...rest } = d;
-  ED = upgradeEditor({ ...newEditor(), ...rest, sugg: suggFromStore(sugg, rest.cats), panel: null, busy: '', error: '', typeMenu: null, aiHelp: false });
+// Opens a draft where it was left: from its browser copy, else from its file
+async function continueDraft(id, key) {
+  if (FLUSH) await FLUSH;
+  const copy = pendingDrafts().find((d) => (key && d.key === key) || (id && d.id === id));
+  let body = copy && copy.body;
+  if (!body) {
+    if (!id) return;
+    try {
+      await loadScript(`question-sets/${id}/set.js`);
+      body = (window.QUIZ_SETS || {})[id];
+      if (!body || body.draft !== true) throw new Error("That unfinished question set wasn't found.");
+    } catch (err) { SETS.error = err.message; render(); return; }
+  }
+  const editor = body.editor || {}, cats = Array.isArray(body.categories) && body.categories.length ? JSON.parse(JSON.stringify(body.categories)) : null;
+  ED = upgradeEditor({ ...newEditor(), ...editor, name: typeof body.name === 'string' ? body.name : editor.name || '', cats, sugg: suggFromStore(body.suggestions, cats),
+    draftId: (copy && copy.id) || id || null, draftKey: copy ? copy.key : newDraftKey(), panel: null, busy: '', error: '', typeMenu: null, aiHelp: false });
   qaModal = 3; render(); fillSuggestions();
+}
+// Deletes a draft's file, when it has one, and its browser copies
+async function deleteDraft(id, key) {
+  const out = id ? (HELPER ? await api('DELETE', `sets/${id}`) : await deleteSetLocally(id)) : {};
+  pendingDrafts().filter((d) => (key && d.key === key) || (id && d.id === id)).forEach((d) => localStorage.removeItem(PENDING_PREFIX + d.key));
+  return out;
 }
 
 // Suggestions from easiest to hardest
@@ -3393,13 +3473,14 @@ const handlers = {
     await openTrim(id, { tab: Math.max(0, clips.indexOf(tab)), back: { tab } });
   },
   // Question editor
-  'ed-open'() {
-    if (loadDraft() && !confirm('Start a new question set? Your unfinished one will be discarded.')) return;
-    localStorage.removeItem(DRAFT_KEY);
-    ED = newEditor(); qaModal = 3; render();
+  'ed-open'() { ED = { ...newEditor(), draftKey: newDraftKey() }; qaModal = 3; render(); },
+  'draft-continue'(b) { continueDraft(b.dataset.id || null, b.dataset.key || null); },
+  async 'draft-discard'(b) {
+    if (!confirm('Discard the unfinished question set?')) return;
+    SETS.error = '';
+    try { await deleteDraft(b.dataset.id || null, b.dataset.key || null); } catch (err) { SETS.error = err.message; }
+    await loadSets();
   },
-  'draft-continue'() { continueDraft(); },
-  'draft-discard'() { if (confirm('Discard the unfinished question set?')) { localStorage.removeItem(DRAFT_KEY); render(); } },
   async 'ed-close'() { if (await leaveEditor()) openSets(); },
   'ed-autosave'() { AUTO.state = ''; autosave(); },
   'ed-mode'(b) { ED.mode = b.dataset.mode; render(); },
@@ -3692,9 +3773,12 @@ const handlers = {
   'ed-save'() {
     if (!ED.name.trim()) { ED.error = 'Give the set a name.'; render(); return; }
     const songs = HELPER && ED.cats.some(isClips);
+    const ed = ED;
     return edBusy(songs ? 'Saving the set and cutting the song clips…' : 'Saving the set…', async () => {
       const body = { name: ED.name.trim(), categories: ED.cats };
       let id = ED.editId, note = '';
+      // A new set's draft writes stop, and the one on its way gives the draft file's id
+      if (!id) { FINISHING = ed; clearTimeout(keepTimer); DRAFTW.again = false; while (DRAFTW.run) await DRAFTW.run; }
       if (!HELPER) {
         const saved = await saveSetLocally(id, body);
         // Without the helper no clips are cut, so new songs have none
@@ -3705,19 +3789,20 @@ const handlers = {
         if (saved.downloaded) { openSets(saved.note); return; }
         ({ id, note } = saved);
       } else {
-        const out = id ? await api('PUT', `sets/${id}`, body) : await api('POST', 'sets', body);
+        const out = id ? await api('PUT', `sets/${id}`, body)
+          : ED.draftId ? await api('PUT', `sets/${ED.draftId}`, { ...body, suggestions: suggToStore() }) : await api('POST', 'sets', { ...body, suggestions: suggToStore() });
         id = out.id; note = out.note || '';
       }
       // The suggestions stay with the saved set, and a new set is no longer a draft
       try { localStorage.setItem(suggKey(id), JSON.stringify(suggToStore())); } catch (e) { /* Browser storage full */ }
-      if (!ED.editId) { clearTimeout(keepTimer); localStorage.removeItem(DRAFT_KEY); }
+      if (!ED.editId) { clearTimeout(keepTimer); localStorage.removeItem(PENDING_PREFIX + ED.draftKey); }
       await loadIndex();
       if (ACTIVE && ACTIVE.id === id) {
         await useSet(id); ED = null; VIEW = null; qaModal = 0; toast(`Now playing: ${ACTIVE.name}${note ? `. ${note}` : ''}`);
       } else {
         openSets(esc(note));
       }
-    });
+    }).finally(() => { if (FINISHING === ed) FINISHING = null; });
   },
   async 'ed-play'(b) {
     const id = b.dataset.id, owner = ED || SETS;
@@ -5272,9 +5357,9 @@ async function settleInterrupted() {
   if (ED.step === 'save' && !ED.editId) {
     // The helper finishes a save on its own, so the set may already be there
     const name = (ED.name || '').trim().toLowerCase(), index = await loadIndex();
-    const saved = index.find((x) => x.name.trim().toLowerCase() === name);
+    const saved = index.find((x) => !x.draft && x.name.trim().toLowerCase() === name);
     if (saved) {
-      localStorage.removeItem(DRAFT_KEY);
+      localStorage.removeItem(PENDING_PREFIX + ED.draftKey);
       try { localStorage.setItem(suggKey(saved.id), JSON.stringify(suggToStore())); } catch (e) { /* Browser storage full */ }
       openSets(`“${esc(saved.name)}” was saved.`); loadSets();
       return;
@@ -5316,8 +5401,10 @@ async function boot() {
   useGameCats(); save();
   render();
   if (S.current && S.current.step === 'question') timerDraw();
+  moveOldDraft();
   try { await restoreUi(); } catch (e) { /* Start from the screen the game is on */ }
   uiReady = true; writeUi();
+  if (HELPER) flushDrafts();
 }
 
 // Resume a question that was open when the page was reloaded
