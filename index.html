@@ -770,6 +770,8 @@ let AI = { tool: null, name: '', can: new Set() };
 let TMDB_OK = false;
 // Whether the helper has the real Jeopardy questions file
 let JEO_OK = false;
+// The file's category names, or null when they are not known
+let JEO_NAMES = null;
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -1202,7 +1204,7 @@ function applyTheme(id, theme) {
 }
 
 // Lists whose scroll a render keeps while they show the same thing: the picture panel and a difficulty's suggestions
-const KEPT_SCROLLS = [['.pic-scroll', () => ED && ED.panel], ['.bt-list', () => ED && `${ED.tab || 0}|${ED.ptab || ''}`]];
+const KEPT_SCROLLS = [['.pic-scroll', () => ED && ED.panel], ['.bt-list', () => ED && `${ED.tab || 0}|${ED.ptab || ''}|${btView() ? suggTab(ED.tab || 0) : ''}`]];
 function render() {
   if (SUGGEST) SUGGEST.classList.remove('open');
   const trimList = document.querySelector('.trim-list'), trimTop = trimList ? trimList.scrollTop : 0;
@@ -1565,7 +1567,7 @@ function placeTypeMenu() {
   m.style.left = `${Math.max(edge, Math.min(r.left, innerWidth - edge - w))}px`;
 }
 const blankCat = () => ({ name: '', qs: Array.from({ length: 5 }, () => ({ q: '', a: '' })) });
-const newEditor = () => ({ step: 'mode', mode: 'together', group: '', language: 'English', ideas: [], chosen: [], cats: null, panel: null, tab: 0, sugg: {}, name: '', busy: '', error: '', result: null, draftId: null, draftKey: null });
+const newEditor = () => ({ step: 'mode', mode: 'together', group: '', language: 'English', ideas: [], chosen: [], cats: null, panel: null, tab: 0, sugg: {}, stab: {}, name: '', busy: '', error: '', result: null, draftId: null, draftKey: null });
 
 // The AI helper's status with the round help button
 function aiNoteHtml() {
@@ -1597,6 +1599,7 @@ function upgradeEditor(ed) {
   if (ed.jeo) ed.jeo = { ...ed.jeo, loading: false, error: '' };
   if (ed.aiTab) ed.aiTab = { ...ed.aiTab, loading: false, error: '' };
   ed.slotEdit = false;
+  if (!ed.stab || typeof ed.stab !== 'object') ed.stab = {};
   return ed;
 }
 // The chosen categories already written, with their questions and suggestions, in the chosen order (null for new ones)
@@ -1864,6 +1867,7 @@ function removeHtml(c) {
 // One category's questions next to the suggestions for it: the AI helper's when it is available, and any the host writes
 function btHtml() {
   const e = ED, c = e.tab || 0, cat = e.cats[c], clips = isClips(cat), pics = isPictures(cat), st = suggState(c), pt = e.ptab || VALUES[0];
+  const linked = !!jeoLink(cat), jeo = suggTab(c) === 'jeo', jl = (v) => (st.jeo || {})[v] || { list: [], level: null }, lv = jl(pt);
   listChosen(c);
   const chosen = cat.qs[VALUES.indexOf(pt)];
   const qText = (q) => clips ? `${cat.type === 'theme' ? '🎼' : '🎵'} ${esc(q.a)}` : pics ? `${PICTURE_ICONS[cat.type]} ${esc(q.a)}` : esc(q.q);
@@ -1919,9 +1923,20 @@ function btHtml() {
       </div>
       <div class="bt-col">
         <h3>Suggestions</h3>
-        <div class="bt-ptabs">${VALUES.map((v) => `<button class="btn ed-mini bt-ptab${pt === v ? ' on' : ''}" data-act="bt-ptab" data-v="${v}">${v} <small>${st.list.filter((o) => o.points === v).length}</small>${loadMark(st.loading && (!st.pending || !st.pending.points || st.pending.points === v) ? 'run' : '')}</button>`).join('')}</div>
+        ${linked ? `<div class="bt-ptabs">${[['jeo', '🎯 Jeopardy', VALUES.some((v) => jl(v).loading) ? 'run' : jl(pt).error ? 'fail' : ''], ['ai', '💡 AI ideas', st.loading ? 'run' : st.error ? 'fail' : '']]
+          .map(([t, label, mark]) => `<button class="btn ed-mini bt-ptab${(t === 'jeo') === jeo ? ' on' : ''}" data-act="bt-stab" data-t="${t}">${label}${loadMark(mark)}</button>`).join('')}</div>` : ''}
+        <div class="bt-ptabs">${VALUES.map((v) => `<button class="btn ed-mini bt-ptab${pt === v ? ' on' : ''}" data-act="bt-ptab" data-v="${v}">${v} <small>${jeo ? jl(v).list.length : st.list.filter((o) => o.points === v).length}</small>${loadMark(jeo ? (jl(v).loading ? 'run' : jl(v).error ? 'fail' : '') : st.loading && (!st.pending || !st.pending.points || st.pending.points === v) ? 'run' : '')}</button>`).join('')}</div>
         <div class="bt-list">
-          ${st.loading ? '<p class="muted bt-wait">The AI helper is thinking of suggestions…</p>' : ''}
+          ${jeo ? `${lv.loading ? '<p class="muted bt-wait">Finding the Jeopardy questions…</p>' : ''}
+          ${!lv.loading && !lv.list.length && lv.level === 0 ? '<p class="muted bt-wait">None at this level.</p>' : ''}
+          ${lv.list.map((o, i) => `
+          <div class="bt-sugg-row">
+            <button class="ed-option bt-sugg${sameQuestion(o, chosen) ? ' chosen' : ''}" data-act="bt-jeo-use" data-i="${i}">
+              <span class="qa-pts">${o.points}</span><span>${qText(o)}${o.us ? ' <span title="US-specific: check it suits the players">🇺🇸</span>' : ''}</span><b>${aText(o)}</b>
+            </button>
+            ${sameQuestion(o, chosen) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : ''}
+          </div>`).join('')}
+          ${errorNote(lv.error)}` : `${st.loading ? '<p class="muted bt-wait">The AI helper is thinking of suggestions…</p>' : ''}
           ${st.list.map((o, i) => o.points !== pt ? '' : `
           <div class="bt-sugg-row">
             ${pics ? picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o, true) : ''}
@@ -1932,10 +1947,10 @@ function btHtml() {
             ${pics && o.a && !o.img && !picList(cat, o) && picRetryable(cat, o) ? `<button class="btn ed-mini" data-act="pic-retry" data-i="${i}" title="${esc(PIC_FAIL[picTerm(cat, o)])}">↻ Try again</button>` : ''}
             ${sameQuestion(o, chosen) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : `<button class="btn ed-mini bt-hide" data-act="bt-hide" data-i="${i}" title="Not wanted" aria-label="Not wanted">✕</button>`}
           </div>`).join('')}
-          ${errorNote(st.error)}
+          ${errorNote(st.error)}`}
         </div>
-        ${AI_OK() ? `<div class="row bt-steer"><input type="text" data-steer value="${esc(st.steer || '')}" maxlength="300" placeholder="Steer the suggestions, for example: ${esc(steerExample(c))}"><button class="btn" data-act="bt-steer" ${st.loading ? 'disabled' : ''}>↻ Suggest</button></div>` : ''}
-        <div class="row">${AI_OK() ? `<button class="btn" data-act="bt-more" ${st.loading ? 'disabled' : ''}>↻ ${st.asked ? 'More suggestions' : 'Suggestions from the AI helper'}</button>` : ''}${clips ? `<button class="btn" data-act="song-open">🔎 ${cat.type === 'theme' ? 'Add a theme' : 'Add a song'}</button>` : '<button class="btn" data-act="bt-write">✎ Write one</button>'}</div>
+        ${AI_OK() && !jeo ? `<div class="row bt-steer"><input type="text" data-steer value="${esc(st.steer || '')}" maxlength="300" placeholder="Steer the suggestions, for example: ${esc(steerExample(c))}"><button class="btn" data-act="bt-steer" ${st.loading ? 'disabled' : ''}>↻ Suggest</button></div>` : ''}
+        <div class="row">${jeo ? `<button class="btn" data-act="bt-jeo-more" ${lv.loading || lv.level === 0 ? 'disabled' : ''}>↻ More</button>` : AI_OK() ? `<button class="btn" data-act="bt-more" ${st.loading ? 'disabled' : ''}>↻ ${st.asked ? 'More suggestions' : 'Suggestions from the AI helper'}</button>` : ''}${clips ? `<button class="btn" data-act="song-open">🔎 ${cat.type === 'theme' ? 'Add a theme' : 'Add a song'}</button>` : '<button class="btn" data-act="bt-write">✎ Write one</button>'}</div>
       </div>
     </div>`;
 }
@@ -1953,7 +1968,8 @@ const sameQuestion = (a, b) => !!(a && b && b.a && questionKey(a) === questionKe
 function listChosen(c) {
   const cat = ED.cats[c], st = suggState(c);
   cat.qs.forEach((q, r) => {
-    if (q.a && !st.list.some((o) => o.points === VALUES[r] && sameQuestion(o, q))) st.list.push({ ...unfiled(q), points: VALUES[r] });
+    const jeo = ((st.jeo || {})[VALUES[r]] || {}).list || [];
+    if (q.a && !st.list.some((o) => o.points === VALUES[r] && sameQuestion(o, q)) && !jeo.some((o) => sameQuestion(o, q))) st.list.push({ ...unfiled(q), points: VALUES[r] });
   });
   sortSuggestions(st);
 }
@@ -1965,6 +1981,12 @@ function moveQuestion(c, from, to) {
   // The suggestion each question shows as chosen takes its new points
   const marks = order.map((old) => st.list.find((o) => o.points === VALUES[old] && sameQuestion(o, qs[old])));
   marks.forEach((o, r) => { if (o) o.points = VALUES[r]; });
+  // A chosen Jeopardy question moves to the list of its new points
+  const jeoMarks = order.map((old) => {
+    const lv = (st.jeo || {})[VALUES[old]], k = lv ? lv.list.findIndex((o) => sameQuestion(o, qs[old])) : -1;
+    return k < 0 ? null : lv.list.splice(k, 1)[0];
+  });
+  jeoMarks.forEach((o, r) => { if (o) { o.points = VALUES[r]; jeoLevel(st, VALUES[r]).list.unshift(o); } });
   const moved = order.map((old) => qs[old]);
   qs.splice(0, qs.length, ...moved);
   sortSuggestions(st);
@@ -1996,11 +2018,11 @@ const endEdRowDrag = () => {
 };
 document.addEventListener('pointerup', endEdRowDrag);
 document.addEventListener('pointercancel', endEdRowDrag);
-// Makes suggestion i the question at its difficulty; the one it replaces stays in the list
-function useSuggestion(i) {
-  const c = ED.tab || 0, cat = ED.cats[c], o = suggState(c).list[i], r = VALUES.indexOf(o.points);
+// Makes suggestion i of a list the question at its difficulty; the one it replaces stays in the list
+function useSuggestion(i, list = suggState(ED.tab || 0).list) {
+  const c = ED.tab || 0, cat = ED.cats[c], o = list[i], r = o ? VALUES.indexOf(o.points) : -1;
   if (r < 0 || sameQuestion(o, cat.qs[r])) return;
-  const { points, ...q } = JSON.parse(JSON.stringify(o));
+  const { points, us, ...q } = JSON.parse(JSON.stringify(o));
   if (cat.type === 'zoom' && q.img && q.img.url && !q.img.crop) q.img = { ...q.img, ...zoomStart() };
   cat.qs[r] = q;
 }
@@ -2619,14 +2641,20 @@ const DRAFT_KEY = 'dinnerQuiz.draft', PENDING_PREFIX = 'dinnerQuiz.draft.', sugg
 // The suggestions of every category, by category name, ready to store
 const suggToStore = (ed = ED) => (ed.cats || []).map((cat, c) => {
   const st = ed.sugg[c] || {};
-  return { name: cat.name, list: st.list || [], hidden: st.hidden || [], steer: st.steer || '' };
-}).filter((x) => x.list.length || x.hidden.length || x.steer);
+  const jeo = Object.fromEntries(Object.entries(st.jeo || {}).filter(([, lv]) => lv.list.length || lv.level != null).map(([p, lv]) => [p, { list: lv.list, level: lv.level }]));
+  return { name: cat.name, list: st.list || [], hidden: st.hidden || [], steer: st.steer || '', ...(Object.keys(jeo).length ? { jeo } : {}) };
+}).filter((x) => x.list.length || x.hidden.length || x.steer || x.jeo);
 // Stored suggestions matched to the categories by name; a category with some is not asked again
 function suggFromStore(stored, cats) {
   const out = {};
   (cats || []).forEach((cat, c) => {
     const x = (stored || []).find((k) => k.name === cat.name);
-    if (x) out[c] = { list: x.list || [], hidden: x.hidden || [], steer: x.steer || '', loading: false, asked: !!(x.list || []).length, error: '' };
+    if (!x) return;
+    out[c] = { list: x.list || [], hidden: x.hidden || [], steer: x.steer || '', loading: false, asked: !!(x.list || []).length, error: '' };
+    if (x.jeo && typeof x.jeo === 'object') {
+      out[c].jeo = Object.fromEntries(Object.entries(x.jeo).filter(([p, lv]) => VALUES.includes(+p) && lv && typeof lv === 'object')
+        .map(([p, lv]) => [p, { list: Array.isArray(lv.list) ? lv.list : [], level: typeof lv.level === 'number' ? lv.level : null, loading: false, error: '' }]));
+    }
   });
   return out;
 }
@@ -2804,12 +2832,15 @@ function removeCategory(c) {
   ED.cats.splice(c, 1);
   const sugg = {};
   Object.keys(ED.sugg).forEach((k) => { if (+k < c) sugg[k] = ED.sugg[k]; else if (+k > c) sugg[k - 1] = ED.sugg[k]; });
-  ED.sugg = sugg; ED.delCat = null; ED.panel = null; ED.error = '';
+  const stab = {};
+  Object.keys(ED.stab || {}).forEach((k) => { if (+k < c) stab[k] = ED.stab[k]; else if (+k > c) stab[k - 1] = ED.stab[k]; });
+  ED.sugg = sugg; ED.stab = stab; ED.delCat = null; ED.panel = null; ED.error = '';
   const tab = ED.tab || 0;
   ED.tab = Math.min(tab > c ? tab - 1 : tab, ED.cats.length - 1);
 }
 // Asks for the first 10 suggestions at each difficulty of each category, one category at a time, the open one first
 function fillSuggestions() {
+  fillJeopardy();
   // Only Build from scratch and edited sets, with the AI helper, for named categories
   if (!btView() || !AI_OK() || (ED.mode !== 'together' && !ED.editId)) return;
   if (ED.cats.some((_, c) => suggState(c).loading)) return;
@@ -2837,6 +2868,43 @@ async function askSuggestions(c, count, points) {
   // An open edit panel keeps what is being typed; the list shows when it closes
   if (!ED.panel) render();
   fillSuggestions();
+}
+
+// The file category a category is linked to, or '': its Jeopardy link, else the same name; not for songs or pictures
+function jeoLink(cat) {
+  if (!JEO_OK || !cat || isClips(cat) || isPictures(cat)) return '';
+  const find = (n) => (JEO_NAMES || []).find((x) => x.toLowerCase() === String(n || '').trim().toLowerCase()) || '';
+  if (cat.jeopardy && !JEO_NAMES) return cat.jeopardy;
+  return find(cat.jeopardy) || find(cat.name);
+}
+// The open suggestions tab of category c: jeo or ai
+const suggTab = (c) => (jeoLink(ED.cats[c]) && (ED.stab || {})[c] !== 'ai' ? 'jeo' : 'ai');
+// Jeopardy questions of a category at one points level: { list, level (how many more there are, null before asking), loading, error }
+const jeoLevel = (st, points) => (st.jeo = st.jeo || {})[points] || (st.jeo[points] = { list: [], level: null, loading: false, error: '' });
+// Asks for the open category's Jeopardy questions at the open level the first time they show
+function fillJeopardy() {
+  if (!btView()) return;
+  const c = ED.tab || 0, points = ED.ptab || VALUES[0];
+  if (suggTab(c) !== 'jeo') return;
+  const lv = jeoLevel(suggState(c), points);
+  if (lv.level == null && !lv.loading && !lv.error) askJeopardy(c, points);
+}
+// Up to 10 more of a category's Jeopardy questions at one level, never those shown
+async function askJeopardy(c, points) {
+  const ed = ED, cat = ED.cats[c], lv = jeoLevel(suggState(c), points);
+  if (lv.loading) return;
+  lv.loading = true; lv.error = '';
+  if (!ED.panel) render();
+  try {
+    const got = await api('POST', 'jeopardy/questions', { ...edRequest(), category: jeoLink(cat), points, count: 10, avoid: lv.list.map((o) => o.q) });
+    const seen = new Set(lv.list.map(questionKey));
+    lv.list.push(...got.options.filter((o) => o.points === points && !seen.has(questionKey(o))));
+    lv.level = Math.max(0, got.level - got.options.length);
+  } catch (err) { lv.error = err.message; }
+  lv.loading = false;
+  if (ED !== ed) return;
+  keepEditor();
+  if (!ED.panel) render();
 }
 
 // The question typed in the side panel, or null when it lacks the question or the answer.
@@ -3963,13 +4031,13 @@ const handlers = {
     const done = (made) => {
       let n = 0;
       ED.cats = kept.cats.map((cat) => { if (cat) return cat; const k = n++; return { ...(made[k] || { ...blankCat(), ...fresh[k] }), ...(links[k] ? { jeopardy: links[k] } : {}) }; });
-      ED.sugg = kept.sugg; ED.panel = null; ED.step = 'questions'; ED.tab = 0; ED.error = '';
+      ED.sugg = kept.sugg; ED.stab = {}; ED.panel = null; ED.step = 'questions'; ED.tab = 0; ED.error = '';
     };
     // Without the AI helper the new categories start blank
     if (!AI_OK() || !fresh.length) {
       done([]);
       render();
-      if (AI_OK()) fillSuggestions();
+      fillSuggestions();
       return;
     }
     await edBusy(`The AI helper is writing ${fresh.length * VALUES.length} questions… this can take a minute or two`, async () => {
@@ -3979,9 +4047,12 @@ const handlers = {
   },
   'bt-tab'(b) { ED.tab = +b.dataset.c; ED.delCat = null; render(); fillSuggestions(); },
   'bt-use'(b) { useSuggestion(+b.dataset.i); render(); },
+  'bt-stab'(b) { ED.stab = { ...ED.stab, [ED.tab || 0]: b.dataset.t }; render(); fillJeopardy(); },
+  'bt-jeo-use'(b) { useSuggestion(+b.dataset.i, jeoLevel(suggState(ED.tab || 0), ED.ptab || VALUES[0]).list); render(); },
+  'bt-jeo-more'() { askJeopardy(ED.tab || 0, ED.ptab || VALUES[0]); },
   // 10 suggestions at every difficulty the first time, then 10 more at the open difficulty
   'bt-more'() { const st = suggState(ED.tab || 0); st.asked ? askSuggestions(ED.tab || 0, 10, ED.ptab || VALUES[0]) : askSuggestions(ED.tab || 0, 10); },
-  'bt-ptab'(b) { ED.ptab = +b.dataset.v; render(); },
+  'bt-ptab'(b) { ED.ptab = +b.dataset.v; render(); fillJeopardy(); },
   'bt-preview'(b) { playPreview(b.dataset.song); },
   'set-trim'(b) { openTrim(b.dataset.id); },
   'trim-back'() {
@@ -4070,7 +4141,13 @@ const handlers = {
     const c = ED.panel.c, name = ($('[data-panel="name"]').value || '').trim();
     ED.error = !name ? 'Give the category a name.'
       : ED.cats.some((cat, i) => i !== c && cat.name.trim().toLowerCase() === name.toLowerCase()) ? 'Another category already has that name.' : '';
-    if (!ED.error) { if (!ED.editId) renameIdea(ED.cats[c], name); ED.cats[c].name = name; ED.panel = null; }
+    if (!ED.error) {
+      // A category linked by its name keeps the link
+      const link = jeoLink(ED.cats[c]);
+      if (link) ED.cats[c].jeopardy = link;
+      if (!ED.editId) renameIdea(ED.cats[c], name);
+      ED.cats[c].name = name; ED.panel = null;
+    }
     render();
   },
   'ed-apply'() {
@@ -4181,6 +4258,7 @@ const handlers = {
     const st = suggState(p.c);
     st.list.push({ ...q, points: +document.querySelector('[data-panel="points"]').value });
     sortSuggestions(st);
+    ED.stab = { ...ED.stab, [p.c]: 'ai' };
     ED.panel = null; ED.error = ''; render();
   },
   'ed-to-save'() {
@@ -4533,7 +4611,7 @@ const handlers = {
 };
 
 // Clicks that choose an option, and clicks whose action already plays its own sound
-const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-tab', 'pic-pick', 'pic-src', 'piggy-pick', 'first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-jeo-pick', 'ed-slot-del', 'ed-ctab', 'ed-mode', 'ed-play', 'theme-use']);
+const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-stab', 'bt-jeo-use', 'bt-tab', 'pic-pick', 'pic-src', 'piggy-pick', 'first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-jeo-pick', 'ed-slot-del', 'ed-ctab', 'ed-mode', 'ed-play', 'theme-use']);
 const OWN_SOUND_ACTS = new Set(['clip-play', 'clip-nudge', 'clip-next', 'bt-preview', 'open', 'show-q', 'show-a', 'cards-done', 'done', 'results', 'draw', 'play-clip']);
 
 document.addEventListener('click', (e) => {
@@ -5897,6 +5975,7 @@ async function boot() {
   }
   if (HELPER) {
     try { const st = await api('GET', 'status'); AI = { tool: st.ai || null, name: st.ai_name || '', can: new Set(st.can || []) }; TMDB_OK = !!st.tmdb; JEO_OK = !!st.jeopardy; } catch (e) { HELPER = false; }
+    if (JEO_OK) { try { JEO_NAMES = (await api('POST', 'jeopardy/categories', { all: true })).names || []; } catch (e) { /* Names not known */ } }
   }
   // A game saved with another set, or with no set in use, starts fresh
   if ((S.setId || null) !== (ACTIVE ? ACTIVE.id : null) || (!ACTIVE && S.phase !== 'setup')) S = freshState(S);

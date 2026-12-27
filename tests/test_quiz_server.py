@@ -207,6 +207,17 @@ class StoreTests(unittest.TestCase):
         self.assertIs(saved["draft"], False)
         self.assertEqual(saved["suggestions"][0]["hidden"][0]["a"], "y")
 
+    def test_suggestions_keep_jeopardy_lists_by_points(self):
+        jeo = {"200": {"list": [{"q": "Q?", "a": "A", "points": 200, "us": True}, "bad"], "level": 3, "loading": True},
+               "400": {"list": [], "level": 0}, "300": {"list": [], "level": 1}, "600": "bad", "800": {"list": [], "level": "x"}}
+        data = sample_set("Done")
+        data["suggestions"] = [{"name": "Cat 0", "list": [], "hidden": [], "steer": "", "jeo": jeo},
+                               {"name": "Cat 1", "list": [{"q": "x", "a": "y"}], "jeo": "bad"}]
+        saved = self.store.get_set(self.store.save_set(data))["suggestions"]
+        self.assertEqual(saved[0]["jeo"], {"200": {"list": [{"q": "Q?", "a": "A", "points": 200, "us": True}], "level": 3},
+                                           "400": {"list": [], "level": 0}, "800": {"list": [], "level": None}})
+        self.assertNotIn("jeo", saved[1])
+
     def test_draft_entries_carry_step_group_and_edited(self):
         self.store.save_set(sample_set("Done"))
         body = draft("Half")

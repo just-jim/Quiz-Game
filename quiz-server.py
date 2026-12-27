@@ -184,6 +184,19 @@ def clean_suggestions(value):
             items = item.get(key)
             entry[key] = [x for x in items if isinstance(x, dict)][:MAX_SUGGESTIONS] if isinstance(items, list) else []
         entry["steer"] = item["steer"] if isinstance(item.get("steer"), str) else ""
+        # Jeopardy questions by points level: {list, level}
+        jeo = item.get("jeo") if isinstance(item.get("jeo"), dict) else {}
+        levels = {}
+        for points in VALUES:
+            lv = jeo.get(str(points))
+            if not isinstance(lv, dict):
+                continue
+            items = lv.get("list") if isinstance(lv.get("list"), list) else []
+            level = lv.get("level")
+            levels[str(points)] = {"list": [x for x in items if isinstance(x, dict)][:MAX_SUGGESTIONS],
+                                   "level": level if isinstance(level, int) and not isinstance(level, bool) else None}
+        if levels:
+            entry["jeo"] = levels
         out.append(entry)
     return out
 
