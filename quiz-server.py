@@ -23,6 +23,7 @@ import threading
 import unicodedata
 import wave
 import webbrowser
+import zlib
 from array import array
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime
@@ -723,12 +724,47 @@ def image_size(raw):
     return None
 
 
+def top_corners_clear(raw):
+    """Whether an 8-bit RGBA or grey+alpha PNG has a see-through top corner; None when it can't tell cheaply."""
+    try:
+        if not raw.startswith(b"\x89PNG\r\n\x1a\n") or raw[12:16] != b"IHDR":
+            return None
+        width, depth, kind, interlace = int.from_bytes(raw[16:20], "big"), raw[24], raw[25], raw[28]
+        if depth != 8 or kind not in (4, 6) or interlace or not width:
+            return None
+        bpp = 4 if kind == 6 else 2
+        need = width * bpp + 1
+        inflate, row, i = zlib.decompressobj(), b"", 8
+        # Inflate IDAT data only until the first scanline is in
+        while i + 8 <= len(raw) and len(row) < need:
+            size = int.from_bytes(raw[i:i + 4], "big")
+            if raw[i + 4:i + 8] == b"IDAT":
+                data = raw[i + 8:i + 8 + size]
+                while data and len(row) < need:
+                    row += inflate.decompress(data, need - len(row))
+                    data = inflate.unconsumed_tail
+            elif raw[i + 4:i + 8] == b"IEND":
+                break
+            i += 12 + size
+        if len(row) < need or row[0] > 4:
+            return None
+        line = bytearray(row[1:])
+        # Undo the filter with an all-zero row above
+        if row[0] in (1, 3, 4):
+            for x in range(bpp, len(line)):
+                left = line[x - bpp]
+                line[x] = (line[x] + (left // 2 if row[0] == 3 else left)) & 0xFF
+        return line[bpp - 1] < 16 or line[-1] < 16
+    except (IndexError, zlib.error):
+        return None
+
+
 def has_alpha(raw):
     """True when a PNG or WebP header says the picture has transparency."""
     try:
         if raw.startswith(b"\x89PNG\r\n\x1a\n"):
             if raw[25] in (4, 6):
-                return True
+                return top_corners_clear(raw) is not False
             i = 8
             while i + 8 <= len(raw):
                 kind = raw[i + 4:i + 8]
@@ -741,7 +777,9 @@ def has_alpha(raw):
             kind = raw[12:16]
             if kind == b"VP8X":
                 return bool(raw[20] & 0x10)
-            return kind == b"VP8L"
+            if kind == b"VP8L" and raw[20] == 0x2F:
+                return bool(raw[24] & 0x10)
+            return False
     except IndexError:
         pass
     return False

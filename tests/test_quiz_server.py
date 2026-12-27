@@ -72,14 +72,19 @@ STILL_JPEG = make_jpeg(OFFLINE)
 def make_png(w, h, alpha=False):
     """A noisy PNG of the given size, with an alpha channel when asked."""
     import random
+    rng = random.Random(2)
+    pixel = (lambda: rng.randbytes(3) + b"\x00") if alpha else (lambda: rng.randbytes(3))
+    rows = [b"\x00" + b"".join(pixel() for _ in range(w)) for _ in range(h)]
+    return png_bytes(w, 6 if alpha else 2, rows)
+
+
+def png_bytes(w, kind, rows, depth=8, interlace=0):
+    """A PNG of 8-bit rows (each with its filter byte) of the given colour type."""
     import struct
     import zlib
-    rng = random.Random(2)
-    step = 4 if alpha else 3
-    raw = b"".join(b"\x00" + rng.randbytes(step * w) for _ in range(h))
     chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6 if alpha else 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(raw, 1)) + chunk(b"IEND", b""))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, len(rows), depth, kind, 0, 0, interlace))
+            + chunk(b"IDAT", zlib.compress(b"".join(rows), 1)) + chunk(b"IEND", b""))
 
 
 BIG_PNG = make_png(800, 500)
@@ -761,9 +766,39 @@ class PictureTests(unittest.TestCase):
         png = make_png(800, 500)
         trns = struct.pack(">I", 1) + b"tRNS" + b"\0" + struct.pack(">I", zlib.crc32(b"tRNS\0"))
         self.assertTrue(qs.has_alpha(png[:33] + trns + png[33:]))
-        self.assertTrue(qs.has_alpha(b"RIFF\0\0\0\0WEBPVP8L" + b"\0" * 4 + b"\x2f" + b"\0" * 4))
+        self.assertFalse(qs.has_alpha(b"RIFF\0\0\0\0WEBPVP8L" + b"\0" * 4 + b"\x2f" + b"\0" * 4))
+        self.assertTrue(qs.has_alpha(b"RIFF\0\0\0\0WEBPVP8L" + b"\0" * 4 + b"\x2f" + (1 << 28).to_bytes(4, "little")))
         self.assertTrue(qs.has_alpha(b"RIFF\0\0\0\0WEBPVP8X" + b"\x0a\0\0\0" + b"\x10" + b"\0" * 9))
         self.assertFalse(qs.has_alpha(b"RIFF\0\0\0\0WEBPVP8X" + b"\x0a\0\0\0" + b"\0" * 10))
+
+    def test_has_alpha_checks_the_top_corners_of_rgba_pngs(self):
+        clear = b"\x00" + bytes([0, 0, 0, 0]) + bytes([9, 9, 9, 255]) + bytes([0, 0, 0, 0])
+        solid = b"\x00" + bytes([200, 10, 10, 255]) * 3
+        see_through = png_bytes(3, 6, [clear, solid])
+        self.assertIs(qs.top_corners_clear(see_through), True)
+        self.assertTrue(qs.has_alpha(see_through))
+        self.assertIs(qs.top_corners_clear(png_bytes(3, 6, [solid, solid])), False)
+        self.assertFalse(qs.has_alpha(png_bytes(3, 6, [solid, solid])))
+        # Grey+alpha: opaque left corner, clear right corner
+        self.assertIs(qs.top_corners_clear(png_bytes(2, 4, [b"\x00" + bytes([5, 255, 5, 0])])), True)
+        self.assertIs(qs.top_corners_clear(png_bytes(2, 4, [b"\x00" + bytes([5, 255, 5, 255])])), False)
+        # 16-bit and interlaced pictures keep the header answer
+        self.assertIsNone(qs.top_corners_clear(png_bytes(3, 6, [solid], depth=16)))
+        self.assertIsNone(qs.top_corners_clear(png_bytes(3, 6, [solid], interlace=1)))
+        self.assertTrue(qs.has_alpha(png_bytes(3, 6, [solid], depth=16)))
+
+    def test_top_corners_clear_undoes_row_filters(self):
+        pixels = [(200, 10, 10, 255), (40, 50, 60, 255), (1, 2, 3, 0)]
+        flat = bytes(v for p in pixels for v in p)
+        sub = bytes((flat[x] - (flat[x - 4] if x >= 4 else 0)) & 0xFF for x in range(len(flat)))
+        avg = bytes((flat[x] - (flat[x - 4] // 2 if x >= 4 else 0)) & 0xFF for x in range(len(flat)))
+        solid = bytes([200, 10, 10, 255]) * 3
+        solid_sub = bytes((solid[x] - (solid[x - 4] if x >= 4 else 0)) & 0xFF for x in range(len(solid)))
+        for f, line in ((1, sub), (3, avg), (4, sub), (2, flat)):
+            self.assertIs(qs.top_corners_clear(png_bytes(3, 6, [bytes([f]) + line])), True, f)
+        for f in (1, 4):
+            self.assertIs(qs.top_corners_clear(png_bytes(3, 6, [bytes([f]) + solid_sub])), False, f)
+        self.assertIsNone(qs.top_corners_clear(png_bytes(3, 6, [b"\x07" + flat])))
 
     def test_silhouette_candidates_put_transparent_pictures_first(self):
         self._serve(b=make_png(800, 500, alpha=True))
