@@ -5318,7 +5318,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
   if (zooms) special.push([R('Zoomed photos: ', 'bold'), R('a close-up of part of a photo. Say what it shows.')]);
   if (figures) special.push([R('Silhouettes: ', 'bold'), R('the shape of a character or object. Name it.')]);
   if (ballpark) special.push([R(lead(ballpark.name), 'bold'), R('the closest guess wins. Spot on earns '), R(`+${EXACT_BONUS} more`, 'bold'), R('. No points are lost.')]);
-  if (hasClosest) special.push([R('Year questions: ', 'bold'), R(ballpark ? `the closest year wins, like ${ballpark.name}.` : 'the closest year wins. No points are lost.')]);
+  if (hasClosest) special.push([R('Closest answer wins: ', 'bold'), R(ballpark ? 'questions marked so are scored the same way.' : 'on questions marked so, the closest answer wins. Spot on earns '), ...(ballpark ? [] : [R(`+${EXACT_BONUS} more`, 'bold'), R('. No points are lost.')])]);
   if (special.length) { y = heading('Special categories', y); y = bullets(special, y) + 3; }
   return y;
 }
