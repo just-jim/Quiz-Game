@@ -1217,6 +1217,119 @@ const errorNote = (msg) => msg ? `<p class="ed-error">${esc(msg)}</p>` : '';
 const busyNote = (msg) => `<div class="ed-busy"><div class="ed-spinner"></div><p>${esc(msg)}</p></div>`;
 const typeBadge = (type) => type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : '';
 
+// A set as it would be saved, to tell whether the editor has changes
+const editedSet = (name, cats) => JSON.stringify(cleanSet({ name: String(name || '').trim(), categories: cats }));
+// Editing a saved set saves each change on its own, a moment after the last one
+const AUTO = { timer: null, run: null, again: false, state: '', note: '', saved: false };
+const AUTO_DELAY = 1200;
+// Whether changes can be saved without a click: through the helper, or a folder the browser already allows
+async function canAutosave() {
+  if (HELPER) return true;
+  if (!window.showDirectoryPicker) return false;
+  const dir = SETS_DIR || await dirStore('readonly');
+  try { return !!dir && await dir.queryPermission({ mode: 'readwrite' }) === 'granted'; } catch (e) { return false; }
+}
+function scheduleAutosave() {
+  if (!ED || !ED.editId || !ED.auto || ED.step !== 'questions' || edRowDrag) return;
+  clearTimeout(AUTO.timer);
+  const dirty = editedSet(ED.name, ED.cats) !== ED.savedAs;
+  // Waiting changes show as saving, not as the last save's result
+  if (AUTO.state !== 'saving' && AUTO.state !== '' && (dirty || AUTO.state === 'invalid')) { AUTO.state = ''; drawAutosave(); }
+  if (dirty) AUTO.timer = setTimeout(autosave, AUTO_DELAY);
+}
+async function autosave() {
+  clearTimeout(AUTO.timer);
+  if (AUTO.run) { AUTO.again = true; return AUTO.run; }
+  const ed = ED;
+  if (!ed || !ed.editId || !ed.auto) return;
+  const sent = editedSet(ed.name, ed.cats);
+  if (sent === ed.savedAs) return;
+  if (!validCats(JSON.parse(sent).categories)) { AUTO.state = 'invalid'; drawAutosave(); return; }
+  AUTO.state = 'saving'; drawAutosave();
+  AUTO.run = (async () => {
+    try {
+      const body = { name: ed.name.trim(), categories: ed.cats };
+      let note = '';
+      if (HELPER) {
+        const out = await api('PUT', `sets/${ed.editId}`, body);
+        note = out.note || '';
+        // The saved clip files, so unchanged clips aren't cut again next time
+        if (out.set) mergeSavedClips(ed, out.set);
+      } else {
+        const out = await saveSetLocally(ed.editId, body);
+        if (out.downloaded) throw new Error('This browser can only download the set. Use Save to keep the changes.');
+      }
+      try { localStorage.setItem(suggKey(ed.editId), JSON.stringify(suggToStore())); } catch (e) { /* Browser storage full */ }
+      // Changes made while saving are saved next
+      ed.savedAs = editedSet(ed.name, ed.cats) === sent || mergedOnly(ed, sent) ? editedSet(ed.name, ed.cats) : sent;
+      AUTO.state = 'saved'; AUTO.note = note; AUTO.saved = true;
+      if (ED === ed && ed.leaving) { ed.leaving = false; ed.error = ''; const warn = document.querySelector('.modal.ed .ed-error'); if (warn) warn.remove(); }
+    } catch (err) { AUTO.state = 'error'; AUTO.note = err.message; }
+    AUTO.run = null;
+    if (ED === ed) { drawAutosave(); if (AUTO.again || ed.savedAs !== editedSet(ed.name, ed.cats)) { AUTO.again = false; if (AUTO.state !== 'error') scheduleAutosave(); } }
+  })();
+  return AUTO.run;
+}
+// Copies the files the helper cut onto the editor's songs, matched by song since songs may have moved meanwhile.
+// A song whose file isn't confirmed loses the name, so the next save cuts it again.
+function mergeSavedClips(ed, saved) {
+  (saved.categories || []).forEach((cat, c) => {
+    const mine = ed.cats[c];
+    if (!mine || cat.type !== 'music' || mine.type !== 'music') return;
+    if (cat.clips) mine.clips = cat.clips;
+    const files = new Map(cat.qs.filter((q) => q.clip && q.clip.file).map((q) => [songTerm(q), q.clip]));
+    mine.qs.forEach((m) => {
+      if (!m.clip) return;
+      const a = files.get(songTerm(m)), b = m.clip;
+      if (a && (a.url || '') === (b.url || '') && (a.start || 0) === (b.start || 0) && (a.len || 0) === (b.len || 0)) {
+        m.clip = { ...b, file: a.file }; delete m.clip.was;
+      } else if (b.file || b.was) {
+        m.clip = { ...b }; delete m.clip.file; delete m.clip.was;
+      }
+    });
+  });
+}
+// Whether the only difference from what was sent is the clip files just copied in
+const mergedOnly = (ed, sent) => {
+  const strip = (json) => JSON.stringify(JSON.parse(json).categories.map((cat) => ({ ...cat, clips: undefined, qs: cat.qs.map((q) => q.clip ? { ...q, clip: { ...q.clip, file: undefined, was: undefined } } : q) })));
+  return strip(editedSet(ed.name, ed.cats)) === strip(sent);
+};
+// Finishes any waiting save before leaving the editor; the set in play picks up what was saved.
+// Returns false, once, when changes couldn't be saved, so the host can fix them or leave without them.
+async function leaveEditor() {
+  if (ED && ED.editId && !ED.auto && editedSet(ED.name, ED.cats) !== ED.savedAs && ED.leaving !== editedSet(ED.name, ED.cats)) {
+    ED.leaving = editedSet(ED.name, ED.cats);
+    ED.error = "Your changes aren't saved yet. Use Save this set to keep them, or press ✕ again to leave without them.";
+    render();
+    return false;
+  }
+  if (ED && ED.editId && ED.auto) {
+    clearTimeout(AUTO.timer);
+    if (AUTO.run) await AUTO.run;
+    if (ED && editedSet(ED.name, ED.cats) !== ED.savedAs) await autosave();
+    if (ED && editedSet(ED.name, ED.cats) !== ED.savedAs && ED.leaving !== editedSet(ED.name, ED.cats)) {
+      ED.leaving = editedSet(ED.name, ED.cats);
+      ED.error = `Your last changes aren't saved: ${AUTO.state === 'invalid' ? 'every question needs a question and an answer' : AUTO.note || 'the set could not be saved'}. Press ✕ again to leave without them.`;
+      render();
+      return false;
+    }
+  }
+  const id = ED && ED.editId, saved = AUTO.saved;
+  Object.assign(AUTO, { state: '', note: '', saved: false, again: false });
+  if (saved && ACTIVE && ACTIVE.id === id) { try { await refreshActiveSet(id); } catch (e) { /* Keeps the game as it was */ } }
+  return true;
+}
+const autosaveText = () => ({
+  saving: 'Saving…', saved: `✓ Saved${AUTO.note ? ` · ${AUTO.note}` : ''}`,
+  invalid: 'Not saved yet: every question needs a question and an answer.', error: `Not saved: ${AUTO.note}`,
+}[AUTO.state] || (ED && ED.savedAs && editedSet(ED.name, ED.cats) !== ED.savedAs ? 'Saving…' : '✓ All changes saved'));
+// The status line, with a retry button after a failed save
+const autosaveHtml = () => `<span class="ed-autosave${AUTO.state === 'error' || AUTO.state === 'invalid' ? ' bad' : ''}">${esc(autosaveText())}</span>${AUTO.state === 'error' ? '<button class="btn" data-act="ed-autosave">↻ Try again</button>' : ''}`;
+// Updates the status without drawing the editor again, so typing isn't interrupted
+function drawAutosave() {
+  const el = document.querySelector('.ed-autosave-box');
+  if (el) el.innerHTML = autosaveHtml();
+}
 // The set whose answers are being viewed: { id, set }
 let VIEW = null;
 
@@ -2492,7 +2605,7 @@ const handlers = {
   menu() { MENU = !MENU; render(); },
   'pu-show'() { puModal = true; render(); },
   'pu-hide'() { puModal = false; render(); },
-  'qa-hide'() { qaModal = 0; ED = null; VIEW = null; render(); },
+  async 'qa-hide'() { stopTrimSound(); if (ED && !await leaveEditor()) return; qaModal = 0; ED = null; VIEW = null; TRIM = null; render(); },
   'view-back'() { VIEW = null; qaModal = 4; render(); },
   async 'set-view'(b) {
     const id = b.dataset.id;
