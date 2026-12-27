@@ -2415,6 +2415,19 @@ function staleCopy(c) {
   const f = SET_INDEX.find((x) => x.id === c.id);
   return !!f && typeof f.edited === 'string' && f.edited > copyEdited(c);
 }
+// The open draft editor when its file was changed later, e.g. on another machine
+function staleEditor() {
+  if (!ED || ED.editId) return null;
+  const id = ED.draftId || (readStore(PENDING_PREFIX + ED.draftKey) || {}).id || null;
+  const f = id && SET_INDEX.find((x) => x.id === id);
+  return f && typeof f.edited === 'string' && f.edited > (ED.edited || '') ? id : null;
+}
+// Drops the open editor's older state and opens its draft file instead
+async function reopenStale(id) {
+  if (ED.draftKey) localStorage.removeItem(PENDING_PREFIX + ED.draftKey);
+  ED = null;
+  await openDraft(id, null);
+}
 // A draft whose file is gone gets a new one
 const sendDraft = (id, body) => !id ? api('POST', 'sets', body)
   : api('PUT', `sets/${id}`, body).catch((err) => { if (err.status === 404) return api('POST', 'sets', body); throw err; });
@@ -2476,7 +2489,12 @@ function flushDrafts() {
     moveOldDraft();
     await loadIndex();
     for (const d of pendingDrafts()) {
-      if (ED && ED.draftKey === d.key) { if (!ED.editId && FINISHING !== ED) await writeDraft(ED); continue; }
+      if (ED && ED.draftKey === d.key) {
+        const id = staleEditor();
+        if (id) await reopenStale(id);
+        else if (!ED.editId && FINISHING !== ED) await writeDraft(ED);
+        continue;
+      }
       if (staleCopy(d)) { localStorage.removeItem(PENDING_PREFIX + d.key); continue; }
       try { const out = await sendDraft(d.id, d.body); settleCopy(d.key, out.id, d.body); } catch (err) {
         // Tried again next time, unless the set was finished meanwhile
@@ -2500,6 +2518,10 @@ function keepEditor() {
 // Opens a draft where it was left: from its browser copy, else from its file
 async function continueDraft(id, key) {
   if (FLUSH) await FLUSH;
+  return openDraft(id, key);
+}
+// Opens a draft from its browser copy, else from its file, without waiting for the draft writes
+async function openDraft(id, key) {
   let copy = pendingDrafts().find((d) => (key && d.key === key) || (id && d.id === id));
   if (copy && staleCopy(copy)) { localStorage.removeItem(PENDING_PREFIX + copy.key); id = copy.id; copy = null; }
   let body = copy && copy.body;
@@ -5387,7 +5409,9 @@ async function restoreUi() {
     if (ed.leaving) ed.error = '';
     ED = upgradeEditor({ ...ed, busy: '', leaving: false }); qaModal = 3;
     if (ED.editId) ED.auto = await canAutosave();
-    if (interrupted) await settleInterrupted();
+    const stale = !ED.editId && (ED.draftId || ED.draftKey) ? (await loadIndex(), staleEditor()) : null;
+    if (stale) { await reopenStale(stale); resend = []; searching = false; ui = { ...ui, fields: {}, scrolls: {} }; }
+    else if (interrupted) await settleInterrupted();
   } else if (ui.sets) {
     openSets(); await loadSets(); Object.assign(SETS, ui.sets);
   } else if (ui.trim) {
