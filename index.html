@@ -2352,13 +2352,42 @@ const handlers = {
     render();
   },
   'ed-apply'() {
-    const p = ED.panel, cat = ED.cats[p.c];
-    const val = (k) => { const el = document.querySelector(`[data-panel="${k}"]`); return !el ? undefined : el.type === 'checkbox' ? el.checked : el.value.trim(); };
-    const q = { ...(cat.type === 'music' ? {} : { q: val('q') }), a: val('a') };
-    if (val('h')) q.h = val('h');
-    if (val('closest')) q.closest = true;
-    if (!q.a || (cat.type !== 'music' && !q.q)) { ED.error = 'A question needs both the question and the answer.'; render(); return; }
+    const p = ED.panel, cat = ED.cats[p.c], q = panelQuestion(cat);
+    if (!q) { ED.error = 'A question needs both the question and the answer.'; render(); return; }
+    // The same song keeps its clip
+    const old = cat.qs[p.r];
+    if (cat.type === 'music' && old && old.clip && songTerm(old) === songTerm(q)) Object.assign(q, { clip: old.clip, clipStarts: old.clipStarts, clipLen: old.clipLen });
     cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
+  },
+  'bt-write'() { ED.panel = { kind: 'write', c: ED.tab || 0 }; ED.error = ''; render(); },
+  'song-open'() { ED.panel = { kind: 'song', c: ED.tab || 0 }; ED.error = ''; render(); const f = document.querySelector('[data-panel="find"]'); if (f) f.focus(); },
+  async 'song-find'() {
+    const p = keepSongPanel(), term = (p.find || '').trim();
+    if (!term) return;
+    p.searching = true; render();
+    const list = await itunesSearch(term, 8);
+    if (ED && ED.panel === p) { keepSongPanel(); p.searching = false; p.results = list; render(); }
+  },
+  'song-pick'(b) { const p = keepSongPanel(), x = p.results[+b.dataset.i]; p.a = x.song; p.h = x.artist; render(); },
+  // The song becomes the question at its points, and stays in the suggestions like a chosen one
+  'song-add'() {
+    const p = keepSongPanel(), a = (p.a || '').trim(), h = (p.h || '').trim();
+    if (!a) { ED.error = 'Find a song or type its name.'; render(); return; }
+    const st = suggState(p.c), item = { a, ...(h ? { h } : {}), points: p.points || VALUES[0] };
+    if (!st.list.some((o) => o.points === item.points && sameQuestion(o, item))) st.list.push(item);
+    sortSuggestions(st);
+    ED.ptab = item.points;
+    useSuggestion(st.list.findIndex((o) => o.points === item.points && sameQuestion(o, item)));
+    stopPreview(); ED.panel = null; ED.error = ''; render();
+  },
+  // Adds the question the host wrote to the suggestions, at the points they chose
+  'bt-write-apply'() {
+    const p = ED.panel, cat = ED.cats[p.c], q = panelQuestion(cat);
+    if (!q) { ED.error = 'A question needs both the question and the answer.'; render(); return; }
+    const st = suggState(p.c);
+    st.list.push({ ...q, points: +document.querySelector('[data-panel="points"]').value });
+    sortSuggestions(st);
+    ED.panel = null; ED.error = ''; render();
   },
   'ed-to-save'() {
     if (!validCats(cleanSet({ name: 'x', categories: ED.cats }).categories)) { ED.error = 'Every question needs a question and an answer. Use ✎ Edit to fill in the empty ones.'; render(); return; }
