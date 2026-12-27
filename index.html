@@ -854,9 +854,14 @@ function load() { try { return JSON.parse(localStorage.getItem(STORE)); } catch 
 function save() { keepStore(STORE, S); }
 // Said when this browser can't keep any more
 const BROWSER_FULL = "This browser's storage is full. Delete a browser set or some pictures.";
-// Keeps a value in this browser; on the web a full storage is said
+// Whether the full storage was said on this page load
+let FULL_SAID = false;
+// Keeps a value in this browser; on the web a full storage is said once, on the setup screen
 function keepStore(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { if (WEB) toast(BROWSER_FULL); return false; }
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) {
+    if (WEB && !FULL_SAID && S.phase === 'setup') { FULL_SAID = true; toast(BROWSER_FULL); }
+    return false;
+  }
 }
 // Keeps a value in this browser, or throws when it is full
 function storeOrThrow(key, value) {
@@ -6228,7 +6233,6 @@ async function boot() {
     } catch (e) { /* No set in use */ }
   }
   if (HELPER && JEO_OK) { try { JEO_NAMES = (await api('POST', 'jeopardy/categories', { all: true })).names || []; } catch (e) { /* Names not known */ } }
-  if (WEB) { try { JEO_NAMES = Object.keys(await pageJeopardy()); JEO_OK = JEO_NAMES.length > 0; } catch (e) { /* No Jeopardy file */ } }
   // A game saved with another set, or with no set in use, starts fresh
   if ((S.setId || null) !== (ACTIVE ? ACTIVE.id : null) || (!ACTIVE && S.phase !== 'setup')) S = freshState(S);
   useGameCats(); save();
@@ -6237,6 +6241,11 @@ async function boot() {
   moveOldDraft();
   try { await restoreUi(); } catch (e) { /* Start from the screen the game is on */ }
   uiReady = true; writeUi();
+  // On the web the Jeopardy file loads after the first screen; an open editor shows its tabs then
+  if (WEB) pageJeopardy().then((data) => {
+    JEO_NAMES = Object.keys(data); JEO_OK = JEO_NAMES.length > 0;
+    if (JEO_OK && ED && !ED.panel && (ED.step === 'cats' || ED.step === 'questions')) { render(); fillCatTab(); fillSuggestions(); }
+  }).catch(() => { /* No Jeopardy file */ });
   // An open sets list shows the draft files the browser copies became
   if (HELPER) flushDrafts().then(() => { if (qaModal === 4 && !ED && !VIEW) loadSets(); });
 }
