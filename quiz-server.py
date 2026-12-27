@@ -34,6 +34,8 @@ PORT = 8765
 CLIP_TYPES = ("music", "theme")
 # Category types whose questions show a picture
 PICTURE_TYPES = ("logo", "zoom", "still", "figure")
+# Picture types saved as PNG
+PNG_TYPES = ("logo", "figure")
 TYPES = (None, "music", "theme", "ballpark", *PICTURE_TYPES)
 # Category types Claude may suggest, the ones the page offers
 IDEA_TYPES = ("music", "theme", "ballpark", "still")
@@ -641,6 +643,9 @@ IMAGE_CACHE = Path(tempfile.gettempdir()) / "quiz-helper" / "images"
 IMAGE_MIN_BYTES = 8 * 1024
 # Longest side of a saved picture
 IMAGE_MAX_SIDE = 2560
+# Size the picture cache is trimmed from, and down to
+IMAGE_CACHE_MAX = 500 * 1024 * 1024
+IMAGE_CACHE_KEEP = 400 * 1024 * 1024
 
 
 def image_suffix(raw):
@@ -663,6 +668,10 @@ def cached_image(url):
     key = hashlib.sha1(url.encode()).hexdigest()[:16]
     found = next(IMAGE_CACHE.glob(f"{key}.*"), None) if IMAGE_CACHE.is_dir() else None
     if found:
+        try:
+            os.utime(found)
+        except OSError:
+            pass
         return found
     try:
         raw = fetch(url, 20, limit=IMAGE_MAX_BYTES, public_only=True)
@@ -676,7 +685,30 @@ def cached_image(url):
     work = IMAGE_CACHE / f"part-{key}-{os.getpid()}-{threading.get_ident()}"
     work.write_bytes(raw)
     os.replace(work, final)
+    trim_image_cache()
     return final
+
+
+def trim_image_cache():
+    """Deletes the oldest cached pictures once the cache is over its cap."""
+    try:
+        files = []
+        for p in IMAGE_CACHE.iterdir():
+            st = p.stat()
+            files.append((st.st_mtime, st.st_size, p))
+    except OSError:
+        return
+    total = sum(f[1] for f in files)
+    if total <= IMAGE_CACHE_MAX:
+        return
+    for _, size, p in sorted(files):
+        if total <= IMAGE_CACHE_KEEP:
+            break
+        try:
+            p.unlink()
+            total -= size
+        except OSError:
+            pass
 
 
 def picture_type(path):
@@ -713,16 +745,16 @@ def tmdb_stills(key, title, year=None):
 
 # What Claude is asked to find for each picture type
 IMAGE_WANTS = {
-    "still": "real frames from the film \"{a}\"{year}, without titles, captions or text on them (sites such as FILMGRAB have these)",
-    "logo": "the logo of \"{a}\"{year}, on a plain background",
-    "zoom": "a large, sharp picture of \"{a}\"{year}",
-    "figure": "a clear picture of \"{a}\"{year} with a plain background",
+    "still": "real frames from the film \"{a}\"{context}, without titles, captions or text on them (sites such as FILMGRAB have these)",
+    "logo": "the logo of the brand \"{a}\"{context}, ideally its symbol without the brand name written on it, on a plain or transparent background",
+    "zoom": "a large, sharp picture of \"{a}\"{context}",
+    "figure": "a clear picture of \"{a}\"{context} with a plain background",
 }
 
 
 def save_picture(src, out, kind):
-    """Writes a picture to out as JPEG (PNG for silhouettes), with its longest side at most 2560 pixels."""
-    fmt = "png" if kind == "figure" else "jpeg"
+    """Writes a picture to out as JPEG (PNG for logos and silhouettes), with its longest side at most 2560 pixels."""
+    fmt = "png" if kind in PNG_TYPES else "jpeg"
     sips, ffmpeg = shutil.which("sips"), shutil.which("ffmpeg")
     if not sips and not ffmpeg:
         raise ApiError(503, "Saving pictures needs a Mac (the sips tool) or ffmpeg.")
@@ -942,9 +974,9 @@ class App:
         os.chmod(TMDB_KEY_FILE, 0o600)
         return {"ok": True}
 
-    def web_images(self, kind, title, year):
+    def web_images(self, kind, title, context):
         """Picture links Claude finds on the web."""
-        wants = IMAGE_WANTS[kind].format(a=title, year=f" ({year})" if year else "")
+        wants = IMAGE_WANTS[kind].format(a=title, context=context)
         prompt = (f"TASK: images\nSearch the web for {wants}. Give direct links to image files (.jpg, .png or .webp), "
                   "not pages, at most 10.\nReply with JSON only, no other text, in exactly this shape:\n"
                   '{"images": ["https://...", "https://..."]}')
@@ -960,6 +992,8 @@ class App:
         kind, title = req.get("type"), str(req.get("a") or "").strip()
         year = re.search(r"\b\d{4}\b", str(req.get("h") or ""))
         year = year.group() if year else ""
+        hint = " ".join(str(req.get("h") or "").split())[:80]
+        context = (f" ({year})" if year else "") if kind == "still" else (f" ({hint})" if hint else "")
         if kind not in PICTURE_TYPES or not title:
             raise ApiError(400, "Say what kind of picture and what it shows.")
         skip = {u for u in req.get("skip") or [] if isinstance(u, str)}
@@ -969,22 +1003,26 @@ class App:
         links = [(u, "tmdb") for u in fresh]
         if len(fresh) < 3:
             try:
-                links += [(u, "web") for u in self.web_images(kind, title, year)]
+                links += [(u, "web") for u in self.web_images(kind, title, context)]
             except ApiError:
                 if not fresh:
                     raise
-        images, sources = [], []
+        candidates = []
         for url, source in links:
-            if url in skip or url in images:
-                continue
+            if url not in skip and url not in [c[0] for c in candidates]:
+                candidates.append((url, source))
+
+        def works(url):
             try:
                 cached_image(url)
+                return True
             except ApiError:
-                continue
-            images.append(url)
-            sources.append(source)
-            if len(images) == 6:
-                break
+                return False
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            ok = list(pool.map(works, [c[0] for c in candidates]))
+        good = [c for c, fine in zip(candidates, ok) if fine][:6]
+        images, sources = [c[0] for c in good], [c[1] for c in good]
         if not images:
             raise ApiError(502, "No pictures found. Try again or paste a link.")
         return {"images": images, "source": "tmdb" if "tmdb" in sources else "web"}
@@ -1132,7 +1170,7 @@ class App:
                 saved = keep.get((k, r))
                 if not saved and img.get("url"):
                     try:
-                        target = folder / name / f"{VALUES[r]}{'.png' if cat['type'] == 'figure' else '.jpg'}"
+                        target = folder / name / f"{VALUES[r]}{'.png' if cat['type'] in PNG_TYPES else '.jpg'}"
                         target.parent.mkdir(parents=True, exist_ok=True)
                         save_picture(cached_image(img["url"]), target, cat["type"])
                         q["img"] = {**img, "file": target.name}

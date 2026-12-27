@@ -515,6 +515,14 @@ def still_set(name="Films"):
     return data
 
 
+def logo_set(name="Brands"):
+    data = sample_set(name)
+    data["categories"][1] = {"name": "Logos", "type": "logo",
+                             "qs": [{"a": f"Brand {i}", "img": {"url": f"https://img.example/l{i}.png", "checked": True,
+                                                                "cover": [{"x": 0.1, "y": 0.6, "w": 0.8, "h": 0.3}]}} for i in range(5)]}
+    return data
+
+
 class PictureTests(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
@@ -765,6 +773,51 @@ class PictureTests(unittest.TestCase):
         self.app.save_set(sample_set("Plain"))
         marks = {s["name"]: s.get("pictures", False) for s in self.app.store.list_sets()}
         self.assertEqual(marks, {"Stills": True, "Plain": False})
+
+    def stub_claude(self):
+        prompts = []
+        orig = qs.run_claude
+        qs.run_claude = lambda prompt, *a, **k: prompts.append(prompt) or '{"images": ["https://img.example/a.jpg"]}'
+        self.addCleanup(setattr, qs, "run_claude", orig)
+        return prompts
+
+    def test_a_logo_category_saves_png_files_and_keeps_covers(self):
+        sid = self.app.save_set(logo_set())["id"]
+        cat = self.app.store.get_set(sid)["categories"][1]
+        self.assertEqual([q["img"]["file"] for q in cat["qs"]], ["200.png", "400.png", "600.png", "800.png", "1000.png"])
+        self.assertTrue((self.dir / "question-sets" / sid / cat["media"] / "200.png").read_bytes().startswith(b"\x89PNG"))
+        self.assertEqual(cat["qs"][0]["img"]["cover"], [{"x": 0.1, "y": 0.6, "w": 0.8, "h": 0.3}])
+
+    def test_logo_search_sends_the_hint_and_asks_for_no_lettering(self):
+        prompts = self.stub_claude()
+        self.app.find_images({"type": "logo", "a": "Shell", "h": "Oil company,\n Dutch-British"})
+        self.assertIn('the logo of the brand "Shell" (Oil company, Dutch-British)', prompts[0])
+        self.assertIn("without the brand name written on it", prompts[0])
+
+    def test_still_search_still_sends_only_the_year(self):
+        prompts = self.stub_claude()
+        self.app.find_images({"type": "still", "a": "Jaws", "h": "1975, Spielberg"})
+        self.assertIn('"Jaws" (1975)', prompts[0])
+        self.assertNotIn("Spielberg", prompts[0])
+
+    def test_link_checks_keep_the_candidates_order(self):
+        out = self.app.find_images({"type": "logo", "a": "Shell"})
+        self.assertEqual(out["images"], ["https://img.example/a.jpg", "https://img.example/b.jpg", "https://img.example/c.jpg"])
+
+    def test_the_picture_cache_drops_its_oldest_files_over_the_cap(self):
+        cache = self.dir / "cache"
+        cache.mkdir()
+        old = (qs.IMAGE_CACHE, qs.IMAGE_CACHE_MAX, qs.IMAGE_CACHE_KEEP)
+        self.addCleanup(lambda: (setattr(qs, "IMAGE_CACHE", old[0]), setattr(qs, "IMAGE_CACHE_MAX", old[1]),
+                                 setattr(qs, "IMAGE_CACHE_KEEP", old[2])))
+        qs.IMAGE_CACHE, qs.IMAGE_CACHE_MAX, qs.IMAGE_CACHE_KEEP = cache, 30 * 1024, 20 * 1024
+        for n, name in enumerate("abcd"):
+            f = cache / f"{name}.jpg"
+            f.write_bytes(b"x" * 10 * 1024)
+            os.utime(f, (1000 + n, 1000 + n))
+        qs.trim_image_cache()
+        self.assertEqual(sorted(p.name for p in cache.iterdir()), ["c.jpg", "d.jpg"])
+
 
 class ClaudeTests(unittest.TestCase):
     def setUp(self):
