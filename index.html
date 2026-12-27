@@ -487,10 +487,16 @@
   /* Picture questions: the picture fills the room between the prompt and the timer */
   .ov-fit.pic { height: 100%; gap: 2vh; }
   .question.pic-q { font-size: clamp(24px, 3.2vw, 70px); max-width: none; }
-  .pic-box { position: relative; width: 100%; display: flex; align-items: center; justify-content: center; }
+  .pic-box { position: relative; width: 100%; display: flex; align-items: center; justify-content: center; container-type: size; }
   .pic-box.big { flex: 1; min-height: 0; }
   .pic-box.small { flex: 1; min-height: 20vh; max-height: 40vh; }
-  .pic-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  /* The picture's drawn area, so covers sit on the image */
+  .pic-frame { --pad: 0px; position: relative; flex: none; aspect-ratio: var(--ar, 16 / 9);
+    width: min(100cqw - 2 * var(--pad), (100cqh - 2 * var(--pad)) * var(--ar, 16 / 9)); }
+  .pic-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  /* White plate around logos */
+  .pic-frame.plate { --pad: min(4cqw, 4cqh); background: #fff; box-shadow: 0 0 0 var(--pad) #fff; border-radius: 1px; }
+  .pic-cover { position: absolute; background: var(--panel); }
   /* Compact timer row under the picture */
   .ov-fit.pic .timer-wrap { flex-direction: row; gap: 1.4vw; }
   .ov-fit.pic .timer { width: clamp(80px, 6.2vw, 140px); }
@@ -1272,7 +1278,7 @@ const MINUS = '<svg class="icon badge" viewBox="0 0 24 24"><circle cx="12" cy="1
 const closeX = (act) => `<button class="btn modal-x" data-act="${act}" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>`;
 const errorNote = (msg) => msg ? `<p class="ed-error">${esc(msg)}</p>` : '';
 const busyNote = (msg) => `<div class="ed-busy"><div class="ed-spinner"></div><p>${esc(msg)}</p></div>`;
-const typeBadge = (type) => type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie stills</span>' : '';
+const typeBadge = (type) => type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie stills</span>' : type === 'logo' ? '<span class="ed-badge">🏷️ logos</span>' : '';
 
 // A set as it would be saved, to tell whether the editor has changes
 const editedSet = (name, cats) => JSON.stringify(cleanSet({ name: String(name || '').trim(), categories: cats }));
@@ -1436,7 +1442,7 @@ function qaGrid(cats) {
           ${cat.qs.map((q, r) => `
           <div class="qa-row">
             <span class="qa-pts">${VALUES[r]}</span>
-            <span class="qa-q">${cat.type === 'music' ? '🎵 Song clip' : cat.type === 'theme' ? '🎼 Theme tune' : isPictures(cat) ? `🎬 ${esc(q.q || PICTURE_PROMPTS[cat.type])}` : q.q ? esc(q.q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
+            <span class="qa-q">${cat.type === 'music' ? '🎵 Song clip' : cat.type === 'theme' ? '🎼 Theme tune' : isPictures(cat) ? `${PICTURE_ICONS[cat.type]} ${esc(q.q || PICTURE_PROMPTS[cat.type])}` : q.q ? esc(q.q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
             <span class="qa-a">${q.a ? esc(q.a) : '<span class="qa-empty">—</span>'}${q.h ? `<small>${esc(q.h)}</small>` : ''}</span>
           </div>`).join('')}
         </div>`).join('')}
@@ -1446,7 +1452,7 @@ function qaGrid(cats) {
 // Question editor state
 let ED = null;
 const AI_OK = () => HELPER && CLAUDE_OK;
-const CAT_TYPES = [['', 'Questions'], ['music', '🎵 Song clips'], ['theme', '🎼 Theme tune'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie still']];
+const CAT_TYPES = [['', 'Questions'], ['music', '🎵 Song clips'], ['theme', '🎼 Theme tune'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie still'], ['logo', '🏷️ Logos']];
 const typeSelect = (attr, type) => `<select class="ed-type" ${attr}>${CAT_TYPES.map(([v, label]) => `<option value="${v}" ${(type || '') === v ? 'selected' : ''}>${label}</option>`).join('')}</select>`;
 const blankCat = () => ({ name: '', qs: Array.from({ length: 5 }, () => ({ q: '', a: '' })) });
 const blankCats = () => Array.from({ length: 6 }, blankCat);
@@ -1554,7 +1560,7 @@ function btHtml() {
   const e = ED, c = e.tab || 0, cat = e.cats[c], clips = isClips(cat), pics = isPictures(cat), st = suggState(c), pt = e.ptab || VALUES[0];
   listChosen(c);
   const chosen = cat.qs[VALUES.indexOf(pt)];
-  const qText = (q) => clips ? `${cat.type === 'theme' ? '🎼' : '🎵'} ${esc(q.a)}` : pics ? `🎬 ${esc(q.a)}` : esc(q.q);
+  const qText = (q) => clips ? `${cat.type === 'theme' ? '🎼' : '🎵'} ${esc(q.a)}` : pics ? `${PICTURE_ICONS[cat.type]} ${esc(q.a)}` : esc(q.q);
   const aText = (q) => clips || pics ? esc(q.h || '') : esc(q.a);
   // A picture question shows whether its picture is checked, and a retry when none was found
   const picTools = (q, r) => {
@@ -1695,9 +1701,11 @@ let clipBusy = false, clipRetry = null;
 // Categories whose questions are clips, and their clips' default length in seconds
 const isClips = (cat) => !!cat && (cat.type === 'music' || cat.type === 'theme');
 // Picture types and the prompt shown when a picture question has none
-const PICTURE_PROMPTS = { still: 'Which film is this?' };
+const PICTURE_PROMPTS = { still: 'Which film is this?', logo: 'Which brand is this?' };
 // Labels of a picture question's answer and hint in the editor
-const PICTURE_FIELDS = { still: ['Film', 'Year (optional)'] };
+const PICTURE_FIELDS = { still: ['Film', 'Year (optional)'], logo: ['Brand', 'Host hint (optional)'] };
+// Picture types' icons in lists
+const PICTURE_ICONS = { still: '🎬', logo: '🏷️' };
 const isPictures = (cat) => !!cat && Object.hasOwn(PICTURE_PROMPTS, cat.type || '');
 // A picture question's picture: the saved file in question-sets/<set>/<folder>/, else its link through the helper
 function pictureSrc(cat, q, setId) {
@@ -1707,10 +1715,16 @@ function pictureSrc(cat, q, setId) {
   return HELPER ? `/api/images/file?url=${encodeURIComponent(img.url)}` : img.url;
 }
 const picNone = '<span class="pic-none">No picture</span>';
-// The picture on the question and answer screens; a broken link shows No picture
-const pictureHtml = (cat, q, cls) => {
-  const src = pictureSrc(cat, q, ACTIVE ? ACTIVE.id : 'christmas-dinner');
-  return `<div class="pic-box ${cls}">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=picNone">` : picNone}</div>`;
+// A picture fitted in its box, with optional cover boxes and white plate; a broken link shows No picture
+const pictureFrame = (src, { cover = [], plate = false, cls = '' } = {}) => !src ? `<div class="pic-box ${cls}">${picNone}</div>`
+  : `<div class="pic-box ${cls}"><div class="pic-frame${plate ? ' plate' : ''}"><img src="${esc(src)}" alt=""`
+    + ` onload="this.parentNode.style.setProperty('--ar', this.naturalWidth / this.naturalHeight)" onerror="this.parentNode.outerHTML=picNone">`
+    + cover.map((b) => `<div class="pic-cover" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%"></div>`).join('')
+    + '</div></div>';
+// The picture on the question and answer screens; logo covers on the question screen only
+const pictureHtml = (cat, q, cls, covered) => {
+  const logo = cat.type === 'logo', img = q.img || {};
+  return pictureFrame(pictureSrc(cat, q, ACTIVE ? ACTIVE.id : 'christmas-dinner'), { cover: logo && covered && Array.isArray(img.cover) ? img.cover.map(cleanBox).filter(Boolean) : [], plate: logo, cls });
 };
 const clipDefault = (type) => type === 'theme' ? 5 : 2;
 // What the helper searches for: the song and artist, or the title's theme
@@ -2675,7 +2689,7 @@ function renderOverlay() {
   if (cur.step === 'question') {
     body = `
       <p class="question${long ? " long" : ""}${pics ? " pic-q" : ""}">${qText}</p>
-      ${pics ? pictureHtml(cat, q, 'big') : ''}
+      ${pics ? pictureHtml(cat, q, 'big', true) : ''}
       ${music ? `<p class="q-sub">Write the song and the artist (+${ARTIST_BONUS} for the artist)</p>` : ''}
       ${clips ? '<button id="clipbtn" class="btn clip-btn hidden" data-act="play-clip">▶ Play clip</button>' : ''}
       ${closest ? '<p class="q-sub">🎯 Closest answer wins</p>' : ''}
@@ -2706,7 +2720,7 @@ function renderOverlay() {
   } else if (cur.step === 'answer') {
     body = `
       <p class="question small">${qText}</p>
-      ${pics ? pictureHtml(cat, q, 'small') : ''}
+      ${pics ? pictureHtml(cat, q, 'small', false) : ''}
       <p class="answer${animatedAnswer === cur.id ? "" : " anim"}">${esc(q.a)}</p>
       ${q.h ? `<p class="hint">${esc(q.h)}</p>` : ''}
       <div class="score-pick">
@@ -3931,7 +3945,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
     return y;
   };
   const lead = (name) => /[?;:!.]$/.test(name) ? `${name} ` : `${name}: `;
-  const music = cats.filter((c) => c.type === 'music'), themes = cats.filter((c) => c.type === 'theme'), stills = cats.some((c) => c.type === 'still'), ballpark = cats.find((c) => c.type === 'ballpark');
+  const music = cats.filter((c) => c.type === 'music'), themes = cats.filter((c) => c.type === 'theme'), stills = cats.some((c) => c.type === 'still'), logos = cats.some((c) => c.type === 'logo'), ballpark = cats.find((c) => c.type === 'ballpark');
   const hasClosest = cats.some((c) => c.type !== 'ballpark' && c.qs.some((q) => q.closest));
   const exampleCat = (cats.find((c) => !c.type) || cats[0]).name;
 
@@ -3983,6 +3997,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
   if (music.length) special.push([R(lead(music.map((c) => c.name).join(' and ')), 'bold'), R('a short clip, played '), R('once', 'bold'), R('. The song wins the points, '), R(`the artist +${ARTIST_BONUS}`, 'bold'), R('.')]);
   if (themes.length) special.push([R('Theme tunes: ', 'bold'), R('a 5-second clip of a film or series theme, played '), R('once', 'bold'), R('. Name the film or series.')]);
   if (stills) special.push([R('Movie stills: ', 'bold'), R('a frame from a film. Name the film.')]);
+  if (logos) special.push([R('Logos: ', 'bold'), R("a brand's logo with its name covered. Name the brand.")]);
   if (ballpark) special.push([R(lead(ballpark.name), 'bold'), R('the closest guess wins. Spot on earns '), R(`+${EXACT_BONUS} more`, 'bold'), R('. No points are lost.')]);
   if (hasClosest) special.push([R('Year questions: ', 'bold'), R(ballpark ? `the closest year wins, like ${ballpark.name}.` : 'the closest year wins. No points are lost.')]);
   if (special.length) { y = heading('Special categories', y); y = bullets(special, y) + 3; }
@@ -4258,7 +4273,7 @@ function drawGamePdf(g, k, air, scale = 3) {
   const cols = [{ label: '#', w: 20 }, { label: 'Question', w: doc.CW - 20 - teamW * g.teams.length }, ...g.teams.map((t) => ({ label: t.name, w: teamW, align: 'right' }))];
   const tints = [];
   const rows = steps.map((s, n) => {
-    const what = isClips(s) ? `♪ ${s.a}${s.h ? ` – ${s.h}` : ''}` : isPictures(s) ? `🎬 ${s.a}${s.h ? ` – ${s.h}` : ''}` : s.q ? `${s.q} → ${s.a}` : '';
+    const what = isClips(s) ? `♪ ${s.a}${s.h ? ` – ${s.h}` : ''}` : isPictures(s) ? `${PICTURE_ICONS[s.type]} ${s.a}${s.h ? ` – ${s.h}` : ''}` : s.q ? `${s.q} → ${s.a}` : '';
     const kind = foundOf(s);
     if (kind) tints[n] = { bg: CARD_PRINT[kind].bg, bar: CARD_PRINT[kind].color };
     return [
@@ -4601,7 +4616,7 @@ function gameHtml() {
   const dot = (i) => `<i class="gv-dot" style="background:${TEAM_COLORS[i % TEAM_COLORS.length]}"></i>`;
   const legend = g.teams.map((t, i) => `<span class="gv-team${t.score === top ? ' winner' : ''}">${dot(i)}${esc(t.name)} <b>${t.score}</b>${t.players.length ? `<small>${esc(t.players.map((p) => p.name).join(', '))}</small>` : ''}</span>`).join('');
   const rows = steps.map((s, k) => {
-    const what = isClips(s) ? `${s.type === 'theme' ? '🎼' : '🎵'} ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : isPictures(s) ? `🎬 ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : s.q ? `${esc(s.q)} <span class="gv-a">${esc(s.a)}</span>` : '';
+    const what = isClips(s) ? `${s.type === 'theme' ? '🎼' : '🎵'} ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : isPictures(s) ? `${PICTURE_ICONS[s.type]} ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : s.q ? `${esc(s.q)} <span class="gv-a">${esc(s.a)}</span>` : '';
     return `<tr${foundOf(s) ? ` class="gv-found-row pu-${foundOf(s)}"` : ''}>
       <td class="muted">${k + 1}</td>
       <td class="gv-q"><b>${esc(s.catName || `Category ${s.cat + 1}`)} · ${s.value}</b>${foundOf(s) ? ` <span class="gv-found pu-${foundOf(s)}">${powerLabel(foundOf(s))}</span>` : ''}${what ? `<small>${what}</small>` : ''}</td>
