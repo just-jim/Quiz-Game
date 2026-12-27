@@ -553,6 +553,8 @@
   .pic-outline { position: absolute; box-shadow: inset 0 0 0 3px var(--gold), 0 0 0 2px rgba(0,0,0,0.7), inset 0 0 0 5px rgba(0,0,0,0.5); border-radius: 2px; pointer-events: none; }
   /* White plate around logos */
   .pic-frame.plate { --pad: min(4cqw, 4cqh); background: #fff; box-shadow: 0 0 0 var(--pad) #fff; border-radius: 1px; }
+  /* Silhouette: the picture drawn black */
+  .pic-frame.shape img { filter: brightness(0); }
   .pic-cover { position: absolute; background: linear-gradient(var(--panel), var(--panel)), #000; }
   /* Compact timer row under the picture */
   .ov-fit.pic .timer-wrap { flex-direction: row; gap: 1.4vw; }
@@ -1335,7 +1337,7 @@ const MINUS = '<svg class="icon badge" viewBox="0 0 24 24"><circle cx="12" cy="1
 const closeX = (act) => `<button class="btn modal-x" data-act="${act}" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>`;
 const errorNote = (msg) => msg ? `<p class="ed-error">${esc(msg)}</p>` : '';
 const busyNote = (msg) => `<div class="ed-busy"><div class="ed-spinner"></div><p>${esc(msg)}</p></div>`;
-const typeBadge = (type) => type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie stills</span>' : type === 'logo' ? '<span class="ed-badge">🏷️ logos</span>' : type === 'zoom' ? '<span class="ed-badge">🔍 zoomed photos</span>' : '';
+const typeBadge = (type) => type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie stills</span>' : type === 'logo' ? '<span class="ed-badge">🏷️ logos</span>' : type === 'zoom' ? '<span class="ed-badge">🔍 zoomed photos</span>' : type === 'figure' ? '<span class="ed-badge">👤 silhouettes</span>' : '';
 
 // A set as it would be saved, to tell whether the editor has changes
 const editedSet = (name, cats) => JSON.stringify(cleanSet({ name: String(name || '').trim(), categories: cats }));
@@ -1509,7 +1511,7 @@ function qaGrid(cats) {
 // Question editor state
 let ED = null;
 const AI_OK = () => HELPER && CLAUDE_OK;
-const CAT_TYPES = [['', '📝 Questions'], ['music', '🎵 Song clips'], ['theme', '🎼 Theme tune'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie still'], ['logo', '🏷️ Logos'], ['zoom', '🔍 Zoomed photo']];
+const CAT_TYPES = [['', '📝 Questions'], ['music', '🎵 Song clips'], ['theme', '🎼 Theme tune'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie still'], ['logo', '🏷️ Logos'], ['zoom', '🔍 Zoomed photo'], ['figure', '👤 Silhouette']];
 // A category's type as a button that opens the type menu
 const typePill = (target, type) => `<button class="type-pill" data-act="type-menu" data-target="${target}">${(CAT_TYPES.find(([v]) => v === (type || '')) || CAT_TYPES[0])[1]} ▾</button>`;
 // The type the menu's pill shows
@@ -1821,11 +1823,11 @@ let clipBusy = false, clipRetry = null;
 // Categories whose questions are clips, and their clips' default length in seconds
 const isClips = (cat) => !!cat && (cat.type === 'music' || cat.type === 'theme');
 // Picture types and the prompt shown when a picture question has none
-const PICTURE_PROMPTS = { still: 'Which film is this?', logo: 'Which brand is this?', zoom: 'What is this?' };
+const PICTURE_PROMPTS = { still: 'Which film is this?', logo: 'Which brand is this?', zoom: 'What is this?', figure: 'Who is this?' };
 // Labels of a picture question's answer and hint in the editor
-const PICTURE_FIELDS = { still: ['Film', 'Year (optional)'], logo: ['Brand', 'Host hint (optional)'], zoom: ['Answer', 'Host hint (optional)'] };
+const PICTURE_FIELDS = { still: ['Film', 'Year (optional)'], logo: ['Brand', 'Host hint (optional)'], zoom: ['Answer', 'Host hint (optional)'], figure: ['Name', 'Host hint (optional)'] };
 // Picture types' icons in lists
-const PICTURE_ICONS = { still: '🎬', logo: '🏷️', zoom: '🔍' };
+const PICTURE_ICONS = { still: '🎬', logo: '🏷️', zoom: '🔍', figure: '👤' };
 const isPictures = (cat) => !!cat && Object.hasOwn(PICTURE_PROMPTS, cat.type || '');
 // A picture question's picture: the saved file in question-sets/<set>/<folder>/, else its link through the helper
 function pictureSrc(cat, q, setId) {
@@ -1861,13 +1863,13 @@ function picLoaded(img) {
   for (const [k, v] of Object.entries(cropVars({ x, y, w, h }, [nw, nh]))) frame.style.setProperty(k, v);
   frame.classList.remove('pending');
 }
-// A picture fitted in its box, with optional cover boxes (del gives each a ✕), white plate and lazy loading; a broken link shows No picture
+// A picture fitted in its box, with optional cover boxes (del gives each a ✕), white plate, black shape and lazy loading; a broken link shows No picture
 // crop shows only that part, enlarged at most ZOOM_UPSCALE times; outline marks a part on the whole picture
-const pictureFrame = (src, { cover = [], plate = false, cls = '', del = false, lazy = false, crop = null, outline = null, inner = '' } = {}) => {
+const pictureFrame = (src, { cover = [], plate = false, shape = false, cls = '', del = false, lazy = false, crop = null, outline = null, inner = '' } = {}) => {
   if (!src) return `<div class="pic-box ${cls}">${picNone}</div>`;
   const c = crop && fitCrop(crop), size = PIC_SIZE[src], o = outline && cleanBox(outline);
   const frame = c ? `<div class="pic-frame crop${size ? '' : ' pending'}" data-crop="${c.x} ${c.y} ${c.w} ${c.h}"${size ? ` style="${cropStyle(c, size)}"` : ''}>`
-    : `<div class="pic-frame${plate ? ' plate' : ''}"${PIC_AR[src] ? ` style="--ar:${PIC_AR[src]}"` : ''}>`;
+    : `<div class="pic-frame${plate ? ' plate' : ''}${shape ? ' shape' : ''}"${PIC_AR[src] ? ` style="--ar:${PIC_AR[src]}"` : ''}>`;
   const imgStyle = c ? ` style="width:${100 / c.w}%;height:${100 / c.h}%;left:${-c.x / c.w * 100}%;top:${-c.y / c.h * 100}%"` : '';
   return `<div class="pic-box ${cls}">${frame}<img src="${esc(src)}" alt=""${imgStyle}${lazy ? ' loading="lazy"' : ''}`
     + ' onload="picLoaded(this)" onerror="this.parentNode.outerHTML=picNone">'
@@ -1877,10 +1879,11 @@ const pictureFrame = (src, { cover = [], plate = false, cls = '', del = false, l
     + inner + '</div></div>';
 };
 // The picture on the question and answer screens; logo covers on the question screen only; zoom crop on the question screen, its outline on the answer screen
+// Silhouettes on a plate, black on the question screen
 const pictureHtml = (cat, q, cls, covered) => {
-  const logo = cat.type === 'logo', zoom = cat.type === 'zoom', img = q.img || {}, crop = zoom ? fitCrop(img.crop || FALLBACK_CROP) : null;
+  const logo = cat.type === 'logo', figure = cat.type === 'figure', zoom = cat.type === 'zoom', img = q.img || {}, crop = zoom ? fitCrop(img.crop || FALLBACK_CROP) : null;
   return pictureFrame(pictureSrc(cat, q, ACTIVE ? ACTIVE.id : 'christmas-dinner'), {
-    cover: logo && covered && Array.isArray(img.cover) ? img.cover.map(cleanBox).filter(Boolean) : [], plate: logo, cls,
+    cover: logo && covered && Array.isArray(img.cover) ? img.cover.map(cleanBox).filter(Boolean) : [], plate: logo || figure, shape: figure && covered, cls,
     crop: covered ? crop : null, outline: covered ? null : crop,
   });
 };
@@ -4340,7 +4343,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
     return y;
   };
   const lead = (name) => /[?;:!.]$/.test(name) ? `${name} ` : `${name}: `;
-  const music = cats.filter((c) => c.type === 'music'), themes = cats.filter((c) => c.type === 'theme'), stills = cats.some((c) => c.type === 'still'), logos = cats.some((c) => c.type === 'logo'), zooms = cats.some((c) => c.type === 'zoom'), ballpark = cats.find((c) => c.type === 'ballpark');
+  const music = cats.filter((c) => c.type === 'music'), themes = cats.filter((c) => c.type === 'theme'), stills = cats.some((c) => c.type === 'still'), logos = cats.some((c) => c.type === 'logo'), zooms = cats.some((c) => c.type === 'zoom'), figures = cats.some((c) => c.type === 'figure'), ballpark = cats.find((c) => c.type === 'ballpark');
   const hasClosest = cats.some((c) => c.type !== 'ballpark' && c.qs.some((q) => q.closest));
   const exampleCat = (cats.find((c) => !c.type) || cats[0]).name;
 
@@ -4394,6 +4397,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
   if (stills) special.push([R('Movie stills: ', 'bold'), R('a frame from a film. Name the film.')]);
   if (logos) special.push([R('Logos: ', 'bold'), R("a brand's logo with its name covered. Name the brand.")]);
   if (zooms) special.push([R('Zoomed photos: ', 'bold'), R('a close-up of part of a photo. Say what it shows.')]);
+  if (figures) special.push([R('Silhouettes: ', 'bold'), R('the shape of a character or object. Name it.')]);
   if (ballpark) special.push([R(lead(ballpark.name), 'bold'), R('the closest guess wins. Spot on earns '), R(`+${EXACT_BONUS} more`, 'bold'), R('. No points are lost.')]);
   if (hasClosest) special.push([R('Year questions: ', 'bold'), R(ballpark ? `the closest year wins, like ${ballpark.name}.` : 'the closest year wins. No points are lost.')]);
   if (special.length) { y = heading('Special categories', y); y = bullets(special, y) + 3; }
