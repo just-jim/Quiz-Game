@@ -1053,13 +1053,20 @@ class PictureTests(unittest.TestCase):
         self.assertEqual((crop["w"], crop["h"], crop["y"]), (0.8, 0.05, 0.9))
         self.assertAlmostEqual(crop["x"], 0.2)
         qs.run_claude = lambda *a, **k: "nonsense"
-        self.assertEqual(self.app.auto_picture(req), {"crop": qs.FALLBACK_CROP})
+        self.assertEqual(self.app.auto_picture(req), {"crop": qs.FALLBACK_CROP, "fallback": True})
 
         def fail(*a, **k):
             raise qs.ApiError(502, "no")
         qs.run_claude = fail
-        self.assertEqual(self.app.auto_picture(req), {"crop": qs.FALLBACK_CROP})
-        self.assertEqual(self.app.auto_picture({"type": "logo", "url": req["url"]}), {"cover": []})
+        self.assertEqual(self.app.auto_picture(req), {"crop": qs.FALLBACK_CROP, "fallback": True})
+        self.assertEqual(self.app.auto_picture({"type": "logo", "url": req["url"]}), {"cover": [], "fallback": True})
+        self.assertIsNone(self.app.place_picture("logo", req["url"], "Shell"))
+
+    def test_a_logo_with_no_lettering_is_not_a_fallback(self):
+        orig = qs.run_claude
+        self.addCleanup(setattr, qs, "run_claude", orig)
+        qs.run_claude = lambda *a, **k: '{"cover": []}'
+        self.assertEqual(self.app.auto_picture({"type": "logo", "url": "https://img.example/a.jpg"}), {"cover": []})
 
     def test_claude_places_logo_covers(self):
         out = self.app.auto_picture({"type": "logo", "url": "https://img.example/a.jpg"})
@@ -1590,6 +1597,7 @@ class ClaudeTests(unittest.TestCase):
         self.assertIn("category 2: zoomed photo", body)
         self.assertIn("category 3: logo", body)
         self.assertIn("category 5: song clips", body)
+        self.assertIn("override any limit on how many special categories", body)
         self.assertNotIn("Leave out", body)
 
     def _surprise_with_pictures(self, find):
@@ -1631,7 +1639,26 @@ class ClaudeTests(unittest.TestCase):
         zoom = next(c for c in data["categories"] if c.get("type") == "zoom")
         self.assertNotIn("img", zoom["qs"][2])
         self.assertTrue(all(q.get("img", {}).get("url") for r, q in enumerate(zoom["qs"]) if r != 2))
-        self.assertIn("Z2", out["note"])
+        self.assertEqual(out["noPicture"], 1)
+        self.assertNotIn("note", out)
+        self.assertNotIn("Z2", json.dumps(out))
+
+    def test_a_surprise_logo_tries_the_next_link_when_claude_fails(self):
+        tried = []
+        def place(kind, url, answer):
+            tried.append((answer, url))
+            if answer == "L1" or (answer == "L0" and url.endswith("a.jpg")):
+                return None
+            return {"crop": {"x": 0.1, "y": 0.1, "w": 0.3, "h": 0.3}} if kind == "zoom" else {"cover": [{"x": 0.1, "y": 0.6, "w": 0.8, "h": 0.3}]}
+        self.app.place_picture = place
+        links = [f"https://img.example/{n}.jpg" for n in "abcd"]
+        out, data = self._surprise_with_pictures(lambda req: {"images": links, "source": "web"})
+        logo = next(c for c in data["categories"] if c.get("type") == "logo")
+        self.assertEqual(logo["qs"][0]["img"]["url"], links[1])
+        self.assertNotIn("img", logo["qs"][1])
+        self.assertEqual([u for a, u in tried if a == "L1"], links[:3])
+        self.assertEqual(out["noPicture"], 1)
+        self.assertNotIn("L1", json.dumps(out))
 
     def _theme_file(self, tid, name):
         folder = self.dir / "themes"

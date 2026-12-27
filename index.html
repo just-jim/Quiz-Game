@@ -1639,7 +1639,8 @@ function editorHtml() {
   } else if (e.step === 'surprise-done') {
     body = `
       <p class="ed-done">Your surprise quiz <b>“${esc(e.result.name)}”</b> is ready and saved. Its categories:</p>
-      <div class="ed-ideas">${e.result.categoryNames.map((n) => `<span class="ed-idea on"><b>${esc(n)}</b></span>`).join('')}</div>`;
+      <div class="ed-ideas">${e.result.categoryNames.map((n) => `<span class="ed-idea on"><b>${esc(n)}</b></span>`).join('')}</div>
+      ${e.result.noPicture ? `<p class="muted">${e.result.noPicture} picture question${e.result.noPicture === 1 ? ' has' : 's have'} no picture — open the set to add ${e.result.noPicture === 1 ? 'it' : 'them'}.</p>` : ''}`;
     actions = `<span class="spacer"></span><button class="btn primary" data-act="ed-play" data-id="${esc(e.result.id)}">Play it now ▶</button>`;
   }
   return `
@@ -1828,7 +1829,7 @@ const PICTURE_ICONS = { still: '🎬', logo: '🏷️', zoom: '🔍' };
 const isPictures = (cat) => !!cat && Object.hasOwn(PICTURE_PROMPTS, cat.type || '');
 // A picture question's picture: the saved file in question-sets/<set>/<folder>/, else its link through the helper
 function pictureSrc(cat, q, setId) {
-  const img = q.img || {}, file = img.file || (cat.type !== 'logo' && img.was);
+  const img = q.img || {}, file = img.file || (!['logo', 'zoom'].includes(cat.type) && img.was);
   if (cat.media && file) return `question-sets/${setId}/${cat.media}/${file}`;
   if (!img.url) return '';
   return HELPER ? `/api/images/file?url=${encodeURIComponent(img.url)}` : img.url;
@@ -2062,14 +2063,15 @@ function choosePicture(cat, q, url) {
 
 // Claude's crops for zoom pictures, asked by url, at most 2 at a time; a question waits for one while its img has cropAsk
 const CROP_RUN = {};
-// Gives Claude's crop of url, or none when it failed, to the questions still waiting for it
-function cropAnswered(url, crop, err) {
+// Gives Claude's crop of url, or none when it failed, to the questions still waiting for it; a crop asked for again keeps the old one over the fallback
+function cropAnswered(url, out, err) {
   if (!ED || !ED.cats) return;
   ED.cats.forEach((cat, c) => cat.type === 'zoom' && cat.qs.forEach((q, r) => {
     if (!q.img || !q.img.cropAsk || q.img.url !== url) return;
-    const { cropAsk, ...img } = q.img;
-    q.img = crop ? { ...img, crop: fitCrop(crop) } : img;
-    if (err && ED.panel && ED.panel.kind === 'picture' && ED.panel.c === c && ED.panel.r === r) ED.panel.cropError = err;
+    const { cropAsk, ...img } = q.img, kept = out && out.fallback && cropAsk === 'again';
+    const note = kept ? "Claude couldn't choose a crop, so yours is kept." : err;
+    q.img = out && out.crop && !kept ? { ...img, crop: fitCrop(out.crop) } : img;
+    if (note && ED.panel && ED.panel.kind === 'picture' && ED.panel.c === c && ED.panel.r === r) ED.panel.cropError = note;
   }));
 }
 function askCrops() {
@@ -2081,7 +2083,7 @@ function askCrops() {
       if (!url || CROP_RUN[url]) continue;
       if (Object.keys(CROP_RUN).length >= PIC_MAX) return;
       CROP_RUN[url] = api('POST', 'images/auto', { type: 'zoom', url, a: q.a || '' })
-        .then((out) => cropAnswered(url, out.crop), (err) => cropAnswered(url, null, err.message))
+        .then((out) => cropAnswered(url, out), (err) => cropAnswered(url, null, err.message))
         .finally(() => { delete CROP_RUN[url]; if (ED) { keepEditor(); picRender(); } askCrops(); });
     }
   }
@@ -2152,7 +2154,7 @@ function cropToolHtml(p, src, img) {
   const crop = fitCrop(img.crop || FALLBACK_CROP), asking = HELPER && img.cropAsk, [lo, hi] = cropScales(crop);
   const box = `<div class="pic-shade"><div style="${boxStyle(crop)}"></div></div><div class="pic-crop" style="${boxStyle(crop)}">${CROP_HANDLES.map((h) => `<i data-h="${h}"></i>`).join('')}</div>`;
   return `<div class="pic-big zoom">${pictureFrame(src, { cls: 'crop-edit', inner: box })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { crop })}</div></div>
-          <div class="row crop-tools"><span class="muted">Size</span><input type="range" data-panel="zoom" min="0" max="1000" value="${cropSliderAt(crop)}" ${hi > lo * 1.0001 ? '' : 'disabled'} title="Make the box smaller or larger">${HELPER ? `<button class="btn ed-mini" data-act="pic-autocrop" ${asking ? 'disabled' : ''}>${asking ? 'Claude is choosing…' : '↺ Let Claude choose'}</button>` : ''}</div>
+          <div class="row crop-tools"><span class="muted">Size</span><input type="range" data-panel="zoom" min="0" max="1000" value="${cropSliderAt(crop)}" ${hi > lo * 1.0001 ? '' : 'disabled'} title="Make the box smaller or larger">${AI_OK() ? `<button class="btn ed-mini" data-act="pic-autocrop" ${asking ? 'disabled' : ''}>${asking ? 'Claude is choosing…' : '↺ Let Claude choose'}</button>` : ''}</div>
           <p class="ed-note">Drag the box to the part players will see; drag its edges to change its shape.</p>
           ${errorNote(p.cropError)}`;
 }
@@ -3361,7 +3363,7 @@ const handlers = {
   'ed-start'() {
     if (!AI_OK()) { ED.mode = 'together'; ED.step = 'cats'; ED.error = ''; render(); return; }
     if (ED.mode === 'surprise') {
-      return edBusy('Claude is writing your surprise quiz… this can take a minute or two', async () => {
+      return edBusy('Claude is writing your surprise quiz… this takes a few minutes, longer with picture categories', async () => {
         ED.result = await api('POST', 'ai/surprise', { ...edRequest(), count: +(ED.catCount || 6) }); ED.step = 'surprise-done';
       });
     }
@@ -3557,8 +3559,8 @@ const handlers = {
   // Claude chooses the zoom crop again
   'pic-autocrop'() {
     const p = ED.panel, q = ED.cats[p.c].qs[p.r];
-    if (!HELPER || !q.img || !q.img.url) return;
-    q.img = { ...q.img, cropAsk: true }; p.cropError = '';
+    if (!AI_OK() || !q.img || !q.img.url) return;
+    q.img = { ...q.img, cropAsk: 'again' }; p.cropError = '';
     keepEditor(); render(); askCrops();
   },
   'pic-cover-del'(b) {

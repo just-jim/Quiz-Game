@@ -1125,12 +1125,19 @@ class App:
         return [u for u in links if isinstance(u, str)][:10] if isinstance(links, list) else []
 
     def auto_picture(self, req):
-        """Where Claude would crop a zoom photo, or cover the brand name on a logo."""
+        """Where Claude would crop a zoom photo, or cover the brand name on a logo; the fallback when Claude failed."""
         kind = req.get("type")
         if kind not in ("zoom", "logo"):
             raise ApiError(400, "Only zoom photos and logos can be placed automatically.")
-        path = cached_image(req.get("url"))
-        answer = str(req.get("a") or "").strip()
+        got = self.place_picture(kind, req.get("url"), req.get("a"))
+        if got is None:
+            return {"crop": dict(FALLBACK_CROP), "fallback": True} if kind == "zoom" else {"cover": [], "fallback": True}
+        return got
+
+    def place_picture(self, kind, url, answer):
+        """Claude's crop of a zoom photo or covers of a logo, or None when Claude failed."""
+        path = cached_image(url)
+        answer = str(answer or "").strip()
         subject = f' of "{answer}"' if answer else ""
         shape = '{"x": 0.2, "y": 0.3, "w": 0.15, "h": 0.4}'
         if kind == "zoom":
@@ -1149,12 +1156,15 @@ class App:
                               effort="low", system=JSON_SYSTEM)
             got = extract_json(text)
         except (ApiError, ValueError):
-            got = {}
+            return None
+        if not isinstance(got, dict):
+            return None
         if kind == "zoom":
-            return {"crop": fit_crop(got.get("crop"))}
+            return {"crop": fit_crop(got["crop"])} if _box(got.get("crop")) else None
         cover = got.get("cover")
-        boxes = [b for b in map(_box, cover) if b][:8] if isinstance(cover, list) else []
-        return {"cover": boxes}
+        if not isinstance(cover, list):
+            return None
+        return {"cover": [b for b in map(_box, cover) if b][:8]}
 
     def find_images(self, req):
         """Up to 6 working pictures for a question, from the one source asked for."""
@@ -1629,7 +1639,8 @@ class App:
                             for i, k in enumerate(kinds, 1))
         body = (
             f"{describe_group(req)}\nChoose {count} varied categories yourself and write the whole quiz. Give the categories "
-            f"these types, in this order: {listing}. Give the set a short, fun name."
+            f"these types, in this order: {listing}. These types override any limit on how many special categories a set "
+            "may have. Give the set a short, fun name."
             + (f"\nThe host's extra instructions, which every category and question must follow, and which win over the "
                f"types above if they name types: {wish}" if wish else "")
             + self.existing_note()
@@ -1648,8 +1659,10 @@ class App:
         saved = self.save_set(out)
         sid, data = saved["id"], saved["set"]
         answer = {"id": sid, "name": data["name"], "categoryNames": [c["name"] for c in data["categories"]]}
-        if saved.get("note"):
-            answer["note"] = saved["note"]
+        no_picture = sum(1 for c in data["categories"] if c.get("type") in PICTURE_TYPES
+                         for q in c["qs"] if not (q.get("img") or {}).get("file"))
+        if no_picture:
+            answer["noPicture"] = no_picture
         return answer
 
     def fill_pictures(self, data):
@@ -1660,11 +1673,22 @@ class App:
         def fill(kind, q):
             try:
                 req = {"type": kind, "a": q.get("a"), "h": q.get("h")}
-                url = self.find_images({**req, "source": "msdb"} if kind == "still" else req)["images"][0]
-                img = {"url": url}
-                if kind in ("zoom", "logo"):
-                    img.update(self.auto_picture({"type": kind, "url": url, "a": q.get("a")}))
-                q["img"] = img
+                links = self.find_images({**req, "source": "msdb"} if kind == "still" else req)["images"]
+                if kind == "still":
+                    q["img"] = {"url": links[0]}
+                elif kind == "zoom":
+                    q["img"] = {"url": links[0], **self.auto_picture({"type": kind, "url": links[0], "a": q.get("a")})}
+                    q["img"].pop("fallback", None)
+                else:
+                    # A logo is used only once Claude placed its covers, trying at most 3 links
+                    for url in links[:3]:
+                        try:
+                            got = self.place_picture(kind, url, q.get("a"))
+                        except (ApiError, OSError):
+                            continue
+                        if got is not None:
+                            q["img"] = {"url": url, **got}
+                            break
             except (ApiError, OSError, ValueError, IndexError, KeyError):
                 pass
 
