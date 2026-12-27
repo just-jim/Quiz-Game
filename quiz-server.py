@@ -227,9 +227,12 @@ class Store:
         sets = []
         for sid in self.ids():
             data = self.get_set(sid)
-            if data:
+            if data and not data.get("deleted"):
                 updated = datetime.fromtimestamp(self._path(sid).stat().st_mtime).isoformat(timespec="seconds")
-                sets.append({"id": sid, "name": data["name"], "updated": updated})
+                entry = {"id": sid, "name": data["name"], "updated": updated}
+                if any(c.get("type") == "music" for c in data["categories"]):
+                    entry["songs"] = True
+                sets.append(entry)
         return sorted(sets, key=lambda s: s["name"].lower())
 
     def get_set(self, sid):
@@ -287,14 +290,19 @@ class Store:
         data["name"] = name
         self.save_set(data, sid)
 
-    def delete(self, sid):
-        path = self._path(sid)
-        if not path or not path.exists():
+    def delete(self, sid, keep=False):
+        """Removes a set's folder, or with keep only marks it as deleted so its files stay for the game history."""
+        data = self.get_set(sid)
+        if not data or data.get("deleted"):
             raise ApiError(404, "That question set wasn't found. It may have been deleted.")
         if len(self.list_sets()) <= 1:
             raise ApiError(400, "Keep at least one question set.")
-        path.unlink()
-        self.write_index()
+        if keep:
+            data["deleted"] = True
+            self.save_set(data, sid)
+        else:
+            shutil.rmtree(self.root / sid, ignore_errors=True)
+            self.write_index()
         settings = self.get_settings()
         if settings.get("set") == sid:
             del settings["set"]
@@ -1042,6 +1050,21 @@ class App:
         return {"ok": True, "id": tid, "name": name, "summary": summary.strip()[:400]}
 
     # Save file with teams, players and game history
+
+    def played_sets(self):
+        """Ids of the sets that finished games in the history were played with."""
+        try:
+            text = (self.root / "save_file.js").read_text(encoding="utf-8")
+            data = json.loads(text[text.index("= ") + 2: text.rindex("}") + 1])
+        except (OSError, ValueError):
+            return set()
+        games = data.get("games") if isinstance(data, dict) else None
+        return {g["set"]["id"] for g in games or [] if isinstance(g, dict) and isinstance(g.get("set"), dict) and g["set"].get("id")}
+
+    def delete_set(self, sid):
+        keep = sid in self.played_sets()
+        self.store.delete(sid, keep=keep)
+        return {"ok": True, "kept": keep}
 
     def write_save(self, data):
         if not isinstance(data, dict) or not all(isinstance(data.get(k), list) for k in ("players", "teams", "games")):

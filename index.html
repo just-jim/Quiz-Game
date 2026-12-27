@@ -2852,7 +2852,9 @@ const handlers = {
     SETS.busy = 'Deleting…'; SETS.error = ''; SETS.done = ''; render();
     try {
       const saved = HELPER ? await api('DELETE', `sets/${id}`) : await deleteSetLocally(id);
+      localStorage.removeItem(suggKey(id));
       if (saved.downloaded) SETS.done = saved.note;
+      else if (saved.kept) SETS.done = 'Deleted. Its games stay in the game history.';
       const index = await loadIndex();
       if (!saved.downloaded && ACTIVE && ACTIVE.id === id && index.length) await useSet((index.find((x) => x.id === 'christmas-dinner') || index[0]).id);
     } catch (err) { SETS.error = err.message; }
@@ -3195,19 +3197,23 @@ function download(name, text) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-// Deletes a set without the helper: from the folder where the browser allows it, else by downloading the new list
+// Whether finished games in the history were played with the set
+const setPlayed = (id) => SAVE.games.some((g) => g.set && g.set.id === id);
+// Deletes a set without the helper: from the folder where the browser allows it, else by downloading the new list.
+// A set the game history uses is only marked as deleted, so its files stay.
 async function deleteSetLocally(id) {
   const index = await loadIndex();
   if (index.length <= 1) throw new Error('Keep at least one question set.');
-  const rest = index.filter((x) => x.id !== id);
+  const rest = index.filter((x) => x.id !== id), keep = setPlayed(id);
   if (window.showDirectoryPicker) {
     const dir = await setsFolder();
-    for (const file of [`${id}.js`, `${id}.pdf`]) { try { await dir.removeEntry(file); } catch (e) { /* Already gone */ } }
+    if (keep) await writeFile(await dir.getDirectoryHandle(id), 'set.js', setFileText(id, { ...(await loadSet(id)), deleted: true }));
+    else { try { await dir.removeEntry(id, { recursive: true }); } catch (e) { /* Already gone */ } }
     await writeFile(dir, 'index.js', indexFileText(rest));
-    return {};
+    return { kept: keep };
   }
   download('index.js', indexFileText(rest));
-  return { downloaded: true, note: `The new list was downloaded as <b>index.js</b>. Move it into the question-sets folder, replacing the old one, then delete <b>${esc(id)}.js</b> and <b>${esc(id)}.pdf</b> there.` };
+  return { downloaded: true, note: `The new list was downloaded as <b>index.js</b>. Move it into the question-sets folder, replacing the old one${keep ? '' : `, then delete the <b>${esc(id)}</b> folder there`}.` };
 }
 
 // File name for a new set, like the helper's
