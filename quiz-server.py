@@ -1957,19 +1957,23 @@ class App:
 
     # AI helper steps
 
+    def finished_sets(self):
+        """Every finished set, drafts left out."""
+        return [data for data in (self.store.get_set(s["id"]) for s in self.store.list_sets()) if data]
+
     def existing_keys(self):
         """Keys of every question in the saved sets."""
         keys = set()
-        for s in self.store.list_sets():
-            for cat in self.store.get_set(s["id"])["categories"]:
+        for data in self.finished_sets():
+            for cat in data["categories"]:
                 keys.update(question_key(q, cat.get("type")) for q in cat["qs"])
         return keys
 
     def existing_note(self):
         """Tells the AI helper which questions the saved sets already use."""
         used = []
-        for s in self.store.list_sets():
-            for cat in self.store.get_set(s["id"])["categories"]:
+        for data in self.finished_sets():
+            for cat in data["categories"]:
                 used += [q["a"] if cat.get("type") in CLIP_TYPES + PICTURE_TYPES else q["q"] for q in cat["qs"]]
         if not used:
             return ""

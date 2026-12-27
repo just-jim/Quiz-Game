@@ -342,6 +342,12 @@ class DraftAppTests(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.dir)
 
+    def test_used_questions_skip_drafts(self):
+        self.app.save_set(sample_set("Done"))
+        self.app.save_set({**draft_body("Half"), "draft": True})
+        self.assertIn(qs.question_key({"q": "Q00?", "a": "A00"}), self.app.existing_keys())
+        self.assertIn("Q00?", self.app.existing_note())
+
     def test_finish_draft_moves_it_to_its_name(self):
         sid = self.app.save_set({**draft_body(""), "draft": True})["id"]
         out = self.app.save_set({**sample_set("Office Party"), "suggestions": []}, sid)
