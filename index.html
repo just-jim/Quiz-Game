@@ -1296,16 +1296,18 @@ async function autosave() {
 // Copies the files the helper cut onto the editor's songs, matched by song since songs may have moved meanwhile.
 // A song whose file isn't confirmed loses the name, so the next save cuts it again.
 function mergeSavedClips(ed, saved) {
+  const names = new Set((saved.categories || []).map((cat) => cat.name));
   (saved.categories || []).forEach((cat, c) => {
-    const mine = ed.cats[c];
+    // Matched by name, or by place when it was renamed meanwhile
+    const mine = ed.cats.find((k) => k.name.trim() === cat.name) || (ed.cats[c] && !names.has(ed.cats[c].name.trim()) ? ed.cats[c] : null);
     if (!mine || !isClips(cat) || mine.type !== cat.type) return;
     if (cat.clips) mine.clips = cat.clips;
     const files = new Map(cat.qs.filter((q) => q.clip && q.clip.file).map((q) => [songTerm(q, cat.type), q.clip]));
     mine.qs.forEach((m) => {
       if (!m.clip) return;
       const a = files.get(songTerm(m, cat.type)), b = m.clip;
-      if (a && (a.url || '') === (b.url || '') && (a.start || 0) === (b.start || 0) && (a.len || 0) === (b.len || 0)) {
-        m.clip = { ...b, file: a.file }; delete m.clip.was;
+      if (a && (a.url || '') === (b.url || '') && (b.start == null || (a.start || 0) === (b.start || 0)) && (a.len || 0) === (b.len || 0)) {
+        m.clip = { ...b, ...(a.start != null ? { start: a.start } : {}), file: a.file }; delete m.clip.was;
       } else if (b.file || b.was) {
         m.clip = { ...b }; delete m.clip.file; delete m.clip.was;
       }
@@ -1339,7 +1341,7 @@ async function leaveEditor() {
   }
   const id = ED && ED.editId, saved = AUTO.saved;
   Object.assign(AUTO, { state: '', note: '', saved: false, again: false });
-  if (saved && ACTIVE && ACTIVE.id === id) { try { await refreshActiveSet(id); } catch (e) { /* Keeps the game as it was */ } }
+  if (saved && ACTIVE && ACTIVE.id === id) { try { await refreshActiveSet(id, ED && ED.cats); } catch (e) { /* Keeps the game as it was */ } }
   return true;
 }
 const autosaveText = () => ({
@@ -1422,7 +1424,7 @@ function editorHtml() {
     actions = `<span class="spacer"></span><button class="btn primary" data-act="ed-start">${e.mode === 'surprise' ? 'Make my surprise quiz ▶' : e.mode === 'manual' ? 'Name the categories ▶' : 'Suggest categories ▶'}</button>`;
   } else if (e.step === 'names') {
     body = `
-      <p class="muted">Name ${SET_CAT_MIN} to ${SET_CAT_MAX} categories. Song categories get a 2-second clip of each song when the set is saved.</p>
+      <p class="muted">Name ${SET_CAT_MIN} to ${SET_CAT_MAX} categories. Song categories get a 2-second clip of each song, and theme tune categories a 5-second clip of each theme, when the set is saved.</p>
       <div class="ed-names">
         ${e.cats.map((cat, c) => `
         <label class="ed-name-row"><b>${c + 1}</b>
@@ -1482,11 +1484,10 @@ function editorHtml() {
 
 // The questions step shows each category's questions next to its suggestions
 const btView = () => !!(ED && ED.cats);
-// One category's questions next to the suggestions for it: Claude's when it is available, and any the host writes
 // Why a saved set's category cannot be removed, or '' when it can
 function removeBlock(c) {
   if (ED.cats.length <= SET_CAT_MIN) return `A set needs at least ${SET_CAT_MIN} categories`;
-  const playing = ACTIVE && ED.editId === ACTIVE.id && S.phase !== 'setup' && CATS.some((k) => k.name === ED.cats[c].name);
+  const from = ED.cats[c].from, playing = ACTIVE && ED.editId === ACTIVE.id && S.phase !== 'setup' && Number.isInteger(from) && S.cats.includes(from);
   return playing ? 'In the game being played' : '';
 }
 // The remove button of a saved set's category, or its confirmation
@@ -1496,6 +1497,7 @@ function removeHtml(c) {
   if (ED.delCat === c && !why) return ` <span class="ed-warn-inline">Remove this category and its questions?</span> <button class="btn ed-mini danger" data-act="ed-cat-del-yes" data-c="${c}">🗑 Remove</button> <button class="btn ed-mini" data-act="ed-cat-del" data-c="">Keep</button>`;
   return ` <button class="btn ed-mini" data-act="ed-cat-del" data-c="${c}" ${why ? `disabled title="${esc(why)}"` : ''}>🗑 Remove</button>`;
 }
+// One category's questions next to the suggestions for it: Claude's when it is available, and any the host writes
 function btHtml() {
   const e = ED, c = e.tab || 0, cat = e.cats[c], clips = isClips(cat), st = suggState(c), pt = e.ptab || VALUES[0];
   listChosen(c);
@@ -1513,7 +1515,7 @@ function btHtml() {
     if (!clips || !q.a) return '';
     if (!HELPER) return listen(q);
     const cl = q.clip, key = `clip:${c}:${r}`, on = PREVIEW.key === key, fail = CLIP_FAIL[songTerm(q, cat.type)];
-    if (!cl) return fail ? `<span class="bt-clip-none" title="${esc(fail)}">No clip</span><button class="btn ed-mini" data-act="clip-retry" data-r="${r}" title="Try again">↻ Try again</button>`
+    if (needsClip(q)) return fail ? `<span class="bt-clip-none" title="${esc(fail)}">No clip</span><button class="btn ed-mini" data-act="clip-retry" data-r="${r}" title="Try again">↻ Try again</button>`
       : '<span class="bt-clip-none">Finding the clip…</span>';
     return `<span class="bt-clip">
       <button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="clip-play" data-r="${r}" title="Play the clip">${on ? '■' : '▶'}</button>
@@ -1630,23 +1632,27 @@ const isClips = (cat) => !!cat && (cat.type === 'music' || cat.type === 'theme')
 const clipDefault = (type) => type === 'theme' ? 5 : 2;
 // What the helper searches for: the song and artist, or the title's theme
 const songTerm = (q, type) => type === 'theme' ? `${q.a} theme` : `${q.a} ${q.h || ''}`.trim();
+// A clip still to be found: no clip yet, or a chosen preview without a start
+const needsClip = (q) => !q.clip || (q.clip.url && q.clip.start == null);
 // Asks the helper for the clip of one song at a time that has none yet, the open category first
 async function fillClips() {
   if (clipBusy || !HELPER || !btView()) return;
   const order = [ED.tab || 0, ...ED.cats.map((_, c) => c).filter((c) => c !== (ED.tab || 0))];
-  let want = null, term = '';
+  let want = null, term = '', len = 0;
   for (const c of order) {
     const cat = ED.cats[c];
     if (!isClips(cat)) continue;
-    const q = cat.qs.find((x) => x.a && !x.clip && !CLIP_FAIL[songTerm(x, cat.type)]);
-    if (q) { want = q; term = songTerm(q, cat.type); break; }
+    const q = cat.qs.find((x) => x.a && needsClip(x) && !CLIP_FAIL[songTerm(x, cat.type)]);
+    if (q) { want = q; term = songTerm(q, cat.type); len = trimLen(q.clip, cat.type); break; }
   }
   if (!want) return;
   const ed = ED;
   clipBusy = true;
   try {
-    const out = await api('POST', 'clips/pick', { term });
-    want.clip = { url: out.url, start: out.start };
+    const chosen = want.clip && want.clip.url;
+    const out = await api('POST', 'clips/pick', { term, len, ...(chosen ? { url: chosen } : {}) });
+    // A save may have given the clip its start meanwhile
+    if (needsClip(want) && (want.clip ? want.clip.url === chosen : !chosen)) want.clip = { url: out.url, start: out.start, ...(want.clip && want.clip.len ? { len: want.clip.len } : {}) };
     want.clipStarts = out.starts; want.clipLen = out.duration;
   } catch (err) {
     CLIP_FAIL[term] = err.message;
@@ -1665,7 +1671,7 @@ function playClipAt(r) {
   const cat = ED.cats[ED.tab || 0], q = cat.qs[r], cl = q.clip, key = `clip:${ED.tab || 0}:${r}`;
   if (PREVIEW.key === key) { stopPreview(); previewRender(); return; }
   stopPreview();
-  if (!cl) return;
+  if (!cl || needsClip(q)) return;
   const src = cl.url || (ED.editId && cat.clips && cl.file ? `question-sets/${ED.editId}/${cat.clips}/${cl.file}` : '');
   if (!src) return;
   const audio = new Audio(src);
@@ -1853,7 +1859,7 @@ function panelHtml() {
       <div class="ed-panel">
         <h3>Add a category</h3>
         <label class="ed-field">Category name <input type="text" data-panel="name" value="" maxlength="40"></label>
-        <label class="ed-field">Type <select data-panel="type">${CAT_TYPES.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')}</select></label>
+        <label class="ed-field">Type ${typeSelect('data-panel="type"', '')}</label>
         <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="ed-cat-new">Add category</button></div>
       </div>`;
   }
@@ -1930,8 +1936,8 @@ async function loadTrimAudio() {
     if (!trimDrag) render();
     try {
       let url = q.clip && q.clip.url;
-      if (!url) {
-        const out = await api('POST', 'clips/pick', { term: songTerm(q, cat.type) });
+      if (!url || q.clip.start == null) {
+        const out = await api('POST', 'clips/pick', { term: songTerm(q, cat.type), len: trimLen(q.clip, cat.type), ...(url ? { url } : {}) });
         url = out.url; a.found = { url, start: out.start };
       }
       const res = await fetch(`/api/clips/audio?url=${encodeURIComponent(url)}`);
@@ -1955,8 +1961,8 @@ function wavePeaks(buffer, n) {
 // The window a song's clip covers: its own start and length, or the song search's start for a clip without a preview
 function trimWindow(k, cat, q) {
   const a = TRIM.audio[k] || {};
-  if (q.clip && q.clip.url) return { start: q.clip.start, len: trimLen(q.clip, cat.type) };
-  return a.found ? { start: a.found.start, len: clipDefault(cat.type) } : null;
+  if (q.clip && q.clip.url && q.clip.start != null) return { start: q.clip.start, len: trimLen(q.clip, cat.type) };
+  return a.found ? { start: a.found.start, len: trimLen(q.clip, cat.type) } : null;
 }
 // The set's clip categories, by their place in the set, and the one whose tab is open
 const trimCats = () => !TRIM || !TRIM.set ? [] : TRIM.set.categories.map((cat, c) => isClips(cat) ? c : -1).filter((c) => c >= 0);
@@ -2685,6 +2691,8 @@ const handlers = {
     let set;
     try { set = await loadSet(id); } catch (err) { SETS.error = err.message; render(); return; }
     const cats = JSON.parse(JSON.stringify(set.categories));
+    // Where each category was in the saved set, for the game's picks
+    cats.forEach((cat, i) => { cat.from = i; });
     // Suggestions come in the set's language
     const language = /[\u0370-\u03ff]/.test(JSON.stringify(cats)) ? 'Greek' : 'English';
     VIEW = null;
@@ -2826,9 +2834,9 @@ const handlers = {
     const r = +b.dataset.r, cat = ED.cats[ED.tab || 0], q = cat.qs[r];
     if (!q.clipStarts) {
       try {
-        const out = await api('POST', 'clips/pick', { term: songTerm(q, cat.type) });
+        const out = await api('POST', 'clips/pick', { term: songTerm(q, cat.type), len: trimLen(q.clip, cat.type), ...(q.clip && q.clip.url ? { url: q.clip.url } : {}) });
         q.clipStarts = out.starts; q.clipLen = out.duration;
-        q.clip = { ...(q.clip || {}), url: out.url, start: q.clip && q.clip.url ? q.clip.start : out.start };
+        q.clip = { ...(q.clip || {}), url: out.url, start: q.clip && q.clip.url && q.clip.start != null ? q.clip.start : out.start };
       } catch (err) { toast(err.message); return; }
     }
     // From the start nearest to the current clip on to the next one
@@ -2857,7 +2865,8 @@ const handlers = {
   'ed-cat-new'() {
     const name = ($('[data-panel="name"]').value || '').trim(), type = $('[data-panel="type"]').value;
     ED.error = !name ? 'Give the category a name.'
-      : ED.cats.some((cat) => cat.name.trim().toLowerCase() === name.toLowerCase()) ? 'Give every category a different name.' : '';
+      : ED.cats.some((cat) => cat.name.trim().toLowerCase() === name.toLowerCase()) ? 'Give every category a different name.'
+      : type === 'ballpark' && ED.cats.some((cat) => cat.type === 'ballpark') ? 'Only one category can be a closest-wins category.' : '';
     if (!ED.error && ED.cats.length < SET_CAT_MAX) {
       ED.cats.push({ ...blankCat(), name, ...(type ? { type } : {}) });
       ED.tab = ED.cats.length - 1; ED.panel = null;
@@ -2886,15 +2895,16 @@ const handlers = {
   async 'song-find'() {
     const p = keepSongPanel(), term = (p.find || '').trim();
     if (!term) return;
-    p.searching = true; render();
-    const list = await itunesSearch(ED.cats[p.c].type === 'theme' ? `${term} theme` : term, 8);
+    p.searching = true; p.url = ''; render();
+    const list = await itunesSearch(ED.cats[p.c].type === 'theme' && !/\btheme$/i.test(term) ? `${term} theme` : term, 8);
     if (ED && ED.panel === p) { keepSongPanel(); p.searching = false; p.results = list; render(); }
   },
   'song-pick'(b) {
     const p = keepSongPanel(), x = p.results[+b.dataset.i];
-    // A theme keeps the title that was searched for
-    if (ED.cats[p.c].type === 'theme') p.a = p.a || (p.find || '').trim() || x.song;
+    // A theme takes the title that was searched for, and the picked recording becomes its clip
+    if (ED.cats[p.c].type === 'theme') p.a = (p.find || '').trim().replace(/\s*\btheme$/i, '') || x.song;
     else { p.a = x.song; p.h = x.artist; }
+    p.url = x.preview || '';
     render();
   },
   // The song becomes the question at its points, and stays in the suggestions like a chosen one
@@ -2906,6 +2916,9 @@ const handlers = {
     sortSuggestions(st);
     ED.ptab = item.points;
     useSuggestion(st.list.findIndex((o) => o.points === item.points && sameQuestion(o, item)));
+    // The recording the host picked is the one the clip is cut from
+    const q = ED.cats[p.c].qs[VALUES.indexOf(item.points)];
+    if (p.url && q && sameQuestion(q, item) && !(q.clip && q.clip.url === p.url)) { q.clip = { url: p.url }; delete q.clipStarts; delete q.clipLen; }
     stopPreview(); ED.panel = null; ED.error = ''; render();
   },
   // Adds the question the host wrote to the suggestions, at the points they chose
@@ -3342,7 +3355,7 @@ async function loadSet(id) {
 
 // A song's or theme's clip as the set keeps it: its preview, start and length, and the saved file
 const cleanClip = (c) => !c ? null : {
-  ...(typeof c.url === 'string' ? { url: c.url, start: Math.max(0, +c.start || 0), ...(c.len ? { len: +c.len } : {}) } : {}),
+  ...(typeof c.url === 'string' ? { url: c.url, ...(c.start != null ? { start: Math.max(0, +c.start || 0) } : {}), ...(c.len ? { len: +c.len } : {}) } : {}),
   ...(typeof c.file === 'string' ? { file: c.file } : {}),
   ...(typeof c.was === 'string' ? { was: c.was } : {}),
 };
@@ -4304,11 +4317,19 @@ async function useSet(id) {
 }
 
 // The set in play after it was edited: new questions and clips, same game
-async function refreshActiveSet(id) {
+async function refreshActiveSet(id, edited) {
   const set = await loadSet(id), kept = CATS.map((c) => c.name);
   SET_CATS = set.categories; ACTIVE = { id, name: set.name };
-  const picks = kept.map((n) => SET_CATS.findIndex((c) => c.name === n)).filter((i) => i >= 0);
-  if (picks.length === kept.length) S.cats = picks;
+  // Each pick follows its category in the editor, or its name when the editor doesn't know where it was
+  const known = (edited || []).some((c) => Number.isInteger(c.from));
+  const moved = (i, k) => {
+    const j = known ? edited.findIndex((c) => c.from === i) : -1;
+    if (j >= 0 && SET_CATS[j] && SET_CATS[j].name === String(edited[j].name).trim()) return j;
+    return known && j < 0 ? -1 : SET_CATS.findIndex((c) => c.name === kept[k]);
+  };
+  const picks = S.cats.map(moved), found = picks.filter((i) => i >= 0);
+  // A setup keeps the picks still in the set; a game only moves them when all are there
+  if (found.length === picks.length || (S.phase === 'setup' && found.length)) S.cats = found;
   useGameCats(); save();
 }
 
