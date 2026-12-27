@@ -312,10 +312,10 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.store.get_set(sid)["name"], "Quiz renamed")
         self.assertEqual(len(self.store.list_sets()), 1)
 
-    def test_last_set_cannot_be_deleted(self):
+    def test_the_last_set_can_be_deleted(self):
         sid = self.store.save_set(sample_set())
-        with self.assertRaises(qs.ApiError):
-            self.store.delete(sid)
+        self.store.delete(sid)
+        self.assertEqual(self.store.list_sets(), [])
 
     def test_rename_keeps_id(self):
         sid = self.store.save_set(sample_set("Old"))
@@ -362,12 +362,12 @@ class DraftAppTests(unittest.TestCase):
         with self.assertRaises(qs.ApiError):
             self.app.set_active_set({"set": sid})
 
-    def test_delete_counts_finished_sets_only(self):
+    def test_a_draft_and_the_last_finished_set_can_be_deleted(self):
         done = self.app.save_set(sample_set("Done"))["id"]
         sid = self.app.save_set({**draft_body("Half"), "draft": True})["id"]
-        with self.assertRaises(qs.ApiError):
-            self.app.delete_set(done)
         self.assertEqual(self.app.delete_set(sid), {"ok": True, "kept": False})
+        self.assertEqual(self.app.delete_set(done), {"ok": True, "kept": False})
+        self.assertEqual(self.app.store.list_sets(), [])
 
 
 class ClipTests(unittest.TestCase):
@@ -452,13 +452,28 @@ class ClipTests(unittest.TestCase):
         self.assertEqual(self.app.delete_set(sid), {"ok": True, "kept": False})
         self.assertFalse((self.dir / "question-sets" / sid).exists())
 
-    def test_deleted_sets_do_not_count_as_the_last_one(self):
-        sid = self.app.save_set(sample_set("Played"))["id"]
+    def test_last_set_can_be_deleted(self):
+        sid = self.app.save_set(sample_set("Only"))["id"]
+        self.app.set_active_set({"set": sid})
+        self.assertEqual(self.app.delete_set(sid), {"ok": True, "kept": False})
+        self.assertEqual(self.app.store.list_sets(), [])
+        self.assertNotIn("set", self.app.store.get_settings())
+
+    def test_delete_all_sets_removes_drafts_and_unplayed_sets(self):
+        ids = [self.app.save_set(sample_set(n))["id"] for n in ("One", "Two")]
+        ids.append(self.app.save_set({**draft_body("Half"), "draft": True})["id"])
+        self.assertEqual(self.app.delete_all_sets(), {"deleted": 3, "kept": 0})
+        self.assertEqual(self.app.store.list_sets(), [])
+        self.assertFalse(any((self.dir / "question-sets" / sid).exists() for sid in ids))
+
+    def test_delete_all_sets_keeps_sets_the_history_uses(self):
+        used = self.app.save_set(sample_set("Played"))["id"]
         other = self.app.save_set(sample_set("Other"))["id"]
-        self.app.write_save({"players": [], "teams": [], "games": [{"id": "g1", "set": {"id": sid, "name": "Played"}, "teams": []}]})
-        self.app.delete_set(sid)
-        with self.assertRaises(qs.ApiError):
-            self.app.delete_set(other)
+        self.app.write_save({"players": [], "teams": [], "games": [{"id": "g1", "set": {"id": used, "name": "Played"}, "teams": []}]})
+        self.assertEqual(self.app.delete_all_sets(), {"deleted": 2, "kept": 1})
+        self.assertTrue(self.app.store.get_set(used)["deleted"])
+        self.assertFalse((self.dir / "question-sets" / other).exists())
+        self.assertEqual(self.app.store.list_sets(), [])
 
     def test_a_kept_file_without_a_preview_stays(self):
         sid = self.app.save_set(sample_set("Old"))["id"]
@@ -2081,6 +2096,16 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         status, data = self.call("GET", f"/api/sets/{out['id']}")
         self.assertEqual(data["name"], "Http Set 2")
+
+    def test_delete_all_sets_over_http(self):
+        self.call("POST", "/api/sets", sample_set("Http A"))
+        self.call("POST", "/api/sets", {**draft_body("Http B"), "draft": True})
+        status, out = self.call("DELETE", "/api/sets")
+        self.assertEqual(status, 200)
+        self.assertEqual(out["kept"], 0)
+        self.assertGreaterEqual(out["deleted"], 2)
+        self.assertEqual(self.call("GET", "/api/sets")[1], {"sets": []})
+        self.assertEqual(self.call("DELETE", "/api/sets", header=False)[0], 403)
 
     def test_invalid_set_gives_400(self):
         status, out = self.call("POST", "/api/sets", {"name": "x", "categories": []})

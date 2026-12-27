@@ -544,8 +544,6 @@ class Store:
         if not data or data.get("deleted"):
             raise ApiError(404, "That question set wasn't found. It may have been deleted.")
         draft = data.get("draft") is True
-        if not draft and sum(1 for s in self.list_sets() if not s.get("draft")) <= 1:
-            raise ApiError(400, "Keep at least one question set.")
         if keep and not draft:
             data["deleted"] = True
             self.save_set(data, sid)
@@ -2033,6 +2031,14 @@ class App:
         self.store.delete(sid, keep=keep)
         return {"ok": True, "kept": keep}
 
+    def delete_all_sets(self):
+        """Deletes every set, drafts included; sets the history uses are kept hidden."""
+        deleted = kept = 0
+        for entry in self.store.list_sets():
+            kept += self.delete_set(entry["id"])["kept"]
+            deleted += 1
+        return {"deleted": deleted, "kept": kept}
+
     def write_save(self, data):
         if not isinstance(data, dict) or not all(isinstance(data.get(k), list) for k in ("players", "teams", "games")):
             raise ApiError(400, "The save data is not valid.")
@@ -2121,6 +2127,8 @@ class Handler(SimpleHTTPRequestHandler):
             if method == "POST" and len(parts) == 3 and parts[2] == "rename":
                 app.store.rename(parts[1], self._body().get("name"))
                 return {"ok": True}
+            if method == "DELETE" and len(parts) == 1:
+                return app.delete_all_sets()
             if method == "DELETE" and len(parts) == 2:
                 return app.delete_set(parts[1])
         if method == "POST" and parts[:1] == ["ai"] and len(parts) == 2:
