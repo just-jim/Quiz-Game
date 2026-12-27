@@ -1337,6 +1337,40 @@ class ClaudeTests(unittest.TestCase):
         self.assertLessEqual(sum(c.get("type") == "zoom" for c in out), 2)
         self.assertEqual(sum(c.get("type") in ("still", "theme", "logo", "zoom") for c in out), 3)
 
+    def test_figure_suggestions_are_names_with_a_hint(self):
+        seen = []
+        def ask(task, body, shape, quality=None):
+            seen.append(body)
+            return {"options": [{"a": "Pikachu", "h": "Pokémon", "points": 200}]}
+        self.app._ask = ask
+        cat = {"name": "Outlines", "type": "figure"}
+        out = self.app.ai_suggestions({"category": cat, "count": 1, "points": 200})["options"][0]
+        self.assertEqual((out["a"], out["h"]), ("Pikachu", "Pokémon"))
+        self.assertNotIn("q", out)
+        alt = self.app.ai_alternatives({"category": cat, "points": 400})["options"]
+        self.assertEqual([o["a"] for o in alt], ["Pikachu"])
+        self.assertTrue(all("q" not in o for o in alt))
+        for body in seen:
+            self.assertIn("silhouette", body)
+
+    def test_category_ideas_may_be_silhouettes(self):
+        figures = [{"name": f"Figure {i}", "type": "figure", "example": {}} for i in range(3)]
+        zooms = [{"name": "Zooms", "type": "zoom", "example": {}}]
+        logos = [{"name": "Logos", "type": "logo", "example": {}}]
+        plain = [{"name": f"Idea {i}", "example": {}} for i in range(15)]
+        self.app._ask = lambda task, body, shape, quality=None: {"categories": figures + zooms + logos + plain}
+        out = self.app.ai_categories({"group": "friends"})["categories"]
+        self.assertLessEqual(sum(c.get("type") == "figure" for c in out), 2)
+        self.assertEqual(sum(c.get("type") in ("still", "theme", "logo", "zoom", "figure") for c in out), 3)
+
+    def test_question_shape_offers_figure(self):
+        self.assertIn('"figure"', qs.question_shape(6))
+
+    def test_surprise_can_draw_silhouettes(self):
+        rng = random.Random(7)
+        flat = [t for _ in range(500) for t in qs.surprise_types(8, rng)]
+        self.assertIn("figure", flat)
+
     def test_question_shape_offers_zoom(self):
         self.assertIn('"zoom"', qs.question_shape(6))
 
@@ -1369,10 +1403,10 @@ class ClaudeTests(unittest.TestCase):
         self.assertTrue(all(c["type"] == "music" and c["name"].startswith("Decade") for c in out))
 
     def test_category_instructions_give_only_types_the_page_offers(self):
-        ideas = [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": "Figures", "type": "figure", "example": {}}]
+        ideas = [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": "Figures", "type": "weird", "example": {}}]
         self.app._ask = lambda task, body, shape, quality=None: {"categories": ideas}
         out = self.app.ai_categories({"group": "friends", "wish": "brands"})["categories"]
-        self.assertFalse([c for c in out if c.get("type") == "figure"])
+        self.assertFalse([c for c in out if c.get("type") == "weird"])
 
     def test_normal_suggestions_without_a_question_are_dropped(self):
         self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Paris", "points": 200}, {"q": "Capital of Italy?", "a": "Rome", "points": 200}]}
@@ -1630,7 +1664,7 @@ class ClaudeTests(unittest.TestCase):
         self.assertTrue(all(len(d) == 8 for d in draws))
         self.assertTrue(0.33 < flat.count(None) / len(flat) < 0.5)
         self.assertTrue(all(d.count("ballpark") <= 1 for d in draws))
-        self.assertTrue({"music", "theme", "still", "logo", "zoom", "ballpark"} <= set(flat))
+        self.assertTrue({"music", "theme", "still", "logo", "zoom", "figure", "ballpark"} <= set(flat))
 
     def test_surprise_tells_claude_each_categorys_type(self):
         prompts = []

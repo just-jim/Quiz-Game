@@ -41,12 +41,12 @@ PICTURE_TYPES = ("logo", "zoom", "still", "figure")
 PNG_TYPES = ("logo", "figure")
 TYPES = (None, "music", "theme", "ballpark", *PICTURE_TYPES)
 # Category types Claude may suggest, the ones the page offers
-IDEA_TYPES = ("music", "theme", "ballpark", "still", "logo", "zoom")
+IDEA_TYPES = ("music", "theme", "ballpark", "still", "logo", "zoom", "figure")
 # How likely Surprise me makes each category type
-SURPRISE_WEIGHTS = {None: 40, "music": 10, "theme": 10, "ballpark": 10, "still": 10, "logo": 10, "zoom": 10}
+SURPRISE_WEIGHTS = {None: 40, "music": 10, "theme": 10, "ballpark": 10, "still": 10, "logo": 10, "zoom": 10, "figure": 10}
 # How Surprise me names each type to Claude
 SURPRISE_LABELS = {None: "normal questions", "music": "song clips", "theme": "theme tunes", "ballpark": "closest wins",
-                   "still": "movie stills", "logo": "logos", "zoom": "zoomed photos"}
+                   "still": "movie stills", "logo": "logos", "zoom": "zoomed photos", "figure": "silhouettes"}
 # Category types whose answers are titles that keep their brackets and dashes
 TITLE_TYPES = (*CLIP_TYPES, "still")
 # How many categories a set can have
@@ -1052,11 +1052,15 @@ ZOOM_NOTE = (" It is a zoomed photos category: give subjects recognisable from a
              "landmarks, famous artworks, textures), easy at 200 and harder at 1000. Give only what the photo shows as the answer and the "
              "context as the hint (for example \"Paris landmark\"), with no question text.")
 
+FIGURE_NOTE = (" It is a silhouettes category: give characters or objects with a distinctive shape that can be recognised from their outline "
+               "alone (cartoon and game characters such as Pokémon, famous animals, landmarks, everyday objects), easy at 200 and harder at 1000. "
+               "Give the name only as the answer and the franchise or kind as the hint (for example \"Pokémon\"), with no question text.")
+
 
 def question_shape(n):
     return (
-        '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "theme" | "still" | "logo" | "zoom" | "ballpark" (omit for normal), '
-        '"qs": [5 x {"q": "question (omit for music, theme, still, logo and zoom)", "a": "short answer, nothing else", "h": "optional host hint, with any accepted alternatives", '
+        '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "theme" | "still" | "logo" | "zoom" | "figure" | "ballpark" (omit for normal), '
+        '"qs": [5 x {"q": "question (omit for music, theme, still, logo, zoom and figure)", "a": "short answer, nothing else", "h": "optional host hint, with any accepted alternatives", '
         '"closest": true (only for year or big-number answers outside the ballpark category)}]}]}'
     )
 
@@ -1502,6 +1506,7 @@ class App:
                 "one where teams see a frame from a film and name the title gets \"type\": \"still\"; "
                 "one where teams see a brand's logo with its name covered and name the brand gets \"type\": \"logo\"; "
                 "one where teams see a close-up of a photo and name what it shows gets \"type\": \"zoom\"; "
+                "one where teams see a black outline of a character or object and name it gets \"type\": \"figure\"; "
                 "one where teams guess a number and the closest team wins gets \"type\": \"ballpark\"; leave out type "
                 "for any other category."
             )
@@ -1514,20 +1519,21 @@ class App:
                 "and up to 2 of movie stills (a frame from a film), each with \"type\": \"still\", "
                 "and up to 2 of brand logos (teams see a logo with its name covered), each with \"type\": \"logo\", "
                 "and up to 2 of zoomed photos (teams see a close-up of a photo and name what it shows), each with \"type\": \"zoom\", "
-                "but no more than 3 of these four kinds together."
+                "and up to 2 of silhouettes (teams see a character or object as a black outline and name it), each with \"type\": \"figure\", "
+                "but no more than 3 of these five kinds together."
             )
         if exclude:
             body += f"\nDo not repeat these: {', '.join(exclude)}."
-        out = self._ask("categories", body, '{"categories": [20+ x {"name": "...", "type?": "music|theme|still|logo|zoom|ballpark", "example": {"q": "...", "a": "..."}}]}')
+        out = self._ask("categories", body, '{"categories": [20+ x {"name": "...", "type?": "music|theme|still|logo|zoom|figure|ballpark", "example": {"q": "...", "a": "..."}}]}')
         ideas, taken = [], {x.lower() for x in exclude}
         for c in out.get("categories") or []:
             if not isinstance(c, dict) or not _text(c.get("name")) or c["name"].strip().lower() in taken:
                 continue
-            kind = c.get("type") if c.get("type") in (IDEA_TYPES if wish else ("theme", "still", "logo", "zoom")) else None
+            kind = c.get("type") if c.get("type") in (IDEA_TYPES if wish else ("theme", "still", "logo", "zoom", "figure")) else None
             if c.get("type") and not kind:
                 continue
             if kind and not wish and (sum(i.get("type") == kind for i in ideas) >= 2
-                                      or sum(i.get("type") in ("theme", "still", "logo", "zoom") for i in ideas) >= 3):
+                                      or sum(i.get("type") in ("theme", "still", "logo", "zoom", "figure") for i in ideas) >= 3):
                 continue
             ex = c.get("example") if isinstance(c.get("example"), dict) else {}
             ideas.append({"name": c["name"].strip(), **({"type": kind} if kind else {}),
@@ -1573,6 +1579,7 @@ class App:
             + (STILL_NOTE if kind == "still" else "")
             + (LOGO_NOTE if kind == "logo" else "")
             + (ZOOM_NOTE if kind == "zoom" else "")
+            + (FIGURE_NOTE if kind == "figure" else "")
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
         )
         out = self._ask("alternatives", body, '{"options": [10 x {"q": "...", "a": "...", "h": "optional", "closest": true (optional)}]}',
@@ -1611,6 +1618,7 @@ class App:
             + (STILL_NOTE if kind == "still" else "")
             + (LOGO_NOTE if kind == "logo" else "")
             + (ZOOM_NOTE if kind == "zoom" else "")
+            + (FIGURE_NOTE if kind == "figure" else "")
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
             + (f"\nThe host wants the questions to go in this direction, so follow it for every one: {steer}" if steer else "")
         )
