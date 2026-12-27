@@ -2,11 +2,13 @@ window.QUIZ_SET_INDEX = [
   {
     "id": "christmas-dinner",
     "name": "Christmas Dinner Quiz",
-    "updated": "2026-12-24T23:13:25"
+    "updated": "2026-12-26T17:03:41",
+    "songs": true
   },
   {
-    "id": "polly-nazet",
-    "name": "Polly & Nazet",
-    "updated": "2026-12-24T22:31:27"
+    "id": "new-years-s-eve",
+    "name": "New years's eve",
+    "updated": "2026-12-27T00:30:37",
+    "songs": true
   }
 ];
