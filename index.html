@@ -149,7 +149,6 @@
   .gv-res.r-wrong { color: var(--bad); }
   .gv-cell b.up { color: var(--ok); }
   .gv-cell b.down { color: var(--bad); }
-  .modal.save-modal { width: min(820px, 92vw); }
   .cat-count { align-items: center; gap: 10px; flex-wrap: nowrap; }
   .cat-count .btn { padding: 0.35em 0.5em; }
   .cat-count .btn svg.icon { margin: 0; }
@@ -1292,7 +1291,6 @@ function renderSetup() {
       <button class="btn" data-act="people-open">👥 Teams &amp; players</button>
       <button class="btn" data-act="stats-open">📊 Statistics</button>
       <button class="btn" data-act="history-open">📜 Game history</button>
-      <button class="btn" data-act="save-open">💾 Save file</button>
       ${HELPER ? '<button class="btn" data-act="tmdb-open">🔑 TMDB key</button>' : ''}
     </div>` : ''}
   </div>
@@ -1322,8 +1320,7 @@ function renderSetup() {
   ${TMDB ? tmdbHtml() : ''}
   ${PEOPLE ? peopleHtml() : ''}
   ${STATS ? statsHtml() : ''}
-  ${HISTORY ? (GAME ? gameHtml() : historyHtml()) + deleteGameHtml() : ''}
-  ${SAVEUI ? saveHtml() : ''}`;
+  ${HISTORY ? (GAME ? gameHtml() : historyHtml()) + deleteGameHtml() : ''}`;
 }
 
 // Host popups on the setup screen. Steps of qaModal:
@@ -3964,20 +3961,11 @@ const handlers = {
   'game-back'() { GAME = null; render(); },
   'stats-pdf'() { openPdf(statsPdf, "Couldn't make the PDF"); },
   'game-pdf'(b) { openPdf(() => gamePdf(b.dataset.id), "Couldn't make the PDF"); },
-  'save-open'() { SAVEUI = { clearing: false, error: '' }; render(); },
-  'save-close'() { SAVEUI = null; render(); },
-  async 'save-choose'() {
-    dirStore('readwrite', null, 'save');
-    SAVEUI.error = ''; render();
-    if (!await writeSave()) SAVEUI.error = 'Not saved yet. Choose the file called save_file.js in the quiz folder.';
-    else toast('Saving to save_file.js');
-    render();
-  },
-  'save-clear'() { SAVEUI.clearing = !SAVEUI.clearing; render(); },
+  'save-clear'() { PEOPLE.clearing = !PEOPLE.clearing; render(); },
   async 'save-clear-yes'() {
     SAVE = emptySave();
     S.teams.forEach((t) => { t.teamId = null; t.players = []; });
-    SAVEUI.clearing = false; save(); render();
+    PEOPLE.clearing = false; save(); render();
     await writeSave(); toast('Save file cleared'); render();
   },
   'rules-pdf'() { openRules(); },
@@ -4088,7 +4076,7 @@ const handlers = {
   'pu-clear'() { S.squares = {}; save(); render(); },
   start() {
     if (catProblem()) return;
-    puModal = false; qaModal = 0; ED = null; VIEW = null; THEME = null; NAME = null; TMDB = null; PEOPLE = null; STATS = false; HISTORY = false; GAME = null; SAVEUI = null;
+    puModal = false; qaModal = 0; ED = null; VIEW = null; THEME = null; NAME = null; TMDB = null; PEOPLE = null; STATS = false; HISTORY = false; GAME = null;
     S.teams.forEach((t) => { t.name = t.name.trim(); });
     S.teams.forEach((t) => { if (!t.name) t.name = freeTeamName(); });
     S.teams = S.teams.map((t) => ({ ...t, score: 0, cards: 0, piggy: 0, doubles: 0, players: t.players || [] }));
@@ -5101,8 +5089,8 @@ function computeStats() {
   return { players: sort(players), teams: sort(teams) };
 }
 
-// Teams & players, statistics and save file popups on the setup screen
-let PEOPLE = null, STATS = false, HISTORY = false, GAME = null, DELETING_GAME = null, SAVEUI = null;
+// Teams & players and statistics popups on the setup screen
+let PEOPLE = null, STATS = false, HISTORY = false, GAME = null, DELETING_GAME = null;
 
 function peopleHtml() {
   const teamRows = SAVE.teams.map((t) => `
@@ -5138,6 +5126,12 @@ function peopleHtml() {
           <input type="text" class="ed-rename padd" data-new-player placeholder="+ New player" maxlength="30" autocomplete="off">
           <div class="plist">${playerRows || '<p class="muted">No saved players yet.</p>'}</div>
         </section>
+      </div>
+      <div class="row modal-actions">
+        <span class="spacer"></span>
+        ${PEOPLE.clearing
+          ? '<span class="ed-warn-inline">Delete all teams, players and games?</span><button class="btn danger" data-act="save-clear-yes">🗑 Clear</button><button class="btn" data-act="save-clear">Keep</button>'
+          : '<button class="btn" data-act="save-clear">🗑 Clear all</button>'}
       </div>
     </div>
   </div>`;
@@ -5263,28 +5257,6 @@ function gameHtml() {
   </div>`;
 }
 
-function saveHtml() {
-  const where = HELPER ? 'Saved in save_file.js by the quiz helper.'
-    : window.showOpenFilePicker ? 'Saved in save_file.js. The first time, the browser asks you to choose the file and allow editing it.'
-    : "This browser can't edit files, so teams and games stay in this browser. Use Chrome or Edge to save them in save_file.js.";
-  return `
-  <div class="modal-backdrop">
-    <div class="modal fit save-modal">
-      <div class="qa-head"><h2>💾 Save file</h2>${closeX('save-close')}</div>
-      <p class="ed-done">${count(SAVE.players.length, 'player')} · ${count(SAVE.teams.length, 'team')} · ${count(SAVE.games.length, 'game')}</p>
-      <p class="ed-note">${where}</p>
-      ${errorNote(SAVEUI.error)}
-      <div class="row modal-actions">
-        ${!HELPER && window.showOpenFilePicker ? '<button class="btn" data-act="save-choose">Choose save file…</button>' : ''}
-        <span class="spacer"></span>
-        ${SAVEUI.clearing
-          ? '<span class="ed-warn-inline">Delete all teams, players and games?</span><button class="btn danger" data-act="save-clear-yes">🗑 Clear</button><button class="btn" data-act="save-clear">Keep</button>'
-          : '<button class="btn" data-act="save-clear">🗑 Clear save file</button>'}
-      </div>
-    </div>
-  </div>`;
-}
-
 // Plays a saved set and starts a new game; returns { downloaded } when settings.js had to be downloaded
 async function useSet(id) {
   const set = await loadSet(id);
@@ -5352,7 +5324,6 @@ function uiSnapshot() {
   if (PEOPLE) ui.people = PEOPLE;
   if (STATS) ui.stats = true;
   if (HISTORY) ui.history = { game: GAME, deleting: DELETING_GAME };
-  if (SAVEUI) ui.save = { clearing: SAVEUI.clearing };
   if (GAME_SETTINGS) ui.gameSettings = true;
   if (PIGGY !== null) ui.piggy = PIGGY;
   if (drawing) ui.wheel = { win: +drawing.dataset.win };
@@ -5423,7 +5394,6 @@ async function restoreUi() {
   if (ui.people) PEOPLE = ui.people;
   STATS = !!ui.stats;
   if (ui.history) { HISTORY = true; GAME = SAVE.games.some((g) => g.id === ui.history.game) ? ui.history.game : null; DELETING_GAME = ui.history.deleting || null; }
-  if (ui.save) SAVEUI = { clearing: !!ui.save.clearing, error: '' };
   GAME_SETTINGS = !!ui.gameSettings && S.phase === 'board';
   if (typeof ui.piggy === 'number' && S.current) PIGGY = ui.piggy;
   if (ED) { resend.forEach(([c, pending]) => askSuggestions(c, pending.count, pending.points)); fillSuggestions(); }

@@ -28,10 +28,9 @@ The ⚙️ button in the top right corner of the setup screen has:
 - **Quiz name**: the title shown on the screen and on the rules.
 - **Question sets**: choose the set to play, view its questions and answers, edit it, or add a new one.
 - **Themes**: switch the look of the game (Christmas, New Year's Eve, Generic).
-- **Teams & players**: rename teams and players, add or remove players from teams, or delete them.
+- **Teams & players**: rename teams and players, add or remove players from teams, delete them, or clear all teams, players and games with 🗑 Clear all.
 - **Statistics**: wins, points and right answers for every player and team.
 - **Game history**: every finished game; open one to replay it question by question, or delete it with 🗑.
-- **Save file**: how many teams, players and games are saved, and a button to clear them all.
 
 The **🎁 Place power-ups** button in the Power-ups section of the setup screen shows or moves the squares that hide a power-up. Keep the screen away from the guests when you open it.
 
