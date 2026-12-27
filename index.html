@@ -328,8 +328,8 @@
   .pic-cover-del:hover { color: var(--gold); }
   .bt-thumb .pic-box { height: 100%; }
   /* Zoom crops in the editor: the whole photo with the crop box beside what players see */
-  .pic-big.zoom { height: auto; flex: 1 1 34vh; min-height: 22vh; max-height: 34vh; gap: 8px; background: none; border-radius: 0; font-style: normal; }
-  .pic-big.zoom > .pic-box { flex: 2 1 0; min-width: 0; padding: 8px; border-radius: 10px; background: rgba(0,0,0,0.3); }
+  .pic-big.zoom, .pic-big.figure { height: auto; flex: 1 1 34vh; min-height: 22vh; max-height: 34vh; gap: 8px; background: none; border-radius: 0; font-style: normal; }
+  .pic-big.zoom > .pic-box, .pic-big.figure > .pic-box { flex: 2 1 0; min-width: 0; padding: 8px; border-radius: 10px; background: rgba(0,0,0,0.3); }
   .crop-prev { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; gap: 4px; }
   .crop-prev small { font-size: clamp(11px, 0.7vw, 14px); }
   .pic-big .crop-prev .pic-box { flex: 1; height: auto; min-height: 0; border-radius: 10px; background: rgba(0,0,0,0.3); }
@@ -357,6 +357,9 @@
   .pic-cand img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .pic-cand:hover { border-color: rgba(255,209,102,0.5); }
   .pic-cand.on { border-color: var(--gold); }
+  /* Silhouettes in the editor: the tag on a candidate without transparency and the warning under the picture */
+  .pic-tag { position: absolute; left: 4px; bottom: 4px; padding: 0.1em 0.45em; border-radius: 4px; background: rgba(0,0,0,0.75); color: #ffd0d0; font-size: clamp(10px, 0.6vw, 12px); line-height: 1.3; pointer-events: none; }
+  .pic-panel .ed-error.pic-warn-off { visibility: hidden; }
   .pic-panel .ed-field { margin: 0; }
   .pic-fields { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
   .pic-panel .ed-note, .pic-panel .ed-error { margin: 0; }
@@ -1687,7 +1690,9 @@ function btHtml() {
   const picTools = (q, r) => {
     if (!pics || !q.a) return '';
     const fail = !q.img && HELPER && PIC_FAIL[picTerm(cat, q)];
-    return `${q.img && !q.img.checked ? '<span class="pic-check" title="Open ✎ Edit to check the picture">check</span>' : ''}${fail ? `<button class="btn ed-mini" data-act="pic-retry" data-r="${r}" title="${esc(fail)}">↻ Try again</button>` : ''}`;
+    const shown = e.panel && e.panel.kind === 'picture' && e.panel.c === c && e.panel.r === r;
+    const opaque = cat.type === 'figure' && q.img && !shown && noAlpha(edPicSrc(cat, q.img)) && !PIC_SEEN[edPicSrc(cat, q.img)];
+    return `${q.img && (!q.img.checked || opaque) ? '<span class="pic-check" title="Open ✎ Edit to check the picture">check</span>' : ''}${fail ? `<button class="btn ed-mini" data-act="pic-retry" data-r="${r}" title="${esc(fail)}">↻ Try again</button>` : ''}`;
   };
   // Songs get a button that plays a 30-second preview
   const listen = (q) => {
@@ -1975,6 +1980,7 @@ async function findPictures(cat, q, skip, wait, source) {
   PIC_RUN[key] = api('POST', 'images/find', { type: cat.type, a: q.a, ...(q.h ? { h: q.h } : {}), ...(skip ? { skip } : {}), ...(src ? { source: src } : {}) });
   try {
     const out = await PIC_RUN[key];
+    if (cat.type === 'figure') (out.images || []).forEach((u, i) => { if ((out.alpha || [])[i] === false) PIC_ALPHA[proxySrc(u)] = false; });
     if (!skip) PIC_FOUND[term] = out;
     delete PIC_FAIL[term];
     return out;
@@ -1990,10 +1996,40 @@ async function findPictures(cat, q, skip, wait, source) {
 const edPicSrc = (cat, img) => !img ? '' : img.file && cat.media ? pictureSrc(cat, { img: { file: img.file } }, ED ? ED.editId : '')
   : img.url && HELPER ? `/api/images/file?url=${encodeURIComponent(img.url)}` : pictureSrc(cat, { img }, ED ? ED.editId : '');
 const thumbBroken = '<small>No picture</small>';
+// A picture link through the helper
+const proxySrc = (url) => `/api/images/file?url=${encodeURIComponent(url)}`;
+// Whether a picture has a transparent background (src → true | false), from the helper or its four corners; PIC_SEEN: shown in the picture panel
+const PIC_ALPHA = {}, PIC_SEEN = {}, ALPHA_RUN = {};
+let alphaTimer = null;
+function checkAlpha(src) {
+  if (src in PIC_ALPHA) return Promise.resolve(PIC_ALPHA[src]);
+  if (ALPHA_RUN[src]) return ALPHA_RUN[src];
+  ALPHA_RUN[src] = new Promise((done) => {
+    const pic = new Image();
+    pic.onload = () => {
+      try {
+        const k = Math.min(1, 200 / Math.max(pic.naturalWidth, pic.naturalHeight)), w = Math.max(1, Math.round(pic.naturalWidth * k)), h = Math.max(1, Math.round(pic.naturalHeight * k));
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const g = cv.getContext('2d', { willReadFrequently: true });
+        g.drawImage(pic, 0, 0, w, h);
+        const a = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]].map(([x, y]) => g.getImageData(x, y, 1, 1).data[3]);
+        PIC_ALPHA[src] = a.every((v) => v < 16);
+      } catch (e) { /* A tainted canvas leaves it unknown */ }
+      done(PIC_ALPHA[src]);
+      clearTimeout(alphaTimer); alphaTimer = setTimeout(() => { if (ED) picRender(); }, 50);
+    };
+    pic.onerror = () => done(undefined);
+    pic.src = src;
+  });
+  return ALPHA_RUN[src];
+}
+// A silhouette picture known to have no transparent background
+const noAlpha = (src) => { if (src) checkAlpha(src); return !!src && PIC_ALPHA[src] === false; };
 // A small picture for a row; q tells whether its search runs or failed
 function picThumb(cat, img, q, whole) {
   const src = edPicSrc(cat, img);
   if (src && cat.type === 'zoom' && !whole) return `<span class="bt-thumb">${pictureFrame(src, { crop: img.crop || FALLBACK_CROP, lazy: true })}</span>`;
+  if (src && cat.type === 'figure') { checkAlpha(src); return `<span class="bt-thumb">${pictureFrame(src, { plate: true, shape: true, lazy: true })}</span>`; }
   if (src && cat.type === 'logo') return `<span class="bt-thumb">${pictureFrame(src, { cover: img.cover || [], plate: true, lazy: true })}</span>`;
   if (src) return `<span class="bt-thumb"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.outerHTML=thumbBroken"></span>`;
   const term = picTerm(cat, q), wait = HELPER && !PIC_FAIL[term] && (PIC_RUN[term] || !picList(cat, q));
@@ -2121,7 +2157,10 @@ function openPicTab(p, src) {
 // Side panel for a picture question: the chosen picture, the candidates, a pasted link, and the question's text
 function picturePanelHtml(p, cat) {
   const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), from = picSource(cat, p.src), imgs = picList(cat, q, from) || [], searching = (p.searching || {})[from], covers = (img && img.cover) || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', 'Host hint (optional)'];
-  const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" title="Use this picture"><img src="/api/images/file?url=${encodeURIComponent(u)}" alt="" loading="lazy" onerror="this.remove()"></button>`).join('')}</div>` : '';
+  const figure = cat.type === 'figure';
+  if (figure && src) PIC_SEEN[src] = true;
+  const tag = (u) => figure && noAlpha(proxySrc(u)) ? '<span class="pic-tag">no transparency</span>' : '';
+  const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" title="Use this picture"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>`).join('')}</div>` : '';
   const noKey = from === 'tmdb' && !TMDB_OK;
   const tabs = cat.type === 'still' ? `<div class="pic-tabs">${STILL_SOURCES.map(([k, label]) => `<button class="btn ed-mini bt-ptab${k === from ? ' on' : ''}" data-act="pic-src" data-src="${k}">${label}</button>`).join('')}</div>` : '';
   const tools = !HELPER ? '<p class="ed-note">To find pictures, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>' : `
@@ -2143,6 +2182,8 @@ function picturePanelHtml(p, cat) {
           <label class="ed-field">Question (optional) <input type="text" data-panel="q" value="${esc(p.q)}" placeholder="${esc(PICTURE_PROMPTS[cat.type])}"></label>
           ${cat.type === 'zoom' && src ? cropToolHtml(p, src, img) : cat.type === 'logo' && src ? `<div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: 'edit', del: true })}</div>
           <p class="ed-note">${covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : 'Drag over any lettering that names the brand to cover it.'}</p>`
+    : figure && src ? `<div class="pic-big figure">${pictureFrame(src, { plate: true })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { plate: true, shape: true })}</div></div>
+          <p class="ed-error${noAlpha(src) ? '' : ' pic-warn-off'}">This picture has no transparent background, so players would see a black rectangle. Pick another.</p>`
     : `<div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No picture yet'}</div>`}
           ${tools}
         </div>
