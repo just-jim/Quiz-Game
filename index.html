@@ -348,6 +348,7 @@
   .bt-steer { margin-bottom: 8px; }
   .bt-steer input { flex: 1; min-width: 0; }
   .bt-ptabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  .pic-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
   .btn.bt-ptab small { opacity: 0.6; margin-left: 0.3em; font-weight: 400; }
   .btn.bt-ptab.on { border-color: var(--gold); background: rgba(255,209,102,0.16); color: var(--gold); }
   .bt-sugg.chosen { border: 2px solid var(--gold); background: rgba(255,209,102,0.16); cursor: default; }
@@ -1625,7 +1626,7 @@ function btHtml() {
         <div class="bt-list">
           ${st.list.map((o, i) => o.points !== pt ? '' : `
           <div class="bt-sugg-row">
-            ${pics ? picThumb(cat, o.img || (o.imgs && o.imgs[0] ? { url: o.imgs[0] } : null), o) : ''}
+            ${pics ? picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o) : ''}
             <button class="ed-option bt-sugg${sameQuestion(o, chosen) ? ' chosen' : ''}" data-act="bt-use" data-i="${i}">
               <span class="qa-pts">${o.points}</span><span>${qText(o)}</span><b>${aText(o)}</b>
             </button>
@@ -1803,19 +1804,28 @@ function playClipAt(r) {
   previewRender();
 }
 
-// Pictures in the editor: candidates from the helper, kept on the question as imgs (and imgsFrom) only while editing.
+// Pictures in the editor: candidates from the helper, kept on the question as imgs (stills: imgsBy, per source) only while editing.
 // Searches are shared by what they look for; at most 2 run at a time, and the picture panel's go first.
 const PIC_FOUND = {}, PIC_RUN = {}, PIC_FAIL = {}, picWaiting = [];
 const PIC_MAX = 2;
 let picBusy = false, picTimer = null;
+// Where movie stills are searched, the first one by default
+const STILL_SOURCES = [['msdb', 'MovieStillsDB'], ['tmdb', 'TMDB'], ['web', 'Web']];
+// The source a still search uses; other picture types have none
+const picSource = (cat, source) => cat.type === 'still' ? source || 'msdb' : '';
 // What a picture search looks for
-const picTerm = (cat, q) => `${cat.type}|${String(q.a || '').trim().toLowerCase()}|${String(q.h || '').trim()}`;
+const picTerm = (cat, q, source) => `${cat.type}|${String(q.a || '').trim().toLowerCase()}|${String(q.h || '').trim()}${cat.type === 'still' ? `|${picSource(cat, source)}` : ''}`;
+// A question's candidates, from one source for stills
+const picList = (cat, q, source) => cat.type === 'still' ? (q.imgsBy || {})[picSource(cat, source)] : q.imgs;
+function setPicList(cat, q, source, list) {
+  if (cat.type === 'still') q.imgsBy = { ...(q.imgsBy || {}), [picSource(cat, source)]: list }; else q.imgs = list;
+}
 const picRunning = () => Object.keys(PIC_RUN).length;
 // Whether a background search has to wait
 const picFull = () => picRunning() + picWaiting.length >= PIC_MAX;
 // Candidates for a question, the next ones after skip when given; wait queues it ahead of the background ones when 2 run
-async function findPictures(cat, q, skip, wait) {
-  const term = picTerm(cat, q), key = skip ? `${term}|more|${skip.length}` : term;
+async function findPictures(cat, q, skip, wait, source) {
+  const term = picTerm(cat, q, source), src = picSource(cat, source), key = skip ? `${term}|more|${skip.length}` : term;
   if (!skip && PIC_FOUND[term]) return PIC_FOUND[term];
   if (PIC_RUN[key]) return PIC_RUN[key];
   let woke = false;
@@ -1823,7 +1833,7 @@ async function findPictures(cat, q, skip, wait) {
   // A woken search that needs no request of its own wakes the next one
   const ready = (!skip && PIC_FOUND[term]) || PIC_RUN[key];
   if (ready) { if (woke) picWaiting.shift()?.(); return ready; }
-  PIC_RUN[key] = api('POST', 'images/find', { type: cat.type, a: q.a, ...(q.h ? { h: q.h } : {}), ...(skip ? { skip } : {}) });
+  PIC_RUN[key] = api('POST', 'images/find', { type: cat.type, a: q.a, ...(q.h ? { h: q.h } : {}), ...(skip ? { skip } : {}), ...(src ? { source: src } : {}) });
   try {
     const out = await PIC_RUN[key];
     if (!skip) PIC_FOUND[term] = out;
@@ -1846,7 +1856,7 @@ function picThumb(cat, img, q) {
   const src = edPicSrc(cat, img);
   if (src && cat.type === 'logo') return `<span class="bt-thumb">${pictureFrame(src, { cover: img.cover || [], plate: true, lazy: true })}</span>`;
   if (src) return `<span class="bt-thumb"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.outerHTML=thumbBroken"></span>`;
-  const term = picTerm(cat, q), wait = HELPER && !PIC_FAIL[term] && (PIC_RUN[term] || !q.imgs);
+  const term = picTerm(cat, q), wait = HELPER && !PIC_FAIL[term] && (PIC_RUN[term] || !picList(cat, q));
   return `<span class="bt-thumb">${wait ? '<small>…</small>' : thumbBroken}</span>`;
 }
 // Draws the editor again unless a panel is open whose typing a render would lose; a picture panel keeps its own
@@ -1863,7 +1873,7 @@ function pumpPictures() {
   picTimer = setTimeout(() => { const a = fillPictures(), b = fillSuggestionPictures(); if (a || b) { keepEditor(); picRender(); } }, 0);
 }
 // Gives a question its first candidate, to be checked by the host
-const giveFirst = (q, out) => { q.imgs = out.images; q.imgsFrom = out.source; if (!q.img) q.img = { url: out.images[0] }; };
+const giveFirst = (cat, q, out) => { setPicList(cat, q, '', out.images); if (cat.type !== 'still') q.imgsFrom = out.source; if (!q.img) q.img = { url: out.images[0] }; };
 // Gives each picture question without a picture its first candidate, searching for one question at a time, the open category first.
 // Returns whether some got one at once.
 function fillPictures() {
@@ -1875,14 +1885,14 @@ function fillPictures() {
     if (!isPictures(cat)) continue;
     cat.qs.forEach((q) => {
       if (!q.a || q.img) return;
-      const ready = q.imgs && q.imgs.length ? { images: q.imgs, source: q.imgsFrom } : PIC_FOUND[picTerm(cat, q)];
-      if (ready) { giveFirst(q, ready); changed = true; } else if (!want && !PIC_FAIL[picTerm(cat, q)]) { want = q; wcat = cat; }
+      const kept = picList(cat, q), ready = kept && kept.length ? { images: kept, source: q.imgsFrom } : PIC_FOUND[picTerm(cat, q)];
+      if (ready) { giveFirst(cat, q, ready); changed = true; } else if (!want && !PIC_FAIL[picTerm(cat, q)]) { want = q; wcat = cat; }
     });
   }
   if (!want || picBusy || (picFull() && !PIC_RUN[picTerm(wcat, want)])) return changed;
   const ed = ED, term = picTerm(wcat, want);
   picBusy = true;
-  findPictures(wcat, want).then((out) => { if (!want.img && picTerm(wcat, want) === term) giveFirst(want, out); }).catch(() => { /* Shown on the row with a retry */ })
+  findPictures(wcat, want).then((out) => { if (!want.img && picTerm(wcat, want) === term) giveFirst(wcat, want, out); }).catch(() => { /* Shown on the row with a retry */ })
     .finally(() => { picBusy = false; if (ED === ed) { keepEditor(); picRender(); } pumpPictures(); });
   return changed;
 }
@@ -1894,12 +1904,12 @@ function fillSuggestionPictures() {
   if (!isPictures(cat)) return false;
   let changed = false;
   for (const o of suggState(c).list) {
-    if (o.points !== pt || !o.a || o.imgs || o.img) continue;
+    if (o.points !== pt || !o.a || picList(cat, o) || o.img) continue;
     const term = picTerm(cat, o);
-    if (PIC_FOUND[term]) { o.imgs = PIC_FOUND[term].images; o.imgsFrom = PIC_FOUND[term].source; changed = true; continue; }
+    if (PIC_FOUND[term]) { setPicList(cat, o, '', PIC_FOUND[term].images); o.imgsFrom = PIC_FOUND[term].source; changed = true; continue; }
     if (PIC_FAIL[term] || PIC_RUN[term]) continue;
     if (picFull()) break;
-    findPictures(cat, o).then((out) => { if (picTerm(cat, o) === term) { o.imgs = out.images; o.imgsFrom = out.source; } }).catch(() => { /* The row shows No picture */ })
+    findPictures(cat, o).then((out) => { if (picTerm(cat, o) === term) { setPicList(cat, o, '', out.images); o.imgsFrom = out.source; } }).catch(() => { /* The row shows No picture */ })
       .finally(() => { if (ED === ed) { keepEditor(); picRender(); } pumpPictures(); });
   }
   return changed;
@@ -1910,34 +1920,46 @@ function choosePicture(q, url) {
   const was = q.img && (q.img.file || q.img.was);
   q.img = { url, checked: true, ...(was ? { was } : {}) };
 }
-// The picture panel's search: the first candidates, or more after the ones shown
+// The picture panel's search in its open tab: the first candidates, or more after the ones shown
 async function panelPictures(p, more) {
-  const ed = ED, cat = ED.cats[p.c], q = cat.qs[p.r];
+  const ed = ED, cat = ED.cats[p.c], q = cat.qs[p.r], src = picSource(cat, p.src);
   if (!HELPER || !q || !q.a) return;
-  p.searching = more ? 'more' : 'find'; p.error = ''; picRender();
+  p.searching = { ...(p.searching || {}), [src]: more ? 'more' : 'find' }; p.errors = { ...(p.errors || {}), [src]: '' }; picRender();
   try {
-    const out = await findPictures(cat, q, more ? q.imgs || [] : null, true);
+    const out = await findPictures(cat, q, more ? picList(cat, q, src) || [] : null, true, src);
     if (ED === ed && cat.qs[p.r] === q) {
-      const fresh = out.images.filter((u) => !(q.imgs || []).includes(u));
-      q.imgs = more ? [...(q.imgs || []), ...fresh] : out.images;
-      q.imgsFrom = more && q.imgsFrom === 'tmdb' ? 'tmdb' : out.source;
-      if (!q.img) q.img = { url: q.imgs[0], checked: ED.panel === p };
+      const had = picList(cat, q, src) || [], fresh = out.images.filter((u) => !had.includes(u));
+      setPicList(cat, q, src, more ? [...had, ...fresh] : out.images);
+      if (cat.type !== 'still') q.imgsFrom = out.source;
+      if (!q.img) q.img = { url: picList(cat, q, src)[0], checked: ED.panel === p };
     }
-  } catch (err) { p.error = err.message; }
-  p.searching = false;
+  } catch (err) { p.errors = { ...(p.errors || {}), [src]: err.message }; }
+  const { [src]: done, ...rest } = p.searching || {};
+  p.searching = rest;
   if (ED !== ed) return;
   keepEditor(); picRender();
 }
+// Opens a tab of the picture panel, searching it when it has nothing yet
+function openPicTab(p, src) {
+  const cat = ED.cats[p.c], q = cat.qs[p.r], s = picSource(cat, src);
+  p.src = s || undefined;
+  render();
+  const blocked = s === 'tmdb' && !TMDB_OK;
+  if (q.a && !picList(cat, q, s) && !(p.searching || {})[s] && !(p.errors || {})[s] && !blocked) panelPictures(p, false);
+}
 // Side panel for a picture question: the chosen picture, the candidates, a pasted link, and the question's text
 function picturePanelHtml(p, cat) {
-  const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), imgs = q.imgs || [], covers = (img && img.cover) || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', 'Host hint (optional)'];
+  const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), from = picSource(cat, p.src), imgs = picList(cat, q, from) || [], searching = (p.searching || {})[from], covers = (img && img.cover) || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', 'Host hint (optional)'];
   const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" title="Use this picture"><img src="/api/images/file?url=${encodeURIComponent(u)}" alt="" loading="lazy" onerror="this.remove()"></button>`).join('')}</div>` : '';
+  const noKey = from === 'tmdb' && !TMDB_OK;
+  const tabs = cat.type === 'still' ? `<div class="pic-tabs">${STILL_SOURCES.map(([k, label]) => `<button class="btn ed-mini bt-ptab${k === from ? ' on' : ''}" data-act="pic-src" data-src="${k}">${label}</button>`).join('')}</div>` : '';
   const tools = !HELPER ? '<p class="ed-note">To find pictures, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>' : `
-          <div class="row song-find"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>${p.linkBusy ? 'Checking…' : 'Use link'}</button><button class="btn" data-act="pic-more" ${p.searching || !q.a ? 'disabled' : ''}>↻ More</button></div>
+          ${tabs}
+          <div class="row song-find"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>${p.linkBusy ? 'Checking…' : 'Use link'}</button><button class="btn" data-act="pic-more" ${searching || !q.a || noKey ? 'disabled' : ''}>↻ More</button></div>
           ${errorNote(p.linkError)}
-          ${p.searching ? '<p class="muted bt-wait">Finding pictures… this can take a few minutes when Claude searches the web.</p>' : ''}
-          ${errorNote(p.error)}
-          ${cat.type === 'still' && q.imgsFrom === 'web' && !TMDB_OK ? '<p class="ed-note">Stills come from TMDB once you add its key in ⚙️ → 🔑 TMDB key.</p>' : ''}
+          ${searching ? `<p class="muted bt-wait">Finding pictures…${from === 'msdb' || from === 'tmdb' ? '' : ' this can take a few minutes when Claude searches the web.'}</p>` : ''}
+          ${errorNote((p.errors || {})[from])}
+          ${noKey ? '<p class="ed-note">Stills come from TMDB once you add its key in ⚙️ → 🔑 TMDB key.</p>' : ''}
           ${grid}`;
   return `
       <div class="ed-panel pic-panel">
@@ -3235,15 +3257,16 @@ const handlers = {
   // The picture panel; opening it counts as checking the picture
   'pic-open'(b) {
     const c = +b.dataset.c, r = +b.dataset.r, cat = ED.cats[c], q = cat.qs[r];
-    if (!q.img && q.imgs && q.imgs.length) q.img = { url: q.imgs[0] };
+    const kept = picList(cat, q);
+    if (!q.img && kept && kept.length) q.img = { url: kept[0] };
     if (q.img) q.img.checked = true;
-    ED.panel = { kind: 'picture', c, r, a: q.a || '', h: q.h || '', q: q.q || '', link: '' }; ED.error = '';
-    render();
-    if (!q.imgs && q.a) panelPictures(ED.panel, false);
+    ED.panel = { kind: 'picture', c, r, a: q.a || '', h: q.h || '', q: q.q || '', link: '', ...(cat.type === 'still' ? { src: 'msdb' } : {}), errors: {}, searching: {} }; ED.error = '';
+    openPicTab(ED.panel, ED.panel.src);
   },
+  'pic-src'(b) { openPicTab(ED.panel, b.dataset.src); },
   'pic-pick'(b) {
-    const p = ED.panel, q = ED.cats[p.c].qs[p.r];
-    choosePicture(q, q.imgs[+b.dataset.i]); p.linkError = ''; render();
+    const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r];
+    choosePicture(q, picList(cat, q, p.src)[+b.dataset.i]); p.linkError = ''; render();
   },
   'pic-cover-del'(b) {
     const p = ED.panel, img = ED.cats[p.c].qs[p.r].img;
@@ -3253,10 +3276,10 @@ const handlers = {
     img.checked = true;
     keepEditor(); picRender();
   },
-  'pic-more'() { panelPictures(ED.panel, !!(ED.cats[ED.panel.c].qs[ED.panel.r].imgs || []).length); },
+  'pic-more'() { const p = ED.panel, cat = ED.cats[p.c]; panelPictures(p, !!(picList(cat, cat.qs[p.r], p.src) || []).length); },
   // A pasted link is used once the helper could load it as a picture
   async 'pic-link'() {
-    const p = ED.panel, q = ED.cats[p.c].qs[p.r], url = (p.link || '').trim();
+    const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r], url = (p.link || '').trim();
     if (!url || p.linkBusy) return;
     p.linkError = '';
     let ok = false;
@@ -3270,7 +3293,7 @@ const handlers = {
     }
     if (!ED || ED.panel !== p || ED.cats[p.c].qs[p.r] !== q) return;
     if (!ok) p.linkError = "That link isn't a picture.";
-    else { choosePicture(q, url); q.imgs = [url, ...(q.imgs || []).filter((u) => u !== url)]; p.link = ''; }
+    else { choosePicture(q, url); setPicList(cat, q, p.src, [url, ...(picList(cat, q, p.src) || []).filter((u) => u !== url)]); p.link = ''; }
     keepEditor(); picRender();
   },
   // The question's text; the same answer keeps its picture
@@ -3279,7 +3302,7 @@ const handlers = {
     if (!a) { ED.error = `A picture question needs its ${(PICTURE_FIELDS[cat.type] || ['answer'])[0].toLowerCase()}.`; render(); return; }
     const q = { ...(text ? { q: text } : {}), a, ...(h ? { h } : {}) };
     const same = a.toLowerCase() === String(old.a || '').trim().toLowerCase();
-    if (same) Object.assign(q, { ...(old.img ? { img: old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}) });
+    if (same) Object.assign(q, { ...(old.img ? { img: old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}), ...(old.imgsBy ? { imgsBy: old.imgsBy } : {}) });
     cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
   },
   'pic-retry'(b) { const cat = ED.cats[ED.tab || 0]; delete PIC_FAIL[picTerm(cat, cat.qs[+b.dataset.r])]; render(); },
@@ -3631,7 +3654,7 @@ const handlers = {
 };
 
 // Clicks that choose an option, and clicks whose action already plays its own sound
-const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-tab', 'pic-pick', 'piggy-pick', 'first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-mode', 'ed-play', 'theme-use']);
+const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-tab', 'pic-pick', 'pic-src', 'piggy-pick', 'first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-mode', 'ed-play', 'theme-use']);
 const OWN_SOUND_ACTS = new Set(['clip-play', 'clip-nudge', 'clip-next', 'bt-preview', 'open', 'show-q', 'show-a', 'cards-done', 'done', 'results', 'draw', 'play-clip']);
 
 document.addEventListener('click', (e) => {
@@ -4857,7 +4880,8 @@ async function restoreUi() {
     // Suggestion requests that were on their way are sent again
     Object.entries(ed.sugg || {}).forEach(([c, st]) => { if (st.loading) { st.loading = false; resend.push([+c, st.pending || { count: SUGGESTIONS_FIRST }]); } });
     // A song search that was on its way is run again
-    if (ed.panel && ed.panel.searching) { searching = ed.panel.searching; ed.panel.searching = false; }
+    if (ed.panel && ed.panel.kind === 'picture') { searching = (ed.panel.searching || {})[ed.panel.src || '']; ed.panel.searching = {}; }
+    else if (ed.panel && ed.panel.searching) { searching = ed.panel.searching; ed.panel.searching = false; }
     if (ed.panel) ed.panel.linkBusy = false;
     if (ed.leaving) ed.error = '';
     ED = { ...ed, busy: '', leaving: false }; qaModal = 3;
