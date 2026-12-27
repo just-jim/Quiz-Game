@@ -2309,7 +2309,7 @@ class AiToolTests(unittest.TestCase):
 
     def test_status_reports_ai_and_capabilities(self):
         status = self.app.status()
-        self.assertEqual(status, {"ok": True, "ai": None, "ai_name": None, "can": [], "tmdb": False})
+        self.assertEqual(status, {"ok": True, "ai": None, "ai_name": None, "can": [], "tmdb": False, "jeopardy": False})
         self.install("copilot")
         status = self.app.status()
         self.assertEqual((status["ai"], status["ai_name"], status["can"]), ("copilot", "Copilot", ["read", "write"]))
@@ -2563,6 +2563,109 @@ class ContentRuleTests(unittest.TestCase):
         self.assertEqual((ctx.exception.status, str(ctx.exception)), (400, "That question set is full."))
         self.assertFalse((self.app.store.root / full / "pics").exists())
         self.assertEqual(len(self.app.store.get_draft(full)["categories"]), qs.MAX_CATS)
+
+
+class JeopardyTests(unittest.TestCase):
+    FILE = {
+        "Alpha": {"200": [{"q": f"A{i}?", "a": f"a{i}"} for i in range(14)], "400": [{"q": "A400?", "a": "x", "us-specific": True}]},
+        "Beta Words": {"200": [{"q": "B1?", "a": "b1"}, {"q": "B2?", "a": "b2"}]},
+        "Gamma": {"1000": [{"q": "G1?", "a": "g1"}]},
+    }
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir)
+        (self.dir / "jeopardy_real_questions.json").write_text(json.dumps(self.FILE))
+        self.app = qs.App(self.dir)
+        self.calls = []
+        self.reply = None
+        for name, fake in (("find_ai", lambda: "claude"), ("run_ai", self.fake_ai)):
+            patch = mock.patch.object(qs, name, fake)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def fake_ai(self, prompt, **kw):
+        self.calls.append((prompt, kw))
+        return self.reply
+
+    def test_jeopardy_loads_and_matches_names(self):
+        data = self.app.jeopardy()
+        self.assertEqual(list(data), ["Alpha", "Beta Words", "Gamma"])
+        self.assertEqual(qs.jeopardy_match("  beta WORDS ", data), "Beta Words")
+        self.assertIsNone(qs.jeopardy_match("Beta", data))
+        self.assertIsNone(qs.jeopardy_match("", data))
+
+    def test_jeopardy_missing_file_is_empty(self):
+        (self.dir / "jeopardy_real_questions.json").unlink()
+        self.assertEqual(self.app.jeopardy(), {})
+        self.assertFalse(self.app.status()["jeopardy"])
+        (self.dir / "jeopardy_real_questions.json").write_text("not json")
+        self.assertEqual(self.app.jeopardy(), {})
+
+    def test_status_reports_jeopardy(self):
+        self.assertIs(self.app.status()["jeopardy"], True)
+        (self.dir / "jeopardy_real_questions.json").write_text("{}")
+        self.assertIs(self.app.status()["jeopardy"], False)
+
+    def test_jeopardy_categories_keeps_only_file_names_and_tops_up(self):
+        self.reply = '{"categories": ["Gamma", "Made Up", "Gamma"]}'
+        out = self.app.jeopardy_categories({"group": "friends", "wish": "words", "count": 3})
+        names = [c["name"] for c in out["categories"]]
+        self.assertEqual((names[0], sorted(names), out["ai"]), ("Gamma", ["Alpha", "Beta Words", "Gamma"], True))
+        self.assertEqual({c["name"]: c["count"] for c in out["categories"]}, {"Alpha": 15, "Beta Words": 2, "Gamma": 1})
+        prompt, kw = self.calls[0]
+        self.assertIn("Beta Words", prompt)
+        self.assertNotIn("A1?", prompt)
+        self.assertEqual((kw["tier"], kw["effort"], kw.get("need", ())), ("small", "low", ()))
+
+    def test_jeopardy_categories_without_ai_are_random_and_skip_exclude(self):
+        qs.find_ai = lambda: None
+        out = self.app.jeopardy_categories({"exclude": ["alpha"], "count": 12})
+        self.assertEqual((sorted(c["name"] for c in out["categories"]), out["ai"]), (["Beta Words", "Gamma"], False))
+        self.assertEqual(self.calls, [])
+
+    def test_jeopardy_categories_all_lists_every_name(self):
+        self.assertEqual(self.app.jeopardy_categories({"all": True}), {"names": ["Alpha", "Beta Words", "Gamma"]})
+        self.assertEqual(self.calls, [])
+
+    def test_jeopardy_questions_by_level_skip_used_and_avoid(self):
+        qs.find_ai = lambda: None
+        out = self.app.jeopardy_questions({"category": "beta words", "points": 200})
+        self.assertEqual((sorted(o["q"] for o in out["options"]), out["level"]), (["B1?", "B2?"], 2))
+        self.assertEqual(out["options"][0]["points"], 200)
+        used = sample_set("Used")
+        used["categories"][1]["qs"][0]["q"] = "B1?"
+        self.app.store.save_set(used)
+        out = self.app.jeopardy_questions({"category": "Beta Words", "points": 200, "avoid": ["b2?"]})
+        self.assertEqual((out["options"], out["level"]), ([], 0))
+        out = self.app.jeopardy_questions({"category": "Alpha", "points": 400})
+        self.assertEqual(out["options"], [{"q": "A400?", "a": "x", "points": 400, "us": True}])
+        out = self.app.jeopardy_questions({"category": "Alpha", "points": 200, "count": 10})
+        self.assertEqual((len(out["options"]), out["level"]), (10, 14))
+        self.assertEqual({o["q"] for o in out["options"]}, {f"A{i}?" for i in range(10)})
+        self.assertTrue(all("us" not in o for o in out["options"]))
+
+    def test_jeopardy_questions_ai_picks_by_index(self):
+        self.reply = '{"picks": [13, 99, 13, 2, "x"]}'
+        out = self.app.jeopardy_questions({"category": "Alpha", "points": 200, "count": 3})
+        self.assertEqual([o["q"] for o in out["options"]][:2], ["A13?", "A2?"])
+        self.assertEqual((len(out["options"]), out["level"]), (3, 14))
+        prompt, kw = self.calls[0]
+        self.assertIn("13: A13?", prompt)
+        self.assertEqual((kw["tier"], kw["effort"], kw.get("need", ())), ("small", "low", ()))
+        self.reply = "nonsense"
+        out = self.app.jeopardy_questions({"category": "Alpha", "points": 200, "count": 3})
+        self.assertEqual(len(out["options"]), 3)
+
+    def test_jeopardy_questions_unknown_category_is_404(self):
+        with self.assertRaises(qs.ApiError) as ctx:
+            self.app.jeopardy_questions({"category": "Nope", "points": 200})
+        self.assertEqual((ctx.exception.status, str(ctx.exception)), (404, "That category isn't in the Jeopardy questions."))
+
+    def test_clean_category_keeps_the_jeopardy_link(self):
+        cat = {"name": "Mine", "jeopardy": " Alpha ", "qs": []}
+        self.assertEqual(qs.clean_category(cat, tolerant=True)["jeopardy"], "Alpha")
+        self.assertNotIn("jeopardy", qs.clean_category({"name": "Mine", "jeopardy": 3, "qs": []}, tolerant=True))
 
 
 class HttpTests(unittest.TestCase):

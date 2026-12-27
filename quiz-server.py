@@ -119,6 +119,8 @@ def clean_category(cat, tolerant=False):
         out["clips"] = cat["clips"]
     if cat.get("type") in PICTURE_TYPES and isinstance(cat.get("media"), str) and re.fullmatch(r"[a-z0-9-]+", cat["media"]):
         out["media"] = cat["media"]
+    if isinstance(cat.get("jeopardy"), str) and cat["jeopardy"].strip():
+        out["jeopardy"] = cat["jeopardy"].strip()
     qs = [{**q, "q": q.get("q") or "", "a": q.get("a") or ""} for q in cat["qs"]] if tolerant else cat["qs"]
     out["qs"] = [clean_question(q, cat.get("type")) for q in qs]
     return out
@@ -1290,6 +1292,7 @@ def run_ai(prompt, need=(), timeout=300, cwd=ROOT, dirs=(), images=(), tier=None
 TIERS = {
     "categories": ("mid", "low"), "suggestions": ("strong", "low"), "alternatives": ("strong", "low"),
     "questions": ("strong", "low"), "surprise": ("strong", "low"),
+    "jeopardy_categories": ("small", "low"), "jeopardy_questions": ("small", "low"),
 }
 # The short system prompt for requests that only need a JSON answer
 JSON_SYSTEM = "You write content for a party quiz game. Answer with the JSON you are asked for and nothing else."
@@ -1437,6 +1440,18 @@ def describe_group(req):
 TMDB_KEY_FILE = ROOT / "tmdb-key.txt"
 # Files in the project folder the helper never serves
 PRIVATE_FILES = ("tmdb-key.txt",)
+# The real Jeopardy categories and questions
+JEOPARDY_FILE = ROOT / "jeopardy_real_questions.json"
+# Category names offered at a time, and questions offered at a points level
+JEOPARDY_CATEGORIES, JEOPARDY_QUESTIONS = 12, 10
+
+
+def jeopardy_match(name, data):
+    """The file category whose name equals the given one, ignoring case and outer spaces."""
+    want = str(name or "").strip().lower()
+    if not want:
+        return None
+    return next((n for n in data if n.strip().lower() == want), None)
 
 
 class App:
@@ -1445,13 +1460,31 @@ class App:
         self.store = Store(self.root / "question-sets")
         self.page = self.root / "index.html"
         self.themes = self.root / "themes"
+        self._jeopardy = (None, {})
 
     # Status and sets
 
     def status(self):
         tool = find_ai()
         return {"ok": True, "ai": tool, "ai_name": AI_NAMES.get(tool), "can": sorted(AI_CAN.get(tool, ())),
-                "tmdb": bool(self.tmdb_key())}
+                "tmdb": bool(self.tmdb_key()), "jeopardy": bool(self.jeopardy())}
+
+    def jeopardy(self):
+        """The real Jeopardy categories, read again when the file changes; empty when it is missing or invalid."""
+        path = self.root / JEOPARDY_FILE.name
+        try:
+            stamp = path.stat().st_mtime_ns
+        except OSError:
+            self._jeopardy = (None, {})
+            return {}
+        if self._jeopardy[0] != stamp:
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                data = {}
+            data = {n: lv for n, lv in data.items() if isinstance(lv, dict)} if isinstance(data, dict) else {}
+            self._jeopardy = (stamp, data)
+        return self._jeopardy[1]
 
     def tmdb_key(self):
         try:
@@ -2080,6 +2113,78 @@ class App:
             raise errors[0] if errors else ApiError(502, "The AI helper gave no new suggestions. Please try again.")
         return {"options": options}
 
+    def _jeopardy_ask(self, task, body, shape):
+        """Asks the AI helper for a JSON answer; None when there is no helper or it fails."""
+        if not find_ai():
+            return None
+        tier, effort = TIERS[task]
+        prompt = f"TASK: {task}\n{body}\nReply with JSON only, no other text, in exactly this shape:\n{shape}"
+        try:
+            return extract_json(run_ai(prompt, tier=tier, effort=effort, system=JSON_SYSTEM))
+        except (ApiError, ValueError):
+            return None
+
+    def jeopardy_categories(self, req):
+        data = self.jeopardy()
+        if req.get("all"):
+            return {"names": list(data)}
+        count = max(1, min(30, int(req.get("count") or JEOPARDY_CATEGORIES)))
+        taken = {str(x).strip().lower() for x in req.get("exclude") or []}
+        names = [n for n in data if n.strip().lower() not in taken]
+        chosen, ai = [], False
+        wish = str(req.get("wish") or "").strip()[:500]
+        body = (f"{describe_group(req)}\nHere are the category names from the real Jeopardy game, one per line:\n"
+                + "\n".join(names) + f"\nPick {count} of them that suit the players"
+                + (f" and follow the host's instructions: {wish}" if wish else "")
+                + ". Copy the names exactly as written.")
+        out = self._jeopardy_ask("jeopardy_categories", body, '{"categories": ["name", ...]}') if names else None
+        if out is not None:
+            ai = True
+            known = set(names)
+            for n in out.get("categories") or []:
+                if isinstance(n, str) and n in known and n not in chosen:
+                    chosen.append(n)
+            chosen = chosen[:count]
+        rest = [n for n in names if n not in chosen]
+        random.shuffle(rest)
+        chosen += rest[:count - len(chosen)]
+        return {"categories": [{"name": n, "count": sum(len(v) for v in data[n].values() if isinstance(v, list))}
+                               for n in chosen], "ai": ai}
+
+    def jeopardy_questions(self, req):
+        data = self.jeopardy()
+        name = jeopardy_match(req.get("category"), data)
+        if not name:
+            raise ApiError(404, "That category isn't in the Jeopardy questions.")
+        points = req.get("points") if req.get("points") in VALUES else None
+        if points is None:
+            raise ApiError(400, "Choose a points level.")
+        count = max(1, min(30, int(req.get("count") or JEOPARDY_QUESTIONS)))
+        taken = self.existing_keys() | {question_key({"q": x}) for x in req.get("avoid") or []}
+        pool = [q for q in data[name].get(str(points)) or []
+                if isinstance(q, dict) and _text(q.get("q")) and _text(q.get("a")) and question_key(q) not in taken]
+        picked = pool[:count]
+        if len(pool) > count:
+            wish = str(req.get("wish") or "").strip()[:500]
+            body = (f"{describe_group(req)}\nThe category is {name}. Here are its questions worth {points} points, numbered:\n"
+                    + "\n".join(f"{i}: {q['q']} (answer: {q['a']})" for i, q in enumerate(pool))
+                    + f"\nPick the {count} that suit the players" + (f" and follow the host's instructions: {wish}" if wish else "") + ".")
+            out = self._jeopardy_ask("jeopardy_questions", body, '{"picks": [0, 1, ...]}')
+            idx = []
+            for i in (out or {}).get("picks") or []:
+                if isinstance(i, int) and not isinstance(i, bool) and 0 <= i < len(pool) and i not in idx:
+                    idx.append(i)
+            if out is not None and idx:
+                idx = idx[:count] + [i for i in range(len(pool)) if i not in idx][:count - len(idx)]
+                picked = [pool[i] for i in idx]
+            else:
+                random.shuffle(picked)
+        else:
+            random.shuffle(picked)
+        options = [{"q": q["q"].strip(), "a": q["a"].strip(), "points": points, **({"us": True} if q.get("us-specific") else {})}
+                   for q in picked]
+        return {"options": options, "level": len(pool)}
+
     def ai_surprise(self, req):
         try:
             count = min(MAX_CATS, max(MIN_CATS, int(req.get("count") or 6)))
@@ -2396,6 +2501,10 @@ class Handler(SimpleHTTPRequestHandler):
                     "alternatives": app.ai_alternatives, "suggestions": app.ai_suggestions, "surprise": app.ai_surprise}.get(parts[1])
             if step:
                 return step(self._body())
+        if method == "POST" and parts == ["jeopardy", "categories"]:
+            return app.jeopardy_categories(self._body())
+        if method == "POST" and parts == ["jeopardy", "questions"]:
+            return app.jeopardy_questions(self._body())
         if method == "GET" and parts == ["clips", "audio"]:
             url = (parse_qs(urlparse(self.path).query).get("url") or [""])[0]
             return self.app.preview_audio(url)
