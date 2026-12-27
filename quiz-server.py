@@ -40,7 +40,7 @@ PICTURE_TYPES = ("logo", "zoom", "still", "figure")
 PNG_TYPES = ("logo", "figure")
 TYPES = (None, "music", "theme", "ballpark", *PICTURE_TYPES)
 # Category types Claude may suggest, the ones the page offers
-IDEA_TYPES = ("music", "theme", "ballpark", "still", "logo")
+IDEA_TYPES = ("music", "theme", "ballpark", "still", "logo", "zoom")
 # Category types whose answers are titles that keep their brackets and dashes
 TITLE_TYPES = (*CLIP_TYPES, "still")
 # How many categories a set can have
@@ -1018,11 +1018,15 @@ LOGO_NOTE = (" It is a logos category: give brands with a well-known logo, well 
              "or shape, since any lettering naming the brand will be covered. Give the brand name only as the answer and what the brand is "
              "as the hint (for example \"Oil company, Netherlands\"), with no question text.")
 
+ZOOM_NOTE = (" It is a zoomed photos category: give subjects recognisable from a close-up of a photo (everyday objects, foods, animals, "
+             "landmarks, famous artworks, textures), easy at 200 and harder at 1000. Give only what the photo shows as the answer and the "
+             "context as the hint (for example \"Paris landmark\"), with no question text.")
+
 
 def question_shape(n):
     return (
-        '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "theme" | "still" | "logo" | "ballpark" (omit for normal), '
-        '"qs": [5 x {"q": "question (omit for music, theme, still and logo)", "a": "short answer, nothing else", "h": "optional host hint, with any accepted alternatives", '
+        '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "theme" | "still" | "logo" | "zoom" | "ballpark" (omit for normal), '
+        '"qs": [5 x {"q": "question (omit for music, theme, still, logo and zoom)", "a": "short answer, nothing else", "h": "optional host hint, with any accepted alternatives", '
         '"closest": true (only for year or big-number answers outside the ballpark category)}]}]}'
     )
 
@@ -1444,6 +1448,7 @@ class App:
                 "one where teams hear a short clip of a film or series theme tune and name the title gets \"type\": \"theme\"; "
                 "one where teams see a frame from a film and name the title gets \"type\": \"still\"; "
                 "one where teams see a brand's logo with its name covered and name the brand gets \"type\": \"logo\"; "
+                "one where teams see a close-up of a photo and name what it shows gets \"type\": \"zoom\"; "
                 "one where teams guess a number and the closest team wins gets \"type\": \"ballpark\"; leave out type "
                 "for any other category."
             )
@@ -1455,20 +1460,21 @@ class App:
                 "Ballpark It. You may suggest up to 2 categories of film or series theme tunes, each with \"type\": \"theme\", "
                 "and up to 2 of movie stills (a frame from a film), each with \"type\": \"still\", "
                 "and up to 2 of brand logos (teams see a logo with its name covered), each with \"type\": \"logo\", "
-                "but no more than 3 of these three kinds together."
+                "and up to 2 of zoomed photos (teams see a close-up of a photo and name what it shows), each with \"type\": \"zoom\", "
+                "but no more than 3 of these four kinds together."
             )
         if exclude:
             body += f"\nDo not repeat these: {', '.join(exclude)}."
-        out = self._ask("categories", body, '{"categories": [20+ x {"name": "...", "type?": "music|theme|still|logo|ballpark", "example": {"q": "...", "a": "..."}}]}')
+        out = self._ask("categories", body, '{"categories": [20+ x {"name": "...", "type?": "music|theme|still|logo|zoom|ballpark", "example": {"q": "...", "a": "..."}}]}')
         ideas, taken = [], {x.lower() for x in exclude}
         for c in out.get("categories") or []:
             if not isinstance(c, dict) or not _text(c.get("name")) or c["name"].strip().lower() in taken:
                 continue
-            kind = c.get("type") if c.get("type") in (IDEA_TYPES if wish else ("theme", "still", "logo")) else None
+            kind = c.get("type") if c.get("type") in (IDEA_TYPES if wish else ("theme", "still", "logo", "zoom")) else None
             if c.get("type") and not kind:
                 continue
             if kind and not wish and (sum(i.get("type") == kind for i in ideas) >= 2
-                                      or sum(i.get("type") in ("theme", "still", "logo") for i in ideas) >= 3):
+                                      or sum(i.get("type") in ("theme", "still", "logo", "zoom") for i in ideas) >= 3):
                 continue
             ex = c.get("example") if isinstance(c.get("example"), dict) else {}
             ideas.append({"name": c["name"].strip(), **({"type": kind} if kind else {}),
@@ -1513,6 +1519,7 @@ class App:
             + (THEME_NOTE if kind == "theme" else "")
             + (STILL_NOTE if kind == "still" else "")
             + (LOGO_NOTE if kind == "logo" else "")
+            + (ZOOM_NOTE if kind == "zoom" else "")
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
         )
         out = self._ask("alternatives", body, '{"options": [10 x {"q": "...", "a": "...", "h": "optional", "closest": true (optional)}]}',
@@ -1550,6 +1557,7 @@ class App:
             + (THEME_NOTE if kind == "theme" else "")
             + (STILL_NOTE if kind == "still" else "")
             + (LOGO_NOTE if kind == "logo" else "")
+            + (ZOOM_NOTE if kind == "zoom" else "")
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
             + (f"\nThe host wants the questions to go in this direction, so follow it for every one: {steer}" if steer else "")
         )

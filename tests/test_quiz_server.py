@@ -1269,6 +1269,35 @@ class ClaudeTests(unittest.TestCase):
             self.assertIn('"type": "logo"', body)
             self.assertIn("logo", shape)
 
+    def test_zoom_suggestions_are_answers_with_a_hint(self):
+        seen = []
+        def ask(task, body, shape, quality=None):
+            seen.append(body)
+            return {"options": [{"a": "Eiffel Tower", "h": "Paris landmark", "points": 200}]}
+        self.app._ask = ask
+        cat = {"name": "Close-ups", "type": "zoom"}
+        out = self.app.ai_suggestions({"category": cat, "count": 1, "points": 200})["options"][0]
+        self.assertEqual((out["a"], out["h"]), ("Eiffel Tower", "Paris landmark"))
+        self.assertNotIn("q", out)
+        alt = self.app.ai_alternatives({"category": cat, "points": 400})["options"]
+        self.assertEqual([o["a"] for o in alt], ["Eiffel Tower"])
+        self.assertTrue(all("q" not in o for o in alt))
+        for body in seen:
+            self.assertIn("zoom", body)
+
+    def test_category_ideas_may_be_zoomed_photos(self):
+        zooms = [{"name": f"Zoom {i}", "type": "zoom", "example": {}} for i in range(3)]
+        logos = [{"name": "Logos", "type": "logo", "example": {}}]
+        stills = [{"name": "Stills", "type": "still", "example": {}}]
+        plain = [{"name": f"Idea {i}", "example": {}} for i in range(15)]
+        self.app._ask = lambda task, body, shape, quality=None: {"categories": zooms + logos + stills + plain}
+        out = self.app.ai_categories({"group": "friends"})["categories"]
+        self.assertLessEqual(sum(c.get("type") == "zoom" for c in out), 2)
+        self.assertEqual(sum(c.get("type") in ("still", "theme", "logo", "zoom") for c in out), 3)
+
+    def test_question_shape_offers_zoom(self):
+        self.assertIn('"zoom"', qs.question_shape(6))
+
     def test_question_shape_offers_logo_and_surprise_leaves_it_out(self):
         self.assertIn('"logo"', qs.question_shape(6))
         prompts = []
@@ -1306,10 +1335,10 @@ class ClaudeTests(unittest.TestCase):
         self.assertTrue(all(c["type"] == "music" and c["name"].startswith("Decade") for c in out))
 
     def test_category_instructions_give_only_types_the_page_offers(self):
-        ideas = [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": "Zooms", "type": "zoom", "example": {}}]
+        ideas = [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": "Figures", "type": "figure", "example": {}}]
         self.app._ask = lambda task, body, shape, quality=None: {"categories": ideas}
         out = self.app.ai_categories({"group": "friends", "wish": "brands"})["categories"]
-        self.assertFalse([c for c in out if c.get("type") == "zoom"])
+        self.assertFalse([c for c in out if c.get("type") == "figure"])
 
     def test_normal_suggestions_without_a_question_are_dropped(self):
         self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Paris", "points": 200}, {"q": "Capital of Italy?", "a": "Rome", "points": 200}]}
