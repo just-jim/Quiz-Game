@@ -2241,10 +2241,11 @@ class AiToolTests(unittest.TestCase):
         self.assertNotIn("--approval-mode", cmd)
         cmd = run("gemini", need=("web",), tier="mid")
         self.assertEqual(cmd[cmd.index("-m") + 1], "flash")
-        self.assertEqual(cmd[cmd.index("--approval-mode") + 1], "yolo")
+        self.assertNotIn("--approval-mode", cmd)
         cmd = run("gemini", need=("write",), tier="strong")
         self.assertEqual(cmd[cmd.index("-m") + 1], "pro")
-        self.assertEqual(cmd[cmd.index("--approval-mode") + 1], "yolo")
+        self.assertEqual(cmd[cmd.index("--approval-mode") + 1], "auto_edit")
+        self.assertNotIn("yolo", cmd)
 
     def test_run_ai_without_tool_is_503(self):
         with self.assertRaises(qs.ApiError) as ctx:

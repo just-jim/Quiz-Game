@@ -1207,8 +1207,8 @@ def ai_command(tool, prompt, need, cwd, dirs, images, model, effort, system, fil
     if "read" in need:
         for d in dirs:
             cmd += ["--include-directories", str(d)]
-    if "write" in need or "web" in need:
-        cmd += ["--approval-mode", "yolo"]
+    if "write" in need:
+        cmd += ["--approval-mode", "auto_edit"]
     return cmd
 
 
