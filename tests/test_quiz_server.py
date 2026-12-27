@@ -81,7 +81,7 @@ MSDB_PAGE2 = [{"preview": {"path": f"https://www.moviestillsdb.com/i/500x/g{i}/j
 MSDB_SEARCH = [{"url": "/movies/jaws-2-i77766", "name": "Jaws 2", "meta": "1978 - 98 pictures"},
                {"url": "/movies/jaws-i73195", "name": "Jaws", "meta": "1975 - 274 pictures"}]
 # What the MovieStillsDB stand-in answers (search JSON, or an exception to raise), and the requests it saw
-MSDB = {"search": json.dumps(MSDB_SEARCH).encode(), "calls": []}
+MSDB = {"search": json.dumps(MSDB_SEARCH).encode(), "calls": [], "pages": {}, "page_error": None}
 
 
 def msdb_page(items):
@@ -97,6 +97,11 @@ def fake_fetch(url, timeout, headers=None, **_):
             return MSDB["search"]
         if "/i/500x/" in url:
             return STILL_JPEG
+        if MSDB["page_error"]:
+            raise MSDB["page_error"]
+        page = int(url.rsplit("?page=", 1)[1]) if "?page=" in url else 0
+        if page in MSDB["pages"]:
+            return msdb_page(MSDB["pages"][page])
         if "?page=1" in url:
             return msdb_page(MSDB_ITEMS)
         if "?page=2" in url:
@@ -562,6 +567,7 @@ class PictureTests(unittest.TestCase):
         TMDB["calls"].clear()
         MSDB["calls"].clear()
         MSDB["search"] = json.dumps(MSDB_SEARCH).encode()
+        MSDB["pages"], MSDB["page_error"] = {}, None
         TMDB["search"] = b'{"results": [{"id": 7}]}'
         TMDB["images"] = json.dumps({"backdrops": [
             {"file_path": "/small.jpg", "width": 1920}, {"file_path": "/big.jpg", "width": 3840}]}).encode()
@@ -845,6 +851,46 @@ class PictureTests(unittest.TestCase):
         out = self.app.find_images({"type": "still", "a": "Jaws", "h": "1975", "skip": usable})
         self.assertIn("https://www.moviestillsdb.com/movies/jaws-i73195?page=2", [u for u, _ in MSDB["calls"]])
         self.assertEqual(out["images"], [f"https://www.moviestillsdb.com/i/500x/g{i}/jaws-lg.jpg" for i in range(4)])
+
+    def test_more_from_moviestillsdb_walks_past_a_page_of_lobby_cards(self):
+        usable = [f"https://www.moviestillsdb.com/i/500x/f{i}/jaws-lg.jpg" for i in (0, 3, 4, 5, 6, 7)]
+        MSDB["pages"][2] = [{"preview": {"path": f"https://www.moviestillsdb.com/i/500x/l{i}/jaws-lg.jpg"},
+                             "category": {"name": "Lobby card"}} for i in range(5)]
+        MSDB["pages"][3] = [{"preview": {"path": f"https://www.moviestillsdb.com/i/500x/h{i}/jaws-lg.jpg"},
+                             "category": {"name": "Movie still"}} for i in range(3)]
+        out = self.app.find_images({"type": "still", "a": "Jaws", "h": "1975", "skip": usable})
+        self.assertEqual(out["images"], [f"https://www.moviestillsdb.com/i/500x/h{i}/jaws-lg.jpg" for i in range(3)])
+        pages = [u for u, _ in MSDB["calls"] if "?page=" in u]
+        self.assertEqual([u.rsplit("=", 1)[1] for u in pages], ["1", "2", "3"])
+
+    def test_more_from_moviestillsdb_reads_at_most_4_pages(self):
+        usable = [f"https://www.moviestillsdb.com/i/500x/f{i}/jaws-lg.jpg" for i in (0, 3, 4, 5, 6, 7)]
+        for page in range(2, 8):
+            MSDB["pages"][page] = [{"preview": {"path": f"https://www.moviestillsdb.com/i/500x/p{page}/jaws-lg.jpg"},
+                                    "category": {"name": "Poster"}}]
+        with self.assertRaises(qs.ApiError):
+            self.app.find_images({"type": "still", "a": "Jaws", "h": "1975", "skip": usable})
+        self.assertEqual(len([u for u, _ in MSDB["calls"] if "?page=" in u]), 4)
+
+    def test_moviestillsdb_refusing_the_downloads_says_so(self):
+        real = qs.cached_image
+        self.addCleanup(setattr, qs, "cached_image", real)
+
+        def refuse(url):
+            raise qs.ApiError(403, "refused")
+        qs.cached_image = refuse
+        with self.assertRaises(qs.ApiError) as e:
+            self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})
+        self.assertIn("MovieStillsDB didn't answer", str(e.exception))
+
+    def test_moviestillsdb_with_a_bad_film_link_says_it_didnt_answer(self):
+        import http.client
+        for err in (ValueError("bad"), http.client.InvalidURL("bad")):
+            MSDB["page_error"] = err
+            with self.assertRaises(qs.ApiError) as e:
+                self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})
+            self.assertEqual(e.exception.status, 502)
+            self.assertIn("MovieStillsDB didn't answer", str(e.exception))
 
     def test_each_source_only_searches_itself(self):
         self.app.set_tmdb_key("eyJ.test")

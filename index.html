@@ -277,7 +277,7 @@
   .song-hits { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
   .song-hit { display: flex; gap: 6px; align-items: center; }
   .song-hit .ed-option { flex: 1; min-width: 0; grid-template-columns: 1fr; }
-  /* Build it together: a category's questions next to the suggestions */
+  /* Build from scratch: a category's questions next to the suggestions */
   .bt-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .btn.bt-tab { font-size: clamp(12px, 0.85vw, 17px); padding: 0.4em 0.9em; }
   .btn.bt-tab.on { border-color: var(--gold); background: rgba(255,209,102,0.16); color: var(--gold); }
@@ -1524,16 +1524,32 @@ function aiHelpHtml() {
       <p>Then close the helper's window and start <b>start-quiz.command</b> again.</p>`;
   return `<div class="ai-help">${body}<button class="ai-help-x" data-act="ai-help-close" title="Close" aria-label="Close">✕</button></div>`;
 }
-// Old drafts from the write-it-yourself flow open on their questions
+// Old drafts from the write-it-yourself flow open on their questions, with their categories to go back to
 function upgradeEditor(ed) {
-  if (ed.mode === 'manual') ed.mode = 'together';
-  if (ed.step === 'names') {
+  const manual = ed.mode === 'manual' || ed.step === 'names';
+  if (ed.mode === 'manual' || (ed.mode === 'surprise' && ed.step === 'mode' && !AI_OK())) ed.mode = 'together';
+  if (manual) {
     ed.cats = ed.cats || [blankCat()];
-    ed.ideas = ed.cats.filter((cat) => cat.name.trim()).map((cat) => ({ name: cat.name.trim(), ...(cat.type ? { type: cat.type } : {}), example: { q: '', a: '' } }));
-    ed.chosen = ed.ideas.map((_, i) => i);
-    ed.step = 'questions'; ed.panel = null; ed.tab = 0;
+    if (!(ed.ideas && ed.ideas.length)) {
+      ed.ideas = ed.cats.filter((cat) => cat.name.trim()).map((cat) => ({ name: cat.name.trim(), ...(cat.type ? { type: cat.type } : {}), example: { q: '', a: '' } }));
+      ed.chosen = ed.ideas.map((_, i) => i);
+    }
   }
+  if (ed.step === 'names') { ed.step = 'questions'; ed.panel = null; ed.tab = 0; }
   return ed;
+}
+// The chosen categories already written, with their questions and suggestions, in the chosen order (null for new ones)
+function keptCats() {
+  const old = ED.cats || [], sugg = {};
+  const cats = ED.chosen.map((i, k) => {
+    const { name, type } = ED.ideas[i], j = old.findIndex((cat) => cat.name.trim().toLowerCase() === name.toLowerCase());
+    if (j < 0) return null;
+    const cat = { ...old[j], name };
+    if ((cat.type || '') === (type || '') && ED.sugg && ED.sugg[j]) sugg[k] = ED.sugg[j];
+    if (type) cat.type = type; else delete cat.type;
+    return cat;
+  });
+  return { cats, sugg };
 }
 // A new set's category renamed on the questions page keeps its chosen idea in step
 function renameIdea(cat, name) {
@@ -1967,10 +1983,10 @@ function fillSuggestionPictures() {
   for (const o of suggState(c).list) {
     if (o.points !== pt || !o.a || picList(cat, o) || o.img) continue;
     const term = picTerm(cat, o);
-    if (PIC_FOUND[term]) { setPicList(cat, o, '', PIC_FOUND[term].images); o.imgsFrom = PIC_FOUND[term].source; changed = true; continue; }
+    if (PIC_FOUND[term]) { setPicList(cat, o, '', PIC_FOUND[term].images); if (cat.type !== 'still') o.imgsFrom = PIC_FOUND[term].source; changed = true; continue; }
     if (PIC_FAIL[term] || PIC_RUN[term]) continue;
     if (picFull()) break;
-    findPictures(cat, o).then((out) => { if (picTerm(cat, o) === term) { setPicList(cat, o, '', out.images); o.imgsFrom = out.source; } }).catch(() => { /* The row shows No picture */ })
+    findPictures(cat, o).then((out) => { if (picTerm(cat, o) === term) { setPicList(cat, o, '', out.images); if (cat.type !== 'still') o.imgsFrom = out.source; } }).catch(() => { /* The row shows No picture */ })
       .finally(() => { if (ED === ed) { keepEditor(); picRender(); } pumpPictures(); });
   }
   return changed;
@@ -2205,11 +2221,11 @@ function removeCategory(c) {
 }
 // Asks for the first 10 suggestions at each difficulty of each category, one category at a time, the open one first
 function fillSuggestions() {
-  // Writing a set by hand gets suggestions only when the host asks
+  // Only Build from scratch and edited sets, with Claude, for named categories
   if (!btView() || !AI_OK() || (ED.mode !== 'together' && !ED.editId)) return;
   if (ED.cats.some((_, c) => suggState(c).loading)) return;
   const order = [ED.tab || 0, ...ED.cats.map((_, c) => c).filter((c) => c !== (ED.tab || 0))];
-  const next = order.find((c) => !suggState(c).asked);
+  const next = order.find((c) => !suggState(c).asked && ED.cats[c].name.trim());
   if (next === undefined) return;
   askSuggestions(next, SUGGESTIONS_FIRST);
   fillSuggestions();
@@ -2686,7 +2702,7 @@ function tmdbHtml() {
       <div class="qa-head"><h2>🔑 TMDB key</h2>${closeX('tmdb-close')}</div>
       ${errorNote(t.error)}
       ${t.done ? `<p class="ed-done">${esc(t.done)}</p>` : ''}
-      <p class="ed-note">${TMDB_OK ? '✓ A key is set. Paste a new one to replace it.' : 'No key is set yet, so movie stills come from Claude searching the web.'}
+      <p class="ed-note">${TMDB_OK ? '✓ A key is set. Paste a new one to replace it.' : 'No key is set yet. Stills come from MovieStillsDB and the web; a key adds the TMDB tab.'}
         Copy the “API Read Access Token” from <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org’s API settings</a>.</p>
       <label class="ed-field">API Read Access Token <input type="password" data-tmdb-key value="${esc(t.value)}" autocomplete="off"></label>
       <p class="ed-note">The key is kept in tmdb-key.txt on this computer.</p>
@@ -3163,7 +3179,7 @@ const handlers = {
   'ed-autosave'() { AUTO.state = ''; autosave(); },
   'ed-mode'(b) { ED.mode = b.dataset.mode; render(); },
   'ed-start'() {
-    if (ED.mode !== 'surprise' && !AI_OK()) { ED.step = 'cats'; ED.error = ''; render(); return; }
+    if (!AI_OK()) { ED.mode = 'together'; ED.step = 'cats'; ED.error = ''; render(); return; }
     if (ED.mode === 'surprise') {
       return edBusy('Claude is writing your surprise quiz… this can take a minute or two', async () => {
         ED.result = await api('POST', 'ai/surprise', { ...edRequest(), count: +(ED.catCount || 6) }); ED.step = 'surprise-done';
@@ -3194,6 +3210,8 @@ const handlers = {
     const input = document.querySelector('[data-ed="own"]'), name = (input ? input.value : ED.own || '').trim();
     if (!name) return;
     let i = ED.ideas.findIndex((idea) => idea.name.toLowerCase() === name.toLowerCase());
+    const type = i < 0 ? ED.ownType : ED.ideas[i].type;
+    if (type === 'ballpark' && !ED.chosen.includes(i) && ED.chosen.some((j) => ED.ideas[j].type === 'ballpark')) { toast('Only one closest-wins category can be chosen'); return; }
     if (i < 0) { ED.ideas.push({ name, ...(ED.ownType ? { type: ED.ownType } : {}), example: { q: '', a: '' } }); i = ED.ideas.length - 1; }
     if (!ED.chosen.includes(i) && ED.chosen.length < SET_CAT_MAX) ED.chosen.push(i);
     ED.own = ''; ED.ownType = ''; render();
@@ -3226,22 +3244,22 @@ const handlers = {
   },
   async 'ed-draft'() {
     if (ED.chosen.filter((i) => ED.ideas[i].type === 'ballpark').length > 1) { toast('Only one closest-wins category can be chosen'); return; }
-    // Without Claude the chosen categories start blank, keeping questions already written
-    if (!AI_OK()) {
-      const old = ED.cats || [];
-      ED.cats = ED.chosen.map((i) => {
-        const { name, type } = ED.ideas[i], had = old.find((cat) => cat.name.trim().toLowerCase() === name.toLowerCase());
-        const cat = had ? { ...had, name } : { ...blankCat(), name };
-        if (type) cat.type = type; else delete cat.type;
-        return cat;
-      });
-      ED.panel = null; ED.step = 'questions'; ED.tab = 0; ED.sugg = {}; ED.error = ''; render();
+    const kept = keptCats();
+    const fresh = ED.chosen.map((i, k) => (kept.cats[k] ? null : { name: ED.ideas[i].name, ...(ED.ideas[i].type ? { type: ED.ideas[i].type } : {}) })).filter(Boolean);
+    const done = (made) => {
+      let n = 0;
+      ED.cats = kept.cats.map((cat) => { if (cat) return cat; const k = n++; return made[k] || { ...blankCat(), ...fresh[k] }; });
+      ED.sugg = kept.sugg; ED.panel = null; ED.step = 'questions'; ED.tab = 0; ED.error = '';
+    };
+    // Without Claude the new categories start blank
+    if (!AI_OK() || !fresh.length) {
+      done([]);
+      render();
+      if (AI_OK()) fillSuggestions();
       return;
     }
-    await edBusy(`Claude is writing ${ED.chosen.length * VALUES.length} questions… this can take a minute or two`, async () => {
-      const cats = ED.chosen.map((i) => ({ name: ED.ideas[i].name, ...(ED.ideas[i].type ? { type: ED.ideas[i].type } : {}) }));
-      ED.cats = (await api('POST', 'ai/questions', { ...edRequest(), categories: cats })).categories;
-      ED.panel = null; ED.step = 'questions'; ED.tab = 0; ED.sugg = {};
+    await edBusy(`Claude is writing ${fresh.length * VALUES.length} questions… this can take a minute or two`, async () => {
+      done((await api('POST', 'ai/questions', { ...edRequest(), categories: fresh })).categories || []);
     });
     if (ED && ED.step === 'questions') fillSuggestions();
   },
@@ -3750,7 +3768,7 @@ document.addEventListener('click', (e) => {
   if (MENU && (!b || b.dataset.act !== 'menu')) { MENU = false; if (!b || b.disabled) render(); }
   // A click outside the type menu closes it
   const typeMenuOff = ED && ED.typeMenu && !e.target.closest('.type-menu') && !(b && b.dataset.act === 'type-menu');
-  if (typeMenuOff) { ED.typeMenu = null; if (!b || b.disabled) render(); }
+  if (typeMenuOff) { ED.typeMenu = null; if (!b || b.disabled) { const m = $('.type-menu'); if (m) m.remove(); } }
   // A click outside the help popup closes it
   if (ED && ED.aiHelp && !e.target.closest('.ai-help') && !(b && b.dataset.act === 'ai-help')) { ED.aiHelp = false; if (!b || b.disabled) render(); }
   if (!b || b.disabled) return;
@@ -4969,7 +4987,7 @@ async function restoreUi() {
     // Suggestion requests that were on their way are sent again
     Object.entries(ed.sugg || {}).forEach(([c, st]) => { if (st.loading) { st.loading = false; resend.push([+c, st.pending || { count: SUGGESTIONS_FIRST }]); } });
     // A song search that was on its way is run again
-    if (ed.panel && ed.panel.kind === 'picture') { searching = (ed.panel.searching || {})[ed.panel.src || '']; ed.panel.searching = {}; }
+    if (ed.panel && ed.panel.kind === 'picture') { const was = ed.panel.searching; searching = typeof was === 'string' ? was : (was || {})[ed.panel.src || '']; ed.panel.searching = {}; }
     else if (ed.panel && ed.panel.searching) { searching = ed.panel.searching; ed.panel.searching = false; }
     if (ed.panel) ed.panel.linkBusy = false;
     if (ed.leaving) ed.error = '';

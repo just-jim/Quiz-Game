@@ -7,6 +7,7 @@ Start it with start-quiz.command or `python3 quiz-server.py`.
 """
 import hashlib
 import html
+import http.client
 import ipaddress
 import json
 import os
@@ -761,8 +762,8 @@ def msdb_items(page_html):
     return [i for i in items if isinstance(i, dict)] if isinstance(items, list) else []
 
 
-def msdb_stills(title, year=None, page=1):
-    """Picture links from one page of a film's MovieStillsDB stills."""
+def msdb_film(title, year=None):
+    """The MovieStillsDB page of a film, by year then exact name."""
     try:
         films = json.loads(fetch(f"{MSDB}/api/search?{urlencode({'query': title})}", 20, MSDB_HEADERS))
     except (ApiError, OSError, ValueError):
@@ -772,12 +773,18 @@ def msdb_stills(title, year=None, page=1):
         raise ApiError(502, "MovieStillsDB has no stills for this film. Try the TMDB or Web tab.")
     film = next((f for f in films if year and str(f.get("meta") or "").strip().startswith(year)), None)
     film = film or next((f for f in films if str(f.get("name") or "").strip().lower() == title.strip().lower()), films[0])
+    return film["url"]
+
+
+def msdb_stills(film_url, page=1):
+    """Picture links from one page of a film's MovieStillsDB stills, and how many pictures the page listed."""
     try:
-        raw = fetch(f"{MSDB}{film['url']}?page={page}", 20, MSDB_HEADERS)
-    except (ApiError, OSError):
+        raw = fetch(f"{MSDB}{film_url}?page={page}", 20, MSDB_HEADERS)
+    except (ApiError, OSError, ValueError, http.client.InvalidURL):
         raise ApiError(502, "MovieStillsDB didn't answer. Try the TMDB or Web tab.")
+    items = msdb_items(raw.decode("utf-8", "replace"))
     links = []
-    for item in msdb_items(raw.decode("utf-8", "replace")):
+    for item in items:
         category = item.get("category")
         name = str(category.get("name") or "").lower() if isinstance(category, dict) else ""
         preview = item.get("preview")
@@ -785,9 +792,7 @@ def msdb_stills(title, year=None, page=1):
         if item.get("has_nudity") or any(w in name for w in MSDB_SKIP) or not isinstance(path, str):
             continue
         links.append(path)
-    if not links and page == 1:
-        raise ApiError(502, "MovieStillsDB has no stills for this film. Try the TMDB or Web tab.")
-    return links
+    return links, len(items)
 
 
 # What Claude is asked to find for each picture type
@@ -1061,20 +1066,22 @@ class App:
         elif source == "web":
             links = self.web_images(kind, title, context)
         else:
-            # The page after those already shown, then the next while a page has nothing new
+            # From the page the shown stills reach, past pages with nothing new, until a page lists nothing
+            film = msdb_film(title, year)
             first = 1 + len(skip) // MSDB_PAGE_SIZE
             for page in range(first, first + 4):
-                found = msdb_stills(title, year, page)
-                if not found:
+                found, listed = msdb_stills(film, page)
+                if page == 1 and not found:
+                    raise ApiError(502, "MovieStillsDB has no stills for this film. Try the TMDB or Web tab.")
+                if not listed:
                     break
                 links += found
                 if [u for u in found if u not in skip]:
                     break
-        links = [(u, source) for u in links]
         candidates = []
-        for url, source in links:
-            if url not in skip and url not in [c[0] for c in candidates]:
-                candidates.append((url, source))
+        for url in links:
+            if url not in skip and url not in candidates:
+                candidates.append(url)
 
         def works(url):
             try:
@@ -1091,14 +1098,15 @@ class App:
                     i = next(todo, None)
                     if i is None:
                         break
-                    running[pool.submit(works, candidates[i][0])] = i
+                    running[pool.submit(works, candidates[i])] = i
                 if not running:
                     break
                 done, _ = wait(running, return_when=FIRST_COMPLETED)
                 for f in done:
                     ok[running.pop(f)] = f.result()
-        good = [c for i, c in enumerate(candidates) if ok.get(i)][:6]
-        images = [c[0] for c in good]
+        images = [c for i, c in enumerate(candidates) if ok.get(i)][:6]
+        if not images and source == "msdb" and candidates:
+            raise ApiError(502, "MovieStillsDB didn't answer. Try the TMDB or Web tab.")
         if not images:
             raise ApiError(502, "No pictures found. Try again or paste a link.")
         return {"images": images, "source": source}
