@@ -11,6 +11,7 @@ import http.client
 import ipaddress
 import json
 import os
+import random
 import re
 import shutil
 import socket
@@ -41,6 +42,11 @@ PNG_TYPES = ("logo", "figure")
 TYPES = (None, "music", "theme", "ballpark", *PICTURE_TYPES)
 # Category types Claude may suggest, the ones the page offers
 IDEA_TYPES = ("music", "theme", "ballpark", "still", "logo", "zoom")
+# How likely Surprise me makes each category type
+SURPRISE_WEIGHTS = {None: 40, "music": 10, "theme": 10, "ballpark": 10, "still": 10, "logo": 10, "zoom": 10}
+# How Surprise me names each type to Claude
+SURPRISE_LABELS = {None: "normal questions", "music": "song clips", "theme": "theme tunes", "ballpark": "closest wins",
+                   "still": "movie stills", "logo": "logos", "zoom": "zoomed photos"}
 # Category types whose answers are titles that keep their brackets and dashes
 TITLE_TYPES = (*CLIP_TYPES, "still")
 # How many categories a set can have
@@ -1031,6 +1037,13 @@ def question_shape(n):
     )
 
 
+def surprise_types(count, rng=random):
+    """A type for each Surprise me category, drawn by weight, with at most one closest-wins category."""
+    kinds = rng.choices(list(SURPRISE_WEIGHTS), weights=list(SURPRISE_WEIGHTS.values()), k=count)
+    first = kinds.index("ballpark") if "ballpark" in kinds else count
+    return [None if k == "ballpark" and i > first else k for i, k in enumerate(kinds)]
+
+
 def question_key(q, kind=None):
     """Text that identifies a question: the answer for songs and pictures, else the question, ignoring case, accents and punctuation."""
     text = str((q or {}).get("a" if kind in CLIP_TYPES + PICTURE_TYPES else "q") or "")
@@ -1611,10 +1624,14 @@ class App:
         except (TypeError, ValueError):
             count = 6
         wish = str(req.get("wish") or "").strip()[:500]
+        kinds = surprise_types(count)
+        listing = ", ".join(f"category {i}: {SURPRISE_LABELS[k]}" + (f' (type "{k}")' if k else "")
+                            for i, k in enumerate(kinds, 1))
         body = (
-            f"{describe_group(req)}\nChoose {count} varied categories yourself and write the whole quiz. Leave out music "
-            "and theme tune categories, movie still categories and logo categories unless the request asks for them. Give the set a short, fun name."
-            + (f"\nThe host's extra instructions, which every category and question must follow: {wish}" if wish else "")
+            f"{describe_group(req)}\nChoose {count} varied categories yourself and write the whole quiz. Give the categories "
+            f"these types, in this order: {listing}. Give the set a short, fun name."
+            + (f"\nThe host's extra instructions, which every category and question must follow, and which win over the "
+               f"types above if they name types: {wish}" if wish else "")
             + self.existing_note()
         )
         out = pure_answers(self._ask("surprise", body, question_shape(count)))
@@ -1627,9 +1644,33 @@ class App:
             raise ApiError(502, "Claude's quiz was incomplete. Please try again.")
         out = {**clean_set(out)}
         out["categories"] = self._no_repeats(out["categories"], req)
-        sid = self.save_set(out)["id"]
-        data = self.store.get_set(sid)
-        return {"id": sid, "name": data["name"], "categoryNames": [c["name"] for c in data["categories"]]}
+        self.fill_pictures(out)
+        saved = self.save_set(out)
+        sid, data = saved["id"], saved["set"]
+        answer = {"id": sid, "name": data["name"], "categoryNames": [c["name"] for c in data["categories"]]}
+        if saved.get("note"):
+            answer["note"] = saved["note"]
+        return answer
+
+    def fill_pictures(self, data):
+        """Gives each picture question without one the first picture found, with Claude's crop or covers."""
+        todo = [(cat["type"], q) for cat in data["categories"] if cat.get("type") in PICTURE_TYPES
+                for q in cat["qs"] if not q.get("img")]
+
+        def fill(kind, q):
+            try:
+                req = {"type": kind, "a": q.get("a"), "h": q.get("h")}
+                url = self.find_images({**req, "source": "msdb"} if kind == "still" else req)["images"][0]
+                img = {"url": url}
+                if kind in ("zoom", "logo"):
+                    img.update(self.auto_picture({"type": kind, "url": url, "a": q.get("a")}))
+                q["img"] = img
+            except (ApiError, OSError, ValueError, IndexError, KeyError):
+                pass
+
+        # At most 3 questions at a time
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            list(pool.map(lambda job: fill(*job), todo))
 
     def set_active_set(self, req):
         sid = req.get("set")

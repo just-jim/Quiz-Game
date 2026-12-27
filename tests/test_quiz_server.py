@@ -2,11 +2,13 @@ import html
 import importlib.util
 import json
 import os
+import random
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("quiz_server", ROOT / "quiz-server.py")
@@ -1179,16 +1181,8 @@ class ClaudeTests(unittest.TestCase):
         out = self.app.ai_categories({"group": "friends"})["categories"]
         self.assertNotIn("Hits", [c["name"] for c in out])
 
-    def test_question_shape_offers_theme_and_surprise_leaves_it_out(self):
+    def test_question_shape_offers_theme(self):
         self.assertIn('"theme"', qs.question_shape(6))
-        prompts = []
-        def ask(task, body, shape, quality=None):
-            prompts.append(body)
-            raise qs.ApiError(502, "stop")
-        self.app._ask = ask
-        with self.assertRaises(qs.ApiError):
-            self.app.ai_surprise({})
-        self.assertIn("Leave out music and theme", prompts[0])
 
     def test_still_suggestions_are_titles_with_the_year(self):
         prompts = []
@@ -1214,16 +1208,8 @@ class ClaudeTests(unittest.TestCase):
         self.assertEqual(sum(c.get("type") == "theme" for c in out), 1)
         self.assertEqual(sum(c.get("type") in ("still", "theme") for c in out), 3)
 
-    def test_question_shape_offers_still_and_surprise_leaves_it_out(self):
+    def test_question_shape_offers_still(self):
         self.assertIn('"still"', qs.question_shape(6))
-        prompts = []
-        def ask(task, body, shape, quality=None):
-            prompts.append(body)
-            raise qs.ApiError(502, "stop")
-        self.app._ask = ask
-        with self.assertRaises(qs.ApiError):
-            self.app.ai_surprise({})
-        self.assertIn("movie still", prompts[0])
 
     def test_logo_suggestions_are_brand_names_with_a_hint(self):
         seen = {}
@@ -1298,16 +1284,8 @@ class ClaudeTests(unittest.TestCase):
     def test_question_shape_offers_zoom(self):
         self.assertIn('"zoom"', qs.question_shape(6))
 
-    def test_question_shape_offers_logo_and_surprise_leaves_it_out(self):
+    def test_question_shape_offers_logo(self):
         self.assertIn('"logo"', qs.question_shape(6))
-        prompts = []
-        def ask(task, body, shape, quality=None):
-            prompts.append(body)
-            raise qs.ApiError(502, "stop")
-        self.app._ask = ask
-        with self.assertRaises(qs.ApiError):
-            self.app.ai_surprise({})
-        self.assertIn("logo categories", prompts[0])
 
     def test_extract_json_from_fenced_text(self):
         self.assertEqual(qs.extract_json('Sure!\n```json\n{"a": 1}\n```'), {"a": 1})
@@ -1588,6 +1566,72 @@ class ClaudeTests(unittest.TestCase):
         # Out of range counts are kept within the limits
         shutil.rmtree(self.dir / "question-sets" / out["id"])
         self.assertEqual(len(self.app.ai_surprise({"count": 40})["categoryNames"]), qs.MAX_CATS)
+
+    def test_surprise_types_follow_the_weights_and_allow_one_closest_wins(self):
+        rng = random.Random(7)
+        draws = [qs.surprise_types(8, rng) for _ in range(500)]
+        flat = [t for d in draws for t in d]
+        self.assertTrue(all(len(d) == 8 for d in draws))
+        self.assertTrue(0.33 < flat.count(None) / len(flat) < 0.5)
+        self.assertTrue(all(d.count("ballpark") <= 1 for d in draws))
+        self.assertTrue({"music", "theme", "still", "logo", "zoom", "ballpark"} <= set(flat))
+
+    def test_surprise_tells_claude_each_categorys_type(self):
+        prompts = []
+        def ask(task, body, shape, quality=None):
+            prompts.append(body)
+            raise qs.ApiError(502, "stop")
+        self.app._ask = ask
+        with mock.patch.object(qs, "surprise_types", lambda n, rng=random: [None, "zoom", "logo", None, "music", None]):
+            with self.assertRaises(qs.ApiError):
+                self.app.ai_surprise({"count": 6})
+        body = prompts[0]
+        self.assertIn("category 1: normal questions", body)
+        self.assertIn("category 2: zoomed photo", body)
+        self.assertIn("category 3: logo", body)
+        self.assertIn("category 5: song clips", body)
+        self.assertNotIn("Leave out", body)
+
+    def _surprise_with_pictures(self, find):
+        cats = [{"name": f"Cat {c}", "qs": [{"q": f"Q{c}{i}?", "a": f"A{c}{i}"} for i in range(5)]} for c in range(3)]
+        cats += [{"name": "Close Up", "type": "zoom", "qs": [{"a": f"Z{i}", "h": "Thing"} for i in range(5)]},
+                 {"name": "Brands", "type": "logo", "qs": [{"a": f"L{i}", "h": "Company"} for i in range(5)]},
+                 {"name": "Films", "type": "still", "qs": [{"a": f"S{i}", "h": "1975"} for i in range(5)]}]
+        self.app._ask = lambda task, body, shape, quality=None: {"name": "Pics", "categories": cats}
+        self.app.find_images = find
+        with mock.patch.object(qs, "surprise_types", lambda n, rng=random: [None, None, None, "zoom", "logo", "still"]):
+            out = self.app.ai_surprise({"count": 6})
+        return out, self.app.store.get_set(out["id"])
+
+    def test_surprise_fills_its_picture_categories_before_saving(self):
+        asked = []
+        def find(req):
+            asked.append(req)
+            return {"images": ["https://img.example/a.jpg", "https://img.example/b.jpg"], "source": "web"}
+        out, data = self._surprise_with_pictures(find)
+        pics = {c["type"]: c["qs"] for c in data["categories"] if c.get("type")}
+        for kind, questions in pics.items():
+            for q in questions:
+                self.assertEqual(q["img"]["url"], "https://img.example/a.jpg")
+                self.assertNotIn("checked", q["img"])
+                self.assertTrue(q["img"].get("file"))
+        self.assertTrue(all(q["img"].get("crop") for q in pics["zoom"]))
+        self.assertTrue(all(q["img"].get("cover") for q in pics["logo"]))
+        self.assertTrue(all("crop" not in q["img"] and "cover" not in q["img"] for q in pics["still"]))
+        self.assertEqual(len(asked), 15)
+        self.assertTrue(all(r["source"] == "msdb" for r in asked if r["type"] == "still"))
+        self.assertIn({"type": "zoom", "a": "Z0", "h": "Thing"}, asked)
+
+    def test_a_failed_surprise_picture_only_affects_that_question(self):
+        def find(req):
+            if req["a"] == "Z2":
+                raise qs.ApiError(502, "No pictures found.")
+            return {"images": ["https://img.example/a.jpg"], "source": "web"}
+        out, data = self._surprise_with_pictures(find)
+        zoom = next(c for c in data["categories"] if c.get("type") == "zoom")
+        self.assertNotIn("img", zoom["qs"][2])
+        self.assertTrue(all(q.get("img", {}).get("url") for r, q in enumerate(zoom["qs"]) if r != 2))
+        self.assertIn("Z2", out["note"])
 
     def _theme_file(self, tid, name):
         folder = self.dir / "themes"
