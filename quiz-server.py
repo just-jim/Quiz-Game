@@ -122,11 +122,80 @@ def clean_set(data):
             out["media"] = cat["media"]
         out["qs"] = [clean_question(q, cat.get("type")) for q in cat["qs"]]
         cats.append(out)
-    out = {"name": data["name"].strip(), "categories": cats}
+    out = {"name": data["name"].strip(), "draft": False, "categories": cats}
+    suggestions = clean_suggestions(data.get("suggestions"))
+    if suggestions:
+        out["suggestions"] = suggestions
     # A deleted set that the game history uses keeps its files but leaves the list
     if data.get("deleted") is True:
         out["deleted"] = True
     return out
+
+
+# Editor state that is not saved with a draft
+EDITOR_TRANSIENT = ("panel", "busy", "error", "result", "typeMenu", "aiHelp", "sugg", "cats")
+# Most suggestions kept for a category
+MAX_SUGGESTIONS = 200
+
+
+def validate_draft(data):
+    """Returns a list of problems; an empty list means the draft can be saved."""
+    if not isinstance(data, dict) or data.get("draft") is not True:
+        return ["the draft must be an object marked as a draft"]
+    errors = []
+    if not isinstance(data.get("name"), str):
+        errors.append("the draft name must be text")
+    cats = data.get("categories")
+    if not isinstance(cats, list) or len(cats) > MAX_CATS:
+        return errors + [f"a draft has at most {MAX_CATS} categories"]
+    for c, cat in enumerate(cats, 1):
+        if not isinstance(cat, dict) or not isinstance(cat.get("name"), str):
+            errors.append(f"category {c} needs a name")
+            continue
+        if cat.get("type") not in TYPES and cat.get("type") != "":
+            errors.append(f"category {c}: unknown type {cat.get('type')!r}")
+        qs = cat.get("qs")
+        if not isinstance(qs, list) or len(qs) > 5 or not all(isinstance(q, dict) for q in qs):
+            errors.append(f"category {c}: needs at most 5 questions")
+    if data.get("editor") is not None and not isinstance(data["editor"], dict):
+        errors.append("the editor state must be an object")
+    if data.get("suggestions") is not None and not isinstance(data["suggestions"], list):
+        errors.append("the suggestions must be a list")
+    return errors
+
+
+def clean_suggestions(value):
+    """The suggestion lists kept with a set: {name, list, hidden, steer} for each category."""
+    out = []
+    for item in value if isinstance(value, list) else []:
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str) or len(out) >= MAX_CATS:
+            continue
+        entry = {"name": item["name"]}
+        for key in ("list", "hidden"):
+            items = item.get(key)
+            entry[key] = [x for x in items if isinstance(x, dict)][:MAX_SUGGESTIONS] if isinstance(items, list) else []
+        entry["steer"] = item["steer"] if isinstance(item.get("steer"), str) else ""
+        out.append(entry)
+    return out
+
+
+def clean_draft(data):
+    """Keeps only the fields a draft stores; anything may be empty."""
+    cats = []
+    for cat in data["categories"]:
+        out = {"name": cat["name"].strip()}
+        if cat.get("type"):
+            out["type"] = cat["type"]
+        if cat.get("type") in CLIP_TYPES and isinstance(cat.get("clips"), str) and re.fullmatch(r"[a-z0-9-]+", cat["clips"]):
+            out["clips"] = cat["clips"]
+        if cat.get("type") in PICTURE_TYPES and isinstance(cat.get("media"), str) and re.fullmatch(r"[a-z0-9-]+", cat["media"]):
+            out["media"] = cat["media"]
+        out["qs"] = [clean_question({**q, "q": q.get("q") or "", "a": q.get("a") or ""}, cat.get("type")) for q in cat["qs"]]
+        cats.append(out)
+    editor = data.get("editor") if isinstance(data.get("editor"), dict) else {}
+    return {"name": data["name"].strip(), "draft": True, "categories": cats,
+            "editor": {k: v for k, v in editor.items() if k not in EDITOR_TRANSIENT},
+            "suggestions": clean_suggestions(data.get("suggestions"))}
 
 
 def clean_clip(clip, kind=None):
@@ -363,18 +432,22 @@ class Store:
     def list_sets(self):
         sets = []
         for sid in self.ids():
-            data = self.get_set(sid)
+            data = self.read_set(sid)
             if data and not data.get("deleted"):
                 updated = datetime.fromtimestamp(self._path(sid).stat().st_mtime).isoformat(timespec="seconds")
                 entry = {"id": sid, "name": data["name"], "updated": updated}
-                if any(c.get("type") in CLIP_TYPES for c in data["categories"]):
-                    entry["songs"] = True
-                if any(c.get("type") in PICTURE_TYPES for c in data["categories"]):
-                    entry["pictures"] = True
+                if data.get("draft") is True:
+                    entry["draft"] = True
+                else:
+                    if any(c.get("type") in CLIP_TYPES for c in data["categories"]):
+                        entry["songs"] = True
+                    if any(c.get("type") in PICTURE_TYPES for c in data["categories"]):
+                        entry["pictures"] = True
                 sets.append(entry)
         return sorted(sets, key=lambda s: s["name"].lower())
 
-    def get_set(self, sid):
+    def read_set(self, sid):
+        """Any set file, finished or draft, when it is valid."""
         path = self._path(sid)
         if not path or not path.exists():
             return None
@@ -383,25 +456,52 @@ class Store:
             data = json.loads(text[text.index("] = ") + 4: text.rindex("}") + 1])
         except (OSError, ValueError):
             return None
-        return data if not validate_set(data) else None
+        invalid = validate_draft(data) if isinstance(data, dict) and data.get("draft") is True else validate_set(data)
+        return None if invalid else data
+
+    def get_set(self, sid):
+        data = self.read_set(sid)
+        return data if data and data.get("draft") is not True else None
+
+    def get_draft(self, sid):
+        data = self.read_set(sid)
+        return data if data and data.get("draft") is True else None
+
+    def _new_id(self, name, fallback="set"):
+        base = slugify(name) if _text(name) else fallback
+        if base in RESERVED:
+            base = f"{base}-set"
+        sid, n = base, 2
+        while (self.root / sid).exists():
+            sid, n = f"{base}-{n}", n + 1
+        return sid
+
+    def _write(self, sid, data):
+        body = json.dumps(data, indent=2, ensure_ascii=False)
+        self._path(sid).parent.mkdir(exist_ok=True)
+        self._path(sid).write_text(f"(window.QUIZ_SETS = window.QUIZ_SETS || {{}})[{json.dumps(sid)}] = {body};\n", encoding="utf-8")
+        self.write_index()
 
     def save_set(self, data, sid=None):
         errors = validate_set(data)
         if errors:
             raise ApiError(400, "The set is not complete: " + "; ".join(errors) + ".")
         if sid is None:
-            base = slugify(data["name"])
-            if base in RESERVED:
-                base = f"{base}-set"
-            sid, n = base, 2
-            while (self.root / sid).exists():
-                sid, n = f"{base}-{n}", n + 1
+            sid = self._new_id(data["name"])
         elif not self._path(sid):
             raise ApiError(400, "That set id is not valid.")
-        body = json.dumps(clean_set(data), indent=2, ensure_ascii=False)
-        self._path(sid).parent.mkdir(exist_ok=True)
-        self._path(sid).write_text(f"(window.QUIZ_SETS = window.QUIZ_SETS || {{}})[{json.dumps(sid)}] = {body};\n", encoding="utf-8")
-        self.write_index()
+        self._write(sid, clean_set(data))
+        return sid
+
+    def save_draft(self, data, sid=None):
+        errors = validate_draft(data)
+        if errors:
+            raise ApiError(400, "The draft is not valid: " + "; ".join(errors) + ".")
+        if sid is None:
+            sid = self._new_id(data["name"], "unfinished-set")
+        elif not self._path(sid):
+            raise ApiError(400, "That set id is not valid.")
+        self._write(sid, clean_draft(data))
         return sid
 
     def get_settings(self):
@@ -421,22 +521,26 @@ class Store:
         self.index_file.write_text(f"window.QUIZ_SET_INDEX = {listing};\n", encoding="utf-8")
 
     def rename(self, sid, name):
-        data = self.get_set(sid)
+        data = self.read_set(sid)
         if not data:
             raise ApiError(404, "That question set wasn't found. It may have been deleted.")
         if not _text(name):
             raise ApiError(400, "The set needs a name.")
         data["name"] = name
-        self.save_set(data, sid)
+        if data.get("draft") is True:
+            self.save_draft(data, sid)
+        else:
+            self.save_set(data, sid)
 
     def delete(self, sid, keep=False):
         """Removes a set's folder, or with keep only marks it as deleted so its files stay for the game history."""
-        data = self.get_set(sid)
+        data = self.read_set(sid)
         if not data or data.get("deleted"):
             raise ApiError(404, "That question set wasn't found. It may have been deleted.")
-        if len(self.list_sets()) <= 1:
+        draft = data.get("draft") is True
+        if not draft and sum(1 for s in self.list_sets() if not s.get("draft")) <= 1:
             raise ApiError(400, "Keep at least one question set.")
-        if keep:
+        if keep and not draft:
             data["deleted"] = True
             self.save_set(data, sid)
         else:

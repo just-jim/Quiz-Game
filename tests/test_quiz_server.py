@@ -156,6 +156,16 @@ def sample_set(name="Test Set"):
     return {"name": name, "categories": cats}
 
 
+def draft_body(name="", cats=None):
+    return {"name": name, "categories": cats if cats is not None else [{"name": "Cat", "qs": [{"q": "", "a": ""}]}],
+            "editor": {"step": "questions", "group": "Family", "panel": {"x": 1}},
+            "suggestions": [{"name": "Cat", "list": [{"q": "Q", "a": "A", "points": 100}], "hidden": [], "steer": "easy"}]}
+
+
+def draft(name="", cats=None):
+    return {**draft_body(name, cats), "draft": True}
+
+
 class StoreTests(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
@@ -163,6 +173,62 @@ class StoreTests(unittest.TestCase):
 
     def tearDown(self):
         shutil.rmtree(self.dir)
+
+    def test_draft_without_name_is_saved_as_unfinished_set(self):
+        sid = self.store.save_draft(draft())
+        self.assertEqual(sid, "unfinished-set")
+        self.assertEqual(self.store.save_draft(draft()), "unfinished-set-2")
+        data = self.store.get_draft(sid)
+        self.assertIs(data["draft"], True)
+        self.assertEqual(data["editor"]["group"], "Family")
+        self.assertNotIn("panel", data["editor"])
+        self.assertEqual(data["suggestions"][0]["steer"], "easy")
+        self.assertIsNone(self.store.get_set(sid))
+
+    def test_draft_rejects_too_many_categories_or_questions(self):
+        self.assertTrue(qs.validate_draft(draft(cats=[{"name": "", "qs": []}] * 13)))
+        self.assertTrue(qs.validate_draft(draft(cats=[{"name": "C", "qs": [{"a": ""}] * 6}])))
+        self.assertFalse(qs.validate_draft(draft(cats=[])))
+        self.assertTrue(qs.validate_draft({"draft": True, "name": 5, "categories": []}))
+
+    def test_drafts_are_listed_with_the_draft_mark(self):
+        self.store.save_set(sample_set("Done"))
+        self.store.save_draft(draft("Half"))
+        listed = {s["name"]: s for s in self.store.list_sets()}
+        self.assertIs(listed["Half"]["draft"], True)
+        self.assertNotIn("draft", listed["Done"])
+        self.assertIn('"draft": true', (self.dir / "index.js").read_text())
+
+    def test_finished_sets_are_marked_and_keep_suggestions(self):
+        data = sample_set("Done")
+        data["suggestions"] = [{"name": "Cat 0", "list": [], "hidden": [{"q": "x", "a": "y"}], "steer": ""}]
+        sid = self.store.save_set(data)
+        saved = self.store.get_set(sid)
+        self.assertIs(saved["draft"], False)
+        self.assertEqual(saved["suggestions"][0]["hidden"][0]["a"], "y")
+
+    def test_old_sets_without_draft_mark_are_finished(self):
+        sid = self.store.save_set(sample_set("Old"))
+        path = self.dir / sid / "set.js"
+        path.write_text(path.read_text().replace('"draft": false,', ""))
+        self.assertIsNotNone(self.store.get_set(sid))
+        self.assertNotIn("draft", next(s for s in self.store.list_sets() if s["id"] == sid))
+
+    def test_rename_keeps_suggestions_and_finished(self):
+        data = sample_set("Done")
+        data["suggestions"] = [{"name": "Cat 0", "list": [], "hidden": [], "steer": "kids"}]
+        sid = self.store.save_set(data)
+        self.store.rename(sid, "Renamed")
+        saved = self.store.get_set(sid)
+        self.assertEqual((saved["name"], saved["draft"], saved["suggestions"][0]["steer"]), ("Renamed", False, "kids"))
+
+    def test_rename_and_delete_drafts(self):
+        self.store.save_set(sample_set("Done"))
+        sid = self.store.save_draft(draft("Half"))
+        self.store.rename(sid, "Half 2")
+        self.assertEqual(self.store.get_draft(sid)["name"], "Half 2")
+        self.store.delete(sid, keep=True)
+        self.assertFalse((self.dir / sid).exists())
 
     def test_validate_rejects_wrong_counts(self):
         bad = sample_set()
