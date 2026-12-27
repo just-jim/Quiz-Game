@@ -1545,7 +1545,7 @@ const typePill = (target, type) => `<button class="type-pill" data-act="type-men
 function typeMenuType(target) {
   if (target === 'own') return ED.ownType || '';
   if (target === 'newcat') return (ED.panel && ED.panel.type) || '';
-  const idea = ED.ideas[target.startsWith('jeo:') ? jeoIdea(ED.jeo.list[+target.split(':')[1]].name) : +target.split(':')[1]];
+  const idea = ED.ideas[target.startsWith('jeo:') ? jeoIdea(target.slice(4)) : +target.split(':')[1]];
   return (idea && idea.type) || '';
 }
 // The open type menu, placed under its pill after drawing
@@ -1557,7 +1557,7 @@ function typeMenuHtml() {
 // Puts the type menu under its pill, or above it, inside the window
 function placeTypeMenu() {
   const m = document.querySelector('.type-menu'); if (!m) return;
-  const pill = ED && ED.typeMenu && document.querySelector(`.type-pill[data-target="${ED.typeMenu.target}"]`);
+  const pill = ED && ED.typeMenu && document.querySelector(`.type-pill[data-target="${CSS.escape(ED.typeMenu.target)}"]`);
   if (!pill) { if (ED) ED.typeMenu = null; m.remove(); return; }
   const k = scaleK(), r = pill.getBoundingClientRect(), gap = 4 * k, edge = 8 * k, w = m.offsetWidth, h = m.offsetHeight;
   const top = r.bottom + gap + h <= innerHeight - edge ? r.bottom + gap : r.top - gap - h;
@@ -1655,7 +1655,7 @@ function jeoIdeasHtml() {
           <b>${esc(x.name)}</b>
           <small>🎯 ${x.count} question${x.count === 1 ? '' : 's'}</small>
         </button>
-        ${typePill(`jeo:${k}`, i >= 0 ? ED.ideas[i].type : '')}
+        ${typePill(`jeo:${esc(x.name)}`, i >= 0 ? ED.ideas[i].type : '')}
         </div>`;
   }).join('')}</div>`;
 }
@@ -1675,14 +1675,18 @@ function aiIdeasHtml() {
 }
 // Jeopardy categories for the players; more never repeats those shown
 async function loadJeopardy(more) {
-  const ed = ED, j = ed.jeo = ed.jeo || { list: [], loading: false, error: '', asked: false };
+  const ed = ED, j = ed.jeo = ed.jeo || { list: [], shown: [], loading: false, error: '', asked: false };
   if (j.loading) return;
+  j.shown = j.shown || j.list.map((x) => x.name);
   j.loading = true; j.error = ''; render();
   try {
-    const got = (await api('POST', 'jeopardy/categories', { ...edRequest(), exclude: more ? j.list.map((x) => x.name) : [], count: 12 })).categories;
-    const known = new Set(more ? j.list.map((x) => x.name) : []);
+    const got = (await api('POST', 'jeopardy/categories', { ...edRequest(), exclude: more ? j.shown : [], count: 12 })).categories;
+    const known = new Set(more ? j.shown : []);
     j.list = [...(more ? j.list : []), ...got.filter((x) => !known.has(x.name))];
+    j.shown = [...new Set([...j.shown, ...j.list.map((x) => x.name)])];
     j.asked = true;
+    // A menu for a card that is gone closes
+    if (!more && ed.typeMenu && ed.typeMenu.target.startsWith('jeo:') && !j.list.some((x) => x.name === ed.typeMenu.target.slice(4))) ed.typeMenu = null;
   } catch (err) { j.error = err.message; }
   j.loading = false;
   if (ED !== ed) return;
@@ -1693,11 +1697,15 @@ async function loadAiIdeas() {
   const ed = ED, st = ed.aiTab = ed.aiTab || { loading: false, error: '', asked: false };
   if (st.loading) return;
   st.loading = true; st.error = ''; render();
+  const ideas = ed.ideas;
   try {
     const got = (await api('POST', 'ai/categories', { ...edRequest(), exclude: ed.chosen.map((i) => ed.ideas[i].name) })).categories;
-    const known = new Set(ed.ideas.map((i) => i.name.toLowerCase()));
-    ed.ideas.push(...got.filter((i) => !known.has(i.name.toLowerCase())));
-    st.asked = true;
+    // Ideas asked for a list that was started again are dropped
+    if (ed.ideas === ideas) {
+      const known = new Set(ideas.map((i) => i.name.toLowerCase()));
+      ideas.push(...got.filter((i) => !known.has(i.name.toLowerCase())));
+      st.asked = true;
+    }
   } catch (err) { st.error = err.message; }
   st.loading = false;
   if (ED !== ed) return;
@@ -3893,9 +3901,9 @@ const handlers = {
     const input = document.querySelector('[data-ed="wish"]'); if (input) ED.wish = input.value;
     if (catTab() === 'jeo') return loadJeopardy(false);
     return edBusy('Asking the AI helper for category ideas…', async () => {
-      const keep = ED.chosen.map((i) => ED.ideas[i]);
+      const at = ED.ideas.map((_, i) => i).filter((i) => ED.chosen.includes(i) || ED.ideas[i].jeopardy || ED.ideas[i].own), keep = at.map((i) => ED.ideas[i]);
       const ideas = (await api('POST', 'ai/categories', { ...edRequest(), exclude: keep.map((i) => i.name) })).categories;
-      ED.ideas = [...keep, ...ideas]; ED.chosen = keep.map((_, i) => i);
+      ED.ideas = [...keep, ...ideas]; ED.chosen = ED.chosen.map((i) => at.indexOf(i));
     });
   },
   'ed-more'() {
@@ -3930,7 +3938,7 @@ const handlers = {
     if (target === 'own') ED.ownType = type;
     else if (target === 'newcat') ED.panel.type = type;
     else {
-      const i = target.startsWith('jeo:') ? jeoIdeaFor(ED.jeo.list[+target.split(':')[1]].name) : +target.split(':')[1], idea = ED.ideas[i];
+      const i = target.startsWith('jeo:') ? jeoIdeaFor(target.slice(4)) : +target.split(':')[1], idea = ED.ideas[i];
       if (type === 'ballpark' && ED.chosen.includes(i) && ED.chosen.some((j) => j !== i && ED.ideas[j].type === 'ballpark')) toast('Only one closest-wins category can be chosen');
       else if (type) idea.type = type; else delete idea.type;
     }

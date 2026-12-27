@@ -59,7 +59,7 @@ The players hear the clip once, and the timer starts when it ends. The host can 
    On other systems, run `python3 quiz-server.py` from the project folder instead.
 3. The game opens in your browser. Keep the small window that started it open while you use it.
 4. In ⚙️ → **Question sets** → **Set**, choose:
-   - **Build from scratch**: works with or without the AI helper. Choose or add your own categories and write or review every question. The chosen categories fill the slots at the top: click one to take it out, or click the first empty slot to add your own. Below, **🎯 Jeopardy** suggests categories from the real Jeopardy questions in `jeopardy_real_questions.json` and **💡 AI ideas** has the AI helper's own ideas. With the AI helper it picks Jeopardy categories that suit the players, drafts the questions and offers 10 suggestions at each difficulty to swap in, with more whenever you like.
+   - **Build from scratch**: works with or without the AI helper. Choose or add your own categories and write or review every question. The chosen categories fill the slots at the top: click one to take it out, or click the first empty slot to add your own. Below, **🎯 Jeopardy** suggests categories from the real Jeopardy questions in `jeopardy_real_questions.json` and, when the AI helper is available, **💡 AI ideas** has its own ideas. With the AI helper it picks Jeopardy categories that suit the players, drafts the questions and offers 10 suggestions at each difficulty to swap in, with more whenever you like.
    - **Surprise me**: the AI helper writes the whole quiz without showing you, so you can play too.
 5. In ⚙️ → **Themes**, describe a new look and press **Make theme**.
 
