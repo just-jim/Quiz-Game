@@ -1155,7 +1155,7 @@ class PictureTests(unittest.TestCase):
         MSDB["search"] = b"[]"
         with self.assertRaises(qs.ApiError) as e:
             self.app.find_images({"type": "still", "a": "Jaws"})
-        self.assertIn("MovieStillsDB has no stills for this film.", str(e.exception))
+        self.assertIn("MovieStillsDB has no frames for this film.", str(e.exception))
 
     def test_moviestillsdb_without_usable_stills_says_so(self):
         saved = json.loads(json.dumps(MSDB_ITEMS))
@@ -1164,11 +1164,11 @@ class PictureTests(unittest.TestCase):
             item["category"] = {"name": "Poster"}
         with self.assertRaises(qs.ApiError) as e:
             self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})
-        self.assertIn("MovieStillsDB has no stills for this film.", str(e.exception))
+        self.assertIn("MovieStillsDB has no frames for this film.", str(e.exception))
         MSDB_ITEMS[:] = []
         with self.assertRaises(qs.ApiError) as e:
             self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})
-        self.assertIn("MovieStillsDB has no stills for this film.", str(e.exception))
+        self.assertIn("MovieStillsDB has no frames for this film.", str(e.exception))
 
     def test_more_from_moviestillsdb_reads_the_next_page(self):
         first = self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})["images"]
@@ -1450,7 +1450,7 @@ class ClaudeTests(unittest.TestCase):
         out = self.app.ai_suggestions({"category": {"name": "Films", "type": "still"}, "count": 1, "points": 200})["options"][0]
         self.assertEqual((out["a"], out["h"]), ("Jaws", "1975"))
         self.assertNotIn("q", out)
-        self.assertIn("still", prompts[0].lower())
+        self.assertIn("movie frame", prompts[0].lower())
 
     def test_still_alternatives_need_no_q(self):
         self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Alien", "h": "1979"}]}

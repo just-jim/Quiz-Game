@@ -94,8 +94,9 @@
   .modal.people, .modal.stats-modal { width: min(1500px, 94vw); }
   .people-cols { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; }
   .people-cols h3, .stats-body h3 { margin: 4px 0 8px; font-size: clamp(15px, 1.1vw, 22px); color: var(--gold); }
-  .plist { display: flex; flex-direction: column; gap: 6px; max-height: 58vh; overflow-y: auto; padding-right: 4px; }
-  .prow { display: grid; grid-template-columns: minmax(9em, 12em) 1fr auto; gap: 10px; align-items: center; background: rgba(255,255,255,0.05); border-radius: 10px; padding: 8px 10px; font-size: clamp(13px, 0.95vw, 19px); }
+  .plist { display: flex; flex-direction: column; gap: 3px; max-height: 58vh; overflow-y: auto; padding-right: 4px; }
+  .prow { display: grid; grid-template-columns: minmax(9em, 12em) 1fr auto; gap: 6px; align-items: center; background: rgba(255,255,255,0.05); border-radius: 8px; padding: 3px 8px; font-size: clamp(13px, 0.95vw, 19px); }
+  .prow .ed-rename { height: 1.9em; padding: 0 0.5em; }
   .prow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ptools { display: flex; gap: 4px; }
   .padd { width: 100%; margin-bottom: 8px; }
@@ -133,7 +134,7 @@
   tr.gv-found-row.pu-double { --found: #ffc861; background: rgba(255,200,97,0.13); }
   tr.gv-found-row > td:first-child { box-shadow: inset 4px 0 0 var(--found); color: var(--found); font-weight: 800; }
   tr.gv-found-row .gv-cell.chose { background: transparent; }
-  .gv-chart polyline { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+  .gv-chart polyline { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
   table.gv-table td { vertical-align: top; }
   table.gv-table th:nth-child(2), table.gv-table td.gv-q { text-align: left; max-width: 34em; }
   table.gv-table td:first-child { width: 2em; }
@@ -766,7 +767,7 @@ const firstCats = (n) => SET_CATS.map((_, i) => i).slice(0, n);
 let HELPER = location.protocol === 'http:';
 // The AI tool the helper found, its name and what it can do (web, read, write)
 let AI = { tool: null, name: '', can: new Set() };
-// Whether the helper has a TMDB key for movie stills
+// Whether the helper has a TMDB key for movie frames
 let TMDB_OK = false;
 // Whether the helper has the real Jeopardy questions file
 let JEO_OK = false;
@@ -1351,7 +1352,7 @@ const MINUS = '<svg class="icon badge" viewBox="0 0 24 24"><circle cx="12" cy="1
 const closeX = (act) => `<button class="btn modal-x" data-act="${act}" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>`;
 const errorNote = (msg) => msg ? `<p class="ed-error">${esc(msg)}</p>` : '';
 const busyNote = (msg) => `<div class="ed-busy"><div class="ed-spinner"></div><p>${esc(msg)}</p></div>`;
-const typeBadge = (type) => type === 'choice' ? '<span class="ed-badge">🔢 multiple choice</span>' : type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie stills</span>' : type === 'logo' ? '<span class="ed-badge">🏷️ logos</span>' : type === 'zoom' ? '<span class="ed-badge">🔍 zoomed photos</span>' : type === 'figure' ? '<span class="ed-badge">👤 silhouettes</span>' : '';
+const typeBadge = (type) => type === 'choice' ? '<span class="ed-badge">🔢 multiple choice</span>' : type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie frames</span>' : type === 'logo' ? '<span class="ed-badge">🏷️ logos</span>' : type === 'zoom' ? '<span class="ed-badge">🔍 zoomed photos</span>' : type === 'figure' ? '<span class="ed-badge">👤 silhouettes</span>' : '';
 
 // A set as it would be saved, to tell whether the editor has changes
 const editedSet = (name, cats) => JSON.stringify(cleanSet({ name: String(name || '').trim(), categories: cats }));
@@ -1540,7 +1541,7 @@ const AI_TOOL_LIST = "<ul class=\"ai-tools\"><li><b>Claude Code</b> (Anthropic)<
 // How to get an AI helper when none was found
 const aiInstallHtml = () => `<p>The quiz helper is running, but no AI helper was found on this computer. Install one of these and sign in to it:</p>${AI_TOOL_LIST}
       <p>Then close the helper's window and start <b>start-quiz.command</b> again.</p>`;
-const CAT_TYPES = [['', '📝 Questions'], ['choice', '🔢 Multiple choice'], ['music', '🎵 Song clips'], ['theme', '🎼 Theme tune'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie still'], ['logo', '🏷️ Logos'], ['zoom', '🔍 Zoomed photo'], ['figure', '👤 Silhouette']];
+const CAT_TYPES = [['', '📝 Questions'], ['choice', '🔢 Multiple choice'], ['music', '🎵 Song clips'], ['theme', '🎼 Theme tune'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie frame'], ['logo', '🏷️ Logos'], ['zoom', '🔍 Zoomed photo'], ['figure', '👤 Silhouette']];
 // A category's type as a button that opens the type menu
 const typePill = (target, type) => `<button class="type-pill" data-act="type-menu" data-target="${target}">${(CAT_TYPES.find(([v]) => v === (type || '')) || CAT_TYPES[0])[1]} ▾</button>`;
 // The type the menu's pill shows
@@ -2156,22 +2157,22 @@ function playClipAt(r) {
   previewRender();
 }
 
-// Pictures in the editor: candidates from the helper, kept on the question as imgs (stills: imgsBy, per source) only while editing.
+// Pictures in the editor: candidates from the helper, kept on the question as imgs (movie frames: imgsBy, per source) only while editing.
 // Searches are shared by what they look for; at most 2 run at a time, and the picture panel's go first.
 const PIC_FOUND = {}, PIC_RUN = {}, PIC_FAIL = {}, picWaiting = [];
 const PIC_MAX = 2;
 let picBusy = false, picTimer = null;
-// Where movie stills are searched, the first one by default
+// Where movie frames are searched, the first one by default
 const STILL_SOURCES = [['msdb', 'MovieStillsDB'], ['tmdb', 'TMDB'], ['web', 'Web']];
-// The source a still search uses; other picture types have none
+// The source a movie frame search uses; other picture types have none
 const picSource = (cat, source) => cat.type === 'still' ? source || 'msdb' : '';
-// Whether a picture search needs the AI helper's web search: every type but stills, and the stills' Web tab
+// Whether a picture search needs the AI helper's web search: every type but movie frames, and their Web tab
 const picNeedsWeb = (cat, source) => cat.type !== 'still' || picSource(cat, source) === 'web';
 // Why the AI helper can't search the web for these pictures, or ''
 const picWebNote = (cat, source) => picNeedsWeb(cat, source) && !AI_CAN('web') ? `${aiCant('web')} Paste a picture link instead.` : '';
 // What a picture search looks for
 const picTerm = (cat, q, source) => `${cat.type}|${String(q.a || '').trim().toLowerCase()}|${String(q.h || '').trim()}${cat.type === 'still' ? `|${picSource(cat, source)}` : ''}`;
-// A question's candidates, from one source for stills
+// A question's candidates, from one source for movie frames
 const picList = (cat, q, source) => cat.type === 'still' ? (q.imgsBy || {})[picSource(cat, source)] : q.imgs;
 function setPicList(cat, q, source, list) {
   if (cat.type === 'still') q.imgsBy = { ...(q.imgsBy || {}), [picSource(cat, source)]: list }; else q.imgs = list;
@@ -2430,7 +2431,7 @@ function picturePanelHtml(p, cat) {
           ${errorNote(p.linkError)}
           ${searching ? `<p class="muted bt-wait">Finding pictures…${from === 'msdb' || from === 'tmdb' ? '' : ' this can take a few minutes when the AI helper searches the web.'}</p>` : ''}
           ${errorNote((p.errors || {})[from])}
-          ${noKey ? '<p class="ed-note">Stills come from TMDB once you add its key in ⚙️ → 🔑 TMDB key.</p>' : ''}
+          ${noKey ? '<p class="ed-note">Movie frames come from TMDB once you add its key in ⚙️ → 🔑 TMDB key.</p>' : ''}
           ${noWeb ? `<p class="ed-note">${esc(noWeb)}</p>` : ''}
           ${grid}`;
   return `
@@ -3405,7 +3406,7 @@ function tmdbHtml() {
       <div class="qa-head"><h2>🔑 TMDB key</h2>${closeX('tmdb-close')}</div>
       ${errorNote(t.error)}
       ${t.done ? `<p class="ed-done">${esc(t.done)}</p>` : ''}
-      <p class="ed-note">${TMDB_OK ? '✓ A key is set. Paste a new one to replace it.' : 'No key is set yet. Stills come from MovieStillsDB and the web; a key adds the TMDB tab.'}
+      <p class="ed-note">${TMDB_OK ? '✓ A key is set. Paste a new one to replace it.' : 'No key is set yet. Movie frames come from MovieStillsDB and the web; a key adds the TMDB tab.'}
         Copy the “API Read Access Token” from <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org’s API settings</a>.</p>
       <label class="ed-field">API Read Access Token <input type="password" data-tmdb-key value="${esc(t.value)}" autocomplete="off"></label>
       <p class="ed-note">The key is kept in tmdb-key.txt on this computer.</p>
@@ -5022,7 +5023,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
   y = bullets([teamsLine.map((t, i) => R(t, i === 1 ? 'bold' : 'reg'))], y) + 3;
 
   y = heading('The board', y);
-  y += text([R(`${cats.length} categories of 5 questions, worth `), R('200 to 1000 points', 'bold'), R('. Harder questions are worth more.')], M + 12, y, CW - 12, { mult: 1.18 }) + 8;
+  y += text([R(`${cats.length} categories of 5 questions, worth `), R('200 to 1000 points', 'bold'), R('.')], M + 12, y, CW - 12, { mult: 1.18 }) + 8;
   const gap = 6, chipW = (CW - 12 - gap * 2) / 3, chipH = 24;
   cats.forEach((c, i) => {
     const cx = M + 12 + (i % 3) * (chipW + gap), cy = y + Math.floor(i / 3) * (chipH + gap);
@@ -5035,7 +5036,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
 
   y = heading('Each question', y);
   y = bullets([
-    [R('The team choosing names a category and points, e.g. '), R(`“${exampleCat} for 600”`, 'ital'), R('.')],
+    [R('The team choosing picks a category and points, e.g. '), R(`“${exampleCat} for 600”`, 'ital'), R('.')],
     [R('Every team', 'bold'), R(' writes an answer within '), R(`${timer} seconds`, 'bold'), R('.')],
     [R('Correct answer: you '), R('win the points', 'bold'), R('. Wrong answer: you '), R('lose a quarter of them', 'bold'), R('. Blank: nothing.')],
   ], y) + 3;
@@ -5048,21 +5049,21 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
 
   const puTop = y;
   y = heading(`${PU_ICON} Power-ups`, y + 10, pu);
-  y += text([R('Some questions hide a power-up for the team choosing them. Play it '), R('before the answer is revealed', 'bold'), R('. Each works once, and you can combine them.')], M + 12, y, CW - 12, { mult: 1.18 }) + 6;
+  y += text([R('Some questions hide a power-up for the team choosing them. Play it '), R('before the answer is revealed', 'bold'), R('. Each works once.')], M + 12, y, CW - 12, { mult: 1.18 }) + 6;
   y = bullets([
-    [...power('guess', 'bold', ': '), R('write a backup answer. It counts if your main one is wrong.')],
-    [...power('piggy', 'bold', ': '), R("copy another team's answer and score what they score, with no choosing bonus.")],
-    [...power('double', 'bold', ': '), R('your answer counts double, and so does a loss.')],
+    [...power('guess', 'bold', ': '), R('write a backup answer, used if your main one is wrong.')],
+    [...power('piggy', 'bold', ': '), R("copy another team's answer and score what they score.")],
+    [...power('double', 'bold', ': '), R('your answer counts double, a loss too.')],
   ], y, pu) + 4;
-  y += text([R('In this game: ', 'bold', 10.5, pu), ...POWER_KINDS.flatMap((k, n) => [R(`${n ? '  ·  ' : ''}${POWERS[k].count} × `), ...power(k)]), R(`  (${POWERUP_COUNT} in total)`, 'reg', 10.5, grey)], M + 12, y, CW - 12, { mult: 1.18 }) + 6;
+  y += text([R('In this game: ', 'bold', 10.5, pu), ...POWER_KINDS.flatMap((k, n) => [R(`${n ? '  ·  ' : ''}${POWERS[k].count} × `), ...power(k)])], M + 12, y, CW - 12, { mult: 1.18 }) + 6;
   rect(M - 8, puTop, CW + 16, y - puTop, { stroke: pu, radius: 8, lineWidth: 1 });
   y += 12;
 
   const special = [];
   if (music.length) special.push([R(lead(music.map((c) => c.name).join(' and ')), 'bold'), R('a short clip, played '), R('once', 'bold'), R('. The song wins the points, '), R(`the artist +${ARTIST_BONUS}`, 'bold'), R('.')]);
-  if (choices.length) special.push([R(lead(choices.map((c) => c.name).join(' and ')), 'bold'), R('choose one of the options given. '), R(`${POWERS.guess.name} can't be played here.`, 'bold')]);
-  if (themes.length) special.push([R('Theme tunes: ', 'bold'), R('a 5-second clip of a film or series theme, played '), R('once', 'bold'), R('. Name the film or series.')]);
-  if (stills) special.push([R('Movie stills: ', 'bold'), R('a frame from a film. Name the film.')]);
+  if (choices.length) special.push([R(lead(choices.map((c) => c.name).join(' and ')), 'bold'), R('pick one of the options. '), R(`${POWERS.guess.name} can't be played here.`, 'bold')]);
+  if (themes.length) special.push([R('Theme tunes: ', 'bold'), R('a short theme tune, played '), R('once', 'bold'), R('. Name the film or series.')]);
+  if (stills) special.push([R('Movie frames: ', 'bold'), R('a frame from a film. Name the film.')]);
   if (logos) special.push([R('Logos: ', 'bold'), R("a brand's logo with its name covered. Name the brand.")]);
   if (zooms) special.push([R('Zoomed photos: ', 'bold'), R('a close-up of part of a photo. Say what it shows.')]);
   if (figures) special.push([R('Silhouettes: ', 'bold'), R('the shape of a character or object. Name it.')]);

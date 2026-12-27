@@ -48,7 +48,7 @@ IDEA_TYPES = ("music", "theme", "ballpark", "choice", "still", "logo", "zoom", "
 SURPRISE_WEIGHTS = {None: 40, "music": 10, "theme": 10, "ballpark": 10, "still": 10, "logo": 10, "zoom": 10, "figure": 10}
 # How Surprise me names each type to the AI helper
 SURPRISE_LABELS = {None: "normal questions", "music": "song clips", "theme": "theme tunes", "ballpark": "closest wins",
-                   "still": "movie stills", "logo": "logos", "zoom": "zoomed photos", "figure": "silhouettes"}
+                   "still": "movie frames", "logo": "logos", "zoom": "zoomed photos", "figure": "silhouettes"}
 # Category types whose answers are titles that keep their brackets and dashes
 TITLE_TYPES = (*CLIP_TYPES, "still")
 # How many categories a set can have
@@ -1046,7 +1046,7 @@ def msdb_film(title, year=None):
         raise ApiError(502, "MovieStillsDB didn't answer. Try the TMDB or Web tab.")
     films = [f for f in films if isinstance(f, dict) and str(f.get("url") or "").startswith("/movies/")] if isinstance(films, list) else []
     if not films:
-        raise ApiError(502, "MovieStillsDB has no stills for this film. Try the TMDB or Web tab.")
+        raise ApiError(502, "MovieStillsDB has no frames for this film. Try the TMDB or Web tab.")
     film = next((f for f in films if year and str(f.get("meta") or "").strip().startswith(year)), None)
     film = film or next((f for f in films if str(f.get("name") or "").strip().lower() == title.strip().lower()), films[0])
     return film["url"]
@@ -1390,7 +1390,7 @@ CHOICE_NOTE = (" It is a multiple choice category: put the 3 or 4 options in the
 THEME_NOTE = (" It is a theme tune category: give films or series whose main theme is well known, the title as the answer "
               "and what it is (film or TV series and year) as the hint, with no question text.")
 
-STILL_NOTE = (" It is a movie still category: give films with a memorable, recognisable scene, well known at 200 and harder at 1000, "
+STILL_NOTE = (" It is a movie frame category: give films with a memorable, recognisable scene, well known at 200 and harder at 1000, "
               "the film's title only as the answer and the release year as the hint, with no question text.")
 
 LOGO_NOTE = (" It is a logos category: give brands with a well-known logo, well known at 200 and harder at 1000. Prefer logos with a symbol "
@@ -1602,7 +1602,7 @@ class App:
             for page in range(first, first + 4):
                 found, listed = msdb_stills(film, page)
                 if page == 1 and not found:
-                    raise ApiError(502, "MovieStillsDB has no stills for this film. Try the TMDB or Web tab.")
+                    raise ApiError(502, "MovieStillsDB has no frames for this film. Try the TMDB or Web tab.")
                 if not listed:
                     break
                 links += found
@@ -1972,7 +1972,7 @@ class App:
                 "language, guessing and logic, pop culture, everyday mysteries, light-hearted, music). Mix classic trivia "
                 "with other kinds. Don't suggest song or estimation categories: the game always offers Name That Tune and "
                 "Ballpark It. You may suggest up to 2 categories of film or series theme tunes, each with \"type\": \"theme\", "
-                "and up to 2 of movie stills (a frame from a film), each with \"type\": \"still\", "
+                "and up to 2 of movie frames (a frame from a film), each with \"type\": \"still\", "
                 "and up to 2 of brand logos (teams see a logo with its name covered), each with \"type\": \"logo\", "
                 "and up to 2 of zoomed photos (teams see a close-up of a photo and name what it shows), each with \"type\": \"zoom\", "
                 "and up to 2 of silhouettes (teams see a character or object as a black outline and name it), each with \"type\": \"figure\", "
