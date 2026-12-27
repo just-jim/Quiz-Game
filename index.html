@@ -1006,7 +1006,7 @@ function timeUp() {
 // A power-up card can be used whenever a team holds one
 function canUseCards() {
   const cur = S.current;
-  return !!cur && cur.step === 'question' && S.teams.some((t) => t.cards > 0 || t.piggy > 0 || t.doubles > 0);
+  return !!cur && cur.step === 'question' && S.teams.some((t) => (t.cards > 0 && !noGuess(cur)) || t.piggy > 0 || t.doubles > 0);
 }
 function askAboutCards() {
   timerStop(); stopClip();
