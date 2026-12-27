@@ -1475,6 +1475,19 @@ function editorHtml() {
 // The questions step shows each category's questions next to its suggestions
 const btView = () => !!(ED && ED.cats);
 // One category's questions next to the suggestions for it: Claude's when it is available, and any the host writes
+// Why a saved set's category cannot be removed, or '' when it can
+function removeBlock(c) {
+  if (ED.cats.length <= SET_CAT_MIN) return `A set needs at least ${SET_CAT_MIN} categories`;
+  const playing = ACTIVE && ED.editId === ACTIVE.id && S.phase !== 'setup' && CATS.some((k) => k.name === ED.cats[c].name);
+  return playing ? 'In the game being played' : '';
+}
+// The remove button of a saved set's category, or its confirmation
+function removeHtml(c) {
+  if (!ED.editId) return '';
+  const why = removeBlock(c);
+  if (ED.delCat === c && !why) return ` <span class="ed-warn-inline">Remove this category and its questions?</span> <button class="btn ed-mini danger" data-act="ed-cat-del-yes" data-c="${c}">🗑 Remove</button> <button class="btn ed-mini" data-act="ed-cat-del" data-c="">Keep</button>`;
+  return ` <button class="btn ed-mini" data-act="ed-cat-del" data-c="${c}" ${why ? `disabled title="${esc(why)}"` : ''}>🗑 Remove</button>`;
+}
 function btHtml() {
   const e = ED, c = e.tab || 0, cat = e.cats[c], music = cat.type === 'music', st = suggState(c), pt = e.ptab || VALUES[0];
   listChosen(c);
@@ -1502,10 +1515,10 @@ function btHtml() {
     </span>`;
   };
   return `
-    <div class="bt-tabs">${e.cats.map((k, i) => `<button class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${esc(k.name)}</button>`).join('')}</div>
+    <div class="bt-tabs">${e.cats.map((k, i) => `<button class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${esc(k.name)}</button>`).join('')}${e.editId && e.cats.length < SET_CAT_MAX ? '<button class="btn bt-tab bt-tab-add" data-act="ed-cat-newpanel" title="Add a category" aria-label="Add a category">+</button>' : ''}</div>
     <div class="bt-cols">
       <div class="bt-col">
-        <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)} <button class="btn ed-mini" data-act="ed-cat" data-c="${c}">✎ Rename</button>${music && e.editId && HELPER ? ` <button class="btn ed-mini" data-act="ed-trim" title="Trim this set's song clips">✂ Song clips</button>` : ''}</h3>
+        <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)} <button class="btn ed-mini" data-act="ed-cat" data-c="${c}">✎ Rename</button>${removeHtml(c)}${music && e.editId && HELPER ? ` <button class="btn ed-mini" data-act="ed-trim" title="Trim this set's song clips">✂ Song clips</button>` : ''}</h3>
         ${cat.qs.map((q, r) => `
         <div class="bt-q-row" data-qrow="${r}">
         <span class="qa-pts">${VALUES[r]}</span>
@@ -1754,6 +1767,16 @@ const sortSuggestions = (st) => st.list.sort((x, y) => x.points - y.points);
 // Suggestions for each category: { list, hidden (not wanted), steer (the host's direction), loading, asked, error }
 const suggState = (c) => ED.sugg[c] || (ED.sugg[c] = { list: [], hidden: [], loading: false, asked: false, error: '' });
 const SUGGESTIONS_FIRST = 10;
+// Takes a category out of the set; the suggestions of the later ones move down with them
+function removeCategory(c) {
+  if (removeBlock(c)) return;
+  ED.cats.splice(c, 1);
+  const sugg = {};
+  Object.keys(ED.sugg).forEach((k) => { if (+k < c) sugg[k] = ED.sugg[k]; else if (+k > c) sugg[k - 1] = ED.sugg[k]; });
+  ED.sugg = sugg; ED.delCat = null; ED.panel = null; ED.error = '';
+  const tab = ED.tab || 0;
+  ED.tab = Math.min(tab > c ? tab - 1 : tab, ED.cats.length - 1);
+}
 // Asks for the first 10 suggestions at each difficulty of each category, one category at a time, the open one first
 function fillSuggestions() {
   // Writing a set by hand gets suggestions only when the host asks
@@ -1810,6 +1833,15 @@ function panelHtml() {
         <h3>Rename the category</h3>
         <label class="ed-field">Category name <input type="text" data-panel="name" value="${esc(cat.name)}" maxlength="40"></label>
         <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="ed-cat-apply">Save name</button></div>
+      </div>`;
+  }
+  if (p.kind === 'newcat') {
+    return `
+      <div class="ed-panel">
+        <h3>Add a category</h3>
+        <label class="ed-field">Category name <input type="text" data-panel="name" value="" maxlength="40"></label>
+        <label class="ed-field">Type <select data-panel="type">${CAT_TYPES.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')}</select></label>
+        <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="ed-cat-new">Add category</button></div>
       </div>`;
   }
   if (p.kind === 'song') return songPanelHtml(p, cat);
@@ -2739,7 +2771,7 @@ const handlers = {
     });
     if (ED && ED.step === 'questions') fillSuggestions();
   },
-  'bt-tab'(b) { ED.tab = +b.dataset.c; render(); fillSuggestions(); },
+  'bt-tab'(b) { ED.tab = +b.dataset.c; ED.delCat = null; render(); fillSuggestions(); },
   'bt-use'(b) { useSuggestion(+b.dataset.i); render(); },
   // 10 suggestions at every difficulty the first time, then 10 more at the open difficulty
   'bt-more'() { const st = suggState(ED.tab || 0); st.asked ? askSuggestions(ED.tab || 0, 10, ED.ptab || VALUES[0]) : askSuggestions(ED.tab || 0, 10); },
@@ -2806,6 +2838,19 @@ const handlers = {
   'ed-edit'(b) { ED.panel = { kind: 'edit', c: +b.dataset.c, r: +b.dataset.r }; ED.error = ''; render(); },
   'ed-panel-close'() { ED.panel = null; ED.error = ''; render(); },
   'ed-cat'(b) { ED.panel = { kind: 'cat', c: +b.dataset.c }; ED.error = ''; render(); },
+  'ed-cat-newpanel'() { ED.panel = { kind: 'newcat' }; ED.error = ''; render(); const f = document.querySelector('[data-panel="name"]'); if (f) f.focus(); },
+  'ed-cat-new'() {
+    const name = ($('[data-panel="name"]').value || '').trim(), type = $('[data-panel="type"]').value;
+    ED.error = !name ? 'Give the category a name.'
+      : ED.cats.some((cat) => cat.name.trim().toLowerCase() === name.toLowerCase()) ? 'Give every category a different name.' : '';
+    if (!ED.error && ED.cats.length < SET_CAT_MAX) {
+      ED.cats.push({ ...blankCat(), name, ...(type ? { type } : {}) });
+      ED.tab = ED.cats.length - 1; ED.panel = null;
+    }
+    render(); fillSuggestions();
+  },
+  'ed-cat-del'(b) { ED.delCat = b.dataset.c === '' ? null : +b.dataset.c; render(); },
+  'ed-cat-del-yes'(b) { removeCategory(+b.dataset.c); render(); fillSuggestions(); },
   'ed-cat-apply'() {
     const c = ED.panel.c, name = ($('[data-panel="name"]').value || '').trim();
     ED.error = !name ? 'Give the category a name.'
