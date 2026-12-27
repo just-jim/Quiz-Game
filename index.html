@@ -1342,11 +1342,7 @@ function qaModalHtml() {
     <div class="modal qa">
       <div class="qa-head">
         <h2>📋 ${esc(VIEW.set.name)}</h2>
-        <div class="row">
-          <button class="btn" data-act="set-edit">✎ Edit this set</button>
-          <button class="btn" data-act="view-back">← Back to question sets</button>
-          ${closeX('qa-hide')}
-        </div>
+        <div class="row">${closeX('view-back')}</div>
       </div>
       ${qaGrid(VIEW.set.categories)}
     </div>
@@ -1440,7 +1436,7 @@ function editorHtml() {
     body = `
       <p class="ed-done">Your surprise quiz <b>“${esc(e.result.name)}”</b> is ready and saved. Its categories:</p>
       <div class="ed-ideas">${e.result.categoryNames.map((n) => `<span class="ed-idea on"><b>${esc(n)}</b></span>`).join('')}</div>`;
-    actions = `<span class="spacer"></span><button class="btn" data-act="sets-open">← Back to question sets</button><button class="btn primary" data-act="ed-play" data-id="${esc(e.result.id)}">Play it now ▶</button>`;
+    actions = `<span class="spacer"></span><button class="btn primary" data-act="ed-play" data-id="${esc(e.result.id)}">Play it now ▶</button>`;
   }
   return `
   <div class="modal-backdrop">
@@ -4151,7 +4147,7 @@ function gameHtml() {
   return `
   <div class="modal-backdrop">
     <div class="modal qa stats-modal">
-      <div class="qa-head gv-head"><button class="btn ed-mini" data-act="game-back">← Game history</button><h2>${esc(gameDate(g))}${g.set ? ` · ${esc(g.set.name)}` : ''}</h2><span class="row gv-tools"><button class="btn ed-mini" data-act="game-pdf" data-id="${esc(g.id)}">📄 PDF</button><button class="btn ed-mini" data-act="game-delete" data-id="${esc(g.id)}" title="Delete game" aria-label="Delete game">🗑</button>${closeX('history-close')}</span></div>
+      <div class="qa-head gv-head"><h2>${esc(gameDate(g))}${g.set ? ` · ${esc(g.set.name)}` : ''}</h2><span class="row gv-tools"><button class="btn ed-mini" data-act="game-pdf" data-id="${esc(g.id)}">📄 PDF</button><button class="btn ed-mini" data-act="game-delete" data-id="${esc(g.id)}" title="Delete game" aria-label="Delete game">🗑</button>${closeX('game-back')}</span></div>
       <div class="stats-body">
         <div class="gv-legend">${legend}</div>
         ${steps.length ? scoreChart(g, steps) : ''}
