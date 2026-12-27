@@ -1078,10 +1078,17 @@ function applyTheme(id, theme) {
 
 function render() {
   if (SUGGEST) SUGGEST.classList.remove('open');
+  const trimList = document.querySelector('.trim-list'), trimTop = trimList ? trimList.scrollTop : 0;
   if (S.phase === 'setup') { renderSetup(); fitSetup(); fitQaModal(); }
   else if (S.phase === 'end') renderEnd();
   else renderBoard();
   renderOverlay();
+  if (ED) { keepEditor(); fillClips(); }
+  drawTrim();
+  keepUi();
+  if (trimList && document.querySelector('.trim-list')) document.querySelector('.trim-list').scrollTop = trimTop;
+  // A song preview stops when its button is gone, for example when the editor closes
+  if (PREVIEW.audio && !document.querySelector('.bt-preview')) stopPreview();
 }
 
 // Shrinks the setup screen to fit short windows
@@ -1216,6 +1223,7 @@ let VIEW = null;
 function qaModalHtml() {
   if (qaModal === 3) return editorHtml();
   if (qaModal === 4) return setsHtml();
+  if (qaModal === 5) return trimHtml();
   return `
   <div class="modal-backdrop">
     <div class="modal qa">
@@ -1669,31 +1677,267 @@ function panelHtml() {
         <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="ed-cat-apply">Save name</button></div>
       </div>`;
   }
-  const q = cat.qs[p.r], music = cat.type === 'music';
-  const where = `${esc(cat.name)} · ${VALUES[p.r]}`;
-  if (p.kind === 'change') {
-    return `
-      <div class="ed-panel">
-        <h3>Choose a new question <small class="muted">· ${where}</small></h3>
-        <div class="ed-options">
-          ${(p.options || []).map((o, i) => `
-          <button class="ed-option" data-act="ed-choose" data-i="${i}">
-            <span>${music ? '🎵 ' + esc(o.a) : esc(o.q)}</span>
-            <b>${music ? esc(o.h || '') : esc(o.a)}</b>
-          </button>`).join('')}
-        </div>
-        <div class="row modal-actions"><button class="btn" data-act="ed-more-options" ${CLAUDE_OK ? '' : 'disabled'}>↻ 10 more</button><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Keep the current one</button></div>
-      </div>`;
-  }
+  if (p.kind === 'song') return songPanelHtml(p, cat);
+  const write = p.kind === 'write', q = write ? { a: '' } : cat.qs[p.r], music = cat.type === 'music';
+  const where = write ? esc(cat.name) : `${esc(cat.name)} · ${VALUES[p.r]}`;
   return `
       <div class="ed-panel">
-        <h3>Edit the question <small class="muted">· ${where}</small></h3>
-        ${music ? '' : `<label class="ed-field">Question <input type="text" data-panel="q" value="${esc(q.q || '')}"></label>`}
+        <h3>${write ? 'Write a suggestion' : 'Edit the question'} <small class="muted">· ${where}</small></h3>
+        ${music ? '' : `<label class="ed-field">Question <textarea class="ed-grow" data-panel="q" rows="2">${esc(q.q || '')}</textarea></label>`}
         <label class="ed-field">${music ? 'Song' : 'Answer'} <input type="text" data-panel="a" value="${esc(q.a)}"></label>
-        <label class="ed-field">${music ? 'Artist' : 'Host hint (optional)'} <input type="text" data-panel="h" value="${esc(q.h || '')}"></label>
+        <label class="ed-field">${music ? 'Artist' : 'Host hint (optional)'} ${music ? `<input type="text" data-panel="h" value="${esc(q.h || '')}">` : `<textarea class="ed-grow" data-panel="h" rows="1">${esc(q.h || '')}</textarea>`}</label>
+        ${write ? `<label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === (ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
         ${music || cat.type === 'ballpark' ? '' : `<label class="ed-check"><input type="checkbox" data-panel="closest" ${q.closest ? 'checked' : ''}> Closest answer wins (for years and big numbers)</label>`}
-        <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="ed-apply">Save question</button></div>
+        <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="${write ? 'bt-write-apply' : 'ed-apply'}">${write ? 'Add suggestion' : 'Save question'}</button></div>
       </div>`;
+}
+
+// Finding a song to add: the Apple music search fills in the song and the artist, which can also be typed
+function songPanelHtml(p, cat) {
+  const listen = (key) => { const on = PREVIEW.key === key; return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="bt-preview" data-song="${esc(key)}" title="Play a 30-second preview">${on ? (PREVIEW.audio ? '■ Stop' : '…') : '▶ Listen'}</button>`; };
+  const results = p.searching ? '<p class="muted">Searching…</p>'
+    : p.results === null ? '<p class="muted">The song search couldn\'t be reached. Type the song and the artist below.</p>'
+    : p.results && !p.results.length ? '<p class="muted">No songs found.</p>'
+    : (p.results || []).map((x, i) => `<div class="song-hit"><button class="ed-option" data-act="song-pick" data-i="${i}"><span><b>${esc(x.song)}</b> · ${esc(x.artist)}</span></button>${x.preview ? listen(`${x.song} ${x.artist}`.trim()) : ''}</div>`).join('');
+  return `
+      <div class="ed-panel">
+        <h3>Add a song <small class="muted">· ${esc(cat.name)}</small></h3>
+        <div class="row song-find"><input type="text" data-panel="find" value="${esc(p.find || '')}" placeholder="Song or artist"><button class="btn" data-act="song-find" ${p.searching ? 'disabled' : ''}>🔎 Find</button></div>
+        <div class="song-hits">${results}</div>
+        <label class="ed-field">Song <input type="text" data-panel="a" value="${esc(p.a || '')}"></label>
+        <label class="ed-field">Artist <input type="text" data-panel="h" value="${esc(p.h || '')}"></label>
+        <label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === (p.points || ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+        <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="song-add">Add song</button></div>
+      </div>`;
+}
+// Keeps what was typed in the song panel across renders
+function keepSongPanel() {
+  const p = ED && ED.panel; if (!p || p.kind !== 'song') return p;
+  for (const k of ['find', 'a', 'h']) { const el = document.querySelector(`[data-panel="${k}"]`); if (el) p[k] = el.value; }
+  const pts = document.querySelector('[data-panel="points"]'); if (pts) p.points = +pts.value;
+  return p;
+}
+
+// Song clip trimming: each song's preview drawn as a waveform, with the clip as a window to move or resize
+let TRIM = null;
+const TRIM_MIN = 1, TRIM_MAX = 6;
+const trimLen = (cl) => (cl && cl.len) || 2;
+const fmtLen = (t) => `${t.toFixed(1)}s`;
+async function openTrim(id, kept) {
+  stopTrimSound();
+  TRIM = { id, set: null, audio: {}, tab: (kept && kept.tab) || 0, back: (kept && kept.back) || null, busy: 'Loading the songs…', error: (kept && kept.error) || '', done: '', dirty: false };
+  VIEW = null; ED = null; qaModal = 5; render();
+  try { TRIM.set = JSON.parse(JSON.stringify(await loadSet(id))); } catch (err) { TRIM.error = err.message; }
+  // Unsaved changes from before the page was reloaded
+  if (TRIM.set && kept && kept.set) { TRIM.set = kept.set; TRIM.dirty = true; }
+  TRIM.busy = ''; render();
+  loadTrimAudio();
+}
+// The songs of every song category, as [key, category, question]
+const trimSongs = () => !TRIM || !TRIM.set ? [] : TRIM.set.categories.flatMap((cat, c) => cat.type !== 'music' ? []
+  : cat.qs.map((q, r) => [`${c}:${r}`, cat, q]));
+// Loads each song's preview one at a time; a clip saved before previews were kept gets one from the song search
+async function loadTrimAudio() {
+  const t = TRIM;
+  for (;;) {
+    if (TRIM !== t) return;
+    // The open tab's songs first
+    const songs = trimSongs().filter(([k]) => !t.audio[k]), next = songs.find(([k]) => +k.split(':')[0] === trimTabCat()) || songs[0];
+    if (!next) return;
+    const [k, , q] = next;
+    const a = t.audio[k] = { status: 'loading' };
+    if (!trimDrag) render();
+    try {
+      let url = q.clip && q.clip.url;
+      if (!url) {
+        const out = await api('POST', 'clips/pick', { term: songTerm(q) });
+        url = out.url; a.found = { url, start: out.start };
+      }
+      const res = await fetch(`/api/clips/audio?url=${encodeURIComponent(url)}`);
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "The song's preview couldn't be loaded.");
+      const buffer = await ac().decodeAudioData(await res.arrayBuffer());
+      Object.assign(a, { status: 'ready', buffer, url, duration: buffer.duration, peaks: wavePeaks(buffer, 400) });
+    } catch (err) { Object.assign(a, { status: 'error', msg: err.message }); }
+    if (TRIM === t && !trimDrag) render();
+  }
+}
+// The loudest sample in each of n slices of the song
+function wavePeaks(buffer, n) {
+  const data = buffer.getChannelData(0), step = Math.floor(data.length / n), peaks = [];
+  for (let i = 0; i < n; i++) {
+    let m = 0;
+    for (let j = i * step, end = j + step; j < end; j += 4) m = Math.max(m, Math.abs(data[j]));
+    peaks.push(m);
+  }
+  return peaks;
+}
+// The window a song's clip covers: its own start and length, or the song search's start for a clip without a preview
+function trimWindow(k, q) {
+  const a = TRIM.audio[k] || {};
+  if (q.clip && q.clip.url) return { start: q.clip.start, len: trimLen(q.clip) };
+  return a.found ? { start: a.found.start, len: 2 } : null;
+}
+// The set's song categories, by their place in the set, and the one whose tab is open
+const trimCats = () => !TRIM || !TRIM.set ? [] : TRIM.set.categories.map((cat, c) => cat.type === 'music' ? c : -1).filter((c) => c >= 0);
+const trimTabCat = () => { const cats = trimCats(); return cats[Math.min(TRIM.tab, cats.length - 1)]; };
+function trimHtml() {
+  const t = TRIM, cats = trimCats(), open = trimTabCat();
+  const tabs = cats.length > 1 ? `<div class="bt-tabs">${cats.map((c, i) => `<button class="btn bt-tab${c === open ? ' on' : ''}" data-act="trim-tab" data-i="${i}">${esc(t.set.categories[c].name)}</button>`).join('')}</div>` : '';
+  const rows = trimSongs().filter(([k]) => +k.split(':')[0] === open).map(([k, cat, q]) => {
+    const a = t.audio[k] || {}, w = a.status === 'ready' ? trimWindow(k, q) : null;
+    const sel = w ? `<div class="trim-sel" style="left:${(w.start / a.duration) * 100}%;width:${(w.len / a.duration) * 100}%"><span class="trim-len">${fmtLen(w.len)}</span><i class="trim-h l"></i><i class="trim-h r"></i></div>` : '';
+    const state = a.status === 'error' ? `<span class="trim-note">${esc(a.msg)}</span>` : a.status === 'ready' ? '' : '<span class="trim-note">Loading the preview…</span>';
+    const r = +k.split(':')[1], lifted = trimRowDrag && trimRowDrag.c === open && trimRowDrag.r === r;
+    return `
+      <div class="trim-row" data-row="${r}">
+        <span class="qa-pts">${VALUES[r]}</span>
+        <div class="trim-item${lifted ? ' lifted' : ''}">
+          <span class="trim-grip${t.busy ? '' : ' ready'}" data-grip="${r}" title="Drag to change its points">${GRIP_ICON}</span>
+          <span class="trim-song"><b>${esc(q.a)}</b><small>${esc(q.h || '')}</small></span>
+          <div class="trim-wave${a.status === 'ready' && !t.busy ? ' ready' : ''}" data-trim="${k}"><canvas></canvas>${sel}${state}</div>
+          <button class="btn ed-mini" data-act="trim-play" data-k="${k}" ${w ? '' : 'disabled'} title="Play the clip">▶</button>
+        </div>
+      </div>`;
+  }).join('');
+  return `
+  <div class="modal-backdrop">
+    <div class="modal qa trim">
+      <div class="qa-head">
+        <h2>✂ Song clips${t.set ? ` · ${esc(t.set.name)}` : ''}</h2>
+        <div class="row">${closeX('trim-back')}</div>
+      </div>
+      ${errorNote(t.error)}
+      ${t.done ? `<p class="ed-done">${esc(t.done)}</p>` : ''}
+      ${tabs}
+      <div class="trim-list">${rows || (t.set ? '<p class="muted">This set has no song categories.</p>' : '')}</div>
+      ${t.busy ? busyNote(t.busy) : ''}
+      <div class="row modal-actions"><span class="spacer"></span><button class="btn primary" data-act="trim-save" ${t.dirty && !t.busy ? '' : 'disabled'}>Save clips</button></div>
+    </div>
+  </div>`;
+}
+// Draws the waveforms after each render, with the clip's part brighter
+function drawTrim() {
+  if (!TRIM) return;
+  document.querySelectorAll('.trim-wave.ready').forEach((el) => {
+    const k = el.dataset.trim, a = TRIM.audio[k], canvas = el.querySelector('canvas');
+    const ratio = window.devicePixelRatio || 1, w = el.clientWidth, h = el.clientHeight;
+    canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
+    const ctx = canvas.getContext('2d'), bar = canvas.width / a.peaks.length;
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    a.peaks.forEach((p, i) => {
+      const bh = Math.max(1, p * canvas.height * 0.95);
+      ctx.fillRect(i * bar, (canvas.height - bh) / 2, Math.max(1, bar - 1), bh);
+    });
+  });
+}
+let trimSound = null;
+function stopTrimSound() {
+  if (trimSound) { try { trimSound.src.stop(); } catch (e) { /* Already ended */ } trimSound = null; }
+  document.querySelectorAll('.trim-head').forEach((el) => el.remove());
+}
+function playTrim(k) {
+  const [, , q] = trimSongs().find(([key]) => key === k) || [], a = TRIM.audio[k], w = q && trimWindow(k, q);
+  if (!a || !a.buffer || !w) return;
+  stopTrimSound();
+  const src = ac().createBufferSource();
+  const gain = ac().createGain(), now = ac().currentTime, fade = Math.min(CLIP_FADE, w.len / 2);
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(1, now + fade);
+  gain.gain.setValueAtTime(1, now + w.len - fade);
+  gain.gain.linearRampToValueAtTime(0, now + w.len);
+  src.buffer = a.buffer; src.connect(gain).connect(ac().destination);
+  src.start(now, w.start, w.len);
+  const sound = trimSound = { src, k, at: ac().currentTime, start: w.start, len: w.len, duration: a.duration };
+  src.onended = () => { if (trimSound === sound) stopTrimSound(); };
+  requestAnimationFrame(() => moveTrimHead(sound));
+}
+// The line over the waveform at the part that is playing
+function moveTrimHead(t) {
+  if (trimSound !== t) return;
+  const wave = document.querySelector(`[data-trim="${t.k}"]`);
+  if (wave) {
+    const head = wave.querySelector('.trim-head') || wave.appendChild(Object.assign(document.createElement('i'), { className: 'trim-head' }));
+    head.style.left = `${((t.start + Math.min(ac().currentTime - t.at, t.len)) / t.duration) * 100}%`;
+  }
+  requestAnimationFrame(() => moveTrimHead(t));
+}
+// Dragging a song by its handle moves it to other points in its category; its preview and clip go with it
+const GRIP_ICON = '<svg viewBox="0 0 14 20" aria-hidden="true"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg>';
+let trimRowDrag = null;
+function trimMoveSong(c, from, to) {
+  const qs = TRIM.set.categories[c].qs, audio = qs.map((_, r) => TRIM.audio[`${c}:${r}`]);
+  qs.splice(to, 0, qs.splice(from, 1)[0]);
+  audio.splice(to, 0, audio.splice(from, 1)[0]);
+  audio.forEach((a, r) => { if (a) TRIM.audio[`${c}:${r}`] = a; else delete TRIM.audio[`${c}:${r}`]; });
+}
+document.addEventListener('pointerdown', (e) => {
+  const grip = TRIM && !TRIM.busy && !trimDrag && !trimRowDrag && e.button === 0 && e.target.closest && e.target.closest('.trim-grip.ready');
+  if (!grip) return;
+  e.preventDefault();
+  stopTrimSound();
+  trimRowDrag = { c: trimTabCat(), r: +grip.dataset.grip, moved: false };
+  render();
+});
+document.addEventListener('pointermove', (e) => {
+  const d = trimRowDrag; if (!d) return;
+  const rows = [...document.querySelectorAll('.trim-row[data-row]')];
+  if (!rows.length) return;
+  // The row under the pointer, or the first or last row past the ends
+  let to = 0;
+  rows.forEach((row, i) => { if (e.clientY >= row.getBoundingClientRect().top) to = i; });
+  if (to === d.r) return;
+  trimMoveSong(d.c, d.r, to);
+  d.r = to; d.moved = true;
+  render();
+});
+const endRowDrag = () => {
+  const d = trimRowDrag; if (!d) return;
+  trimRowDrag = null;
+  if (d.moved) { TRIM.dirty = true; TRIM.done = ''; }
+  render();
+};
+document.addEventListener('pointerup', endRowDrag);
+document.addEventListener('pointercancel', endRowDrag);
+// Dragging in a waveform: the window moves, an edge changes its length, and a press outside it moves it there
+let trimDrag = null;
+document.addEventListener('pointerdown', (e) => {
+  const wave = TRIM && !TRIM.busy && !trimDrag && e.button === 0 && e.target.closest && e.target.closest('.trim-wave.ready');
+  if (!wave) return;
+  const k = wave.dataset.trim, [, , q] = trimSongs().find(([key]) => key === k), a = TRIM.audio[k], w = trimWindow(k, q);
+  if (!w) return;
+  const rect = wave.getBoundingClientRect(), at = ((e.clientX - rect.left) / rect.width) * a.duration;
+  const mode = e.target.closest('.trim-h.l') ? 'start' : e.target.closest('.trim-h.r') ? 'end' : e.target.closest('.trim-sel') ? 'move' : 'jump';
+  const start = mode === 'jump' ? Math.min(Math.max(0, at - w.len / 2), a.duration - w.len) : w.start;
+  trimDrag = { k, q, a, rect, x: e.clientX, mode: mode === 'jump' ? 'move' : mode, start, len: w.len, now: { start, len: w.len } };
+  wave.setPointerCapture(e.pointerId);
+  e.preventDefault();
+  trimMoveTo(e.clientX);
+});
+document.addEventListener('pointermove', (e) => { if (trimDrag) trimMoveTo(e.clientX); });
+// A cancelled drag leaves the clip where it was
+document.addEventListener('pointercancel', () => { if (trimDrag) { trimDrag = null; render(); } });
+document.addEventListener('pointerup', () => {
+  if (!trimDrag) return;
+  const { k, q, now } = trimDrag;
+  trimDrag = null;
+  // The clip's new part replaces its file when the set is saved; the old file is kept in case the cut fails
+  const a = TRIM.audio[k], old = q.clip || {};
+  q.clip = { url: old.url || a.url, start: Math.round(now.start * 100) / 100, ...(Math.abs(now.len - 2) > 0.01 ? { len: Math.round(now.len * 100) / 100 } : {}),
+    ...(old.file || old.was ? { was: old.file || old.was } : {}) };
+  TRIM.dirty = true; TRIM.done = '';
+  render(); playTrim(k);
+});
+function trimMoveTo(x) {
+  const d = trimDrag, dur = d.a.duration, dt = ((x - d.x) / d.rect.width) * dur;
+  let { start, len } = d;
+  if (d.mode === 'move') start = Math.min(Math.max(0, start + dt), dur - len);
+  else if (d.mode === 'start') { const end = start + len; start = Math.min(Math.max(0, start + dt), end - TRIM_MIN); start = Math.max(start, end - TRIM_MAX); len = end - start; }
+  else len = Math.min(Math.max(TRIM_MIN, len + dt), TRIM_MAX, dur - start);
+  d.now = { start, len };
+  const sel = document.querySelector(`[data-trim="${d.k}"] .trim-sel`);
+  if (sel) { sel.style.left = `${(start / dur) * 100}%`; sel.style.width = `${(len / dur) * 100}%`; }
+  const size = sel && sel.querySelector('.trim-len');
+  if (size) size.textContent = fmtLen(len);
 }
 
 // Question sets list state

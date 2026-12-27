@@ -1061,6 +1061,14 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _file(self, path, kind):
+        data = path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def _body(self):
         length = int(self.headers.get("Content-Length") or 0)
         if not length:
@@ -1123,7 +1131,10 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.path.startswith("/api/"):
             return super().do_GET() if method == "GET" else self.send_error(405)
         try:
-            self._json(200, self._api(method))
+            out = self._api(method)
+            if isinstance(out, Path):
+                return self._file(out, "audio/wav")
+            self._json(200, out)
         except ApiError as err:
             self._json(err.status, {"error": str(err)})
         except Exception as err:  # Keep the helper running whatever happens
