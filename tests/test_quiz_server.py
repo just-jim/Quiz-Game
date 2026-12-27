@@ -993,6 +993,54 @@ class PictureTests(unittest.TestCase):
         self.app.fill_pictures({"categories": [{"type": "figure", "qs": [{"a": "Pikachu"}]}]})
         self.assertFalse([p for p in prompts if p.startswith("TASK: covers")])
 
+    def test_upload_stores_a_picture_and_save_media_uses_it(self):
+        import base64
+        self._serve()
+        out = self.app.upload_image({"data": base64.b64encode(STILL_JPEG).decode(), "name": "frame.jpg"})
+        self.assertRegex(out["url"], r"^upload:[0-9a-f]{16}$")
+        path = qs.cached_image(out["url"])
+        self.assertEqual((path.parent, path.suffix, path.read_bytes()), (qs.IMAGE_CACHE, ".jpg", STILL_JPEG))
+        # The same picture again gives the same link
+        self.assertEqual(self.app.upload_image({"data": base64.b64encode(STILL_JPEG).decode()})["url"], out["url"])
+        data = still_set()
+        data["categories"][1]["qs"][0]["img"] = {"url": out["url"], "checked": True}
+        sid = self.app.save_set(data)["id"]
+        img = self.app.store.get_set(sid)["categories"][1]["qs"][0]["img"]
+        self.assertEqual((img["url"], img["file"]), (out["url"], "200.jpg"))
+        self.assertTrue((self.dir / "question-sets" / sid / "movie-stills" / "200.jpg").read_bytes().startswith(b"\xff\xd8"))
+        # A picture kept in the browser is saved too, and kept as an upload
+        data = self.app.store.get_set(sid)
+        data["categories"][1]["qs"][1]["img"] = {"url": "data:image/png;base64," + base64.b64encode(BIG_PNG).decode(), "checked": True}
+        self.app.save_set(data, sid)
+        img = self.app.store.get_set(sid)["categories"][1]["qs"][1]["img"]
+        self.assertRegex(img["url"], r"^upload:[0-9a-f]{16}$")
+        self.assertEqual(img["file"], "400.jpg")
+        self.assertEqual(qs.cached_image(img["url"]).read_bytes(), BIG_PNG)
+
+    def test_upload_rejects_non_images_and_big_files(self):
+        import base64
+        self._serve()
+        b64 = lambda raw: base64.b64encode(raw).decode()
+        for body in ({"data": b64(b"hello, not a picture")}, {"data": "%%%not base64"}, {"data": 7}, {}):
+            with self.assertRaises(qs.ApiError) as ctx:
+                self.app.upload_image(body)
+            self.assertEqual(ctx.exception.status, 400, body)
+        # Wider than IMAGE_MAX_SIDE
+        with self.assertRaises(qs.ApiError) as ctx:
+            self.app.upload_image({"data": b64(make_png(qs.IMAGE_MAX_SIDE + 1, 2))})
+        self.assertIn("too big", str(ctx.exception))
+        with mock.patch.object(qs, "IMAGE_MAX_BYTES", len(STILL_JPEG) - 1):
+            with self.assertRaises(qs.ApiError) as ctx:
+                self.app.upload_image({"data": b64(STILL_JPEG)})
+        self.assertIn("too big", str(ctx.exception))
+        self.assertEqual(list(qs.IMAGE_CACHE.glob("*")), [])
+        # Unknown and malformed upload links
+        for url in ("upload:0123456789abcdef", "upload:../../x", "data:text/html;base64,aGk="):
+            with self.assertRaises(qs.ApiError):
+                qs.cached_image(url)
+        self.assertIsNone(qs.clean_img({"url": "upload:../../x"}))
+        self.assertEqual(qs.clean_img({"url": "upload:0123456789abcdef"}), {"url": "upload:0123456789abcdef"})
+
     def test_zoom_candidates_smaller_than_600px_are_skipped(self):
         for f in qs.IMAGE_CACHE.glob("*"):
             f.unlink()
@@ -2771,6 +2819,22 @@ class HttpTests(unittest.TestCase):
         status, out = self.call("POST", "/api/sets", {"name": "x", "categories": []})
         self.assertEqual(status, 400)
         self.assertIn("3 to 12 categories", out["error"])
+
+    def test_upload_over_http(self):
+        import base64
+        import urllib.request
+        for f in qs.IMAGE_CACHE.glob("*"):
+            f.unlink()
+        self.addCleanup(lambda: [f.unlink() for f in qs.IMAGE_CACHE.glob("*")])
+        body = {"data": base64.b64encode(STILL_JPEG).decode(), "name": "frame.jpg"}
+        self.assertEqual(self.call("POST", "/api/images/upload", body, header=False)[0], 403)
+        status, out = self.call("POST", "/api/images/upload", body)
+        self.assertEqual(status, 200)
+        self.assertRegex(out["url"], r"^upload:[0-9a-f]{16}$")
+        with urllib.request.urlopen(self.base + "/api/images/file?url=" + out["url"]) as res:
+            self.assertEqual((res.headers["Content-Type"], res.read()), ("image/jpeg", STILL_JPEG))
+        status, out = self.call("POST", "/api/images/upload", {"data": base64.b64encode(b"text").decode()})
+        self.assertEqual(status, 400)
 
     def test_static_page_is_served(self):
         import urllib.request

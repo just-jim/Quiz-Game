@@ -406,6 +406,12 @@
   .pic-panel .ed-note, .pic-panel .ed-error { margin: 0; }
   .modal a { color: var(--gold); }
   .modal.trim .trim-list { max-height: 64vh; overflow-y: auto; padding-right: 6px; }
+  /* The pictures window: a category's five pictures, each row with Change */
+  .modal.pics .pics-list { height: 64vh; overflow-y: auto; padding-right: 6px; }
+  .pics-row { display: grid; grid-template-columns: 3.4em minmax(0, 2fr) minmax(8em, 1fr) 4.2em auto; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+  .pics-shots { display: flex; gap: 8px; height: 10.6vh; min-width: 0; }
+  .pics-shots > .pic-box { flex: 2 1 0; min-width: 0; height: 100%; border-radius: 8px; background: rgba(0,0,0,0.3); }
+  .pics-shots .crop-prev .pic-box { flex: 1; height: auto; min-height: 0; border-radius: 8px; background: rgba(0,0,0,0.3); }
   .trim-row { display: grid; grid-template-columns: 3.4em 1fr; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
   .trim-grip { display: flex; align-items: center; padding: 6px 2px; color: var(--muted); cursor: grab; touch-action: none; user-select: none; }
   .trim-grip:not(.ready) { opacity: 0.3; cursor: default; }
@@ -1792,6 +1798,7 @@ function jeoIdeaFor(name) {
 
 function editorHtml() {
   const e = ED;
+  if (e.pics && e.cats) return picsHtml();
   let body = '', actions = '';
   if (e.step === 'mode') {
     body = `
@@ -1850,6 +1857,43 @@ function editorHtml() {
       ${e.busy ? busyNote(e.busy) : ''}
     </div>
     ${typeMenuHtml()}
+  </div>`;
+}
+
+// The 🖼 Pictures window: a picture category's five pictures with crops and covers, each with Change for the picture panel
+function picsHtml() {
+  const e = ED, w = e.pics, cats = e.cats.map((cat, c) => isPictures(cat) ? c : -1).filter((c) => c >= 0);
+  const c = cats.includes(w.c) ? w.c : cats[0], cat = e.cats[c];
+  const tabs = cats.length > 1 ? `<div class="bt-tabs">${cats.map((k) => `<button class="btn bt-tab${k === c ? ' on' : ''}" data-act="pics-tab" data-c="${k}">${esc(e.cats[k].name || `Category ${k + 1}`)}</button>`).join('')}</div>` : '';
+  const rows = !cat ? '<p class="muted">This set has no picture categories.</p>' : cat.qs.map((q, r) => {
+    const img = q.img || {}, src = edPicSrc(cat, q.img), zoom = cat.type === 'zoom', logo = cat.type === 'logo', figure = cat.type === 'figure';
+    const crop = zoom ? fitCrop(img.crop || FALLBACK_CROP) : null;
+    if (figure && src) checkAlpha(src);
+    const seen = zoom ? pictureFrame(src, { crop }) : figure ? pictureFrame(src, { plate: true, shape: true }) : '';
+    return `
+      <div class="pics-row">
+        <span class="qa-pts">${VALUES[r]}</span>
+        <div class="pics-shots">${pictureFrame(src, { cover: logo && Array.isArray(img.cover) ? img.cover : [], plate: logo || figure, outline: crop })}${seen ? `<div class="crop-prev"><small class="muted">Players see</small>${seen}</div>` : ''}</div>
+        <span class="trim-song"><b>${q.a ? esc(q.a) : '<span class="qa-empty">Not written yet</span>'}</b><small>${esc(q.h || '')}</small></span>
+        <span>${q.img && !q.img.checked ? '<span class="pic-check">check</span>' : ''}</span>
+        <button class="btn ed-mini" data-act="pic-open" data-c="${c}" data-r="${r}">Change</button>
+      </div>`;
+  }).join('');
+  const done = w.done && w.savedAs === editedSet(e.name, e.cats) ? `<p class="ed-done">${esc(w.done)}</p>` : '';
+  return `
+  <div class="modal-backdrop">
+    <div class="modal qa ed pics">
+      <div class="qa-head">
+        <h2>🖼 Pictures · ${esc(e.name || 'New question set')}</h2>
+        ${closeX('pics-close')}
+      </div>
+      ${errorNote(e.error)}
+      ${tabs}
+      <div class="pics-list">${rows}</div>
+      <div class="row modal-actions">${done}<span class="spacer"></span>${e.editId && e.auto ? `<span class="row ed-autosave-box">${autosaveHtml()}</span>` : ''}<button class="btn primary" data-act="pics-save" ${e.busy ? 'disabled' : ''}>Save</button></div>
+      ${e.panel ? panelHtml() : ''}
+      ${e.busy ? busyNote(e.busy) : ''}
+    </div>
   </div>`;
 }
 
@@ -1956,7 +2000,7 @@ function btHtml() {
     <div class="bt-tabs">${e.cats.map((k, i) => `<button class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${k.name ? esc(k.name) : `<span class="qa-empty">Category ${i + 1}</span>`}${loadMark(catLoadState(i))}</button>`).join('')}${e.editId && e.cats.length < SET_CAT_MAX ? '<button class="btn bt-tab bt-tab-add" data-act="ed-cat-newpanel" title="Add a category" aria-label="Add a category">+</button>' : ''}</div>
     <div class="bt-cols">
       <div class="bt-col">
-        <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)} <button class="btn ed-mini" data-act="ed-cat" data-c="${c}">✎ Rename</button>${removeHtml(c)}${clips && HELPER ? ` <button class="btn ed-mini" data-act="ed-trim" title="Trim this set's audio clips">✂ Audio clipping</button>` : ''}${HELPER ? ` <button class="btn ed-mini${e.copy && e.copy.c === c ? ' on' : ''}" data-act="ed-copy" data-c="${c}" title="Copy this category to another question set">⧉ Copy to…</button>` : ''}</h3>
+        <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)} <button class="btn ed-mini" data-act="ed-cat" data-c="${c}">✎ Rename</button>${removeHtml(c)}${clips && HELPER ? ` <button class="btn ed-mini" data-act="ed-trim" title="Trim this set's audio clips">✂ Audio clipping</button>` : ''}${pics ? ` <button class="btn ed-mini" data-act="ed-pics" title="See this category's pictures">🖼 Pictures</button>` : ''}${HELPER ? ` <button class="btn ed-mini${e.copy && e.copy.c === c ? ' on' : ''}" data-act="ed-copy" data-c="${c}" title="Copy this category to another question set">⧉ Copy to…</button>` : ''}</h3>
         ${copyHtml(c)}
         ${cat.qs.map((q, r) => `
         <div class="bt-q-row" data-qrow="${r}">
@@ -2092,13 +2136,16 @@ const PICTURE_FIELDS = { still: ['Film', 'Year (optional)'], logo: ['Brand', 'Ho
 // Picture types' icons in lists
 const PICTURE_ICONS = { still: '🎬', logo: '🏷️', zoom: '🔍', figure: '👤' };
 const isPictures = (cat) => !!cat && Object.hasOwn(PICTURE_PROMPTS, cat.type || '');
-// A picture question's picture: the saved file in question-sets/<set>/<folder>/, else its link through the helper
+// A picture question's picture: the saved file in question-sets/<set>/<folder>/, else its link through the helper; a picture kept in the browser as itself
 function pictureSrc(cat, q, setId) {
-  const img = q.img || {}, file = img.file || (!['logo', 'zoom'].includes(cat.type) && img.was);
+  const img = q.img || {}, file = img.file || (!['logo', 'zoom'].includes(cat.type) && !WEB && !isDataPic(img.url) && img.was);
   if (cat.media && file) return `question-sets/${setId}/${cat.media}/${file}`;
   if (!img.url) return '';
-  return HELPER ? `/api/images/file?url=${encodeURIComponent(img.url)}` : img.url;
+  return HELPER && !isDataPic(img.url) ? `/api/images/file?url=${encodeURIComponent(img.url)}` : img.url;
 }
+// Pictures kept in the browser, and pictures from this computer kept by the helper
+const isDataPic = (url) => /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(url);
+const isUploadPic = (url) => /^upload:[0-9a-f]{16}$/.test(url);
 const picNone = '<span class="pic-none">No picture</span>';
 // Known width-to-height ratios and natural sizes of pictures by src
 const PIC_AR = {}, PIC_SIZE = {};
@@ -2260,7 +2307,7 @@ async function findPictures(cat, q, skip, wait, source) {
 }
 // The editor's picture of a question: its saved file, else its link through the helper
 const edPicSrc = (cat, img) => !img ? '' : img.file && cat.media ? pictureSrc(cat, { img: { file: img.file } }, ED ? ED.editId : '')
-  : img.url && HELPER ? `/api/images/file?url=${encodeURIComponent(img.url)}` : pictureSrc(cat, { img }, ED ? ED.editId : '');
+  : img.url && HELPER && !isDataPic(img.url) ? `/api/images/file?url=${encodeURIComponent(img.url)}` : pictureSrc(cat, { img }, ED ? ED.editId : '');
 const thumbBroken = '<small>No picture</small>';
 // A picture link through the helper
 const proxySrc = (url) => `/api/images/file?url=${encodeURIComponent(url)}`;
@@ -2410,6 +2457,54 @@ function choosePicture(cat, q, url) {
   const was = q.img && (q.img.file || q.img.was);
   q.img = firstImg(cat, url, { checked: true, ...(was ? { was } : {}) });
 }
+// Longest side of a picture from this computer, and the shortest a zoomed photo may have
+const LOCAL_PIC_SIDE = 1280, ZOOM_MIN_SIDE = 600;
+// A picture file shrunk to LOCAL_PIC_SIDE on its longest side, as a data URL: PNG for logos and silhouettes, else JPEG
+async function localPicture(file, type) {
+  const url = URL.createObjectURL(file);
+  try {
+    const pic = await new Promise((done, fail) => { const p = new Image(); p.onload = () => done(p); p.onerror = () => fail(new Error("That file isn't a picture.")); p.src = url; });
+    const nw = pic.naturalWidth, nh = pic.naturalHeight;
+    if (!(nw > 0 && nh > 0)) throw new Error("That file isn't a picture.");
+    if (type === 'zoom' && Math.max(nw, nh) < ZOOM_MIN_SIDE) throw new Error('That picture is too small to zoom into. Pick a larger one.');
+    const k = Math.min(1, LOCAL_PIC_SIDE / Math.max(nw, nh)), cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(nw * k)); cv.height = Math.max(1, Math.round(nh * k));
+    cv.getContext('2d').drawImage(pic, 0, 0, cv.width, cv.height);
+    return ['logo', 'figure'].includes(type) ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.85);
+  } finally { URL.revokeObjectURL(url); }
+}
+// Whether this browser has room for a picture, tried before it is used
+function browserFits(data) {
+  try { localStorage.setItem('dinnerQuiz.room', data); localStorage.removeItem('dinnerQuiz.room'); return true; } catch (e) { return false; }
+}
+// The file chooser for pictures from this computer, made once
+function picFileInput() {
+  let el = document.getElementById('pic-file');
+  if (!el) {
+    el = Object.assign(document.createElement('input'), { type: 'file', id: 'pic-file', accept: 'image/*', className: 'hidden' });
+    el.addEventListener('change', () => { const f = el.files && el.files[0]; el.value = ''; if (f) useLocalPicture(f); });
+    document.body.appendChild(el);
+  }
+  return el;
+}
+// Makes a picture from this computer the open question's picture: kept by the helper, else in this browser
+async function useLocalPicture(file) {
+  const p = ED && ED.panel;
+  if (!p || p.kind !== 'picture' || p.localBusy) return;
+  const cat = ED.cats[p.c], q = cat.qs[p.r];
+  p.localBusy = true; p.linkError = ''; picRender();
+  let url = '', why = '';
+  try {
+    const data = await localPicture(file, cat.type);
+    if (HELPER) url = (await api('POST', 'images/upload', { data: data.slice(data.indexOf(',') + 1), name: file.name })).url;
+    else if (WEB && !browserFits(data)) why = BROWSER_FULL;
+    else url = data;
+  } catch (err) { why = err.message; }
+  p.localBusy = false;
+  if (!ED || ED.panel !== p || ED.cats[p.c].qs[p.r] !== q) return;
+  if (url) { choosePicture(cat, q, url); p.cropError = ''; } else p.linkError = why;
+  keepEditor(); picRender();
+}
 
 // The AI helper's crops for zoom pictures, asked by url, at most 2 at a time; a question waits for one while its img has cropAsk
 const CROP_RUN = {};
@@ -2474,10 +2569,13 @@ function picturePanelHtml(p, cat) {
   const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" title="Use this picture"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>`).join('')}</div>` : '';
   const noKey = from === 'tmdb' && !TMDB_OK, noWeb = picWebNote(cat, from);
   const tabs = cat.type === 'still' ? `<div class="pic-tabs">${STILL_SOURCES.map(([k, label]) => `<button class="btn ed-mini bt-ptab${k === from ? ' on' : ''}" data-act="pic-src" data-src="${k}" ${k === 'web' && !AI_CAN('web') ? `disabled title="${esc(aiCant('web'))}"` : ''}>${label}</button>`).join('')}</div>` : '';
-  const linkRow = (more) => `<div class="row song-find"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>${p.linkBusy ? 'Checking…' : 'Use link'}</button>${more}</div>
+  const local = `<button class="btn" data-act="pic-local" ${p.localBusy ? 'disabled' : ''}>${p.localBusy ? 'Reading…' : '📁 From this computer'}</button>`;
+  const linkRow = (more) => `<div class="row song-find"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>${p.linkBusy ? 'Checking…' : 'Use link'}</button>${more}${local}</div>
           ${errorNote(p.linkError)}`;
-  // On the web pictures come from pasted links only
-  const tools = WEB ? linkRow('') : !HELPER ? '<p class="ed-note">To find pictures, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>' : `
+  // On the web pictures come from pasted links and this computer only
+  const tools = WEB ? linkRow('') : !HELPER ? `<p class="ed-note">To find pictures, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>
+          <div class="row song-find">${local}</div>
+          ${errorNote(p.linkError)}` : `
           ${tabs}
           ${linkRow(`<button class="btn" data-act="pic-more" ${searching || !q.a || noKey || noWeb ? 'disabled' : ''}>↻ More</button>`)}
           ${searching ? `<p class="muted bt-wait">Finding pictures…${from === 'msdb' || from === 'tmdb' ? '' : ' this can take a few minutes when the AI helper searches the web.'}</p>` : ''}
@@ -2894,6 +2992,7 @@ function removeCategory(c) {
 }
 // Asks for the first 10 suggestions at each difficulty of each category, one category at a time, the open one first
 function fillSuggestions() {
+  if (ED && ED.pics) return;
   fillJeopardy();
   // Only Build from scratch and edited sets, with the AI helper, for named categories
   if (!btView() || !AI_OK() || (ED.mode !== 'together' && !ED.editId)) return;
@@ -3303,7 +3402,7 @@ function draftRow(d) {
 const SETS_HELPER = 'Start the quiz helper to delete question sets.';
 function setsHtml() {
   const drafts = draftList(), hasSets = drafts.length > 0 || SETS.list.some((x) => !x.draft);
-  const row = ({ id, name, updated, songs, web, copyOf }) => {
+  const row = ({ id, name, updated, songs, pictures, web, copyOf }) => {
     const playing = (ACTIVE ? ACTIVE.id : null) === id;
     const tools = SETS.renaming === id
       ? `<input type="text" class="ed-rename" data-rename value="${esc(name)}" maxlength="60"><button class="btn ed-mini" data-act="set-rename-save" data-id="${id}">✓ Save</button><button class="btn ed-mini" data-act="set-rename" data-id="">Cancel</button>`
@@ -3312,6 +3411,7 @@ function setsHtml() {
         : `<button class="btn ed-mini" data-act="set-view" data-id="${id}">👁 View</button>
            <button class="btn ed-mini" data-act="set-edit" data-id="${id}">✎ Edit</button>
            ${songs && HELPER ? `<button class="btn ed-mini" data-act="set-trim" data-id="${id}">✂ Audio clipping</button>` : ''}
+           ${pictures ? `<button class="btn ed-mini" data-act="set-pics" data-id="${id}">🖼 Pictures</button>` : ''}
            <button class="btn ed-mini" data-act="set-rename" data-id="${id}">✎ Rename</button>
            ${!WEB || (web && !copyOf) ? `<button class="btn ed-mini" data-act="set-delete" data-id="${id}">🗑 Delete</button>` : ''}
            ${WEB && copyOf ? `<button class="btn ed-mini" data-act="set-original" data-id="${id}" title="Drop this browser's changes">↺ Original</button>` : ''}`;
@@ -3909,6 +4009,8 @@ const handlers = {
     // Each chosen question in its suggestions, as the tabs list them
     ED.cats.forEach((_, c) => listChosen(c));
     ED.suggSaved = JSON.stringify(suggToStore(ED));
+    // The pictures window from the set list
+    if (b.dataset.pics) { const c = Math.max(0, ED.cats.findIndex(isPictures)); ED.pics = { c, back: 'sets' }; ED.tab = c; }
     Object.assign(AUTO, { state: '', note: '', saved: false, again: false });
     qaModal = 3; render(); fillSuggestions();
   },
@@ -4111,6 +4213,37 @@ const handlers = {
   'bt-ptab'(b) { ED.ptab = +b.dataset.v; render(); fillJeopardy(); },
   'bt-preview'(b) { playPreview(b.dataset.song); },
   'set-trim'(b) { openTrim(b.dataset.id); },
+  // The pictures window, from the set list or the editor's category heading
+  'set-pics'(b) { return handlers['set-edit']({ dataset: { id: b.dataset.id, pics: '1' } }); },
+  'ed-pics'() { ED.pics = { c: ED.tab || 0, back: 'editor' }; ED.panel = null; ED.copy = null; ED.error = ''; render(); },
+  'pics-tab'(b) { ED.pics.c = ED.tab = +b.dataset.c; ED.panel = null; render(); const l = document.querySelector('.pics-list'); if (l) l.scrollTop = 0; },
+  async 'pics-close'() {
+    if (ED.pics.back === 'editor') { ED.pics = null; ED.panel = null; ED.error = ''; render(); fillSuggestions(); return; }
+    if (await leaveEditor()) openSets();
+  },
+  // Saves like the editor: a saved set at once, a new set's pictures with its draft
+  async 'pics-save'() {
+    const e = ED, w = e.pics;
+    e.error = ''; w.done = '';
+    if (!e.editId) { keepDraft(e); w.done = 'The pictures are kept with the draft.'; }
+    else if (e.auto) {
+      const id = await savedNow(e);
+      if (ED !== e) return;
+      if (id) w.done = AUTO.note ? `✓ Saved · ${AUTO.note}` : '✓ Saved';
+      else e.error = AUTO.state === 'invalid' ? 'Not saved yet: every question needs a question and an answer.' : `Not saved: ${AUTO.note || 'the set could not be saved'}`;
+    } else {
+      await edBusy('Saving the set…', async () => {
+        const body = { name: e.name.trim(), categories: e.cats, suggestions: suggToStore(e) };
+        if (HELPER) { const out = await api('PUT', `sets/${e.editId}`, body); if (out.set) { mergeSavedClips(e, out.set); mergeSavedMedia(e, out.set); } w.done = out.note || '✓ Saved'; }
+        else { const out = await saveSetLocally(e.editId, body); w.done = out.downloaded ? 'The set was downloaded. Move set.js into its folder in question-sets.' : '✓ Saved'; }
+        keepStore(suggKey(e.editId), suggToStore(e));
+        e.savedAs = editedSet(e.name, e.cats); e.suggSaved = JSON.stringify(suggToStore(e)); AUTO.saved = true;
+      });
+      if (e.error) w.done = '';
+    }
+    w.savedAs = editedSet(e.name, e.cats);
+    if (ED === e) render();
+  },
   'trim-back'() {
     stopTrimSound();
     const { id, back, ed } = TRIM; TRIM = null;
@@ -4244,6 +4377,7 @@ const handlers = {
     img.checked = true;
     keepEditor(); picRender();
   },
+  'pic-local'() { picFileInput().click(); },
   'pic-more'() { const p = ED.panel, cat = ED.cats[p.c]; panelPictures(p, !!(picList(cat, cat.qs[p.r], p.src) || []).length); },
   // A pasted link is used once the helper, or on the web this browser, could load it as a picture
   async 'pic-link'() {
@@ -4844,7 +4978,7 @@ const cleanBox = (b) => b && typeof b === 'object' && ['x', 'y', 'w', 'h'].every
 function cleanImg(img) {
   if (!img || typeof img !== 'object') return null;
   const out = {}, saved = (f) => typeof f === 'string' && /^[0-9]+\.(jpg|png)$/.test(f);
-  if (typeof img.url === 'string' && /^https?:\/\/[^/?#\s]+/i.test(img.url)) out.url = img.url;
+  if (typeof img.url === 'string' && (/^https?:\/\/[^/?#\s]+/i.test(img.url) || isUploadPic(img.url) || isDataPic(img.url))) out.url = img.url;
   if (saved(img.file)) out.file = img.file;
   if (saved(img.was)) out.was = img.was;
   if (img.checked === true) out.checked = true;
@@ -4983,13 +5117,13 @@ async function saveSetLocally(id, data) {
   const set = cleanSet(data);
   if (!validCats(set.categories)) throw new Error('Every question needs a question and an answer.');
   if (WEB) { await loadIndex(); id = saveWebSet(id, set); await loadIndex(); return { id, note: '' }; }
-  const isNew = !id, entry = { name: set.name, updated: localStamp() };
+  const isNew = !id, entry = { name: set.name, updated: localStamp(), ...(set.categories.some(isClips) ? { songs: true } : {}), ...(set.categories.some(isPictures) ? { pictures: true } : {}) };
   let index = await loadIndex();
   if (isNew) id = newSetId(set.name, index.map((x) => x.id));
   const was = index.find((x) => x.id === id);
-  index = !was ? [...index, { id, ...entry }] : index.map((x) => { if (x.id !== id) return x; const { draft, ...rest } = x; return { ...rest, ...entry }; });
+  index = !was ? [...index, { id, ...entry }] : index.map((x) => { if (x.id !== id) return x; const { draft, songs, pictures, ...rest } = x; return { ...rest, ...entry }; });
   index.sort((x, y) => x.name.toLowerCase().localeCompare(y.name.toLowerCase()));
-  const renamed = !was || was.name !== set.name || !!was.draft;
+  const renamed = !was || was.name !== set.name || !!was.draft || !!was.songs !== !!entry.songs || !!was.pictures !== !!entry.pictures;
   if (window.showDirectoryPicker) {
     const dir = await setsFolder();
     await writeFile(await dir.getDirectoryHandle(id, { create: true }), 'set.js', setFileText(id, set));
@@ -6002,7 +6136,7 @@ async function restoreUi() {
     // A song search that was on its way is run again
     if (ed.panel && ed.panel.kind === 'picture') { const was = ed.panel.searching; searching = typeof was === 'string' ? was : (was || {})[ed.panel.src || '']; ed.panel.searching = {}; }
     else if (ed.panel && ed.panel.searching) { searching = ed.panel.searching; ed.panel.searching = false; }
-    if (ed.panel) ed.panel.linkBusy = false;
+    if (ed.panel) { ed.panel.linkBusy = false; ed.panel.localBusy = false; }
     if (ed.leaving) ed.error = '';
     ED = upgradeEditor({ ...ed, busy: '', leaving: false, copy: null }); qaModal = 3;
     if (ED.editId) ED.auto = await canAutosave();

@@ -5,6 +5,7 @@ Serves the game on http://127.0.0.1:8765, stores question sets in question-sets/
 and runs an AI tool (Claude, ChatGPT, Copilot or Gemini) for the question editor and the theme changer.
 Start it with start-quiz.command or `python3 quiz-server.py`.
 """
+import base64
 import hashlib
 import html
 import http.client
@@ -271,8 +272,10 @@ def clean_img(img):
     if not isinstance(img, dict):
         return None
     out = {}
-    if isinstance(img.get("url"), str) and urlparse(img["url"]).scheme in ("http", "https") and urlparse(img["url"]).hostname:
-        out["url"] = img["url"]
+    url = img.get("url")
+    if isinstance(url, str) and (UPLOAD_URL.fullmatch(url) or DATA_URL.fullmatch(url)
+                                 or (urlparse(url).scheme in ("http", "https") and urlparse(url).hostname)):
+        out["url"] = url
     for field in ("file", "was"):
         if isinstance(img.get(field), str) and re.fullmatch(r"[0-9]+\.(jpg|png)", img[field]):
             out[field] = img[field]
@@ -939,8 +942,55 @@ def zoom_too_small(path):
     return bool(size) and max(size) < ZOOM_MIN_SIDE
 
 
+# A picture from this computer, kept in the picture cache by its contents
+UPLOAD_URL = re.compile(r"upload:([0-9a-f]{16})")
+# A picture kept in a browser set
+DATA_URL = re.compile(r"data:image/(?:jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})")
+
+
+def store_upload(raw):
+    """Keeps a picture from this computer in the picture cache and returns its upload: link."""
+    suffix = image_suffix(raw)
+    if not suffix:
+        raise ApiError(400, "That file isn't a picture.")
+    size = image_size(raw)
+    if len(raw) > IMAGE_MAX_BYTES or (size and max(size) > IMAGE_MAX_SIDE):
+        raise ApiError(400, "That picture is too big.")
+    key = hashlib.sha1(raw).hexdigest()[:16]
+    IMAGE_CACHE.mkdir(parents=True, exist_ok=True)
+    work = IMAGE_CACHE / f"part-{key}-{os.getpid()}-{threading.get_ident()}"
+    work.write_bytes(raw)
+    os.replace(work, IMAGE_CACHE / f"{key}{suffix}")
+    trim_image_cache()
+    return f"upload:{key}"
+
+
+def decode_picture(text):
+    """The bytes of a base64 picture, or of a data:image link."""
+    found = DATA_URL.fullmatch(text) if isinstance(text, str) else None
+    data = found.group(1) if found else text
+    if not isinstance(data, str) or not data:
+        raise ApiError(400, "That file isn't a picture.")
+    try:
+        return base64.b64decode(data, validate=True)
+    except ValueError:
+        raise ApiError(400, "That file isn't a picture.")
+
+
 def cached_image(url):
-    """Downloads a picture once and returns its cached file."""
+    """Downloads a picture once and returns its cached file; an upload: or data:image link gives its stored file."""
+    if isinstance(url, str) and DATA_URL.fullmatch(url):
+        url = store_upload(decode_picture(url))
+    upload = UPLOAD_URL.fullmatch(url) if isinstance(url, str) else None
+    if upload:
+        found = next(IMAGE_CACHE.glob(f"{upload.group(1)}.*"), None) if IMAGE_CACHE.is_dir() else None
+        if not found:
+            raise ApiError(502, "That picture couldn't be loaded.")
+        try:
+            os.utime(found)
+        except OSError:
+            pass
+        return found
     if not isinstance(url, str) or urlparse(url).scheme not in ("http", "https"):
         raise ApiError(502, "That picture couldn't be loaded.")
     key = hashlib.sha1(url.encode()).hexdigest()[:16]
@@ -1540,6 +1590,10 @@ class App:
             return {"crop": dict(FALLBACK_CROP), "fallback": True} if kind == "zoom" else {"cover": [], "fallback": True}
         return got
 
+    def upload_image(self, body):
+        """Keeps a picture chosen on this computer, sent as base64, like a downloaded one."""
+        return {"url": store_upload(decode_picture((body or {}).get("data")))}
+
     def place_picture(self, kind, url, answer):
         """The AI helper's crop of a zoom photo or covers of a logo, or None when the AI helper failed."""
         path = cached_image(url)
@@ -1868,6 +1922,9 @@ class App:
                     try:
                         target = folder / name / f"{VALUES[r]}{'.png' if cat['type'] in PNG_TYPES else '.jpg'}"
                         target.parent.mkdir(parents=True, exist_ok=True)
+                        # A picture kept in a browser set is kept as an upload
+                        if DATA_URL.fullmatch(img["url"]):
+                            img["url"] = store_upload(decode_picture(img["url"]))
                         save_picture(cached_image(img["url"]), target, cat["type"])
                         q["img"] = {**img, "file": target.name}
                         continue
@@ -2479,6 +2536,8 @@ class Handler(SimpleHTTPRequestHandler):
             return app.find_images(self._body())
         if route == ("POST", "images") and parts[1:] == ["auto"]:
             return app.auto_picture(self._body())
+        if route == ("POST", "images") and parts[1:] == ["upload"]:
+            return app.upload_image(self._body())
         if route == ("GET", "images") and parts[1:] == ["file"]:
             query = parse_qs(urlparse(self.path).query)
             path = cached_image((query.get("url") or [""])[0])
