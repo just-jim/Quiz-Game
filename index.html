@@ -247,6 +247,10 @@
   .ed-own { margin-top: 10px; }
   .ed-own input { flex: 1; max-width: 420px; }
   .ed-idea .ed-badge { align-self: flex-start; }
+  .ed-idea-box { display: flex; flex-direction: column; gap: 4px; }
+  .ed-idea-box .ed-idea { flex: 1; }
+  .ed-type { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.25); color: var(--ink); border-radius: 8px; padding: 0.3em 0.5em; font: inherit; font-size: clamp(12px, 0.85vw, 17px); }
+  .ed-own .ed-type { font-size: inherit; padding: 0.45em 0.7em; }
   .ed-badge { display: inline-block; font-size: 0.75em; font-weight: 600; color: var(--gold); background: rgba(255,209,102,0.12); border-radius: 20px; padding: 0.1em 0.6em; white-space: nowrap; }
   .btn.ed-mini { font-size: clamp(11px, 0.7vw, 14px); padding: 0 0.6em; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; height: 2.1em; line-height: 1; white-space: nowrap; }
   .btn.danger { background: rgba(255,107,107,0.25); border-color: var(--bad); }
@@ -957,7 +961,7 @@ function easeAudio(audio, from, len) {
   audio.volume = 0;
   requestAnimationFrame(step);
 }
-// The saved 2-second clip of a song question: question-sets/<set>/<category>/<file>
+// The saved clip of a song or theme question: question-sets/<set>/<category>/<file>
 function prepareClip(cat, q) {
   stopClip();
   clip.audio = null;
@@ -966,7 +970,7 @@ function prepareClip(cat, q) {
   // The built-in categories, used when no set loads, are the Christmas set's
   const a = new Audio(`question-sets/${ACTIVE ? ACTIVE.id : 'christmas-dinner'}/${cat.clips}/${file}`);
   a.preload = 'auto';
-  clip.audio = a;
+  clip.audio = a; clip.type = cat.type;
   a.addEventListener('loadedmetadata', () => { const b = $('#clipbtn'); if (b) b.classList.remove('hidden'); });
   // The timer starts when the clip first ends; playing it again doesn't touch the timer
   a.addEventListener('ended', () => { if (clip.audio === a && S.current && !S.current.timerStarted) startQuestionTimer(); });
@@ -976,7 +980,7 @@ function playClip() {
   stopClip();
   clip.audio.currentTime = 0;
   clip.audio.play();
-  easeAudio(clip.audio, 0, clip.audio.duration || 2);
+  easeAudio(clip.audio, 0, clip.audio.duration || clipDefault(clip.type));
   if (S.current) { S.current.plays = (S.current.plays || 0) + 1; save(); drawPlays(); }
 }
 function drawPlays() {
@@ -1234,7 +1238,7 @@ const MINUS = '<svg class="icon badge" viewBox="0 0 24 24"><circle cx="12" cy="1
 const closeX = (act) => `<button class="btn modal-x" data-act="${act}" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>`;
 const errorNote = (msg) => msg ? `<p class="ed-error">${esc(msg)}</p>` : '';
 const busyNote = (msg) => `<div class="ed-busy"><div class="ed-spinner"></div><p>${esc(msg)}</p></div>`;
-const typeBadge = (type) => type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : '';
+const typeBadge = (type) => type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : '';
 
 // A set as it would be saved, to tell whether the editor has changes
 const editedSet = (name, cats) => JSON.stringify(cleanSet({ name: String(name || '').trim(), categories: cats }));
@@ -1294,12 +1298,12 @@ async function autosave() {
 function mergeSavedClips(ed, saved) {
   (saved.categories || []).forEach((cat, c) => {
     const mine = ed.cats[c];
-    if (!mine || cat.type !== 'music' || mine.type !== 'music') return;
+    if (!mine || !isClips(cat) || mine.type !== cat.type) return;
     if (cat.clips) mine.clips = cat.clips;
-    const files = new Map(cat.qs.filter((q) => q.clip && q.clip.file).map((q) => [songTerm(q), q.clip]));
+    const files = new Map(cat.qs.filter((q) => q.clip && q.clip.file).map((q) => [songTerm(q, cat.type), q.clip]));
     mine.qs.forEach((m) => {
       if (!m.clip) return;
-      const a = files.get(songTerm(m)), b = m.clip;
+      const a = files.get(songTerm(m, cat.type)), b = m.clip;
       if (a && (a.url || '') === (b.url || '') && (a.start || 0) === (b.start || 0) && (a.len || 0) === (b.len || 0)) {
         m.clip = { ...b, file: a.file }; delete m.clip.was;
       } else if (b.file || b.was) {
@@ -1378,7 +1382,7 @@ function qaGrid(cats) {
           ${cat.qs.map((q, r) => `
           <div class="qa-row">
             <span class="qa-pts">${VALUES[r]}</span>
-            <span class="qa-q">${cat.type === 'music' ? '🎵 Song clip' : q.q ? esc(q.q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
+            <span class="qa-q">${cat.type === 'music' ? '🎵 Song clip' : cat.type === 'theme' ? '🎼 Theme tune' : q.q ? esc(q.q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
             <span class="qa-a">${q.a ? esc(q.a) : '<span class="qa-empty">—</span>'}${q.h ? `<small>${esc(q.h)}</small>` : ''}</span>
           </div>`).join('')}
         </div>`).join('')}
@@ -1388,7 +1392,8 @@ function qaGrid(cats) {
 // Question editor state
 let ED = null;
 const AI_OK = () => HELPER && CLAUDE_OK;
-const CAT_TYPES = [['', 'Questions'], ['music', '🎵 Song clips'], ['ballpark', '🎯 Closest wins']];
+const CAT_TYPES = [['', 'Questions'], ['music', '🎵 Song clips'], ['theme', '🎼 Theme tune'], ['ballpark', '🎯 Closest wins']];
+const typeSelect = (attr, type) => `<select class="ed-type" ${attr}>${CAT_TYPES.map(([v, label]) => `<option value="${v}" ${(type || '') === v ? 'selected' : ''}>${label}</option>`).join('')}</select>`;
 const blankCat = () => ({ name: '', qs: Array.from({ length: 5 }, () => ({ q: '', a: '' })) });
 const blankCats = () => Array.from({ length: 6 }, blankCat);
 const newEditor = () => ({ step: 'mode', mode: AI_OK() ? 'together' : 'manual', group: '', language: 'English', ideas: [], chosen: [], cats: null, panel: null, tab: 0, sugg: {}, name: '', busy: '', error: '', result: null });
@@ -1434,12 +1439,15 @@ function editorHtml() {
       <p class="muted">Choose ${SET_CAT_MIN} to ${SET_CAT_MAX} categories · ${e.chosen.length} chosen</p>
       <div class="ed-ideas">
         ${e.ideas.map((idea, i) => `
+        <div class="ed-idea-box">
         <button class="ed-idea ${e.chosen.includes(i) ? 'on' : ''}" data-act="ed-pick" data-i="${i}">
           <b>${esc(idea.name)}</b> ${typeBadge(idea.type)}
           ${idea.example && idea.example.q ? `<small>${esc(idea.example.q)} → ${esc(idea.example.a)}</small>` : ''}
-        </button>`).join('')}
+        </button>
+        ${e.chosen.includes(i) ? typeSelect(`data-idea-type="${i}"`, idea.type) : ''}
+        </div>`).join('')}
       </div>
-      <div class="row ed-own"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40"><button class="btn" data-act="ed-own-add">${PLUS}Add category</button></div>`;
+      <div class="row ed-own"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40">${typeSelect('data-ed="ownType"', e.ownType)}<button class="btn" data-act="ed-own-add">${PLUS}Add category</button></div>`;
     actions = `<button class="btn" data-act="ed-back" data-to="mode">← Back</button><button class="btn" data-act="ed-more">More ideas</button><span class="spacer"></span>
       <button class="btn primary" data-act="ed-draft" ${e.chosen.length >= SET_CAT_MIN && e.chosen.length <= SET_CAT_MAX ? '' : 'disabled'}>Draft the questions ▶</button>`;
   } else if (e.step === 'questions') {
@@ -1489,23 +1497,23 @@ function removeHtml(c) {
   return ` <button class="btn ed-mini" data-act="ed-cat-del" data-c="${c}" ${why ? `disabled title="${esc(why)}"` : ''}>🗑 Remove</button>`;
 }
 function btHtml() {
-  const e = ED, c = e.tab || 0, cat = e.cats[c], music = cat.type === 'music', st = suggState(c), pt = e.ptab || VALUES[0];
+  const e = ED, c = e.tab || 0, cat = e.cats[c], clips = isClips(cat), st = suggState(c), pt = e.ptab || VALUES[0];
   listChosen(c);
   const chosen = cat.qs[VALUES.indexOf(pt)];
-  const qText = (q) => music ? `🎵 ${esc(q.a)}` : esc(q.q);
-  const aText = (q) => music ? esc(q.h || '') : esc(q.a);
+  const qText = (q) => clips ? `${cat.type === 'theme' ? '🎼' : '🎵'} ${esc(q.a)}` : esc(q.q);
+  const aText = (q) => clips ? esc(q.h || '') : esc(q.a);
   // Songs get a button that plays a 30-second preview
   const listen = (q) => {
-    if (!music || !q.a) return '';
-    const key = `${q.a} ${q.h || ''}`.trim(), on = PREVIEW.key === key;
+    if (!clips || !q.a) return '';
+    const key = songTerm(q, cat.type), on = PREVIEW.key === key;
     return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="bt-preview" data-song="${esc(key)}" title="Play a 30-second preview" aria-label="Play a 30-second preview">${on ? (PREVIEW.audio ? '■ Stop' : '…') : '▶ Listen'}</button>`;
   };
   // A song in the quiz shows its 2-second clip, which can be heard, nudged earlier or later, or swapped for another part
   const clipTools = (q, r) => {
-    if (!music || !q.a) return '';
+    if (!clips || !q.a) return '';
     if (!HELPER) return listen(q);
-    const cl = q.clip, key = `clip:${c}:${r}`, on = PREVIEW.key === key;
-    if (!cl) return CLIP_FAIL[songTerm(q)] ? `<span class="bt-clip-none" title="${esc(CLIP_FAIL[songTerm(q)])}">No clip</span><button class="btn ed-mini" data-act="clip-retry" data-r="${r}" title="Try again">↻ Try again</button>`
+    const cl = q.clip, key = `clip:${c}:${r}`, on = PREVIEW.key === key, fail = CLIP_FAIL[songTerm(q, cat.type)];
+    if (!cl) return fail ? `<span class="bt-clip-none" title="${esc(fail)}">No clip</span><button class="btn ed-mini" data-act="clip-retry" data-r="${r}" title="Try again">↻ Try again</button>`
       : '<span class="bt-clip-none">Finding the clip…</span>';
     return `<span class="bt-clip">
       <button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="clip-play" data-r="${r}" title="Play the clip">${on ? '■' : '▶'}</button>
@@ -1518,7 +1526,7 @@ function btHtml() {
     <div class="bt-tabs">${e.cats.map((k, i) => `<button class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${esc(k.name)}</button>`).join('')}${e.editId && e.cats.length < SET_CAT_MAX ? '<button class="btn bt-tab bt-tab-add" data-act="ed-cat-newpanel" title="Add a category" aria-label="Add a category">+</button>' : ''}</div>
     <div class="bt-cols">
       <div class="bt-col">
-        <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)} <button class="btn ed-mini" data-act="ed-cat" data-c="${c}">✎ Rename</button>${removeHtml(c)}${music && e.editId && HELPER ? ` <button class="btn ed-mini" data-act="ed-trim" title="Trim this set's song clips">✂ Song clips</button>` : ''}</h3>
+        <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)} <button class="btn ed-mini" data-act="ed-cat" data-c="${c}">✎ Rename</button>${removeHtml(c)}${clips && e.editId && HELPER ? ` <button class="btn ed-mini" data-act="ed-trim" title="Trim this set's song clips">✂ Song clips</button>` : ''}</h3>
         ${cat.qs.map((q, r) => `
         <div class="bt-q-row" data-qrow="${r}">
         <span class="qa-pts">${VALUES[r]}</span>
@@ -1526,7 +1534,7 @@ function btHtml() {
           <span class="trim-grip bt-grip${e.panel || e.busy ? '' : ' ready'}" data-bt-grip="${r}" title="Drag to change its points">${GRIP_ICON}</span>
           <button class="bt-pick" data-act="bt-ptab" data-v="${VALUES[r]}">
             <span class="qa-q">${q.a ? qText(q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
-            <span class="qa-a">${q.a ? aText(q) : ''}${!music && q.h ? `<small>${esc(q.h)}</small>` : ''}</span>
+            <span class="qa-a">${q.a ? aText(q) : ''}${!clips && q.h ? `<small>${esc(q.h)}</small>` : ''}</span>
           </button>
           ${clipTools(q, r)}
           <button class="btn ed-mini" data-act="ed-edit" data-c="${c}" data-r="${r}">✎ Edit</button>
@@ -1549,7 +1557,7 @@ function btHtml() {
           ${errorNote(st.error)}
         </div>
         ${AI_OK() ? `<div class="row bt-steer"><input type="text" data-steer value="${esc(st.steer || '')}" maxlength="300" placeholder="Steer the suggestions, for example: ${esc(steerExample(c))}"><button class="btn" data-act="bt-steer" ${st.loading ? 'disabled' : ''}>↻ Suggest</button></div>` : ''}
-        <div class="row">${AI_OK() ? `<button class="btn" data-act="bt-more" ${st.loading ? 'disabled' : ''}>↻ ${st.asked ? 'More suggestions' : 'Suggestions from Claude'}</button>` : ''}${music ? '<button class="btn" data-act="song-open">🔎 Add a song</button>' : '<button class="btn" data-act="bt-write">✎ Write one</button>'}</div>
+        <div class="row">${AI_OK() ? `<button class="btn" data-act="bt-more" ${st.loading ? 'disabled' : ''}>↻ ${st.asked ? 'More suggestions' : 'Suggestions from Claude'}</button>` : ''}${clips ? `<button class="btn" data-act="song-open">🔎 ${cat.type === 'theme' ? 'Add a theme' : 'Add a song'}</button>` : '<button class="btn" data-act="bt-write">✎ Write one</button>'}</div>
       </div>
     </div>`;
 }
@@ -1617,38 +1625,42 @@ function useSuggestion(i) {
 // Starts and length are kept on the question only while editing; the helper keeps just the chosen start.
 const CLIP_FAIL = {};
 let clipBusy = false, clipRetry = null;
-const songTerm = (q) => `${q.a} ${q.h || ''}`.trim();
+// Categories whose questions are clips, and their clips' default length in seconds
+const isClips = (cat) => !!cat && (cat.type === 'music' || cat.type === 'theme');
+const clipDefault = (type) => type === 'theme' ? 5 : 2;
+// What the helper searches for: the song and artist, or the title's theme
+const songTerm = (q, type) => type === 'theme' ? `${q.a} theme` : `${q.a} ${q.h || ''}`.trim();
 // Asks the helper for the clip of one song at a time that has none yet, the open category first
 async function fillClips() {
   if (clipBusy || !HELPER || !btView()) return;
   const order = [ED.tab || 0, ...ED.cats.map((_, c) => c).filter((c) => c !== (ED.tab || 0))];
-  let want = null;
+  let want = null, term = '';
   for (const c of order) {
     const cat = ED.cats[c];
-    if (cat.type !== 'music') continue;
-    const q = cat.qs.find((x) => x.a && !x.clip && !CLIP_FAIL[songTerm(x)]);
-    if (q) { want = q; break; }
+    if (!isClips(cat)) continue;
+    const q = cat.qs.find((x) => x.a && !x.clip && !CLIP_FAIL[songTerm(x, cat.type)]);
+    if (q) { want = q; term = songTerm(q, cat.type); break; }
   }
   if (!want) return;
   const ed = ED;
   clipBusy = true;
   try {
-    const out = await api('POST', 'clips/pick', { term: songTerm(want) });
+    const out = await api('POST', 'clips/pick', { term });
     want.clip = { url: out.url, start: out.start };
     want.clipStarts = out.starts; want.clipLen = out.duration;
   } catch (err) {
-    CLIP_FAIL[songTerm(want)] = err.message;
+    CLIP_FAIL[term] = err.message;
     // A retry the host asked for says why it failed again
-    if (clipRetry === songTerm(want)) toast(err.message);
+    if (clipRetry === term) toast(err.message);
   }
-  if (clipRetry === songTerm(want)) clipRetry = null;
+  if (clipRetry === term) clipRetry = null;
   clipBusy = false;
   if (ED !== ed) { fillClips(); return; }
   keepEditor();
   if (!ED.panel) render();
   fillClips();
 }
-// Plays the 2 seconds of question r's clip in the open category
+// Plays question r's clip in the open category
 function playClipAt(r) {
   const cat = ED.cats[ED.tab || 0], q = cat.qs[r], cl = q.clip, key = `clip:${ED.tab || 0}:${r}`;
   if (PREVIEW.key === key) { stopPreview(); previewRender(); return; }
@@ -1661,7 +1673,7 @@ function playClipAt(r) {
   PREVIEW.key = key; PREVIEW.audio = audio;
   const end = () => { if (PREVIEW.audio === audio) { stopPreview(); previewRender(); } };
   audio.addEventListener('loadedmetadata', () => { if (cl.url) audio.currentTime = cl.start; });
-  audio.addEventListener('playing', () => { easeAudio(audio, cl.url ? cl.start : 0, cl.url ? trimLen(cl) : audio.duration || 6.5); setTimeout(end, cl.url ? trimLen(cl) * 1000 : 6500); }, { once: true });
+  audio.addEventListener('playing', () => { easeAudio(audio, cl.url ? cl.start : 0, cl.url ? trimLen(cl, cat.type) : audio.duration || 6.5); setTimeout(end, cl.url ? trimLen(cl, cat.type) * 1000 : 6500); }, { once: true });
   audio.addEventListener('ended', end);
   audio.play().catch(() => { end(); toast("The clip couldn't play"); });
   previewRender();
@@ -1710,6 +1722,7 @@ async function playPreview(key) {
 function steerExample(c) {
   const cat = ED.cats[c];
   if (cat.type === 'music') return 'songs from the 90s and 2000s';
+  if (cat.type === 'theme') return 'cartoons and series from the 90s';
   if (cat.type === 'ballpark') return 'numbers about space, sizes and distances';
   const ideas = ['fewer dates, more surprising facts', 'questions the younger players can answer too', 'harder ones for the trivia fans',
     'more about Greece', 'things from the last 20 years', 'funnier, more light-hearted questions', 'everyday things everyone has seen'];
@@ -1818,10 +1831,10 @@ function panelQuestion(cat) {
     if (el.type === 'checkbox') return el.checked;
     return k === 'q' || k === 'h' ? lines(el.value) : el.value.replace(/\s*\n\s*/g, ' ').trim();
   };
-  const q = { ...(cat.type === 'music' ? {} : { q: val('q') }), a: val('a') };
+  const q = { ...(isClips(cat) ? {} : { q: val('q') }), a: val('a') };
   if (val('h')) q.h = val('h');
   if (val('closest')) q.closest = true;
-  return !q.a || (cat.type !== 'music' && !q.q) ? null : q;
+  return !q.a || (!isClips(cat) && !q.q) ? null : q;
 }
 
 // Side panel for changing or editing one question
@@ -1845,36 +1858,37 @@ function panelHtml() {
       </div>`;
   }
   if (p.kind === 'song') return songPanelHtml(p, cat);
-  const write = p.kind === 'write', q = write ? { a: '' } : cat.qs[p.r], music = cat.type === 'music';
+  const write = p.kind === 'write', q = write ? { a: '' } : cat.qs[p.r], music = cat.type === 'music', clips = isClips(cat);
   const where = write ? esc(cat.name) : `${esc(cat.name)} · ${VALUES[p.r]}`;
   return `
       <div class="ed-panel">
         <h3>${write ? 'Write a suggestion' : 'Edit the question'} <small class="muted">· ${where}</small></h3>
-        ${music ? '' : `<label class="ed-field">Question <textarea class="ed-grow" data-panel="q" rows="2">${esc(q.q || '')}</textarea></label>`}
+        ${clips ? '' : `<label class="ed-field">Question <textarea class="ed-grow" data-panel="q" rows="2">${esc(q.q || '')}</textarea></label>`}
         <label class="ed-field">${music ? 'Song' : 'Answer'} <input type="text" data-panel="a" value="${esc(q.a)}"></label>
         <label class="ed-field">${music ? 'Artist' : 'Host hint (optional)'} ${music ? `<input type="text" data-panel="h" value="${esc(q.h || '')}">` : `<textarea class="ed-grow" data-panel="h" rows="1">${esc(q.h || '')}</textarea>`}</label>
         ${write ? `<label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === (ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
-        ${music || cat.type === 'ballpark' ? '' : `<label class="ed-check"><input type="checkbox" data-panel="closest" ${q.closest ? 'checked' : ''}> Closest answer wins (for years and big numbers)</label>`}
+        ${clips || cat.type === 'ballpark' ? '' : `<label class="ed-check"><input type="checkbox" data-panel="closest" ${q.closest ? 'checked' : ''}> Closest answer wins (for years and big numbers)</label>`}
         <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="${write ? 'bt-write-apply' : 'ed-apply'}">${write ? 'Add suggestion' : 'Save question'}</button></div>
       </div>`;
 }
 
 // Finding a song to add: the Apple music search fills in the song and the artist, which can also be typed
 function songPanelHtml(p, cat) {
+  const theme = cat.type === 'theme';
   const listen = (key) => { const on = PREVIEW.key === key; return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="bt-preview" data-song="${esc(key)}" title="Play a 30-second preview">${on ? (PREVIEW.audio ? '■ Stop' : '…') : '▶ Listen'}</button>`; };
   const results = p.searching ? '<p class="muted">Searching…</p>'
-    : p.results === null ? '<p class="muted">The song search couldn\'t be reached. Type the song and the artist below.</p>'
-    : p.results && !p.results.length ? '<p class="muted">No songs found.</p>'
+    : p.results === null ? `<p class="muted">The song search couldn't be reached. ${theme ? 'Type the title below.' : 'Type the song and the artist below.'}</p>`
+    : p.results && !p.results.length ? `<p class="muted">${theme ? 'No themes found.' : 'No songs found.'}</p>`
     : (p.results || []).map((x, i) => `<div class="song-hit"><button class="ed-option" data-act="song-pick" data-i="${i}"><span><b>${esc(x.song)}</b> · ${esc(x.artist)}</span></button>${x.preview ? listen(`${x.song} ${x.artist}`.trim()) : ''}</div>`).join('');
   return `
       <div class="ed-panel">
-        <h3>Add a song <small class="muted">· ${esc(cat.name)}</small></h3>
-        <div class="row song-find"><input type="text" data-panel="find" value="${esc(p.find || '')}" placeholder="Song or artist"><button class="btn" data-act="song-find" ${p.searching ? 'disabled' : ''}>🔎 Find</button></div>
+        <h3>${theme ? 'Add a theme' : 'Add a song'} <small class="muted">· ${esc(cat.name)}</small></h3>
+        <div class="row song-find"><input type="text" data-panel="find" value="${esc(p.find || '')}" placeholder="${theme ? 'Film or series' : 'Song or artist'}"><button class="btn" data-act="song-find" ${p.searching ? 'disabled' : ''}>🔎 Find</button></div>
         <div class="song-hits">${results}</div>
-        <label class="ed-field">Song <input type="text" data-panel="a" value="${esc(p.a || '')}"></label>
-        <label class="ed-field">Artist <input type="text" data-panel="h" value="${esc(p.h || '')}"></label>
+        <label class="ed-field">${theme ? 'Film or series' : 'Song'} <input type="text" data-panel="a" value="${esc(p.a || '')}"></label>
+        <label class="ed-field">${theme ? 'Host hint (optional)' : 'Artist'} <input type="text" data-panel="h" value="${esc(p.h || '')}"></label>
         <label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === (p.points || ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-        <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="song-add">Add song</button></div>
+        <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="song-add">${theme ? 'Add theme' : 'Add song'}</button></div>
       </div>`;
 }
 // Keeps what was typed in the song panel across renders
@@ -1887,8 +1901,8 @@ function keepSongPanel() {
 
 // Song clip trimming: each song's preview drawn as a waveform, with the clip as a window to move or resize
 let TRIM = null;
-const TRIM_MIN = 1, TRIM_MAX = 6;
-const trimLen = (cl) => (cl && cl.len) || 2;
+const TRIM_MIN = 1, TRIM_MAX = 10;
+const trimLen = (cl, type) => (cl && cl.len) || clipDefault(type);
 const fmtLen = (t) => `${t.toFixed(1)}s`;
 async function openTrim(id, kept) {
   stopTrimSound();
@@ -1900,8 +1914,8 @@ async function openTrim(id, kept) {
   TRIM.busy = ''; render();
   loadTrimAudio();
 }
-// The songs of every song category, as [key, category, question]
-const trimSongs = () => !TRIM || !TRIM.set ? [] : TRIM.set.categories.flatMap((cat, c) => cat.type !== 'music' ? []
+// The songs of every clip category, as [key, category, question]
+const trimSongs = () => !TRIM || !TRIM.set ? [] : TRIM.set.categories.flatMap((cat, c) => !isClips(cat) ? []
   : cat.qs.map((q, r) => [`${c}:${r}`, cat, q]));
 // Loads each song's preview one at a time; a clip saved before previews were kept gets one from the song search
 async function loadTrimAudio() {
@@ -1911,13 +1925,13 @@ async function loadTrimAudio() {
     // The open tab's songs first
     const songs = trimSongs().filter(([k]) => !t.audio[k]), next = songs.find(([k]) => +k.split(':')[0] === trimTabCat()) || songs[0];
     if (!next) return;
-    const [k, , q] = next;
+    const [k, cat, q] = next;
     const a = t.audio[k] = { status: 'loading' };
     if (!trimDrag) render();
     try {
       let url = q.clip && q.clip.url;
       if (!url) {
-        const out = await api('POST', 'clips/pick', { term: songTerm(q) });
+        const out = await api('POST', 'clips/pick', { term: songTerm(q, cat.type) });
         url = out.url; a.found = { url, start: out.start };
       }
       const res = await fetch(`/api/clips/audio?url=${encodeURIComponent(url)}`);
@@ -1939,19 +1953,19 @@ function wavePeaks(buffer, n) {
   return peaks;
 }
 // The window a song's clip covers: its own start and length, or the song search's start for a clip without a preview
-function trimWindow(k, q) {
+function trimWindow(k, cat, q) {
   const a = TRIM.audio[k] || {};
-  if (q.clip && q.clip.url) return { start: q.clip.start, len: trimLen(q.clip) };
-  return a.found ? { start: a.found.start, len: 2 } : null;
+  if (q.clip && q.clip.url) return { start: q.clip.start, len: trimLen(q.clip, cat.type) };
+  return a.found ? { start: a.found.start, len: clipDefault(cat.type) } : null;
 }
-// The set's song categories, by their place in the set, and the one whose tab is open
-const trimCats = () => !TRIM || !TRIM.set ? [] : TRIM.set.categories.map((cat, c) => cat.type === 'music' ? c : -1).filter((c) => c >= 0);
+// The set's clip categories, by their place in the set, and the one whose tab is open
+const trimCats = () => !TRIM || !TRIM.set ? [] : TRIM.set.categories.map((cat, c) => isClips(cat) ? c : -1).filter((c) => c >= 0);
 const trimTabCat = () => { const cats = trimCats(); return cats[Math.min(TRIM.tab, cats.length - 1)]; };
 function trimHtml() {
   const t = TRIM, cats = trimCats(), open = trimTabCat();
   const tabs = cats.length > 1 ? `<div class="bt-tabs">${cats.map((c, i) => `<button class="btn bt-tab${c === open ? ' on' : ''}" data-act="trim-tab" data-i="${i}">${esc(t.set.categories[c].name)}</button>`).join('')}</div>` : '';
   const rows = trimSongs().filter(([k]) => +k.split(':')[0] === open).map(([k, cat, q]) => {
-    const a = t.audio[k] || {}, w = a.status === 'ready' ? trimWindow(k, q) : null;
+    const a = t.audio[k] || {}, w = a.status === 'ready' ? trimWindow(k, cat, q) : null;
     const sel = w ? `<div class="trim-sel" style="left:${(w.start / a.duration) * 100}%;width:${(w.len / a.duration) * 100}%"><span class="trim-len">${fmtLen(w.len)}</span><i class="trim-h l"></i><i class="trim-h r"></i></div>` : '';
     const state = a.status === 'error' ? `<span class="trim-note">${esc(a.msg)}</span>` : a.status === 'ready' ? '' : '<span class="trim-note">Loading the preview…</span>';
     const r = +k.split(':')[1], lifted = trimRowDrag && trimRowDrag.c === open && trimRowDrag.r === r;
@@ -2003,7 +2017,7 @@ function stopTrimSound() {
   document.querySelectorAll('.trim-head').forEach((el) => el.remove());
 }
 function playTrim(k) {
-  const [, , q] = trimSongs().find(([key]) => key === k) || [], a = TRIM.audio[k], w = q && trimWindow(k, q);
+  const [, cat, q] = trimSongs().find(([key]) => key === k) || [], a = TRIM.audio[k], w = q && trimWindow(k, cat, q);
   if (!a || !a.buffer || !w) return;
   stopTrimSound();
   const src = ac().createBufferSource();
@@ -2070,12 +2084,12 @@ let trimDrag = null;
 document.addEventListener('pointerdown', (e) => {
   const wave = TRIM && !TRIM.busy && !trimDrag && e.button === 0 && e.target.closest && e.target.closest('.trim-wave.ready');
   if (!wave) return;
-  const k = wave.dataset.trim, [, , q] = trimSongs().find(([key]) => key === k), a = TRIM.audio[k], w = trimWindow(k, q);
+  const k = wave.dataset.trim, [, cat, q] = trimSongs().find(([key]) => key === k), a = TRIM.audio[k], w = trimWindow(k, cat, q);
   if (!w) return;
   const rect = wave.getBoundingClientRect(), at = ((e.clientX - rect.left) / rect.width) * a.duration;
   const mode = e.target.closest('.trim-h.l') ? 'start' : e.target.closest('.trim-h.r') ? 'end' : e.target.closest('.trim-sel') ? 'move' : 'jump';
   const start = mode === 'jump' ? Math.min(Math.max(0, at - w.len / 2), a.duration - w.len) : w.start;
-  trimDrag = { k, q, a, rect, x: e.clientX, mode: mode === 'jump' ? 'move' : mode, start, len: w.len, now: { start, len: w.len } };
+  trimDrag = { k, q, a, type: cat.type, rect, x: e.clientX, mode: mode === 'jump' ? 'move' : mode, start, len: w.len, now: { start, len: w.len } };
   wave.setPointerCapture(e.pointerId);
   e.preventDefault();
   trimMoveTo(e.clientX);
@@ -2085,11 +2099,11 @@ document.addEventListener('pointermove', (e) => { if (trimDrag) trimMoveTo(e.cli
 document.addEventListener('pointercancel', () => { if (trimDrag) { trimDrag = null; render(); } });
 document.addEventListener('pointerup', () => {
   if (!trimDrag) return;
-  const { k, q, now } = trimDrag;
+  const { k, q, type, now } = trimDrag;
   trimDrag = null;
   // The clip's new part replaces its file when the set is saved; the old file is kept in case the cut fails
   const a = TRIM.audio[k], old = q.clip || {};
-  q.clip = { url: old.url || a.url, start: Math.round(now.start * 100) / 100, ...(Math.abs(now.len - 2) > 0.01 ? { len: Math.round(now.len * 100) / 100 } : {}),
+  q.clip = { url: old.url || a.url, start: Math.round(now.start * 100) / 100, ...(Math.abs(now.len - clipDefault(type)) > 0.01 ? { len: Math.round(now.len * 100) / 100 } : {}),
     ...(old.file || old.was ? { was: old.file || old.was } : {}) };
   TRIM.dirty = true; TRIM.done = '';
   render(); playTrim(k);
@@ -2390,15 +2404,15 @@ function renderOverlay() {
   const [c, r] = parseId(cur.id);
   const cat = CATS[c], q = cat.qs[r], v = VALUES[r];
   const picker = S.teams[cur.picker];
-  const music = cat.type === 'music', closest = isClosest(c, r);
-  const qText = music ? '🎵 Name that tune!' : esc(q.q);
+  const music = cat.type === 'music', clips = isClips(cat), closest = isClosest(c, r);
+  const qText = music ? '🎵 Name that tune!' : cat.type === 'theme' ? '🎼 Name the film or series!' : esc(q.q);
 
   let body = '', actions = '';
   if (cur.step === 'question') {
     body = `
-      <p class="question${!music && q.q.length > 60 ? " long" : ""}">${qText}</p>
-      ${music ? `<p class="q-sub">Write the song and the artist (+${ARTIST_BONUS} for the artist)</p>
-        <button id="clipbtn" class="btn clip-btn hidden" data-act="play-clip">▶ Play clip</button>` : ''}
+      <p class="question${!clips && q.q.length > 60 ? " long" : ""}">${qText}</p>
+      ${music ? `<p class="q-sub">Write the song and the artist (+${ARTIST_BONUS} for the artist)</p>` : ''}
+      ${clips ? '<button id="clipbtn" class="btn clip-btn hidden" data-act="play-clip">▶ Play clip</button>' : ''}
       ${closest ? '<p class="q-sub">🎯 Closest answer wins</p>' : ''}
       <div class="timer-wrap">
         <div class="timer" id="timer"><div class="timer-ring" id="ring"></div><div class="timer-num" id="tnum">${S.timer}</div></div>
@@ -2412,7 +2426,7 @@ function renderOverlay() {
     actions = questionActions(cur);
   } else if (cur.step === 'cards') {
     body = `
-      <p class="question${!music && q.q.length > 60 ? " long" : ""}">${qText}</p>
+      <p class="question${!clips && q.q.length > 60 ? " long" : ""}">${qText}</p>
       <div class="card-pop${animatedCards === cur.id ? '' : ' anim'}">
         <div class="card-check">
           <h3>${PU_ICON} Is any team playing a power-up?</h3>
@@ -2481,7 +2495,7 @@ function renderOverlay() {
   if (cur.step === 'cards') animatedCards = cur.id;
   if (cur.step === 'question') {
     timerDraw();
-    if (music) { prepareClip(cat, q); drawPlays(); }
+    if (clips) { prepareClip(cat, q); drawPlays(); }
   }
 }
 
@@ -2519,11 +2533,11 @@ function openQuestion(id) {
   beginQuestion();
 }
 
-// Starts the timer as the question appears; song questions start it after the clip
+// Starts the timer as the question appears; clip questions start it after the clip
 function beginQuestion() {
   const [c] = parseId(S.current.id);
   sound.open();
-  if (CATS[c].type === 'music') timerReset(S.timer);
+  if (isClips(CATS[c])) timerReset(S.timer);
   else startQuestionTimer();
 }
 
@@ -2692,9 +2706,9 @@ const handlers = {
       });
       if (!ok) return;
     }
-    // The open category's tab among the song categories
-    const music = ED.cats.map((cat, c) => cat.type === 'music' ? c : -1).filter((c) => c >= 0);
-    await openTrim(id, { tab: Math.max(0, music.indexOf(tab)), back: { tab } });
+    // The open category's tab among the clip categories
+    const clips = ED.cats.map((cat, c) => isClips(cat) ? c : -1).filter((c) => c >= 0);
+    await openTrim(id, { tab: Math.max(0, clips.indexOf(tab)), back: { tab } });
   },
   // Question editor
   'ed-open'() {
@@ -2751,9 +2765,9 @@ const handlers = {
     const input = document.querySelector('[data-ed="own"]'), name = (input ? input.value : ED.own || '').trim();
     if (!name) return;
     let i = ED.ideas.findIndex((idea) => idea.name.toLowerCase() === name.toLowerCase());
-    if (i < 0) { ED.ideas.push({ name, example: { q: '', a: '' } }); i = ED.ideas.length - 1; }
+    if (i < 0) { ED.ideas.push({ name, ...(ED.ownType ? { type: ED.ownType } : {}), example: { q: '', a: '' } }); i = ED.ideas.length - 1; }
     if (!ED.chosen.includes(i) && ED.chosen.length < SET_CAT_MAX) ED.chosen.push(i);
-    ED.own = ''; render();
+    ED.own = ''; ED.ownType = ''; render();
     const next = document.querySelector('[data-ed="own"]'); if (next) next.focus();
   },
   'ed-pick'(b) {
@@ -2764,6 +2778,7 @@ const handlers = {
     render();
   },
   async 'ed-draft'() {
+    if (ED.chosen.filter((i) => ED.ideas[i].type === 'ballpark').length > 1) { toast('Only one closest-wins category can be chosen'); return; }
     await edBusy(`Claude is writing ${ED.chosen.length * VALUES.length} questions… this can take a minute or two`, async () => {
       const cats = ED.chosen.map((i) => ({ name: ED.ideas[i].name, ...(ED.ideas[i].type ? { type: ED.ideas[i].type } : {}) }));
       ED.cats = (await api('POST', 'ai/questions', { ...edRequest(), categories: cats })).categories;
@@ -2800,18 +2815,18 @@ const handlers = {
   'clip-play'(b) { playClipAt(+b.dataset.r); },
   // Moves the clip half a second and plays it again
   'clip-nudge'(b) {
-    const q = ED.cats[ED.tab || 0].qs[+b.dataset.r], cl = q.clip;
-    cl.start = Math.round(Math.min(Math.max(0, cl.start + +b.dataset.d), (q.clipLen || 30) - trimLen(cl)) * 10) / 10;
+    const cat = ED.cats[ED.tab || 0], q = cat.qs[+b.dataset.r], cl = q.clip;
+    cl.start = Math.round(Math.min(Math.max(0, cl.start + +b.dataset.d), (q.clipLen || 30) - trimLen(cl, cat.type)) * 10) / 10;
     // The saved file is kept as a fallback in case the new cut fails
     if (cl.file) { cl.was = cl.file; delete cl.file; }
     stopPreview(); playClipAt(+b.dataset.r);
   },
   // The next of the helper's good starts, asking for them first when the clip came from a saved set
   async 'clip-next'(b) {
-    const r = +b.dataset.r, q = ED.cats[ED.tab || 0].qs[r];
+    const r = +b.dataset.r, cat = ED.cats[ED.tab || 0], q = cat.qs[r];
     if (!q.clipStarts) {
       try {
-        const out = await api('POST', 'clips/pick', { term: songTerm(q) });
+        const out = await api('POST', 'clips/pick', { term: songTerm(q, cat.type) });
         q.clipStarts = out.starts; q.clipLen = out.duration;
         q.clip = { ...(q.clip || {}), url: out.url, start: q.clip && q.clip.url ? q.clip.start : out.start };
       } catch (err) { toast(err.message); return; }
@@ -2819,10 +2834,10 @@ const handlers = {
     // From the start nearest to the current clip on to the next one
     const list = q.clipStarts, at = list.reduce((best, x, i) => Math.abs(x - q.clip.start) < Math.abs(list[best] - q.clip.start) ? i : best, 0);
     const was = q.clip.file || q.clip.was;
-    q.clip = { url: q.clip.url, start: Math.min(list[(at + 1) % list.length], (q.clipLen || 30) - trimLen(q.clip)), ...(q.clip.len ? { len: q.clip.len } : {}), ...(was ? { was } : {}) };
+    q.clip = { url: q.clip.url, start: Math.min(list[(at + 1) % list.length], (q.clipLen || 30) - trimLen(q.clip, cat.type)), ...(q.clip.len ? { len: q.clip.len } : {}), ...(was ? { was } : {}) };
     stopPreview(); playClipAt(r);
   },
-  'clip-retry'(b) { const term = songTerm(ED.cats[ED.tab || 0].qs[+b.dataset.r]); delete CLIP_FAIL[term]; clipRetry = term; render(); },
+  'clip-retry'(b) { const cat = ED.cats[ED.tab || 0], term = songTerm(cat.qs[+b.dataset.r], cat.type); delete CLIP_FAIL[term]; clipRetry = term; render(); },
   // 10 new suggestions at every difficulty in the direction the host typed; later requests keep following it
   'bt-steer'() {
     const st = suggState(ED.tab || 0), input = document.querySelector('[data-steer]');
@@ -2863,7 +2878,7 @@ const handlers = {
     if (!q) { ED.error = 'A question needs both the question and the answer.'; render(); return; }
     // The same song keeps its clip
     const old = cat.qs[p.r];
-    if (cat.type === 'music' && old && old.clip && songTerm(old) === songTerm(q)) Object.assign(q, { clip: old.clip, clipStarts: old.clipStarts, clipLen: old.clipLen });
+    if (isClips(cat) && old && old.clip && songTerm(old, cat.type) === songTerm(q, cat.type)) Object.assign(q, { clip: old.clip, clipStarts: old.clipStarts, clipLen: old.clipLen });
     cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
   },
   'bt-write'() { ED.panel = { kind: 'write', c: ED.tab || 0 }; ED.error = ''; render(); },
@@ -2872,14 +2887,20 @@ const handlers = {
     const p = keepSongPanel(), term = (p.find || '').trim();
     if (!term) return;
     p.searching = true; render();
-    const list = await itunesSearch(term, 8);
+    const list = await itunesSearch(ED.cats[p.c].type === 'theme' ? `${term} theme` : term, 8);
     if (ED && ED.panel === p) { keepSongPanel(); p.searching = false; p.results = list; render(); }
   },
-  'song-pick'(b) { const p = keepSongPanel(), x = p.results[+b.dataset.i]; p.a = x.song; p.h = x.artist; render(); },
+  'song-pick'(b) {
+    const p = keepSongPanel(), x = p.results[+b.dataset.i];
+    // A theme keeps the title that was searched for
+    if (ED.cats[p.c].type === 'theme') p.a = p.a || (p.find || '').trim() || x.song;
+    else { p.a = x.song; p.h = x.artist; }
+    render();
+  },
   // The song becomes the question at its points, and stays in the suggestions like a chosen one
   'song-add'() {
     const p = keepSongPanel(), a = (p.a || '').trim(), h = (p.h || '').trim();
-    if (!a) { ED.error = 'Find a song or type its name.'; render(); return; }
+    if (!a) { ED.error = ED.cats[p.c].type === 'theme' ? 'Find a theme or type its title.' : 'Find a song or type its name.'; render(); return; }
     const st = suggState(p.c), item = { a, ...(h ? { h } : {}), points: p.points || VALUES[0] };
     if (!st.list.some((o) => o.points === item.points && sameQuestion(o, item))) st.list.push(item);
     sortSuggestions(st);
@@ -2902,14 +2923,14 @@ const handlers = {
   },
   'ed-save'() {
     if (!ED.name.trim()) { ED.error = 'Give the set a name.'; render(); return; }
-    const songs = HELPER && ED.cats.some((cat) => cat.type === 'music');
+    const songs = HELPER && ED.cats.some(isClips);
     return edBusy(songs ? 'Saving the set and cutting the song clips…' : 'Saving the set…', async () => {
       const body = { name: ED.name.trim(), categories: ED.cats };
       let id = ED.editId, note = '';
       if (!HELPER) {
         const saved = await saveSetLocally(id, body);
         // Without the helper no clips are cut, so new songs have none
-        const unclipped = ED.cats.some((cat) => cat.type === 'music' && cat.qs.some((q) => !(q.clip && q.clip.file)));
+        const unclipped = ED.cats.some((cat) => isClips(cat) && cat.qs.some((q) => !(q.clip && q.clip.file)));
         if (unclipped) saved.note = `${saved.note ? `${saved.note} ` : ''}Some songs have no clip yet: start the quiz helper and save the set again to cut them.`;
         if (saved.downloaded) { openSets(saved.note); return; }
         ({ id, note } = saved);
@@ -3262,6 +3283,10 @@ document.addEventListener('input', (e) => {
   } else if (t.dataset.catType !== undefined && ED) {
     const cat = ED.cats[+t.dataset.catType];
     if (t.value) cat.type = t.value; else delete cat.type;
+  } else if (t.dataset.ideaType !== undefined && ED) {
+    const idea = ED.ideas[+t.dataset.ideaType];
+    if (t.value) idea.type = t.value; else delete idea.type;
+    render();
   } else if (t.dataset.steer !== undefined && ED) {
     suggState(ED.tab || 0).steer = t.value;
   } else if (t.dataset.ed !== undefined && ED) {
@@ -3289,7 +3314,7 @@ async function api(method, path, body) {
 }
 
 const validCats = (cats) => Array.isArray(cats) && cats.length >= SET_CAT_MIN && cats.length <= SET_CAT_MAX && cats.every((c) =>
-  c && c.name && Array.isArray(c.qs) && c.qs.length === 5 && c.qs.every((q) => q && q.a && (c.type === 'music' || q.q)));
+  c && c.name && Array.isArray(c.qs) && c.qs.length === 5 && c.qs.every((q) => q && q.a && (isClips(c) || q.q)));
 
 // Loads a script from the project folder, skipping the browser cache
 function loadScript(src) {
@@ -3315,7 +3340,7 @@ async function loadSet(id) {
   return set;
 }
 
-// A song's clip as the set keeps it: its preview, start and length, and the saved file
+// A song's or theme's clip as the set keeps it: its preview, start and length, and the saved file
 const cleanClip = (c) => !c ? null : {
   ...(typeof c.url === 'string' ? { url: c.url, start: Math.max(0, +c.start || 0), ...(c.len ? { len: +c.len } : {}) } : {}),
   ...(typeof c.file === 'string' ? { file: c.file } : {}),
@@ -3325,12 +3350,12 @@ const cleanClip = (c) => !c ? null : {
 function cleanSet(data) {
   const cats = data.categories.map((cat) => ({
     name: cat.name.trim(), ...(cat.type ? { type: cat.type } : {}),
-    ...(cat.type === 'music' && cat.clips ? { clips: cat.clips } : {}),
+    ...(isClips(cat) && cat.clips ? { clips: cat.clips } : {}),
     qs: cat.qs.map((q) => ({
-      ...(cat.type === 'music' ? {} : { q: String(q.q || '').trim() }), a: String(q.a).trim(),
+      ...(isClips(cat) ? {} : { q: String(q.q || '').trim() }), a: String(q.a).trim(),
       ...(q.h && String(q.h).trim() ? { h: String(q.h).trim() } : {}),
       ...(q.closest === true && cat.type !== 'ballpark' ? { closest: true } : {}),
-      ...(cat.type === 'music' && cleanClip(q.clip) && Object.keys(cleanClip(q.clip)).length ? { clip: cleanClip(q.clip) } : {}),
+      ...(isClips(cat) && cleanClip(q.clip) && Object.keys(cleanClip(q.clip)).length ? { clip: cleanClip(q.clip) } : {}),
     })),
   }));
   return { name: data.name.trim(), categories: cats };
@@ -3547,7 +3572,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
     return y;
   };
   const lead = (name) => /[?;:!.]$/.test(name) ? `${name} ` : `${name}: `;
-  const music = cats.filter((c) => c.type === 'music'), ballpark = cats.find((c) => c.type === 'ballpark');
+  const music = cats.filter((c) => c.type === 'music'), themes = cats.filter((c) => c.type === 'theme'), ballpark = cats.find((c) => c.type === 'ballpark');
   const hasClosest = cats.some((c) => c.type !== 'ballpark' && c.qs.some((q) => q.closest));
   const exampleCat = (cats.find((c) => !c.type) || cats[0]).name;
 
@@ -3597,6 +3622,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
 
   const special = [];
   if (music.length) special.push([R(lead(music.map((c) => c.name).join(' and ')), 'bold'), R('a short clip, played '), R('once', 'bold'), R('. The song wins the points, '), R(`the artist +${ARTIST_BONUS}`, 'bold'), R('.')]);
+  if (themes.length) special.push([R('Theme tunes: ', 'bold'), R('a 5-second clip of a film or series theme, played '), R('once', 'bold'), R('. Name the film or series.')]);
   if (ballpark) special.push([R(lead(ballpark.name), 'bold'), R('the closest guess wins. Spot on earns '), R(`+${EXACT_BONUS} more`, 'bold'), R('. No points are lost.')]);
   if (hasClosest) special.push([R('Year questions: ', 'bold'), R(ballpark ? `the closest year wins, like ${ballpark.name}.` : 'the closest year wins. No points are lost.')]);
   if (special.length) { y = heading('Special categories', y); y = bullets(special, y) + 3; }
@@ -3872,7 +3898,7 @@ function drawGamePdf(g, k, air, scale = 3) {
   const cols = [{ label: '#', w: 20 }, { label: 'Question', w: doc.CW - 20 - teamW * g.teams.length }, ...g.teams.map((t) => ({ label: t.name, w: teamW, align: 'right' }))];
   const tints = [];
   const rows = steps.map((s, n) => {
-    const what = s.type === 'music' ? `♪ ${s.a}${s.h ? ` – ${s.h}` : ''}` : s.q ? `${s.q} → ${s.a}` : '';
+    const what = isClips(s) ? `♪ ${s.a}${s.h ? ` – ${s.h}` : ''}` : s.q ? `${s.q} → ${s.a}` : '';
     const kind = foundOf(s);
     if (kind) tints[n] = { bg: CARD_PRINT[kind].bg, bar: CARD_PRINT[kind].color };
     return [
@@ -4215,8 +4241,7 @@ function gameHtml() {
   const dot = (i) => `<i class="gv-dot" style="background:${TEAM_COLORS[i % TEAM_COLORS.length]}"></i>`;
   const legend = g.teams.map((t, i) => `<span class="gv-team${t.score === top ? ' winner' : ''}">${dot(i)}${esc(t.name)} <b>${t.score}</b>${t.players.length ? `<small>${esc(t.players.map((p) => p.name).join(', '))}</small>` : ''}</span>`).join('');
   const rows = steps.map((s, k) => {
-    const music = s.type === 'music';
-    const what = music ? `🎵 ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : s.q ? `${esc(s.q)} <span class="gv-a">${esc(s.a)}</span>` : '';
+    const what = isClips(s) ? `${s.type === 'theme' ? '🎼' : '🎵'} ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : s.q ? `${esc(s.q)} <span class="gv-a">${esc(s.a)}</span>` : '';
     return `<tr${foundOf(s) ? ` class="gv-found-row pu-${foundOf(s)}"` : ''}>
       <td class="muted">${k + 1}</td>
       <td class="gv-q"><b>${esc(s.catName || `Category ${s.cat + 1}`)} · ${s.value}</b>${foundOf(s) ? ` <span class="gv-found pu-${foundOf(s)}">${powerLabel(foundOf(s))}</span>` : ''}${what ? `<small>${what}</small>` : ''}</td>
