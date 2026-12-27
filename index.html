@@ -167,9 +167,16 @@
   .mini button.pu-guess { background: linear-gradient(#5cc8f0, #2a86b8); color: #fff; }
   .mini button.pu-piggy { background: linear-gradient(#ff9ec4, #d9578f); color: #fff; }
   .mini button.pu-double { background: linear-gradient(#ffd166, #d9932b); color: #fff; }
-  .x2 { font-weight: 900; color: #ffc861; letter-spacing: -0.02em; }
-  .mini button.pu-double .x2 { color: #fff; }
-  .cell.pu-found .x2 { -webkit-text-stroke: 0.09em #000; paint-order: stroke fill; }
+  /* The Double points power-up: a gold coin with ×2 engraved on it */
+  .x2 {
+    display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+    width: 1.95em; height: 1.95em; border-radius: 50%; font-size: 0.64em; font-weight: 900; line-height: 1; letter-spacing: -0.04em;
+    color: #573400; text-shadow: 0 0.045em 0 rgba(255,240,185,0.8);
+    background: radial-gradient(circle at 32% 28%, #fff3c4 0%, #ffd463 32%, #eaab1f 70%, #b97a0c 100%);
+    box-shadow: inset 0 0 0 0.09em #c98c11, inset 0 0 0 0.17em #ffe08c, 0 0.06em 0.2em rgba(0,0,0,0.45);
+  }
+  .tmeta .held { white-space: nowrap; }
+  .tmeta .x2, .team .cards .x2 { color: #573400; }
   .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; z-index: 30; }
   .modal { width: min(860px, 92vw); background: var(--panel); border: 1px solid rgba(255,255,255,0.15); border-radius: 18px; padding: 22px 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
   .modal h2 { margin: 0 0 6px; font-size: 22px; }
@@ -533,6 +540,10 @@
   .pill.win { background: rgba(76,217,138,0.2); color: var(--ok); border: 2px solid var(--ok); }
   .pill.extra { background: rgba(255,209,102,0.16); color: var(--gold); border: 2px solid rgba(255,209,102,0.55); }
   .pill.mult { background: rgba(195,155,255,0.2); color: #c9a6ff; border: 2px solid #a77bff; }
+  /* The ×2 pill around the pills it doubles, no taller than a single pill */
+  .pill.mult.wrap { display: inline-flex; align-items: center; gap: 0.2em; padding: 0 0.45em 0 0.1em; }
+  .pill.mult.wrap .pill { font-size: 0.86em; line-height: 1.2; padding: 0 0.4em; }
+  .pill.mult.wrap > b { font-weight: 900; }
   .pill.loss { background: rgba(255,107,107,0.18); color: var(--bad); border: 2px solid var(--bad); }
   /* The new score: a plain bold number after a divider, so it doesn't read as another pill */
   .gain .total { flex: none; display: inline-flex; align-items: baseline; gap: 0.25em; padding-left: 0.45em; border-left: 2px solid rgba(255,255,255,0.22);
@@ -2220,7 +2231,7 @@ function teamCards() {
     <div class="team ${picking ? 'picking' : ''}${S.current && S.current.step === 'reveal' && i === S.current.picker ? ' got-card' : ''}">
       <div class="tname">${esc(t.name)}</div>
       <div class="tscore">${t.score}</div>
-      <div class="tmeta"><span class="cards">${POWER_KINDS.filter((k) => t[HOLD[k]] > 0).map((k) => `<span title="${POWERS[k].name}">${powerIcon(k)}${t[HOLD[k]] > 1 ? ` <b>${t[HOLD[k]]}</b>` : ''}</span>`).join(' ')}</span>${dots}</div>
+      <div class="tmeta"><span class="cards">${POWER_KINDS.filter((k) => t[HOLD[k]] > 0).map((k) => `<span class="held" title="${POWERS[k].name}">${t[HOLD[k]] > 1 ? `<b>${t[HOLD[k]]}</b> × ` : ''}${powerIcon(k)}</span>`).join(' ')}</span>${dots}</div>
     </div>`;
   }).join('');
 }
@@ -2392,14 +2403,19 @@ function renderOverlay() {
           const res = resultOf(cur, i), exact = res === 'exact';
           const buttons = cardButtons(cur, t, i, true), copy = copyBy(cur, i), doubled = (cur.doubled || []).includes(i);
           const ok = isRight(res);
-          const pills = ok ? [`<i class="pill win">+${v}</i>`,
+          // The points Double points doubles: the question's points, the artist and exact extras, or the loss
+          const base = (ok ? [`<i class="pill win">+${v}</i>`,
             res === 'artist' ? `<i class="pill extra">+${ARTIST_BONUS} artist</i>` : '',
-            exact ? `<i class="pill extra">+${EXACT_BONUS} exact</i>` : '',
-            doubled ? `<i class="pill mult">×2</i>` : '', getsBonus(cur, i) ? `<i class="pill extra">+${BONUS} bonus</i>` : '']
-            : res === 'only' ? [`<i class="pill win">+${ARTIST_BONUS} artist</i>`, doubled ? `<i class="pill mult">×2</i>` : '']
-            : res === 'wrong' && !closest ? [`<i class="pill loss">−${penalty(v)}</i>`, doubled ? `<i class="pill mult">×2</i>` : ''] : [];
+            exact ? `<i class="pill extra">+${EXACT_BONUS} exact</i>` : '']
+            : res === 'only' ? [`<i class="pill win">+${ARTIST_BONUS} artist</i>`]
+            : res === 'wrong' && !closest ? [`<i class="pill loss">−${penalty(v)}</i>`] : []).filter(Boolean);
+          const bonus = ok && getsBonus(cur, i) ? [`<i class="pill extra">+${BONUS} bonus</i>`] : [];
+          // The ×2 pill holds the pills it doubles; the bonus stays outside
+          const pills = [...(doubled && base.length ? [`<span class="pill mult wrap">${base.join('')}<b>×2</b></span>`] : base), ...bonus];
           const delta = teamPoints(cur, i, res, v, closest);
-          const gain = pills.length ? `<span class="parts">${pills.join('')}</span>${delta ? `<b class="total${t.score + delta < 0 ? ' neg' : ''}">${t.score + delta}</b>` : ''}` : '';
+          // The points this question gives, summed when there is more than one part
+          const sum = delta && base.length + bonus.length + (doubled && base.length ? 1 : 0) > 1 ? `<b class="total${delta < 0 ? ' neg' : ''}">${delta < 0 ? '−' : '+'}${Math.abs(delta)}</b>` : '';
+          const gain = pills.length ? `<span class="parts">${pills.join('')}</span>${sum}` : '';
           // Pills pop in only when this team's result changes
           const key = `${cur.id}:${i}`, pop = gain && lastGains[key] !== gain ? ' pop' : '';
           lastGains[key] = gain;
@@ -3428,7 +3444,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
     const lines = [[]]; let x = 0;
     for (const word of words) {
       if (word === 'break') { lines.push([]); x = 0; continue; }
-      const pieces = word.map((p) => { ctx.font = fontOf(p); return { ...p, w: ctx.measureText(p.text).width + (p.chip ? p.size * 0.8 : 0) }; });
+      const pieces = word.map((p) => { ctx.font = fontOf(p); return { ...p, w: p.coin ? p.size * 1.4 : ctx.measureText(p.text).width + (p.chip ? p.size * 0.8 : 0) }; });
       const ink = pieces.filter((p) => !p.space).reduce((n, p) => n + p.w, 0);
       if (!ink && x === 0) continue;
       if (x > 0 && ink && x + ink > width) { lines.push([]); x = 0; }
@@ -3447,6 +3463,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
       const shift = align === 'center' ? (width - used) / 2 : 0;
       for (const r of line) {
         const left = x + shift + r.x, base = top + h - r.size * 0.27;
+        if (r.coin) { coin(r.text, left + r.size * 0.68, base - r.size * 0.36, r.size * 0.64); continue; }
         // A chip run sits in a filled pill
         if (r.chip) { rect(left, base - r.size * 0.95, r.w, r.size * 1.25, { fill: r.chip, radius: r.size * 0.62 }); }
         ctx.font = fontOf(r); ctx.fillStyle = r.chip ? white : r.color; ctx.fillText(r.text, left + (r.chip ? r.size * 0.4 : 0), base);
@@ -3460,9 +3477,21 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
   };
-  // A power-up's icon and name; the ×2 of Double points sits in a pill
+  // A gold coin with the text engraved on it, like the ×2 power-up in the game
+  const coin = (label, cx, cy, radius) => {
+    const g = ctx.createRadialGradient(cx - radius * 0.35, cy - radius * 0.45, radius * 0.1, cx, cy, radius);
+    g.addColorStop(0, '#fff3c4'); g.addColorStop(0.32, '#ffd463'); g.addColorStop(0.7, '#eaab1f'); g.addColorStop(1, '#b97a0c');
+    ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = radius * 0.1; ctx.strokeStyle = '#c98c11'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, radius * 0.84, 0, Math.PI * 2); ctx.lineWidth = radius * 0.06; ctx.strokeStyle = '#ffe08c'; ctx.stroke();
+    ctx.font = `800 ${radius * 0.95}px ${RULES_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255,244,200,0.8)'; ctx.fillText(label, cx, cy + radius * 0.08);
+    ctx.fillStyle = '#573400'; ctx.fillText(label, cx, cy);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  };
+  // A power-up's icon and name; the ×2 of Double points is a coin
   const power = (kind, style = 'reg', suffix = '') => kind === 'double'
-    ? [{ ...R(POWERS.double.icon, 'bold'), chip: CARD_PRINT.double.color }, R(` ${POWERS.double.name}${suffix}`, style)]
+    ? [{ ...R(POWERS.double.icon, 'bold'), coin: true }, R(` ${POWERS.double.name}${suffix}`, style)]
     : [R(`${powerText(kind)}${suffix}`, style)];
   const heading = (t, y, color = navy) => { rect(M, y + 2, 4, 16, { fill: color, radius: 1.5 }); return y + text([R(t, 'bold', 14.5, color)], M + 12, y, CW - 12) + 3; };
   const bullets = (items, y, dot = gold) => {

@@ -16,7 +16,7 @@ A Jeopardy-style quiz game for a group of friends, played on a TV or laptop scre
 
 1. Clone or download this repository.
 2. Open `index.html` in your browser (double-click it).
-3. Type a team name, or pick a saved team from the list that appears. Add players under each team if you like, again by typing a new name or picking a saved player. Then choose who goes first and set the timer.
+3. Type a team name, or pick a saved team from the list that appears. Add players under each team if you like, again by typing a new name or picking a saved player. Then choose who plays first (or press **🎲 Randomize** to spin a wheel), the categories to play and the timer.
 4. Press **Start game**.
 
 Everything for playing works this way, with no setup.
