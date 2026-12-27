@@ -207,6 +207,19 @@ class StoreTests(unittest.TestCase):
         self.assertIs(saved["draft"], False)
         self.assertEqual(saved["suggestions"][0]["hidden"][0]["a"], "y")
 
+    def test_draft_entries_carry_step_group_and_edited(self):
+        self.store.save_set(sample_set("Done"))
+        body = draft("Half")
+        body["editor"] = {"step": "questions", "group": "  " + "x" * 70 + "  ", "edited": "2026-12-01T10:00:00"}
+        self.store.save_draft(body)
+        self.store.save_draft({**draft("Odd"), "editor": {"step": 3, "group": None, "edited": 5}})
+        listed = {s["name"]: s for s in self.store.list_sets()}
+        half = listed["Half"]
+        self.assertEqual((half["step"], half["group"], half["edited"]), ("questions", "x" * 60, "2026-12-01T10:00:00"))
+        for key in ("step", "group", "edited"):
+            self.assertNotIn(key, listed["Odd"])
+            self.assertNotIn(key, listed["Done"])
+
     def test_old_sets_without_draft_mark_are_finished(self):
         sid = self.store.save_set(sample_set("Old"))
         path = self.dir / sid / "set.js"

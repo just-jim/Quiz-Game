@@ -2407,6 +2407,14 @@ const pendingDrafts = () => Object.keys(localStorage).filter((k) => k.startsWith
   const d = readStore(k);
   return d && d.body ? { key: k.slice(PENDING_PREFIX.length), id: d.id || null, body: d.body, saved: d.saved || '' } : null;
 }).filter(Boolean);
+// When a browser copy was last changed
+const copyEdited = (c) => (c.body.editor || {}).edited || c.saved || '';
+// A browser copy older than its draft file; the open editor's own copy never is
+function staleCopy(c) {
+  if (!c.id || (ED && ED.draftKey === c.key)) return false;
+  const f = SET_INDEX.find((x) => x.id === c.id);
+  return !!f && typeof f.edited === 'string' && f.edited > copyEdited(c);
+}
 // A draft whose file is gone gets a new one
 const sendDraft = (id, body) => !id ? api('POST', 'sets', body)
   : api('PUT', `sets/${id}`, body).catch((err) => { if (err.status === 404) return api('POST', 'sets', body); throw err; });
@@ -2447,7 +2455,8 @@ function keepDraft(ed) {
   if (FINISHING === ed) return;
   if (!ed.draftKey) ed.draftKey = newDraftKey();
   if (!ed.draftId) ed.draftId = (readStore(PENDING_PREFIX + ed.draftKey) || {}).id || null;
-  try { localStorage.setItem(PENDING_PREFIX + ed.draftKey, JSON.stringify({ id: ed.draftId || null, body: draftBody(ed), saved: localStamp() })); } catch (e) { /* Browser storage full */ }
+  ed.edited = localStamp();
+  try { localStorage.setItem(PENDING_PREFIX + ed.draftKey, JSON.stringify({ id: ed.draftId || null, body: draftBody(ed), saved: ed.edited })); } catch (e) { /* Browser storage full */ }
   if (HELPER) writeDraft(ed);
 }
 // The single browser draft of older versions becomes a browser copy like the others
@@ -2465,8 +2474,10 @@ let FLUSH = null;
 function flushDrafts() {
   if (!FLUSH) FLUSH = (async () => {
     moveOldDraft();
+    await loadIndex();
     for (const d of pendingDrafts()) {
       if (ED && ED.draftKey === d.key) { if (!ED.editId && FINISHING !== ED) await writeDraft(ED); continue; }
+      if (staleCopy(d)) { localStorage.removeItem(PENDING_PREFIX + d.key); continue; }
       try { const out = await sendDraft(d.id, d.body); settleCopy(d.key, out.id, d.body); } catch (err) {
         // Tried again next time, unless the set was finished meanwhile
         if (err.status === 400 && err.message === 'That question set is already finished.') localStorage.removeItem(PENDING_PREFIX + d.key);
@@ -2489,7 +2500,8 @@ function keepEditor() {
 // Opens a draft where it was left: from its browser copy, else from its file
 async function continueDraft(id, key) {
   if (FLUSH) await FLUSH;
-  const copy = pendingDrafts().find((d) => (key && d.key === key) || (id && d.id === id));
+  let copy = pendingDrafts().find((d) => (key && d.key === key) || (id && d.id === id));
+  if (copy && staleCopy(copy)) { localStorage.removeItem(PENDING_PREFIX + copy.key); id = copy.id; copy = null; }
   let body = copy && copy.body;
   if (!body) {
     if (!id) return;
@@ -2875,10 +2887,11 @@ let SETS = { list: [], busy: '', error: '', done: '', renaming: null, deleting: 
 
 // The unfinished sets: draft files and browser copies, a copy standing in for its file's row, newest first
 function draftList() {
-  const copies = pendingDrafts(), files = SETS.list.filter((x) => x.draft);
-  const fromCopy = (c) => ({ id: c.id, key: c.key, name: c.body.name, step: (c.body.editor || {}).step, saved: c.saved });
+  const copies = pendingDrafts().filter((c) => !staleCopy(c)), files = SETS.list.filter((x) => x.draft);
+  const fromCopy = (c) => { const e = c.body.editor || {}; return { id: c.id, key: c.key, name: c.body.name, step: e.step, group: e.group, saved: c.saved }; };
+  const fromFile = (f) => ({ id: f.id, key: null, name: f.name, step: f.step || '', group: f.group || '', saved: f.edited || f.updated || '' });
   return [
-    ...files.map((f) => { const c = copies.find((k) => k.id === f.id); return c ? fromCopy(c) : { id: f.id, key: null, name: f.name, step: '', saved: f.updated || '' }; }),
+    ...files.map((f) => { const c = copies.find((k) => k.id === f.id); return c ? fromCopy(c) : fromFile(f); }),
     ...copies.filter((c) => !c.id || !files.some((f) => f.id === c.id)).map(fromCopy),
   ].sort((x, y) => String(y.saved).localeCompare(String(x.saved)));
 }
@@ -2886,13 +2899,13 @@ const draftToken = (d) => d.key ? `key:${d.key}` : d.id;
 // An unfinished set, shown above the saved ones
 function draftRow(d) {
   const where = { mode: 'describing the players', cats: 'choosing categories', names: 'naming categories', questions: 'choosing questions', save: 'saving' }[d.step] || '';
-  const name = d.name && d.name !== 'My quiz' ? d.name : '', attrs = `data-id="${esc(d.id || '')}" data-key="${esc(d.key || '')}"`;
+  const name = d.name && d.name !== 'My quiz' ? d.name : '', group = typeof d.group === 'string' ? d.group.trim() : '', attrs = `data-id="${esc(d.id || '')}" data-key="${esc(d.key || '')}"`;
   const tools = SETS.renaming === draftToken(d)
     ? `<input type="text" class="ed-rename" data-rename value="${esc(name)}" maxlength="60"><button class="btn ed-mini" data-act="draft-rename-save" ${attrs}>✓ Save</button><button class="btn ed-mini" data-act="set-rename" data-id="">Cancel</button>`
     : `<button class="btn ed-mini primary" data-act="draft-continue" ${attrs}>▶ Continue</button><button class="btn ed-mini" data-act="set-rename" data-id="${esc(draftToken(d))}">✎ Rename</button><button class="btn ed-mini" data-act="draft-delete" ${attrs}>🗑 Delete</button>`;
   return `
       <div class="set-row draft">
-        <span class="set-name"><b>📝 ${esc(name || 'Unfinished question set')}</b><small>${where ? `Left while ${where} · ` : ''}${esc(String(d.saved || '').replace('T', ' ').slice(0, 16))}</small></span>
+        <span class="set-name"><b>📝 ${esc(name || (group ? `“${group.length > 40 ? group.slice(0, 39) + '…' : group}”` : 'Unfinished question set'))}</b><small>${where ? `Left while ${where} · ` : ''}${esc(String(d.saved || '').replace('T', ' ').slice(0, 16))}</small></span>
         <span class="set-tools">${tools}</span>
       </div>`;
 }

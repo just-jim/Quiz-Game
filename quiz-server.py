@@ -436,6 +436,14 @@ class Store:
                 entry = {"id": sid, "name": data["name"], "updated": updated}
                 if data.get("draft") is True:
                     entry["draft"] = True
+                    # Where the host stopped, for the drafts list
+                    editor = data.get("editor") if isinstance(data.get("editor"), dict) else {}
+                    if isinstance(editor.get("step"), str):
+                        entry["step"] = editor["step"]
+                    if isinstance(editor.get("group"), str):
+                        entry["group"] = editor["group"].strip()[:60]
+                    if isinstance(editor.get("edited"), str):
+                        entry["edited"] = editor["edited"]
                 else:
                     if any(c.get("type") in CLIP_TYPES for c in data["categories"]):
                         entry["songs"] = True
