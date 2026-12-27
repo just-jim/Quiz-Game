@@ -1535,6 +1535,14 @@ function upgradeEditor(ed) {
   }
   return ed;
 }
+// A new set's category renamed on the questions page keeps its chosen idea in step
+function renameIdea(cat, name) {
+  const old = cat.name.trim().toLowerCase();
+  const i = old ? ED.chosen.find((k) => ED.ideas[k].name.toLowerCase() === old) : undefined;
+  if (i !== undefined) { ED.ideas[i].name = name; return; }
+  ED.ideas.push({ name, ...(cat.type ? { type: cat.type } : {}), example: { q: '', a: '' } });
+  if (ED.chosen.length < SET_CAT_MAX) ED.chosen.push(ED.ideas.length - 1);
+}
 
 function editorHtml() {
   const e = ED;
@@ -3322,7 +3330,7 @@ const handlers = {
     const c = ED.panel.c, name = ($('[data-panel="name"]').value || '').trim();
     ED.error = !name ? 'Give the category a name.'
       : ED.cats.some((cat, i) => i !== c && cat.name.trim().toLowerCase() === name.toLowerCase()) ? 'Another category already has that name.' : '';
-    if (!ED.error) { ED.cats[c].name = name; ED.panel = null; }
+    if (!ED.error) { if (!ED.editId) renameIdea(ED.cats[c], name); ED.cats[c].name = name; ED.panel = null; }
     render();
   },
   'ed-apply'() {
