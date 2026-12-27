@@ -1980,7 +1980,6 @@ async function findPictures(cat, q, skip, wait, source) {
   PIC_RUN[key] = api('POST', 'images/find', { type: cat.type, a: q.a, ...(q.h ? { h: q.h } : {}), ...(skip ? { skip } : {}), ...(src ? { source: src } : {}) });
   try {
     const out = await PIC_RUN[key];
-    if (cat.type === 'figure') (out.images || []).forEach((u, i) => { if ((out.alpha || [])[i] === false) PIC_ALPHA[proxySrc(u)] = false; });
     if (!skip) PIC_FOUND[term] = out;
     delete PIC_FAIL[term];
     return out;
@@ -1998,7 +1997,7 @@ const edPicSrc = (cat, img) => !img ? '' : img.file && cat.media ? pictureSrc(ca
 const thumbBroken = '<small>No picture</small>';
 // A picture link through the helper
 const proxySrc = (url) => `/api/images/file?url=${encodeURIComponent(url)}`;
-// Whether a picture has a transparent background (src → true | false), from the helper or its four corners; PIC_SEEN: shown in the picture panel
+// Whether a picture has a transparent background (src → true | false), from its four corners; PIC_SEEN: its check shown in the picture panel
 const PIC_ALPHA = {}, PIC_SEEN = {}, ALPHA_RUN = {};
 let alphaTimer = null;
 function checkAlpha(src) {
@@ -2158,7 +2157,7 @@ function openPicTab(p, src) {
 function picturePanelHtml(p, cat) {
   const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), from = picSource(cat, p.src), imgs = picList(cat, q, from) || [], searching = (p.searching || {})[from], covers = (img && img.cover) || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', 'Host hint (optional)'];
   const figure = cat.type === 'figure';
-  if (figure && src) PIC_SEEN[src] = true;
+  if (figure && src && src in PIC_ALPHA) PIC_SEEN[src] = true;
   const tag = (u) => figure && noAlpha(proxySrc(u)) ? '<span class="pic-tag">no transparency</span>' : '';
   const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" title="Use this picture"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>`).join('')}</div>` : '';
   const noKey = from === 'tmdb' && !TMDB_OK;
