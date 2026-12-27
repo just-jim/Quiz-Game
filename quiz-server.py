@@ -115,10 +115,12 @@ def clean_clip(clip, kind=None):
     out = {}
     if isinstance(clip.get("url"), str) and preview_allowed(clip["url"]):
         out["url"] = clip["url"]
-        try:
-            out["start"] = round(min(max(float(clip.get("start", 0)), 0.0), 60.0), 2)
-        except (TypeError, ValueError):
-            out["start"] = 0.0
+        # A clip without a start gets the automatic one when it is saved
+        if clip.get("start") is not None:
+            try:
+                out["start"] = round(min(max(float(clip["start"]), 0.0), 60.0), 2)
+            except (TypeError, ValueError):
+                out["start"] = 0.0
         try:
             length = float(clip.get("len", clip_seconds(kind)))
         except (TypeError, ValueError):
@@ -180,7 +182,10 @@ def clean_question(q, kind=None):
     return out
 
 
-def song_key(q):
+def song_key(q, kind=None):
+    """Which song a clip belongs to; a theme by its title only."""
+    if kind == "theme":
+        return search_term(q, kind).strip().lower()
     return f"{q.get('a', '')}|{q.get('h', '')}".strip().lower()
 
 
@@ -195,7 +200,7 @@ def clip_owners(data):
                 for field in ("file", "was"):
                     name = (q.get("clip") or {}).get(field)
                     if name:
-                        owners[(cat["clips"], name)] = song_key(q)
+                        owners[(cat["clips"], name)] = song_key(q, cat.get("type"))
     return owners
 
 
@@ -438,9 +443,9 @@ def read_wav(path):
     return rate, channels, samples
 
 
-def clip_starts(path, count=6):
-    """Where good 2-second clips start, best first: the liveliest stretches, skipping the first 3 seconds and the end,
-    at least 3 seconds apart. Returns (starts, duration)."""
+def clip_starts(path, count=6, seconds=CLIP_SECONDS):
+    """Where good clips of the given seconds start, best first: the liveliest stretches, skipping the first 3 seconds
+    and the end, at least 3 seconds apart. Returns (starts, duration)."""
     rate, channels, samples = read_wav(path)
     frame = max(1, rate // 4) * channels
     energy = []
@@ -448,10 +453,10 @@ def clip_starts(path, count=6):
         part = samples[i:i + frame:8 * channels]
         energy.append(sum(x * x for x in part) / max(1, len(part)))
     duration = len(samples) / channels / rate
-    span = int(CLIP_SECONDS * 4)
+    span = int(seconds * 4)
     first, last = 12, len(energy) - span - 2
     if last < first:
-        return [round(max(0.0, (duration - CLIP_SECONDS) / 2), 2)], duration
+        return [round(max(0.0, (duration - seconds) / 2), 2)], duration
     scored = sorted(range(first, last + 1), key=lambda k: -sum(energy[k:k + span]))
     starts = []
     for k in scored:
@@ -670,12 +675,19 @@ class App:
         return out
 
     def pick_clip(self, req):
-        """A song's preview and where good 2-second clips start in it, for the editor to play and adjust."""
+        """A song's preview, or the one the host chose, and where good clips start in it, for the editor to play and adjust."""
         term = str(req.get("term") or "").strip()[:200]
-        if not term:
+        url = req.get("url") if isinstance(req.get("url"), str) and req.get("url") else None
+        if url and not preview_allowed(url):
+            raise ApiError(400, "That preview address is not from Apple.")
+        if not term and not url:
             raise ApiError(400, "Which song?")
-        url = find_preview(term)
-        starts, duration = clip_starts(preview_wav(url))
+        try:
+            seconds = min(max(float(req["len"]), CLIP_MIN), CLIP_MAX)
+        except (KeyError, TypeError, ValueError):
+            seconds = clip_seconds(req.get("type"))
+        url = url or find_preview(term)
+        starts, duration = clip_starts(preview_wav(url), seconds=seconds)
         return {"url": url, "start": starts[0], "starts": starts, "duration": round(duration, 2)}
 
     def preview_audio(self, url):
@@ -698,7 +710,7 @@ class App:
                 for field, store in (("file", keep), ("was", was)):
                     name = clip.get(field)
                     # A file is only reused for the song it was cut from, in case the editor sent an old name
-                    if owners is not None and owners.get((cat.get("clips"), name)) != song_key(q):
+                    if owners is not None and owners.get((cat.get("clips"), name)) != song_key(q, cat.get("type")):
                         continue
                     if old and name and (old / name).is_file():
                         store[(k, r)] = (Path(name).suffix, (old / name).read_bytes())
@@ -715,8 +727,10 @@ class App:
                 if not saved:
                     try:
                         if not clip.get("url"):
-                            url = find_preview(search_term(q, kind))
-                            clip = {"url": url, "start": clip_starts(preview_wav(url))[0][0]}
+                            clip = {"url": find_preview(search_term(q, kind))}
+                        if "start" not in clip:
+                            length = clip.get("len", clip_seconds(kind))
+                            clip["start"] = clip_starts(preview_wav(clip["url"]), seconds=length)[0][0]
                         target = folder / name / f"{VALUES[r]}.wav"
                         target.parent.mkdir(parents=True, exist_ok=True)
                         cut_clip(preview_wav(clip["url"]), clip["start"], target, clip.get("len", clip_seconds(kind)))

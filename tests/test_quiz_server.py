@@ -404,6 +404,31 @@ class ClipTests(unittest.TestCase):
         self.assertIn("No clip could be saved", out["note"])
         self.assertNotIn("file", self.app.store.get_set(out["id"])["categories"][0]["qs"][0].get("clip") or {})
 
+    def test_theme_starts_leave_room_for_five_seconds(self):
+        starts, _ = qs.clip_starts(make_wav(self.dir / "late.wav", loud=(27, 30)), seconds=5)
+        self.assertTrue(all(s <= 25 for s in starts), starts)
+        out = self.app.pick_clip({"term": "Jaws theme", "type": "theme"})
+        self.assertTrue(all(s <= 25 for s in out["starts"]), out["starts"])
+
+    def test_a_theme_hint_change_keeps_its_clip(self):
+        data = sample_set("Hint")
+        data["categories"][0]["type"] = "theme"
+        sid = self.app.save_set(data)["id"]
+        folder = self.dir / "question-sets" / sid / "name-that-tune"
+        (folder / "200.wav").write_bytes(b"RIFF kept")
+        data = self.app.store.get_set(sid)
+        data["categories"][0]["qs"][0]["h"] = "Film, 1975"
+        self.app.save_set(data, sid)
+        self.assertEqual((folder / "200.wav").read_bytes(), b"RIFF kept")
+
+    def test_a_chosen_preview_without_a_start_gets_one(self):
+        data = sample_set("Chosen")
+        data["categories"][0]["qs"][0]["clip"] = {"url": "https://audio-ssl.itunes.apple.com/chosen.m4a"}
+        sid = self.app.save_set(data)["id"]
+        clip = self.app.store.get_set(sid)["categories"][0]["qs"][0]["clip"]
+        self.assertEqual(clip["url"], "https://audio-ssl.itunes.apple.com/chosen.m4a")
+        self.assertTrue(9.5 <= clip["start"] <= 10.5, clip)
+        self.assertEqual(clip["file"], "200.wav")
 
     def test_sets_with_songs_are_marked(self):
         self.app.save_set(sample_set("Songs"))
@@ -417,6 +442,20 @@ class ClipTests(unittest.TestCase):
         out = self.app.pick_clip({"term": "Wonderwall Oasis"})
         self.assertTrue(out["url"].startswith("https://"))
         self.assertEqual(out["start"], out["starts"][0])
+
+    def test_pick_uses_the_chosen_preview(self):
+        find = qs.find_preview
+        qs.find_preview = lambda term: (_ for _ in ()).throw(AssertionError("searched"))
+        try:
+            out = self.app.pick_clip({"term": "Friends theme", "url": "https://audio-ssl.itunes.apple.com/friends.m4a", "len": 5})
+        finally:
+            qs.find_preview = find
+        self.assertEqual(out["url"], "https://audio-ssl.itunes.apple.com/friends.m4a")
+        self.assertTrue(all(s <= 25 for s in out["starts"]))
+
+    def test_pick_refuses_previews_from_other_sites(self):
+        with self.assertRaises(qs.ApiError):
+            self.app.pick_clip({"term": "Friends theme", "url": "https://example.com/friends.m4a"})
 
 
 class ClaudeTests(unittest.TestCase):
@@ -449,11 +488,17 @@ class ClaudeTests(unittest.TestCase):
         self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Jaws", "h": "Film, 1975"}]}
         out = self.app.ai_alternatives({"category": {"name": "Film themes", "type": "theme"}, "points": 400})["options"]
         self.assertEqual([(o["a"], o["h"]) for o in out], [("Jaws", "Film, 1975")])
+        self.assertTrue(all("q" not in o for o in out))
 
     def test_category_ideas_may_be_theme_tunes(self):
         self.app._ask = lambda task, body, shape, quality=None: {"categories": [{"name": f"Idea {i}", "example": {"q": "", "a": ""}} for i in range(19)] + [{"name": "TV Themes", "type": "theme", "example": {"q": "A clip plays", "a": "Friends"}}]}
         out = self.app.ai_categories({"group": "friends"})["categories"]
         self.assertIn(("TV Themes", "theme"), [(c["name"], c.get("type")) for c in out])
+
+    def test_category_ideas_keep_at_most_two_themes_without_instructions(self):
+        self.app._ask = lambda task, body, shape, quality=None: {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": f"Themes {i}", "type": "theme", "example": {}} for i in range(3)]}
+        out = self.app.ai_categories({"group": "friends"})["categories"]
+        self.assertEqual(sum(c.get("type") == "theme" for c in out), 2)
 
     def test_category_ideas_still_drop_music_without_instructions(self):
         self.app._ask = lambda task, body, shape, quality=None: {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": "Hits", "type": "music", "example": {}}]}
