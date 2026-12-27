@@ -6,10 +6,12 @@ and runs Claude Code (`claude -p`) for the question editor and the theme changer
 Start it with start-quiz.command or `python3 quiz-server.py`.
 """
 import hashlib
+import ipaddress
 import json
 import os
 import re
 import shutil
+import socket
 import ssl
 import subprocess
 import sys
@@ -24,7 +26,7 @@ from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlencode, urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener, urlopen
 
 ROOT = Path(__file__).resolve().parent
 PORT = 8765
@@ -443,18 +445,54 @@ def _ssl_context():
 SSL_CONTEXT = _ssl_context()
 
 
-def fetch(url, timeout, headers=None):
+# Biggest download accepted as a picture
+IMAGE_MAX_BYTES = 25 * 1024 * 1024
+
+
+def check_public(url):
+    """Refuses addresses that point at this computer or the local network."""
+    host = urlparse(url).hostname or ""
+    try:
+        found = socket.getaddrinfo(host, None)
+    except OSError:
+        return
+    for info in found:
+        if not ipaddress.ip_address(info[4][0].split("%")[0]).is_global:
+            raise ApiError(502, "That picture couldn't be loaded.")
+
+
+class PublicRedirects(HTTPRedirectHandler):
+    """Follows redirects only to public addresses."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_public(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch(url, timeout, headers=None, limit=None, public_only=False):
     """The bytes at an https address, through curl when Python's own download fails."""
     sent = {**HEADERS, **(headers or {})}
     try:
-        with urlopen(Request(url, headers=sent), timeout=timeout, context=SSL_CONTEXT) as res:
-            return res.read()
+        if public_only:
+            check_public(url)
+            opener = build_opener(PublicRedirects, HTTPSHandler(context=SSL_CONTEXT))
+            res = opener.open(Request(url, headers=sent), timeout=timeout)
+        else:
+            res = urlopen(Request(url, headers=sent), timeout=timeout, context=SSL_CONTEXT)
+        with res:
+            raw = res.read(limit + 1) if limit else res.read()
+        if limit and len(raw) > limit:
+            raise ApiError(502, "That picture couldn't be loaded.")
+        return raw
     except OSError as err:
         curl = shutil.which("curl")
         if not curl:
             raise
         extra = [arg for k, v in (headers or {}).items() for arg in ("-H", f"{k}: {v}")]
-        run = subprocess.run([curl, "-fsSL", "--max-time", str(timeout), "-A", HEADERS["User-Agent"], *extra, url], capture_output=True)
+        # Picture downloads follow no redirects here and stop at the size limit
+        extra += ["--max-filesize", str(limit), "--max-redirs", "0"] if public_only and limit else []
+        follow = "-fsS" if public_only else "-fsSL"
+        run = subprocess.run([curl, follow, "--max-time", str(timeout), "-A", HEADERS["User-Agent"], *extra, url], capture_output=True)
         if run.returncode != 0:
             raise OSError(run.stderr.decode("utf-8", "replace").strip()[:200] or str(err))
         return run.stdout
@@ -623,11 +661,11 @@ def cached_image(url):
     if found:
         return found
     try:
-        raw = fetch(url, 20)
+        raw = fetch(url, 20, limit=IMAGE_MAX_BYTES, public_only=True)
     except (ApiError, OSError, ValueError):
         raise ApiError(502, "That picture couldn't be loaded.")
     suffix = image_suffix(raw)
-    if not suffix or len(raw) < IMAGE_MIN_BYTES:
+    if not suffix or not IMAGE_MIN_BYTES <= len(raw) <= IMAGE_MAX_BYTES:
         raise ApiError(502, "That picture couldn't be loaded.")
     IMAGE_CACHE.mkdir(parents=True, exist_ok=True)
     final = IMAGE_CACHE / f"{key}{suffix}"
@@ -889,7 +927,10 @@ class App:
         key = str(key or "").strip()
         if not key or len(key) > 500:
             raise ApiError(400, "Paste the TMDB key (up to 500 characters).")
-        TMDB_KEY_FILE.write_text(key + "\n", encoding="utf-8")
+        fd = os.open(TMDB_KEY_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(key + "\n")
+        os.chmod(TMDB_KEY_FILE, 0o600)
         return {"ok": True}
 
     def web_images(self, kind, title, year):
@@ -903,7 +944,7 @@ class App:
             links = extract_json(text).get("images")
         except ValueError:
             raise ApiError(502, "Claude did not answer in the expected format. Please try again.")
-        return [u for u in links if isinstance(u, str)] if isinstance(links, list) else []
+        return [u for u in links if isinstance(u, str)][:10] if isinstance(links, list) else []
 
     def find_images(self, req):
         """Up to 6 working pictures for a question: TMDB first for stills, then Claude's web search."""

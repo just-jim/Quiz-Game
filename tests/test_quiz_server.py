@@ -71,7 +71,7 @@ qs.IMAGE_CACHE = OFFLINE / "images"
 TMDB = {"search": b'{"results": []}', "images": b'{"backdrops": []}', "calls": []}
 
 
-def fake_fetch(url, timeout, headers=None):
+def fake_fetch(url, timeout, headers=None, **_):
     if url.startswith("https://api.themoviedb.org/"):
         TMDB["calls"].append((url, headers or {}))
         return TMDB["images"] if "/images" in url else TMDB["search"]
@@ -84,6 +84,7 @@ def fake_fetch(url, timeout, headers=None):
     raise OSError(f"no network in tests: {url}")
 
 
+REAL_FETCH = qs.fetch
 qs.fetch = fake_fetch
 
 
@@ -575,6 +576,44 @@ class PictureTests(unittest.TestCase):
             self.app.set_tmdb_key("  ")
         with self.assertRaises(qs.ApiError):
             self.app.set_tmdb_key("x" * 501)
+
+    def test_local_and_private_addresses_are_refused(self):
+        for host in ("127.0.0.1", "10.1.2.3", "169.254.169.254", "192.168.1.1"):
+            with self.assertRaises(qs.ApiError) as ctx:
+                REAL_FETCH(f"https://{host}/x.jpg", 5, limit=1000, public_only=True)
+            self.assertEqual(str(ctx.exception), "That picture couldn't be loaded.")
+        orig = qs.socket.getaddrinfo
+        qs.socket.getaddrinfo = lambda host, port, *a, **k: [(2, 1, 6, "", ("127.0.0.1", 0))]
+        try:
+            with self.assertRaises(qs.ApiError) as ctx:
+                qs.check_public("https://sneaky.example/x.jpg")
+            self.assertEqual(str(ctx.exception), "That picture couldn't be loaded.")
+        finally:
+            qs.socket.getaddrinfo = orig
+
+    def test_the_picture_download_asks_for_the_public_checks(self):
+        seen = {}
+        orig = qs.fetch
+        qs.fetch = lambda url, timeout, headers=None, **kw: seen.update(kw) or STILL_JPEG
+        try:
+            qs.cached_image("https://img.example/fresh-one.jpg")
+        finally:
+            qs.fetch = orig
+        self.assertEqual(seen, {"limit": qs.IMAGE_MAX_BYTES, "public_only": True})
+
+    def test_a_picture_over_the_size_cap_is_refused(self):
+        orig = qs.fetch
+        qs.fetch = lambda url, timeout, headers=None, **kw: STILL_JPEG + b"\0" * qs.IMAGE_MAX_BYTES
+        try:
+            with self.assertRaises(qs.ApiError) as ctx:
+                qs.cached_image("https://img.example/huge.jpg")
+        finally:
+            qs.fetch = orig
+        self.assertEqual(str(ctx.exception), "That picture couldn't be loaded.")
+
+    def test_the_key_file_is_private(self):
+        self.app.set_tmdb_key("abc123")
+        self.assertEqual(qs.TMDB_KEY_FILE.stat().st_mode & 0o777, 0o600)
 
     def test_the_picture_route_serves_the_cached_file(self):
         handler = qs.Handler.__new__(qs.Handler)
