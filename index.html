@@ -293,6 +293,23 @@
   .btn.bt-preview.on { border-color: var(--gold); color: var(--gold); }
   .btn.bt-hide:hover { opacity: 1; }
   .bt-wait { margin: 6px 0; }
+  /* Picture questions in the editor: thumbnails, the check badge and the picture panel */
+  .bt-thumb { flex: none; width: 4.6em; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: clamp(12px, 0.8vw, 17px); }
+  .bt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bt-thumb small { font-size: 0.65em; text-align: center; line-height: 1.1; }
+  .pic-check { flex: none; font-size: clamp(10px, 0.65vw, 13px); font-weight: 800; color: var(--panel-2); background: var(--gold); border-radius: 20px; padding: 0.15em 0.6em; }
+  .pic-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+  .pic-big { flex: none; position: relative; width: 100%; height: 18vh; border-radius: 10px; overflow: hidden; background: rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: var(--muted); font-style: italic; }
+  .pic-big img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .pic-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .pic-cand { position: relative; aspect-ratio: 16 / 9; padding: 0; border: 3px solid transparent; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.3); cursor: pointer; }
+  .pic-cand img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pic-cand:hover { border-color: rgba(255,209,102,0.5); }
+  .pic-cand.on { border-color: var(--gold); }
+  .pic-panel .ed-field { margin: 0; }
+  .pic-fields { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+  .pic-panel .ed-note, .pic-panel .ed-error { margin: 0; }
+  .modal a { color: var(--gold); }
   .modal.trim .trim-list { max-height: 64vh; overflow-y: auto; padding-right: 6px; }
   .trim-row { display: grid; grid-template-columns: 3.4em 1fr; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
   .trim-grip { display: flex; align-items: center; padding: 6px 2px; color: var(--muted); cursor: grab; touch-action: none; user-select: none; }
@@ -686,6 +703,8 @@ const firstCats = (n) => SET_CATS.map((_, i) => i).slice(0, n);
 // Whether the quiz helper (quiz-server.py) is serving the page
 let HELPER = location.protocol === 'http:';
 let CLAUDE_OK = false;
+// Whether the helper has a TMDB key for movie stills
+let TMDB_OK = false;
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -1119,7 +1138,7 @@ function render() {
   else if (S.phase === 'end') renderEnd();
   else renderBoard();
   renderOverlay();
-  if (ED) { keepEditor(); fillClips(); }
+  if (ED) { keepEditor(); fillClips(); pumpPictures(); }
   drawTrim();
   keepUi();
   if (trimList && document.querySelector('.trim-list')) document.querySelector('.trim-list').scrollTop = trimTop;
@@ -1206,6 +1225,7 @@ function renderSetup() {
       <button class="btn" data-act="stats-open">📊 Statistics</button>
       <button class="btn" data-act="history-open">📜 Game history</button>
       <button class="btn" data-act="save-open">💾 Save file</button>
+      ${HELPER ? '<button class="btn" data-act="tmdb-open">🔑 TMDB key</button>' : ''}
     </div>` : ''}
   </div>
   ${puModal ? `
@@ -1231,6 +1251,7 @@ function renderSetup() {
   ${qaModal ? qaModalHtml() : ''}
   ${THEME ? themeHtml() : ''}
   ${NAME ? nameHtml() : ''}
+  ${TMDB ? tmdbHtml() : ''}
   ${PEOPLE ? peopleHtml() : ''}
   ${STATS ? statsHtml() : ''}
   ${HISTORY ? (GAME ? gameHtml() : historyHtml()) + deleteGameHtml() : ''}
@@ -1290,7 +1311,7 @@ async function autosave() {
         const out = await api('PUT', `sets/${ed.editId}`, body);
         note = out.note || '';
         // The saved clip files, so unchanged clips aren't cut again next time
-        if (out.set) mergeSavedClips(ed, out.set);
+        if (out.set) { mergeSavedClips(ed, out.set); mergeSavedMedia(ed, out.set); }
       } else {
         const out = await saveSetLocally(ed.editId, body);
         if (out.downloaded) throw new Error('This browser can only download the set. Use Save to keep the changes.');
@@ -1327,9 +1348,27 @@ function mergeSavedClips(ed, saved) {
     });
   });
 }
-// Whether the only difference from what was sent is the clip files just copied in
+// Copies the pictures the helper saved onto the editor's questions, matched by answer like the helper does
+function mergeSavedMedia(ed, saved) {
+  const names = new Set((saved.categories || []).map((cat) => cat.name));
+  const key = (q) => String(q.a || '').trim().toLowerCase();
+  (saved.categories || []).forEach((cat, c) => {
+    const mine = ed.cats.find((k) => k.name.trim() === cat.name) || (ed.cats[c] && !names.has(ed.cats[c].name.trim()) ? ed.cats[c] : null);
+    if (!mine || !isPictures(cat) || mine.type !== cat.type) return;
+    if (cat.media) mine.media = cat.media; else delete mine.media;
+    const files = new Map(cat.qs.filter((q) => q.img).map((q) => [key(q), q.img]));
+    mine.qs.forEach((m) => {
+      const a = files.get(key(m)), b = m.img;
+      if (!a || !b || (a.url || '') !== (b.url || '')) return;
+      m.img = { ...b }; delete m.img.file; delete m.img.was;
+      if (a.file) m.img.file = a.file; else if (a.was) m.img.was = a.was;
+    });
+  });
+}
+// Whether the only difference from what was sent is the clip and picture files just copied in
 const mergedOnly = (ed, sent) => {
-  const strip = (json) => JSON.stringify(JSON.parse(json).categories.map((cat) => ({ ...cat, clips: undefined, qs: cat.qs.map((q) => q.clip ? { ...q, clip: { ...q.clip, file: undefined, was: undefined } } : q) })));
+  const unsaved = (x) => x ? { ...x, file: undefined, was: undefined } : x;
+  const strip = (json) => JSON.stringify(JSON.parse(json).categories.map((cat) => ({ ...cat, clips: undefined, media: undefined, qs: cat.qs.map((q) => ({ ...q, clip: unsaved(q.clip), img: unsaved(q.img) })) })));
   return strip(editedSet(ed.name, ed.cats)) === strip(sent);
 };
 // Finishes any waiting save before leaving the editor; the set in play picks up what was saved.
@@ -1397,7 +1436,7 @@ function qaGrid(cats) {
           ${cat.qs.map((q, r) => `
           <div class="qa-row">
             <span class="qa-pts">${VALUES[r]}</span>
-            <span class="qa-q">${cat.type === 'music' ? '🎵 Song clip' : cat.type === 'theme' ? '🎼 Theme tune' : q.q ? esc(q.q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
+            <span class="qa-q">${cat.type === 'music' ? '🎵 Song clip' : cat.type === 'theme' ? '🎼 Theme tune' : isPictures(cat) ? `🎬 ${esc(q.q || PICTURE_PROMPTS[cat.type])}` : q.q ? esc(q.q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
             <span class="qa-a">${q.a ? esc(q.a) : '<span class="qa-empty">—</span>'}${q.h ? `<small>${esc(q.h)}</small>` : ''}</span>
           </div>`).join('')}
         </div>`).join('')}
@@ -1512,11 +1551,17 @@ function removeHtml(c) {
 }
 // One category's questions next to the suggestions for it: Claude's when it is available, and any the host writes
 function btHtml() {
-  const e = ED, c = e.tab || 0, cat = e.cats[c], clips = isClips(cat), st = suggState(c), pt = e.ptab || VALUES[0];
+  const e = ED, c = e.tab || 0, cat = e.cats[c], clips = isClips(cat), pics = isPictures(cat), st = suggState(c), pt = e.ptab || VALUES[0];
   listChosen(c);
   const chosen = cat.qs[VALUES.indexOf(pt)];
-  const qText = (q) => clips ? `${cat.type === 'theme' ? '🎼' : '🎵'} ${esc(q.a)}` : esc(q.q);
-  const aText = (q) => clips ? esc(q.h || '') : esc(q.a);
+  const qText = (q) => clips ? `${cat.type === 'theme' ? '🎼' : '🎵'} ${esc(q.a)}` : pics ? `🎬 ${esc(q.a)}` : esc(q.q);
+  const aText = (q) => clips || pics ? esc(q.h || '') : esc(q.a);
+  // A picture question shows whether its picture is checked, and a retry when none was found
+  const picTools = (q, r) => {
+    if (!pics || !q.a) return '';
+    const fail = !q.img && HELPER && PIC_FAIL[picTerm(cat, q)];
+    return `${q.img && !q.img.checked ? '<span class="pic-check" title="Open ✎ Edit to check the picture">check</span>' : ''}${fail ? `<button class="btn ed-mini" data-act="pic-retry" data-r="${r}" title="${esc(fail)}">↻ Try again</button>` : ''}`;
+  };
   // Songs get a button that plays a 30-second preview
   const listen = (q) => {
     if (!clips || !q.a) return '';
@@ -1547,12 +1592,13 @@ function btHtml() {
         <span class="qa-pts">${VALUES[r]}</span>
         <div class="bt-q${VALUES[r] === pt ? ' on' : ''}${edRowDrag && edRowDrag.c === c && edRowDrag.r === r ? ' lifted' : ''}">
           <span class="trim-grip bt-grip${e.panel || e.busy ? '' : ' ready'}" data-bt-grip="${r}" title="Drag to change its points">${GRIP_ICON}</span>
+          ${pics && q.a ? picThumb(cat, q.img, q) : ''}
           <button class="bt-pick" data-act="bt-ptab" data-v="${VALUES[r]}">
             <span class="qa-q">${q.a ? qText(q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
-            <span class="qa-a">${q.a ? aText(q) : ''}${!clips && q.h ? `<small>${esc(q.h)}</small>` : ''}</span>
+            <span class="qa-a">${q.a ? aText(q) : ''}${!clips && !pics && q.h ? `<small>${esc(q.h)}</small>` : ''}</span>
           </button>
-          ${clipTools(q, r)}
-          <button class="btn ed-mini" data-act="ed-edit" data-c="${c}" data-r="${r}">✎ Edit</button>
+          ${clipTools(q, r)}${picTools(q, r)}
+          <button class="btn ed-mini" data-act="${pics ? 'pic-open' : 'ed-edit'}" data-c="${c}" data-r="${r}">✎ Edit</button>
         </div>
         </div>`).join('')}
       </div>
@@ -1562,6 +1608,7 @@ function btHtml() {
         <div class="bt-list">
           ${st.list.map((o, i) => o.points !== pt ? '' : `
           <div class="bt-sugg-row">
+            ${pics ? picThumb(cat, o.img || (o.imgs && o.imgs[0] ? { url: o.imgs[0] } : null), o) : ''}
             <button class="ed-option bt-sugg${sameQuestion(o, chosen) ? ' chosen' : ''}" data-act="bt-use" data-i="${i}">
               <span class="qa-pts">${o.points}</span><span>${qText(o)}</span><b>${aText(o)}</b>
             </button>
@@ -1578,7 +1625,12 @@ function btHtml() {
 }
 
 // A question copied into the suggestions has no saved file, which another song may take; a song keeps its chosen part
-const unfiled = (q) => q.clip && q.clip.url ? { ...q, clip: { url: q.clip.url, start: q.clip.start } } : (({ clip, ...rest }) => rest)(q);
+const unfiled = (q) => {
+  const { clip, img, ...rest } = q;
+  if (clip && clip.url) rest.clip = { url: clip.url, start: clip.start };
+  if (img && img.url) rest.img = { url: img.url, ...(img.checked ? { checked: true } : {}) };
+  return rest;
+};
 const questionKey = (q) => `${q.q || ''}|${q.a || ''}`.trim().toLowerCase();
 const sameQuestion = (a, b) => !!(a && b && b.a && questionKey(a) === questionKey(b));
 // Each question in the quiz is also in the suggestions of its difficulty, where it shows as the chosen one
@@ -1644,6 +1696,8 @@ let clipBusy = false, clipRetry = null;
 const isClips = (cat) => !!cat && (cat.type === 'music' || cat.type === 'theme');
 // Picture types and the prompt shown when a picture question has none
 const PICTURE_PROMPTS = { still: 'Which film is this?' };
+// Labels of a picture question's answer and hint in the editor
+const PICTURE_FIELDS = { still: ['Film', 'Year (optional)'] };
 const isPictures = (cat) => !!cat && Object.hasOwn(PICTURE_PROMPTS, cat.type || '');
 // A picture question's picture: the saved file in question-sets/<set>/<folder>/, else its link through the helper
 function pictureSrc(cat, q, setId) {
@@ -1712,6 +1766,154 @@ function playClipAt(r) {
   audio.addEventListener('ended', end);
   audio.play().catch(() => { end(); toast("The clip couldn't play"); });
   previewRender();
+}
+
+// Pictures in the editor: candidates from the helper, kept on the question as imgs (and imgsFrom) only while editing.
+// Searches are shared by what they look for; at most 2 run at a time, and the picture panel's go first.
+const PIC_FOUND = {}, PIC_RUN = {}, PIC_FAIL = {}, picWaiting = [];
+const PIC_MAX = 2;
+let picBusy = false, picTimer = null;
+// What a picture search looks for
+const picTerm = (cat, q) => `${cat.type}|${String(q.a || '').trim().toLowerCase()}|${String(q.h || '').trim()}`;
+const picRunning = () => Object.keys(PIC_RUN).length;
+// Whether a background search has to wait
+const picFull = () => picRunning() + picWaiting.length >= PIC_MAX;
+// Candidates for a question, the next ones after skip when given; wait queues it ahead of the background ones when 2 run
+async function findPictures(cat, q, skip, wait) {
+  const term = picTerm(cat, q), key = skip ? `${term}|more|${skip.length}` : term;
+  if (!skip && PIC_FOUND[term]) return PIC_FOUND[term];
+  if (PIC_RUN[key]) return PIC_RUN[key];
+  while (wait && picRunning() >= PIC_MAX) await new Promise((r) => picWaiting.push(r));
+  if (!skip && PIC_FOUND[term]) return PIC_FOUND[term];
+  if (PIC_RUN[key]) return PIC_RUN[key];
+  PIC_RUN[key] = api('POST', 'images/find', { type: cat.type, a: q.a, ...(q.h ? { h: q.h } : {}), ...(skip ? { skip } : {}) });
+  try {
+    const out = await PIC_RUN[key];
+    if (!skip) PIC_FOUND[term] = out;
+    delete PIC_FAIL[term];
+    return out;
+  } catch (err) {
+    if (!skip) PIC_FAIL[term] = err.message;
+    throw err;
+  } finally {
+    delete PIC_RUN[key];
+    const next = picWaiting.shift(); if (next) next();
+  }
+}
+// The editor's picture of a question: its link through the helper, else its saved file
+const edPicSrc = (cat, img) => !img ? '' : img.url && HELPER ? `/api/images/file?url=${encodeURIComponent(img.url)}` : pictureSrc(cat, { img }, ED ? ED.editId : '');
+const thumbBroken = '<small>No picture</small>';
+// A small picture for a row; q tells whether its search runs or failed
+function picThumb(cat, img, q) {
+  const src = edPicSrc(cat, img);
+  if (src) return `<span class="bt-thumb"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.outerHTML=thumbBroken"></span>`;
+  const term = picTerm(cat, q), wait = HELPER && !PIC_FAIL[term] && (PIC_RUN[term] || !q.imgs);
+  return `<span class="bt-thumb">${wait ? '<small>…</small>' : thumbBroken}</span>`;
+}
+// Draws the editor again unless a panel is open whose typing a render would lose; a picture panel keeps its own
+function picRender() {
+  if (!ED || (ED.panel && ED.panel.kind !== 'picture')) return;
+  const f = document.activeElement, k = f && f.dataset && f.dataset.panel, at = k ? f.selectionStart : null;
+  render();
+  const el = k && document.querySelector(`[data-panel="${k}"]`);
+  if (el) { el.focus(); try { el.setSelectionRange(at, at); } catch (e) { /* Not a text box */ } }
+}
+// Looks for pictures soon after each render
+function pumpPictures() {
+  clearTimeout(picTimer);
+  picTimer = setTimeout(() => { const a = fillPictures(), b = fillSuggestionPictures(); if (a || b) { keepEditor(); picRender(); } }, 0);
+}
+// Gives a question its first candidate, to be checked by the host
+const giveFirst = (q, out) => { q.imgs = out.images; q.imgsFrom = out.source; if (!q.img) q.img = { url: out.images[0] }; };
+// Gives each picture question without a picture its first candidate, searching for one question at a time, the open category first.
+// Returns whether some got one at once.
+function fillPictures() {
+  if (!HELPER || !btView()) return false;
+  const order = [ED.tab || 0, ...ED.cats.map((_, c) => c).filter((c) => c !== (ED.tab || 0))];
+  let changed = false, want = null, wcat = null;
+  for (const c of order) {
+    const cat = ED.cats[c];
+    if (!isPictures(cat)) continue;
+    cat.qs.forEach((q) => {
+      if (!q.a || q.img) return;
+      const ready = q.imgs && q.imgs.length ? { images: q.imgs, source: q.imgsFrom } : PIC_FOUND[picTerm(cat, q)];
+      if (ready) { giveFirst(q, ready); changed = true; } else if (!want && !PIC_FAIL[picTerm(cat, q)]) { want = q; wcat = cat; }
+    });
+  }
+  if (!want || picBusy || (picFull() && !PIC_RUN[picTerm(wcat, want)])) return changed;
+  const ed = ED, term = picTerm(wcat, want);
+  picBusy = true;
+  findPictures(wcat, want).then((out) => { if (!want.img && picTerm(wcat, want) === term) giveFirst(want, out); }).catch(() => { /* Shown on the row with a retry */ })
+    .finally(() => { picBusy = false; if (ED === ed) { keepEditor(); picRender(); } pumpPictures(); });
+  return changed;
+}
+// Searches for the open difficulty tab's suggestions that have no candidates yet, newest first.
+// Returns whether some got them at once.
+function fillSuggestionPictures() {
+  if (!HELPER || !btView()) return false;
+  const c = ED.tab || 0, cat = ED.cats[c], pt = ED.ptab || VALUES[0], ed = ED;
+  if (!isPictures(cat)) return false;
+  let changed = false;
+  for (const o of suggState(c).list) {
+    if (o.points !== pt || !o.a || o.imgs) continue;
+    const term = picTerm(cat, o);
+    if (PIC_FOUND[term]) { o.imgs = PIC_FOUND[term].images; o.imgsFrom = PIC_FOUND[term].source; changed = true; continue; }
+    if (PIC_FAIL[term] || PIC_RUN[term]) continue;
+    if (picFull()) break;
+    findPictures(cat, o).then((out) => { if (picTerm(cat, o) === term) { o.imgs = out.images; o.imgsFrom = out.source; } }).catch(() => { /* The row shows No picture */ })
+      .finally(() => { if (ED === ed) { keepEditor(); picRender(); } pumpPictures(); });
+  }
+  return changed;
+}
+// Makes url the question's picture, checked; the old saved file is kept in case the new one can't be saved
+function choosePicture(q, url) {
+  if (q.img && q.img.url === url) { q.img.checked = true; return; }
+  const was = q.img && (q.img.file || q.img.was);
+  q.img = { url, checked: true, ...(was ? { was } : {}) };
+}
+// The picture panel's search: the first candidates, or more after the ones shown
+async function panelPictures(p, more) {
+  const ed = ED, cat = ED.cats[p.c], q = cat.qs[p.r];
+  if (!HELPER || !q || !q.a) return;
+  p.searching = more ? 'more' : 'find'; p.error = ''; picRender();
+  try {
+    const out = await findPictures(cat, q, more ? q.imgs || [] : null, true);
+    if (ED === ed && cat.qs[p.r] === q) {
+      const fresh = out.images.filter((u) => !(q.imgs || []).includes(u));
+      q.imgs = more ? [...(q.imgs || []), ...fresh] : out.images;
+      q.imgsFrom = more && q.imgsFrom === 'tmdb' ? 'tmdb' : out.source;
+      if (!q.img) q.img = { url: q.imgs[0], checked: ED.panel === p };
+    }
+  } catch (err) { p.error = err.message; }
+  p.searching = false;
+  if (ED !== ed) return;
+  keepEditor(); picRender();
+}
+// Side panel for a picture question: the chosen picture, the candidates, a pasted link, and the question's text
+function picturePanelHtml(p, cat) {
+  const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), imgs = q.imgs || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', 'Host hint (optional)'];
+  const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" title="Use this picture"><img src="/api/images/file?url=${encodeURIComponent(u)}" alt="" loading="lazy" onerror="this.remove()"></button>`).join('')}</div>` : '';
+  const tools = !HELPER ? '<p class="ed-note">To find pictures, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>' : `
+          <div class="row song-find"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>${p.linkBusy ? 'Checking…' : 'Use link'}</button><button class="btn" data-act="pic-more" ${p.searching || !q.a ? 'disabled' : ''}>↻ More</button></div>
+          ${errorNote(p.linkError)}
+          ${p.searching ? '<p class="muted bt-wait">Finding pictures… this can take a few minutes when Claude searches the web.</p>' : ''}
+          ${errorNote(p.error)}
+          ${cat.type === 'still' && q.imgsFrom === 'web' && !TMDB_OK ? '<p class="ed-note">Stills come from TMDB once you add its key in ⚙️ → 🔑 TMDB key.</p>' : ''}
+          ${grid}`;
+  return `
+      <div class="ed-panel pic-panel">
+        <h3>Edit the question <small class="muted">· ${esc(cat.name)} · ${VALUES[p.r]}</small></h3>
+        <div class="pic-scroll">
+          <div class="pic-fields">
+            <label class="ed-field">${aLabel} <input type="text" data-panel="a" value="${esc(p.a)}"></label>
+            <label class="ed-field">${hLabel} <input type="text" data-panel="h" value="${esc(p.h)}"></label>
+          </div>
+          <label class="ed-field">Question (optional) <input type="text" data-panel="q" value="${esc(p.q)}" placeholder="${esc(PICTURE_PROMPTS[cat.type])}"></label>
+          <div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No picture yet'}</div>
+          ${tools}
+        </div>
+        <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Close</button><button class="btn primary" data-act="pic-apply">Save question</button></div>
+      </div>`;
 }
 
 // Song previews: a 30-second clip found through the iTunes search, played in the page
@@ -1866,10 +2068,10 @@ function panelQuestion(cat) {
     if (el.type === 'checkbox') return el.checked;
     return k === 'q' || k === 'h' ? lines(el.value) : el.value.replace(/\s*\n\s*/g, ' ').trim();
   };
-  const q = { ...(isClips(cat) ? {} : { q: val('q') }), a: val('a') };
+  const q = { ...(isClips(cat) || (isPictures(cat) && !val('q')) ? {} : { q: val('q') }), a: val('a') };
   if (val('h')) q.h = val('h');
   if (val('closest')) q.closest = true;
-  return !q.a || (!isClips(cat) && !q.q) ? null : q;
+  return !q.a || (!isClips(cat) && !isPictures(cat) && !q.q) ? null : q;
 }
 
 // Side panel for changing or editing one question
@@ -1893,16 +2095,17 @@ function panelHtml() {
       </div>`;
   }
   if (p.kind === 'song') return songPanelHtml(p, cat);
-  const write = p.kind === 'write', q = write ? { a: '' } : cat.qs[p.r], music = cat.type === 'music', clips = isClips(cat);
+  if (p.kind === 'picture') return picturePanelHtml(p, cat);
+  const write = p.kind === 'write', q = write ? { a: '' } : cat.qs[p.r], music = cat.type === 'music', clips = isClips(cat), pics = isPictures(cat);
   const where = write ? esc(cat.name) : `${esc(cat.name)} · ${VALUES[p.r]}`;
   return `
       <div class="ed-panel">
         <h3>${write ? 'Write a suggestion' : 'Edit the question'} <small class="muted">· ${where}</small></h3>
-        ${clips ? '' : `<label class="ed-field">Question <textarea class="ed-grow" data-panel="q" rows="2">${esc(q.q || '')}</textarea></label>`}
-        <label class="ed-field">${music ? 'Song' : 'Answer'} <input type="text" data-panel="a" value="${esc(q.a)}"></label>
-        <label class="ed-field">${music ? 'Artist' : 'Host hint (optional)'} ${music ? `<input type="text" data-panel="h" value="${esc(q.h || '')}">` : `<textarea class="ed-grow" data-panel="h" rows="1">${esc(q.h || '')}</textarea>`}</label>
+        ${clips ? '' : `<label class="ed-field">${pics ? 'Question (optional)' : 'Question'} <textarea class="ed-grow" data-panel="q" rows="${pics ? 1 : 2}"${pics ? ` placeholder="${esc(PICTURE_PROMPTS[cat.type])}"` : ''}>${esc(q.q || '')}</textarea></label>`}
+        <label class="ed-field">${music ? 'Song' : pics ? PICTURE_FIELDS[cat.type][0] : 'Answer'} <input type="text" data-panel="a" value="${esc(q.a)}"></label>
+        <label class="ed-field">${music ? 'Artist' : pics ? PICTURE_FIELDS[cat.type][1] : 'Host hint (optional)'} ${music ? `<input type="text" data-panel="h" value="${esc(q.h || '')}">` : `<textarea class="ed-grow" data-panel="h" rows="1">${esc(q.h || '')}</textarea>`}</label>
         ${write ? `<label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === (ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
-        ${clips || cat.type === 'ballpark' ? '' : `<label class="ed-check"><input type="checkbox" data-panel="closest" ${q.closest ? 'checked' : ''}> Closest answer wins (for years and big numbers)</label>`}
+        ${clips || pics || cat.type === 'ballpark' ? '' : `<label class="ed-check"><input type="checkbox" data-panel="closest" ${q.closest ? 'checked' : ''}> Closest answer wins (for years and big numbers)</label>`}
         <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="${write ? 'bt-write-apply' : 'ed-apply'}">${write ? 'Add suggestion' : 'Save question'}</button></div>
       </div>`;
 }
@@ -2292,6 +2495,27 @@ function nameHtml() {
       <label class="ed-field">Name of the quiz <input type="text" data-quiz-name value="${esc(n.value)}" maxlength="60"></label>
       <div class="row modal-actions"><span class="spacer"></span><button class="btn primary" data-act="name-save">Save ▶</button></div>
       ${n.busy ? busyNote(n.busy) : ''}
+    </div>
+  </div>`;
+}
+
+// TMDB key popup state
+let TMDB = null;
+
+function tmdbHtml() {
+  const t = TMDB;
+  return `
+  <div class="modal-backdrop">
+    <div class="modal fit name">
+      <div class="qa-head"><h2>🔑 TMDB key</h2>${closeX('tmdb-close')}</div>
+      ${errorNote(t.error)}
+      ${t.done ? `<p class="ed-done">${esc(t.done)}</p>` : ''}
+      <p class="ed-note">${TMDB_OK ? '✓ A key is set. Paste a new one to replace it.' : 'No key is set yet, so movie stills come from Claude searching the web.'}
+        Copy the “API Read Access Token” from <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org’s API settings</a>.</p>
+      <label class="ed-field">API Read Access Token <input type="password" data-tmdb-key value="${esc(t.value)}" autocomplete="off"></label>
+      <p class="ed-note">The key is kept in tmdb-key.txt on this computer.</p>
+      <div class="row modal-actions"><span class="spacer"></span><button class="btn primary" data-act="tmdb-save">Save key</button></div>
+      ${t.busy ? busyNote(t.busy) : ''}
     </div>
   </div>`;
 }
@@ -2924,6 +3148,50 @@ const handlers = {
     cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
   },
   'bt-write'() { ED.panel = { kind: 'write', c: ED.tab || 0 }; ED.error = ''; render(); },
+  // The picture panel; opening it counts as checking the picture
+  'pic-open'(b) {
+    const c = +b.dataset.c, r = +b.dataset.r, cat = ED.cats[c], q = cat.qs[r];
+    if (!q.img && q.imgs && q.imgs.length) q.img = { url: q.imgs[0] };
+    if (q.img) q.img.checked = true;
+    ED.panel = { kind: 'picture', c, r, a: q.a || '', h: q.h || '', q: q.q || '', link: '' }; ED.error = '';
+    render();
+    if (!q.imgs && q.a) panelPictures(ED.panel, false);
+  },
+  'pic-pick'(b) {
+    const p = ED.panel, q = ED.cats[p.c].qs[p.r];
+    choosePicture(q, q.imgs[+b.dataset.i]); p.linkError = ''; render();
+  },
+  'pic-more'() { panelPictures(ED.panel, !!(ED.cats[ED.panel.c].qs[ED.panel.r].imgs || []).length); },
+  // A pasted link is used once the helper could load it as a picture
+  async 'pic-link'() {
+    const p = ED.panel, ed = ED, url = (p.link || '').trim();
+    if (!url || p.linkBusy) return;
+    p.linkError = '';
+    let ok = false;
+    if (/^https?:\/\/\S+$/i.test(url)) {
+      p.linkBusy = true; picRender();
+      try {
+        const res = await fetch(`/api/images/file?url=${encodeURIComponent(url)}`);
+        ok = res.ok && /^image\//.test(res.headers.get('Content-Type') || '');
+      } catch (e) { /* Shown as not a picture */ }
+      p.linkBusy = false;
+    }
+    if (ED !== ed) return;
+    const q = ED.cats[p.c].qs[p.r];
+    if (!ok) p.linkError = "That link isn't a picture.";
+    else { choosePicture(q, url); q.imgs = [url, ...(q.imgs || []).filter((u) => u !== url)]; p.link = ''; }
+    keepEditor(); picRender();
+  },
+  // The question's text; the same answer keeps its picture
+  'pic-apply'() {
+    const p = ED.panel, cat = ED.cats[p.c], old = cat.qs[p.r], a = (p.a || '').replace(/\s*\n\s*/g, ' ').trim(), h = (p.h || '').trim(), text = (p.q || '').trim();
+    if (!a) { ED.error = `A picture question needs its ${(PICTURE_FIELDS[cat.type] || ['answer'])[0].toLowerCase()}.`; render(); return; }
+    const q = { ...(text ? { q: text } : {}), a, ...(h ? { h } : {}) };
+    const same = a.toLowerCase() === String(old.a || '').trim().toLowerCase();
+    if (same) Object.assign(q, { ...(old.img ? { img: old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}) });
+    cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
+  },
+  'pic-retry'(b) { const cat = ED.cats[ED.tab || 0]; delete PIC_FAIL[picTerm(cat, cat.qs[+b.dataset.r])]; render(); },
   'song-open'() { ED.panel = { kind: 'song', c: ED.tab || 0 }; ED.error = ''; render(); const f = document.querySelector('[data-panel="find"]'); if (f) f.focus(); },
   async 'song-find'() {
     const p = keepSongPanel(), term = (p.find || '').trim();
@@ -3118,6 +3386,24 @@ const handlers = {
     THEME.list = await loadThemeIndex(); THEME.busy = ''; render();
   },
   'theme-close'() { THEME = null; render(); },
+  // TMDB key
+  'tmdb-open'() { TMDB = { value: '', busy: '', error: '', done: '' }; render(); const f = document.querySelector('[data-tmdb-key]'); if (f) f.focus(); },
+  'tmdb-close'() { TMDB = null; render(); },
+  async 'tmdb-save'() {
+    const key = TMDB.value.trim();
+    if (!key) { TMDB.error = 'Paste the key first.'; render(); return; }
+    TMDB.busy = 'Saving the key…'; TMDB.error = ''; TMDB.done = ''; render();
+    try {
+      await api('PUT', 'tmdb-key', { key });
+      TMDB_OK = !!(await api('GET', 'status')).tmdb;
+      // Searches made without the key are made again with it
+      Object.keys(PIC_FOUND).forEach((k) => delete PIC_FOUND[k]);
+      Object.keys(PIC_FAIL).forEach((k) => delete PIC_FAIL[k]);
+      if (TMDB) { TMDB.value = ''; TMDB.done = 'The key is saved.'; }
+    } catch (err) { if (TMDB) TMDB.error = err.message; }
+    if (TMDB) TMDB.busy = '';
+    render();
+  },
   // Quiz name
   'name-open'() { NAME = { value: QUIZ_NAME, busy: '', error: '', done: '' }; render(); },
   'name-close'() { NAME = null; render(); },
@@ -3170,7 +3456,7 @@ const handlers = {
   'pu-clear'() { S.squares = {}; save(); render(); },
   start() {
     if (catProblem()) return;
-    puModal = false; qaModal = 0; ED = null; VIEW = null; THEME = null; NAME = null; PEOPLE = null; STATS = false; HISTORY = false; GAME = null; SAVEUI = null;
+    puModal = false; qaModal = 0; ED = null; VIEW = null; THEME = null; NAME = null; TMDB = null; PEOPLE = null; STATS = false; HISTORY = false; GAME = null; SAVEUI = null;
     S.teams.forEach((t) => { t.name = t.name.trim(); });
     S.teams.forEach((t) => { if (!t.name) t.name = freeTeamName(); });
     S.teams = S.teams.map((t) => ({ ...t, score: 0, cards: 0, piggy: 0, doubles: 0, players: t.players || [] }));
@@ -3252,7 +3538,7 @@ const handlers = {
 };
 
 // Clicks that choose an option, and clicks whose action already plays its own sound
-const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-tab', 'piggy-pick', 'first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-mode', 'ed-play', 'theme-use']);
+const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-tab', 'pic-pick', 'piggy-pick', 'first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-mode', 'ed-play', 'theme-use']);
 const OWN_SOUND_ACTS = new Set(['clip-play', 'clip-nudge', 'clip-next', 'bt-preview', 'open', 'show-q', 'show-a', 'cards-done', 'done', 'results', 'draw', 'play-clip']);
 
 document.addEventListener('click', (e) => {
@@ -3280,6 +3566,8 @@ document.addEventListener('keydown', (e) => {
   if (t.dataset.ed === 'wish' && t.tagName === 'INPUT') { e.preventDefault(); handlers['ed-wish'](); return; }
   if (t.dataset.steer !== undefined) { e.preventDefault(); handlers['bt-steer'](); return; }
   if (t.dataset.panel === 'find') { e.preventDefault(); handlers['song-find'](); return; }
+  if (t.dataset.panel === 'link') { e.preventDefault(); handlers['pic-link'](); return; }
+  if (t.dataset.tmdbKey !== undefined) { e.preventDefault(); handlers['tmdb-save'](); return; }
   if (t.dataset.playerFor !== undefined || t.dataset.team !== undefined) {
     const first = SUGGEST && SUGGEST.owner === t && SUGGEST.classList.contains('open') && SUGGEST.querySelector('.sg');
     if (first) { e.preventDefault(); first.click(); } else if (t.dataset.team !== undefined) t.blur();
@@ -3339,6 +3627,10 @@ document.addEventListener('input', (e) => {
     ED[t.dataset.ed] = t.type === 'checkbox' ? t.checked : t.value;
   } else if (t.dataset.quizName !== undefined && NAME) {
     NAME.value = t.value;
+  } else if (t.dataset.tmdbKey !== undefined && TMDB) {
+    TMDB.value = t.value;
+  } else if (t.dataset.panel !== undefined && ED && ED.panel && ED.panel.kind === 'picture') {
+    ED.panel[t.dataset.panel] = t.value;
   } else if (t.dataset.theme !== undefined && THEME) {
     THEME[t.dataset.theme] = t.value;
   } else if (t.id === 'in-timer') {
@@ -4416,6 +4708,7 @@ function uiSnapshot() {
       ...(making ? { error: 'The page was reloaded while Claude was making the theme. It may still finish: look for it in the list in a few minutes before making it again.' } : other ? { error: RELOADED_BUSY } : {}) };
   }
   if (NAME) ui.name = { value: NAME.value, ...(NAME.busy ? { error: RELOADED_BUSY } : {}) };
+  if (TMDB) ui.tmdb = TMDB.busy ? { error: RELOADED_BUSY } : {};
   if (PEOPLE) ui.people = PEOPLE;
   if (STATS) ui.stats = true;
   if (HISTORY) ui.history = { game: GAME, deleting: DELETING_GAME };
@@ -4428,7 +4721,8 @@ function uiSnapshot() {
   // What is typed but not yet applied, and how far each list is scrolled
   const fields = {}, scrolls = {};
   document.querySelectorAll('.modal-backdrop input, .modal-backdrop textarea, .modal-backdrop select, #overlay input, .setup input[data-player-for]').forEach((el) => {
-    const k = fieldKey(el); if (k) fields[k] = el.type === 'checkbox' ? el.checked : el.value;
+    // The TMDB key is never kept
+    const k = el.type !== 'password' && fieldKey(el); if (k) fields[k] = el.type === 'checkbox' ? el.checked : el.value;
   });
   document.querySelectorAll('.modal-backdrop *').forEach((el) => { if (el.scrollTop > 0) scrolls[scrollKey(el)] = el.scrollTop; });
   if (Object.keys(fields).length) ui.fields = fields;
@@ -4469,7 +4763,8 @@ async function restoreUi() {
     // Suggestion requests that were on their way are sent again
     Object.entries(ed.sugg || {}).forEach(([c, st]) => { if (st.loading) { st.loading = false; resend.push([+c, st.pending || { count: SUGGESTIONS_FIRST }]); } });
     // A song search that was on its way is run again
-    if (ed.panel && ed.panel.searching) { ed.panel.searching = false; searching = true; }
+    if (ed.panel && ed.panel.searching) { searching = ed.panel.searching; ed.panel.searching = false; }
+    if (ed.panel) ed.panel.linkBusy = false;
     if (ed.leaving) ed.error = '';
     ED = { ...ed, busy: '', leaving: false }; qaModal = 3;
     if (ED.editId) ED.auto = await canAutosave();
@@ -4481,6 +4776,7 @@ async function restoreUi() {
   }
   if (ui.theme) { await handlers['theme-open'](); Object.assign(THEME, ui.theme); }
   if (ui.name) NAME = { value: ui.name.value, busy: '', error: '', done: '' };
+  if (ui.tmdb) TMDB = { value: '', busy: '', error: ui.tmdb.error || '', done: '' };
   if (ui.people) PEOPLE = ui.people;
   STATS = !!ui.stats;
   if (ui.history) { HISTORY = true; GAME = SAVE.games.some((g) => g.id === ui.history.game) ? ui.history.game : null; DELETING_GAME = ui.history.deleting || null; }
@@ -4491,6 +4787,7 @@ async function restoreUi() {
   render();
   restoreFields(ui);
   if (searching && ED && ED.panel && ED.panel.kind === 'song') handlers['song-find']();
+  if (searching && ED && ED.panel && ED.panel.kind === 'picture') panelPictures(ED.panel, searching === 'more');
   if (ui.wheel && S.phase === 'setup') spinWheel(ui.wheel);
   if (ui.timer && S.current && S.current.step === 'question') restoreTimer(ui.timer);
   return ui;
@@ -4549,7 +4846,7 @@ async function boot() {
     } catch (e) { /* Keep the page's own questions */ }
   }
   if (HELPER) {
-    try { CLAUDE_OK = !!(await api('GET', 'status')).claude; } catch (e) { HELPER = false; }
+    try { const st = await api('GET', 'status'); CLAUDE_OK = !!st.claude; TMDB_OK = !!st.tmdb; } catch (e) { HELPER = false; }
   }
   // A game saved with another set starts fresh
   if ((S.setId || null) !== (ACTIVE ? ACTIVE.id : null)) S = freshState(S);
