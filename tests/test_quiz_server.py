@@ -1038,6 +1038,57 @@ class PictureTests(unittest.TestCase):
         self.assertTrue((self.dir / "question-sets" / sid / cat["media"] / "200.png").read_bytes().startswith(b"\x89PNG"))
         self.assertEqual(cat["qs"][0]["img"]["cover"], [{"x": 0.1, "y": 0.6, "w": 0.8, "h": 0.3}])
 
+    def test_claude_places_a_zoom_crop(self):
+        out = self.app.auto_picture({"type": "zoom", "url": "https://img.example/a.jpg", "a": "Eiffel Tower"})
+        self.assertEqual(out, {"crop": {"x": 0.2, "y": 0.3, "w": 0.15, "h": 0.4}})
+
+    def test_a_bad_crop_answer_is_clamped_or_replaced(self):
+        orig = qs.run_claude
+        self.addCleanup(setattr, qs, "run_claude", orig)
+        req = {"type": "zoom", "url": "https://img.example/a.jpg"}
+        qs.run_claude = lambda *a, **k: '{"crop": {"x": 0.9, "y": 0.9, "w": 1, "h": 0.01}}'
+        crop = self.app.auto_picture(req)["crop"]
+        self.assertEqual((crop["w"], crop["h"], crop["y"]), (0.8, 0.05, 0.9))
+        self.assertAlmostEqual(crop["x"], 0.2)
+        qs.run_claude = lambda *a, **k: "nonsense"
+        self.assertEqual(self.app.auto_picture(req), {"crop": qs.FALLBACK_CROP})
+
+        def fail(*a, **k):
+            raise qs.ApiError(502, "no")
+        qs.run_claude = fail
+        self.assertEqual(self.app.auto_picture(req), {"crop": qs.FALLBACK_CROP})
+        self.assertEqual(self.app.auto_picture({"type": "logo", "url": req["url"]}), {"cover": []})
+
+    def test_claude_places_logo_covers(self):
+        out = self.app.auto_picture({"type": "logo", "url": "https://img.example/a.jpg"})
+        self.assertEqual(out, {"cover": [{"x": 0.1, "y": 0.7, "w": 0.8, "h": 0.2}]})
+
+    def test_the_crop_prompt_points_claude_at_the_cached_file(self):
+        calls = []
+        orig = qs.run_claude
+        self.addCleanup(setattr, qs, "run_claude", orig)
+        qs.run_claude = lambda prompt, tools, **k: calls.append((prompt, tools, k)) or '{"crop": {"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2}}'
+        self.app.auto_picture({"type": "zoom", "url": "https://img.example/a.jpg", "a": "Eiffel Tower"})
+        prompt, tools, kw = calls[0]
+        self.assertTrue(prompt.startswith("TASK: crop"))
+        self.assertIn(str(qs.cached_image("https://img.example/a.jpg")), prompt)
+        self.assertIn("Eiffel Tower", prompt)
+        self.assertEqual(tools, ["Read"])
+        self.assertIn(str(qs.IMAGE_CACHE), kw["extra"])
+
+    def test_auto_picture_rejects_other_types(self):
+        with self.assertRaises(qs.ApiError) as e:
+            self.app.auto_picture({"type": "still", "url": "https://img.example/a.jpg"})
+        self.assertEqual(e.exception.status, 400)
+
+    def test_a_logo_answer_keeps_valid_boxes_up_to_8(self):
+        orig = qs.run_claude
+        self.addCleanup(setattr, qs, "run_claude", orig)
+        boxes = [{"x": 0.1, "y": 0.1, "w": 0.1, "h": 0.1}] * 10 + [{"x": 2, "y": 0, "w": 1, "h": 1}]
+        qs.run_claude = lambda *a, **k: json.dumps({"cover": boxes})
+        out = self.app.auto_picture({"type": "logo", "url": "https://img.example/a.jpg"})
+        self.assertEqual(len(out["cover"]), 8)
+
     def test_logo_search_sends_the_hint_and_asks_for_no_lettering(self):
         prompts = self.stub_claude()
         self.app.find_images({"type": "logo", "a": "Shell", "h": "Oil company,\n Dutch-British"})

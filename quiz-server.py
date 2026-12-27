@@ -160,6 +160,22 @@ def _box(box):
     return out
 
 
+# Smallest and largest side of a zoom crop, and the crop used when Claude gives none
+CROP_MIN = 0.05
+CROP_MAX = 0.8
+FALLBACK_CROP = {"x": 0.375, "y": 0.375, "w": 0.25, "h": 0.25}
+
+
+def fit_crop(box):
+    """A crop box with sides within CROP_MIN..CROP_MAX that stays inside the picture."""
+    box = _box(box)
+    if not box:
+        return dict(FALLBACK_CROP)
+    w = min(max(box["w"], CROP_MIN), CROP_MAX)
+    h = min(max(box["h"], CROP_MIN), CROP_MAX)
+    return {"x": min(box["x"], 1 - w), "y": min(box["y"], 1 - h), "w": w, "h": h}
+
+
 def clean_img(img):
     """A picture: where it came from, the saved file once it is downloaded, and the host's crop and covers."""
     if not isinstance(img, dict):
@@ -1091,6 +1107,38 @@ class App:
             raise ApiError(502, "Claude did not answer in the expected format. Please try again.")
         return [u for u in links if isinstance(u, str)][:10] if isinstance(links, list) else []
 
+    def auto_picture(self, req):
+        """Where Claude would crop a zoom photo, or cover the brand name on a logo."""
+        kind = req.get("type")
+        if kind not in ("zoom", "logo"):
+            raise ApiError(400, "Only zoom photos and logos can be placed automatically.")
+        path = cached_image(req.get("url"))
+        answer = str(req.get("a") or "").strip()
+        subject = f' of "{answer}"' if answer else ""
+        shape = '{"x": 0.2, "y": 0.3, "w": 0.15, "h": 0.4}'
+        if kind == "zoom":
+            prompt = (f"TASK: crop\nRead the picture file {path}{subject}. Choose the part of it to show players as a close-up. "
+                      "It should be interesting and challenging but fair: recognisable with some thought, not a blank area "
+                      "and not the whole subject. Use any shape that suits this picture, as fractions of its width and height "
+                      "(x and y are the top-left corner).\nReply with JSON only, in exactly this shape:\n"
+                      f'{{"crop": {shape}}}')
+        else:
+            prompt = (f"TASK: covers\nRead the picture file {path}{subject}. Give boxes that cover any letters or words "
+                      "that name the brand, at most 8, as fractions of the picture's width and height "
+                      "(x and y are the top-left corner). Give an empty list if there are none.\n"
+                      f'Reply with JSON only, in exactly this shape:\n{{"cover": [{shape}]}}')
+        try:
+            text = run_claude(prompt, ["Read"], timeout=180, extra=("--add-dir", str(path.parent)), model="sonnet",
+                              effort="low", system=JSON_SYSTEM)
+            got = extract_json(text)
+        except (ApiError, ValueError):
+            got = {}
+        if kind == "zoom":
+            return {"crop": fit_crop(got.get("crop"))}
+        cover = got.get("cover")
+        boxes = [b for b in map(_box, cover) if b][:8] if isinstance(cover, list) else []
+        return {"cover": boxes}
+
     def find_images(self, req):
         """Up to 6 working pictures for a question, from the one source asked for."""
         kind, title = req.get("type"), str(req.get("a") or "").strip()
@@ -1760,6 +1808,8 @@ class Handler(SimpleHTTPRequestHandler):
             return app.status()
         if route == ("POST", "images") and parts[1:] == ["find"]:
             return app.find_images(self._body())
+        if route == ("POST", "images") and parts[1:] == ["auto"]:
+            return app.auto_picture(self._body())
         if route == ("GET", "images") and parts[1:] == ["file"]:
             query = parse_qs(urlparse(self.path).query)
             path = cached_image((query.get("url") or [""])[0])

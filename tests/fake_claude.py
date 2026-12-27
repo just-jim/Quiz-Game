@@ -40,6 +40,10 @@ elif "TASK: suggestions" in prompt:
     reply({"options": [{"points": pts or [200, 400, 600, 800, 1000][i % 5], "q": f"Idea {tag}{i}?", "a": f"Ans {tag}{i}"} for i in range(count)]})
 elif "TASK: images" in prompt:
     reply({"images": [f"https://img.example/{n}.jpg" for n in ("a", "dead", "b", "c")]})
+elif "TASK: crop" in prompt:
+    reply({"crop": {"x": 0.2, "y": 0.3, "w": 0.15, "h": 0.4}})
+elif "TASK: covers" in prompt:
+    reply({"cover": [{"x": 0.1, "y": 0.7, "w": 0.8, "h": 0.2}]})
 elif "TASK: alternatives" in prompt:
     reply({"options": [{"q": f"Option {i}?", "a": f"Ans {i}"} for i in range(10)]})
 elif "TASK: questions" in prompt or "TASK: surprise" in prompt:
