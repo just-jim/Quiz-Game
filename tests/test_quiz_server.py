@@ -51,7 +51,7 @@ def make_jpeg(folder):
     import subprocess
     import zlib
     rng = random.Random(1)
-    w, h = 96, 64
+    w, h = 192, 128
     raw = b"".join(b"\x00" + bytes(rng.randrange(256) for _ in range(3 * w)) for _ in range(h))
     chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
     png = folder / "still.png"
@@ -883,7 +883,7 @@ class PictureTests(unittest.TestCase):
         self.assertFalse(path.exists())
 
     def test_image_size_reads_jpeg_and_png_headers(self):
-        self.assertEqual(qs.image_size(STILL_JPEG), (96, 64))
+        self.assertEqual(qs.image_size(STILL_JPEG), (192, 128))
         self.assertEqual(qs.image_size(BIG_PNG), (800, 500))
         self.assertIsNone(qs.image_size(b"not a picture"))
 
