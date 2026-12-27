@@ -19,7 +19,7 @@ Ask the user which way they want to do it:
 ## Surprise mode
 
 1. Do step 1 (understand the group) and ask which language to use. Ask nothing about the content itself.
-2. **Leave out the music and theme tune categories unless the user asks for them.** The host has to listen to the clips before the game, which would reveal the songs and themes. If they do want them, tell them they will see and hear the answers when they check the clips.
+2. **Leave out the music, theme tune and movie still categories unless the user asks for them.** The host has to listen to the clips and look at the pictures before the game, which would reveal the songs, themes and films. If they do want them, tell them they will see and hear the answers when they check the clips and pictures.
 3. Pick 6 varied categories that suit the group, mixing classic trivia with other kinds as described in step 2. Write all 30 questions to the quality rules in step 3.
 4. Check your own work before applying:
    - every fact is correct
@@ -42,8 +42,9 @@ Unless the user already said it, ask one short question about who is playing: ho
 - Two categories have special handling in the game. Always include both in the list, as **Name That Tune** and **Ballpark It**; the user decides whether to pick them:
   - **Music** (`type: 'music'`): the host plays a short clip and teams name the song and the artist. The song scores the points and the artist +50, even on its own (the artist alone gives only the 50). A team playing Second guess gives two song and artist pairs and the better one counts. Difficulty comes from how well-known the song is.
   - **Theme tune** (`type: 'theme'`): the host plays 5 seconds of a film's or series' theme and teams name the title. The answer is the title only; what it is (for example "TV series, 1994") goes in the hint, and there is no question text. Offer at most 2 of them, such as TV Themes or Film Themes.
+  - **Movie still** (`type: 'still'`): the host shows a frame from a film and teams name the title. Pick films with a memorable, recognisable scene, well known at 200 and harder at 1000. The answer is the title only, the release year goes in the hint, and there is no question text. Offer at most 2 of them, and at most 3 theme tune and movie still categories together.
   - **Estimation** (`type: 'ballpark'`): teams write a number and only the closest team scores, with +100 for an exact answer. No points are lost. A team playing Second guess gives two numbers and the closer one counts.
-- **If the user says which categories they want** (for example "only music categories, each from a different decade"), every suggestion must follow that, instead of the usual mix and the two special categories. Song categories still get `type: 'music'`, theme tune ones `type: 'theme'` and estimation ones `type: 'ballpark'`, with at most one estimation category in a set.
+- **If the user says which categories they want** (for example "only music categories, each from a different decade"), every suggestion must follow that, instead of the usual mix and the two special categories. Song categories still get `type: 'music'`, theme tune ones `type: 'theme'`, movie still ones `type: 'still'` and estimation ones `type: 'ballpark'`, with at most one estimation category in a set.
 - End with your 3 recommended picks and why, then let the user choose 6 (or another number from 3 to 12 if they want). They can also name categories of their own. If they keep some and want more ideas, give new options they have not seen yet.
 
 ## 3. Draft the questions

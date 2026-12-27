@@ -788,6 +788,41 @@ class ClaudeTests(unittest.TestCase):
             self.app.ai_surprise({})
         self.assertIn("Leave out music and theme", prompts[0])
 
+    def test_still_suggestions_are_titles_with_the_year(self):
+        prompts = []
+        self.app._ask = lambda task, body, shape, quality=None: prompts.append(body) or {"options": [{"a": "Jaws", "h": "1975", "points": 200}]}
+        out = self.app.ai_suggestions({"category": {"name": "Films", "type": "still"}, "count": 1, "points": 200})["options"][0]
+        self.assertEqual((out["a"], out["h"]), ("Jaws", "1975"))
+        self.assertNotIn("q", out)
+        self.assertIn("still", prompts[0].lower())
+
+    def test_still_alternatives_need_no_q(self):
+        self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Alien", "h": "1979"}]}
+        out = self.app.ai_alternatives({"category": {"name": "Films", "type": "still"}, "points": 400})["options"]
+        self.assertEqual([(o["a"], o["h"]) for o in out], [("Alien", "1979")])
+        self.assertTrue(all("q" not in o for o in out))
+
+    def test_category_ideas_keep_at_most_three_typed_ideas(self):
+        stills = [{"name": f"Stills {i}", "type": "still", "example": {}} for i in range(3)]
+        themes = [{"name": f"Themes {i}", "type": "theme", "example": {}} for i in range(2)]
+        plain = [{"name": f"Idea {i}", "example": {}} for i in range(15)]
+        self.app._ask = lambda task, body, shape, quality=None: {"categories": stills + themes + plain}
+        out = self.app.ai_categories({"group": "friends"})["categories"]
+        self.assertEqual(sum(c.get("type") == "still" for c in out), 2)
+        self.assertEqual(sum(c.get("type") == "theme" for c in out), 1)
+        self.assertEqual(sum(c.get("type") in ("still", "theme") for c in out), 3)
+
+    def test_question_shape_offers_still_and_surprise_leaves_it_out(self):
+        self.assertIn('"still"', qs.question_shape(6))
+        prompts = []
+        def ask(task, body, shape, quality=None):
+            prompts.append(body)
+            raise qs.ApiError(502, "stop")
+        self.app._ask = ask
+        with self.assertRaises(qs.ApiError):
+            self.app.ai_surprise({})
+        self.assertIn("movie still", prompts[0])
+
     def test_extract_json_from_fenced_text(self):
         self.assertEqual(qs.extract_json('Sure!\n```json\n{"a": 1}\n```'), {"a": 1})
         self.assertEqual(qs.extract_json('{"a": {"b": 2}}'), {"a": {"b": 2}})
