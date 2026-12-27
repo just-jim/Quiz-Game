@@ -237,13 +237,14 @@
   }
   /* Boxes that grow with their text, up to 8 lines */
   .ed-field textarea.ed-grow { field-sizing: content; min-height: 2.4em; max-height: calc(8lh + 0.9em); line-height: 1.35; overflow-y: auto; }
-  /* Claude's status line with the round help button and its popup */
+  /* The AI helper's status line with the round help button and its popup */
   .ed-ai { position: relative; display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
   .ed-ai .ed-note { margin: 0; }
   .help-q { flex: none; width: 1.8em; height: 1.8em; padding: 0; border-radius: 50%; font-weight: 800; color: var(--gold); background: rgba(255,209,102,0.12); border: 1px solid rgba(255,209,102,0.5); font-size: clamp(13px, 0.9vw, 18px); }
   .help-q:hover, .help-q.on { background: rgba(255,209,102,0.25); }
   .ai-help { position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; width: min(34em, 100%); padding: 12px 40px 12px 14px; background: var(--panel-2); border: 1px solid rgba(255,209,102,0.5); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,0.6); font-size: clamp(13px, 0.9vw, 18px); }
   .ai-help p { margin: 0 0 8px; } .ai-help p:last-child { margin: 0; }
+  .ai-tools { margin: 0 0 8px; padding-left: 1.3em; } .ai-tools li { margin: 0.15em 0; }
   .ai-help .ai-help-x { position: absolute; top: 6px; right: 6px; width: 1.8em; height: 1.8em; padding: 0; border-radius: 50%; background: transparent; color: var(--muted); }
   .ai-help .ai-help-x:hover { background: rgba(255,255,255,0.08); color: var(--ink); }
   .ed-mode:disabled { opacity: 0.45; cursor: default; }
@@ -632,6 +633,7 @@
   /* Power-ups a team hasn't played are faded; played ones light up */
   .ubtn:not(.on) { opacity: 0.4; filter: saturate(0.4); }
   .ubtn:not(.on):hover { opacity: 0.75; filter: none; }
+  .ubtn:disabled, .ubtn:disabled:hover { opacity: 0.25; filter: saturate(0.2); cursor: default; }
   .ubtn.on { border-color: var(--pu); background: rgba(127,220,255,0.3); box-shadow: 0 0 14px rgba(127,220,255,0.45); }
   .ubtn.pig { background: rgba(255,158,196,0.14); }
   .ubtn.pig.on { border-color: #ff9ec4; background: rgba(255,158,196,0.32); box-shadow: 0 0 14px rgba(255,158,196,0.45); }
@@ -729,7 +731,8 @@ const clampCats = (n) => Math.max(CAT_MIN, Math.min(CAT_MAX, n));
 const firstCats = (n) => SET_CATS.map((_, i) => i).slice(0, n);
 // Whether the quiz helper (quiz-server.py) is serving the page
 let HELPER = location.protocol === 'http:';
-let CLAUDE_OK = false;
+// The AI tool the helper found, its name and what it can do (web, read, write)
+let AI = { tool: null, name: '', can: new Set() };
 // Whether the helper has a TMDB key for movie stills
 let TMDB_OK = false;
 // Quiz name, replaced by question-sets/settings.js when it loads
@@ -1257,6 +1260,7 @@ function renderSetup() {
       <button class="btn" data-act="stats-open">📊 Statistics</button>
       <button class="btn" data-act="history-open">📜 Game history</button>
       ${HELPER ? '<button class="btn" data-act="tmdb-open">🔑 TMDB key</button>' : ''}
+      ${HELPER && !AI.tool ? '<button class="btn" data-act="ai-open">🤖 AI helper</button>' : ''}
       <button class="btn" data-act="clear-open">🗑 Clear all data</button>
     </div>` : ''}
   </div>
@@ -1284,6 +1288,7 @@ function renderSetup() {
   ${THEME ? themeHtml() : ''}
   ${NAME ? nameHtml() : ''}
   ${TMDB ? tmdbHtml() : ''}
+  ${AI_POP ? aiPopHtml() : ''}
   ${PEOPLE ? peopleHtml() : ''}
   ${STATS ? statsHtml() : ''}
   ${HISTORY ? (GAME ? gameHtml() : historyHtml()) + deleteGameHtml() : ''}
@@ -1293,8 +1298,8 @@ function renderSetup() {
 // Host popups on the setup screen. Steps of qaModal:
 // 0 closed, 2 answers of a set, 3 editor, 4 question sets list
 const helperNote = () => !HELPER
-  ? '<p class="ed-note">To have Claude write questions, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>'
-  : !CLAUDE_OK ? '<p class="ed-note">Claude Code wasn\'t found, so Claude can\'t write questions.</p>' : '';
+  ? '<p class="ed-note">To have the AI helper write questions, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>'
+  : !AI.tool ? '<p class="ed-note">No AI helper was found on this computer, so it can\'t write questions.</p>' : '';
 // Close button for the top right corner of a popup
 // Gear icon for the settings buttons
 const GEAR_ICON = '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M19.82,8.94 L22.79,9.85 L22.79,14.15 L19.82,15.06 L19.70,15.37 L21.15,18.11 L18.11,21.15 L15.37,19.70 L15.06,19.82 L14.15,22.79 L9.85,22.79 L8.94,19.82 L8.63,19.70 L5.89,21.15 L2.85,18.11 L4.30,15.37 L4.18,15.06 L1.21,14.15 L1.21,9.85 L4.18,8.94 L4.30,8.63 L2.85,5.89 L5.89,2.85 L8.63,4.30 L8.94,4.18 L9.85,1.21 L14.15,1.21 L15.06,4.18 L15.37,4.30 L18.11,2.85 L21.15,5.89 L19.70,8.63Z M15.5,12 A3.5,3.5 0 1 0 8.5,12 A3.5,3.5 0 1 0 15.5,12Z"/></svg>';
@@ -1304,7 +1309,7 @@ const MINUS = '<svg class="icon badge" viewBox="0 0 24 24"><circle cx="12" cy="1
 const closeX = (act) => `<button class="btn modal-x" data-act="${act}" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>`;
 const errorNote = (msg) => msg ? `<p class="ed-error">${esc(msg)}</p>` : '';
 const busyNote = (msg) => `<div class="ed-busy"><div class="ed-spinner"></div><p>${esc(msg)}</p></div>`;
-const typeBadge = (type) => type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie stills</span>' : type === 'logo' ? '<span class="ed-badge">🏷️ logos</span>' : type === 'zoom' ? '<span class="ed-badge">🔍 zoomed photos</span>' : type === 'figure' ? '<span class="ed-badge">👤 silhouettes</span>' : '';
+const typeBadge = (type) => type === 'choice' ? '<span class="ed-badge">🔢 multiple choice</span>' : type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie stills</span>' : type === 'logo' ? '<span class="ed-badge">🏷️ logos</span>' : type === 'zoom' ? '<span class="ed-badge">🔍 zoomed photos</span>' : type === 'figure' ? '<span class="ed-badge">👤 silhouettes</span>' : '';
 
 // A set as it would be saved, to tell whether the editor has changes
 const editedSet = (name, cats) => JSON.stringify(cleanSet({ name: String(name || '').trim(), categories: cats }));
@@ -1480,8 +1485,20 @@ function qaGrid(cats) {
 
 // Question editor state
 let ED = null;
-const AI_OK = () => HELPER && CLAUDE_OK;
-const CAT_TYPES = [['', '📝 Questions'], ['music', '🎵 Song clips'], ['theme', '🎼 Theme tune'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie still'], ['logo', '🏷️ Logos'], ['zoom', '🔍 Zoomed photo'], ['figure', '👤 Silhouette']];
+// Whether the helper is running and found an AI tool
+const AI_OK = () => HELPER && !!AI.tool;
+// Whether the AI helper can do need: 'web' search the web, 'read' look at pictures, 'write' write files
+const AI_CAN = (need) => AI_OK() && AI.can.has(need);
+const NEED_WORDS = { web: 'search the web', read: 'look at pictures', write: 'write files' };
+// Why the AI helper can't do need here, or '' when it can
+const aiCant = (need) => AI_CAN(need) ? '' : !HELPER ? "The AI helper isn't available: the quiz helper isn't running."
+  : !AI.tool ? 'No AI helper was found on this computer.' : `The AI helper (${AI.name}) can't ${NEED_WORDS[need]}.`;
+// The AI tools the helper can use, in the order it looks for them
+const AI_TOOL_LIST = "<ul class=\"ai-tools\"><li><b>Claude Code</b> (Anthropic)</li><li><b>ChatGPT's Codex CLI</b> (OpenAI)</li><li><b>GitHub Copilot CLI</b> (Microsoft)</li><li><b>Gemini CLI</b> (Google)</li></ul>";
+// How to get an AI helper when none was found
+const aiInstallHtml = () => `<p>The quiz helper is running, but no AI helper was found on this computer. Install one of these and sign in to it:</p>${AI_TOOL_LIST}
+      <p>Then close the helper's window and start <b>start-quiz.command</b> again.</p>`;
+const CAT_TYPES = [['', '📝 Questions'], ['choice', '🔢 Multiple choice'], ['music', '🎵 Song clips'], ['theme', '🎼 Theme tune'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie still'], ['logo', '🏷️ Logos'], ['zoom', '🔍 Zoomed photo'], ['figure', '👤 Silhouette']];
 // A category's type as a button that opens the type menu
 const typePill = (target, type) => `<button class="type-pill" data-act="type-menu" data-target="${target}">${(CAT_TYPES.find(([v]) => v === (type || '')) || CAT_TYPES[0])[1]} ▾</button>`;
 // The type the menu's pill shows
@@ -1510,19 +1527,18 @@ function placeTypeMenu() {
 const blankCat = () => ({ name: '', qs: Array.from({ length: 5 }, () => ({ q: '', a: '' })) });
 const newEditor = () => ({ step: 'mode', mode: 'together', group: '', language: 'English', ideas: [], chosen: [], cats: null, panel: null, tab: 0, sugg: {}, name: '', busy: '', error: '', result: null, draftId: null, draftKey: null });
 
-// Claude's status with the round help button
+// The AI helper's status with the round help button
 function aiNoteHtml() {
-  const note = AI_OK() ? 'Claude is ready.' : !HELPER ? "Claude isn't available: the quiz helper isn't running." : "Claude isn't available: Claude Code wasn't found.";
-  return `<div class="ed-ai"><p class="ed-note">${note}</p><button class="help-q ${ED.aiHelp ? 'on' : ''}" data-act="ai-help" title="How Claude helps" aria-label="How Claude helps">?</button>${aiHelpHtml()}</div>`;
+  const note = AI_OK() ? 'The AI helper is ready.' : !HELPER ? "The AI helper isn't available: the quiz helper isn't running." : 'No AI helper was found on this computer.';
+  return `<div class="ed-ai"><p class="ed-note">${note}</p><button class="help-q ${ED.aiHelp ? 'on' : ''}" data-act="ai-help" title="How the AI helper helps" aria-label="How the AI helper helps">?</button>${aiHelpHtml()}</div>`;
 }
-// How to make Claude available, by what is missing
+// How to make the AI helper available, by what is missing
 function aiHelpHtml() {
   if (!ED || !ED.aiHelp) return '';
-  const body = AI_OK() ? '<p>Claude is ready: it will suggest categories and questions.</p>'
-    : !HELPER ? `<p>Claude needs the quiz helper. Start it by double-clicking <b>start-quiz.command</b> in the quiz folder.</p>
+  const body = AI_OK() ? `<p>The AI helper (${esc(AI.name)}) is ready: it will suggest categories and questions.</p>`
+    : !HELPER ? `<p>The AI helper needs the quiz helper. Start it by double-clicking <b>start-quiz.command</b> in the quiz folder.</p>
       <p>Keep its window open, then reload this page.</p>`
-    : `<p>The quiz helper is running, but Claude Code wasn't found. Claude Code must be installed and signed in on this computer: typing <b>claude</b> in a terminal should start it.</p>
-      <p>Then close the helper's window and start <b>start-quiz.command</b> again.</p>`;
+    : aiInstallHtml();
   return `<div class="ai-help">${body}<button class="ai-help-x" data-act="ai-help-close" title="Close" aria-label="Close">✕</button></div>`;
 }
 // Old drafts from the write-it-yourself flow open on their questions, with their categories to go back to
@@ -1567,8 +1583,8 @@ function editorHtml() {
   if (e.step === 'mode') {
     body = `
       <div class="ed-modes">
-        <button class="ed-mode ${e.mode === 'together' ? 'on' : ''}" data-act="ed-mode" data-mode="together"><b>🛠️ Build from scratch</b><span>Pick the categories, then review and write every question.</span><span>With Claude available, it suggests categories and questions for you.</span></button>
-        <button class="ed-mode ${e.mode === 'surprise' ? 'on' : ''}" data-act="ed-mode" data-mode="surprise" ${AI_OK() ? '' : 'disabled'}><b>🎁 Surprise me</b><span>Claude picks everything and you never see the questions, so you can play too.</span></button>
+        <button class="ed-mode ${e.mode === 'together' ? 'on' : ''}" data-act="ed-mode" data-mode="together"><b>🛠️ Build from scratch</b><span>Pick the categories, then review and write every question.</span><span>With the AI helper available, it suggests categories and questions for you.</span></button>
+        <button class="ed-mode ${e.mode === 'surprise' ? 'on' : ''}" data-act="ed-mode" data-mode="surprise" ${AI_OK() ? '' : 'disabled'}><b>🎁 Surprise me</b><span>The AI helper picks everything and you never see the questions, so you can play too.</span></button>
       </div>
       ${aiNoteHtml()}
       ${!AI_OK() ? '' : `<label class="ed-field">Who is playing?
@@ -1646,7 +1662,7 @@ function removeHtml(c) {
   if (ED.delCat === c && !why) return ` <span class="ed-warn-inline">Remove this category and its questions?</span> <button class="btn ed-mini danger" data-act="ed-cat-del-yes" data-c="${c}">🗑 Remove</button> <button class="btn ed-mini" data-act="ed-cat-del" data-c="">Keep</button>`;
   return ` <button class="btn ed-mini" data-act="ed-cat-del" data-c="${c}" ${why ? `disabled title="${esc(why)}"` : ''}>🗑 Remove</button>`;
 }
-// One category's questions next to the suggestions for it: Claude's when it is available, and any the host writes
+// One category's questions next to the suggestions for it: the AI helper's when it is available, and any the host writes
 function btHtml() {
   const e = ED, c = e.tab || 0, cat = e.cats[c], clips = isClips(cat), pics = isPictures(cat), st = suggState(c), pt = e.ptab || VALUES[0];
   listChosen(c);
@@ -1705,7 +1721,7 @@ function btHtml() {
         <h3>Suggestions</h3>
         <div class="bt-ptabs">${VALUES.map((v) => `<button class="btn ed-mini bt-ptab${pt === v ? ' on' : ''}" data-act="bt-ptab" data-v="${v}">${v} <small>${st.list.filter((o) => o.points === v).length}</small>${loadMark(st.loading && (!st.pending || !st.pending.points || st.pending.points === v) ? 'run' : '')}</button>`).join('')}</div>
         <div class="bt-list">
-          ${st.loading ? '<p class="muted bt-wait">Claude is thinking of suggestions…</p>' : ''}
+          ${st.loading ? '<p class="muted bt-wait">The AI helper is thinking of suggestions…</p>' : ''}
           ${st.list.map((o, i) => o.points !== pt ? '' : `
           <div class="bt-sugg-row">
             ${pics ? picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o, true) : ''}
@@ -1718,7 +1734,7 @@ function btHtml() {
           ${errorNote(st.error)}
         </div>
         ${AI_OK() ? `<div class="row bt-steer"><input type="text" data-steer value="${esc(st.steer || '')}" maxlength="300" placeholder="Steer the suggestions, for example: ${esc(steerExample(c))}"><button class="btn" data-act="bt-steer" ${st.loading ? 'disabled' : ''}>↻ Suggest</button></div>` : ''}
-        <div class="row">${AI_OK() ? `<button class="btn" data-act="bt-more" ${st.loading ? 'disabled' : ''}>↻ ${st.asked ? 'More suggestions' : 'Suggestions from Claude'}</button>` : ''}${clips ? `<button class="btn" data-act="song-open">🔎 ${cat.type === 'theme' ? 'Add a theme' : 'Add a song'}</button>` : '<button class="btn" data-act="bt-write">✎ Write one</button>'}</div>
+        <div class="row">${AI_OK() ? `<button class="btn" data-act="bt-more" ${st.loading ? 'disabled' : ''}>↻ ${st.asked ? 'More suggestions' : 'Suggestions from the AI helper'}</button>` : ''}${clips ? `<button class="btn" data-act="song-open">🔎 ${cat.type === 'theme' ? 'Add a theme' : 'Add a song'}</button>` : '<button class="btn" data-act="bt-write">✎ Write one</button>'}</div>
       </div>
     </div>`;
 }
@@ -1924,6 +1940,10 @@ let picBusy = false, picTimer = null;
 const STILL_SOURCES = [['msdb', 'MovieStillsDB'], ['tmdb', 'TMDB'], ['web', 'Web']];
 // The source a still search uses; other picture types have none
 const picSource = (cat, source) => cat.type === 'still' ? source || 'msdb' : '';
+// Whether a picture search needs the AI helper's web search: every type but stills, and the stills' Web tab
+const picNeedsWeb = (cat, source) => cat.type !== 'still' || picSource(cat, source) === 'web';
+// Why the AI helper can't search the web for these pictures, or ''
+const picWebNote = (cat, source) => picNeedsWeb(cat, source) && !AI_CAN('web') ? `${aiCant('web')} Paste a picture link instead.` : '';
 // What a picture search looks for
 const picTerm = (cat, q, source) => `${cat.type}|${String(q.a || '').trim().toLowerCase()}|${String(q.h || '').trim()}${cat.type === 'still' ? `|${picSource(cat, source)}` : ''}`;
 // A question's candidates, from one source for stills
@@ -1939,6 +1959,9 @@ async function findPictures(cat, q, skip, wait, source) {
   const term = picTerm(cat, q, source), src = picSource(cat, source), key = skip ? `${term}|more|${skip.length}` : term;
   if (!skip && PIC_FOUND[term]) return PIC_FOUND[term];
   if (PIC_RUN[key]) return PIC_RUN[key];
+  // A search the AI helper can't do is never sent
+  const cant = picWebNote(cat, source);
+  if (cant) { if (!skip) PIC_FAIL[term] = cant; throw new Error(cant); }
   let woke = false;
   while (wait && picRunning() >= PIC_MAX) { await new Promise((r) => picWaiting.push(r)); woke = true; }
   // A woken search that needs no request of its own wakes the next one
@@ -2014,8 +2037,8 @@ function pumpPictures() {
   clearTimeout(picTimer);
   picTimer = setTimeout(() => { const a = fillPictures(), b = fillSuggestionPictures(); if (a || b) { keepEditor(); picRender(); } askCrops(); }, 0);
 }
-// A new picture for a question; a zoom one starts with the fallback crop and asks Claude for one
-const zoomStart = () => ({ crop: { ...FALLBACK_CROP }, cropAsk: true });
+// A new picture for a question; a zoom one starts with the fallback crop and asks the AI helper for one when it can look at pictures
+const zoomStart = () => ({ crop: { ...FALLBACK_CROP }, ...(AI_CAN('read') ? { cropAsk: true } : {}) });
 const firstImg = (cat, url, more) => ({ url, ...more, ...(cat.type === 'zoom' ? zoomStart() : {}) });
 // Gives a question its first candidate, to be checked by the host
 const giveFirst = (cat, q, out) => { setPicList(cat, q, '', out.images); if (cat.type !== 'still') q.imgsFrom = out.source; if (!q.img) q.img = firstImg(cat, out.images[0]); };
@@ -2066,21 +2089,21 @@ function choosePicture(cat, q, url) {
   q.img = firstImg(cat, url, { checked: true, ...(was ? { was } : {}) });
 }
 
-// Claude's crops for zoom pictures, asked by url, at most 2 at a time; a question waits for one while its img has cropAsk
+// The AI helper's crops for zoom pictures, asked by url, at most 2 at a time; a question waits for one while its img has cropAsk
 const CROP_RUN = {};
-// Gives Claude's crop of url, or none when it failed, to the questions still waiting for it; a crop asked for again keeps the old one over the fallback
+// Gives the AI helper's crop of url, or none when it failed, to the questions still waiting for it; a crop asked for again keeps the old one over the fallback
 function cropAnswered(url, out, err) {
   if (!ED || !ED.cats) return;
   ED.cats.forEach((cat, c) => cat.type === 'zoom' && cat.qs.forEach((q, r) => {
     if (!q.img || !q.img.cropAsk || q.img.url !== url) return;
     const { cropAsk, ...img } = q.img, kept = out && out.fallback && cropAsk === 'again';
-    const note = kept ? "Claude couldn't choose a crop, so yours is kept." : err;
+    const note = kept ? "The AI helper couldn't choose a crop, so yours is kept." : err;
     q.img = out && out.crop && !kept ? { ...img, crop: fitCrop(out.crop) } : img;
     if (note && ED.panel && ED.panel.kind === 'picture' && ED.panel.c === c && ED.panel.r === r) ED.panel.cropError = note;
   }));
 }
 function askCrops() {
-  if (!HELPER || !ED || !ED.cats) return;
+  if (!AI_CAN('read') || !ED || !ED.cats) return;
   for (const cat of ED.cats) {
     if (cat.type !== 'zoom') continue;
     for (const q of cat.qs) {
@@ -2117,7 +2140,7 @@ function openPicTab(p, src) {
   const cat = ED.cats[p.c], q = cat.qs[p.r], s = picSource(cat, src);
   p.src = s || undefined;
   render();
-  const blocked = s === 'tmdb' && !TMDB_OK;
+  const blocked = (s === 'tmdb' && !TMDB_OK) || !!picWebNote(cat, s);
   if (q.a && !picList(cat, q, s) && !(p.searching || {})[s] && !(p.errors || {})[s] && !blocked) panelPictures(p, false);
 }
 // Side panel for a picture question: the chosen picture, the candidates, a pasted link, and the question's text
@@ -2127,15 +2150,16 @@ function picturePanelHtml(p, cat) {
   if (figure && src && src in PIC_ALPHA) PIC_SEEN[src] = true;
   const tag = (u) => figure && noAlpha(proxySrc(u)) ? '<span class="pic-tag">no transparency</span>' : '';
   const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" title="Use this picture"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>`).join('')}</div>` : '';
-  const noKey = from === 'tmdb' && !TMDB_OK;
-  const tabs = cat.type === 'still' ? `<div class="pic-tabs">${STILL_SOURCES.map(([k, label]) => `<button class="btn ed-mini bt-ptab${k === from ? ' on' : ''}" data-act="pic-src" data-src="${k}">${label}</button>`).join('')}</div>` : '';
+  const noKey = from === 'tmdb' && !TMDB_OK, noWeb = picWebNote(cat, from);
+  const tabs = cat.type === 'still' ? `<div class="pic-tabs">${STILL_SOURCES.map(([k, label]) => `<button class="btn ed-mini bt-ptab${k === from ? ' on' : ''}" data-act="pic-src" data-src="${k}" ${k === 'web' && !AI_CAN('web') ? `disabled title="${esc(aiCant('web'))}"` : ''}>${label}</button>`).join('')}</div>` : '';
   const tools = !HELPER ? '<p class="ed-note">To find pictures, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>' : `
           ${tabs}
-          <div class="row song-find"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>${p.linkBusy ? 'Checking…' : 'Use link'}</button><button class="btn" data-act="pic-more" ${searching || !q.a || noKey ? 'disabled' : ''}>↻ More</button></div>
+          <div class="row song-find"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>${p.linkBusy ? 'Checking…' : 'Use link'}</button><button class="btn" data-act="pic-more" ${searching || !q.a || noKey || noWeb ? 'disabled' : ''}>↻ More</button></div>
           ${errorNote(p.linkError)}
-          ${searching ? `<p class="muted bt-wait">Finding pictures…${from === 'msdb' || from === 'tmdb' ? '' : ' this can take a few minutes when Claude searches the web.'}</p>` : ''}
+          ${searching ? `<p class="muted bt-wait">Finding pictures…${from === 'msdb' || from === 'tmdb' ? '' : ' this can take a few minutes when the AI helper searches the web.'}</p>` : ''}
           ${errorNote((p.errors || {})[from])}
           ${noKey ? '<p class="ed-note">Stills come from TMDB once you add its key in ⚙️ → 🔑 TMDB key.</p>' : ''}
+          ${noWeb ? `<p class="ed-note">${esc(noWeb)}</p>` : ''}
           ${grid}`;
   return `
       <div class="ed-panel pic-panel">
@@ -2161,11 +2185,11 @@ function picturePanelHtml(p, cat) {
 const CROP_HANDLES = ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'];
 const boxStyle = (b) => `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%`;
 function cropToolHtml(p, src, img) {
-  const crop = fitCrop(img.crop || FALLBACK_CROP), asking = HELPER && img.cropAsk, [lo, hi] = cropScales(crop);
+  const crop = fitCrop(img.crop || FALLBACK_CROP), asking = AI_CAN('read') && img.cropAsk, [lo, hi] = cropScales(crop);
   const box = `<div class="pic-shade"><div style="${boxStyle(crop)}"></div></div><div class="pic-crop" style="${boxStyle(crop)}">${CROP_HANDLES.map((h) => `<i data-h="${h}"></i>`).join('')}</div>`;
   return `<div class="pic-big zoom">${pictureFrame(src, { cls: 'crop-edit', inner: box })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { crop })}</div></div>
-          <div class="row crop-tools"><span class="muted">Size</span><input type="range" data-panel="zoom" min="0" max="1000" value="${cropSliderAt(crop)}" ${hi > lo * 1.0001 ? '' : 'disabled'} title="Make the box smaller or larger">${AI_OK() ? `<button class="btn ed-mini" data-act="pic-autocrop" ${asking ? 'disabled' : ''}>${asking ? 'Claude is choosing…' : '↺ Let Claude choose'}</button>` : ''}</div>
-          <p class="ed-note">Drag the box to the part players will see; drag its edges to change its shape.</p>
+          <div class="row crop-tools"><span class="muted">Size</span><input type="range" data-panel="zoom" min="0" max="1000" value="${cropSliderAt(crop)}" ${hi > lo * 1.0001 ? '' : 'disabled'} title="Make the box smaller or larger">${AI_OK() ? `<button class="btn ed-mini" data-act="pic-autocrop" ${asking || !AI_CAN('read') ? 'disabled' : ''}>${asking ? 'The AI helper is choosing…' : '↺ Let the AI helper choose'}</button>` : ''}</div>
+          <p class="ed-note">Drag the box to the part players will see; drag its edges to change its shape.${AI_OK() && !AI_CAN('read') ? ` ${esc(aiCant('read'))}` : ''}</p>
           ${errorNote(p.cropError)}`;
 }
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
@@ -2538,7 +2562,7 @@ function removeCategory(c) {
 }
 // Asks for the first 10 suggestions at each difficulty of each category, one category at a time, the open one first
 function fillSuggestions() {
-  // Only Build from scratch and edited sets, with Claude, for named categories
+  // Only Build from scratch and edited sets, with the AI helper, for named categories
   if (!btView() || !AI_OK() || (ED.mode !== 'together' && !ED.editId)) return;
   if (ED.cats.some((_, c) => suggState(c).loading)) return;
   const order = [ED.tab || 0, ...ED.cats.map((_, c) => c).filter((c) => c !== (ED.tab || 0))];
@@ -2953,7 +2977,7 @@ function openSets(done = '') {
   loadSets();
 }
 
-// Runs an editor step that waits on Claude, showing a busy note meanwhile
+// Runs an editor step that waits on the AI helper, showing a busy note meanwhile
 async function edBusy(message, work) {
   ED.busy = message; ED.error = ''; render();
   try { await work(); } catch (err) { if (ED) ED.error = err.message; }
@@ -2967,7 +2991,10 @@ const WISH_EXAMPLE = 'For example: only music categories, each with songs from a
 let THEME = null;
 const themeNote = () => !HELPER
   ? '<p class="ed-note">To make or delete themes, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>'
-  : !CLAUDE_OK ? '<p class="ed-note">Claude Code wasn\'t found, so new themes can\'t be made.</p>' : '';
+  : !AI.tool ? '<p class="ed-note">No AI helper was found on this computer, so new themes can\'t be made.</p>'
+  : !themeCan() ? `<p class="ed-note">${esc(aiCant(AI_CAN('read') ? 'write' : 'read'))} New themes can't be made.</p>` : '';
+// Whether the AI helper can make a theme: it reads the other themes and writes the new one
+const themeCan = () => AI_CAN('read') && AI_CAN('write');
 
 function themeHtml() {
   const t = THEME;
@@ -2991,11 +3018,11 @@ function themeHtml() {
       ${t.done ? `<p class="ed-done">${t.done}</p>` : ''}
       <div class="set-list">${t.list.length ? t.list.map(row).join('') : '<p class="muted">No themes found.</p>'}</div>
       <h3 class="theme-new">New theme</h3>
-      ${themeNote() || '<p class="warn">Claude takes a few minutes to make it.</p>'}
+      ${themeNote() || '<p class="warn">The AI helper takes a few minutes to make it.</p>'}
       <label class="ed-field">Describe the theme <textarea data-theme="description" rows="2" placeholder="For example: a 90s video game night with neon colours">${esc(t.description)}</textarea></label>
       <div class="row modal-actions">
         <span class="spacer"></span>
-        <button class="btn primary" data-act="theme-apply" ${AI_OK() ? '' : 'disabled'}>Make theme ▶</button>
+        <button class="btn primary" data-act="theme-apply" ${themeCan() ? '' : 'disabled'}>Make theme ▶</button>
       </div>
       ${t.busy ? busyNote(t.busy) : ''}
     </div>
@@ -3029,6 +3056,18 @@ function nameHtml() {
 
 // TMDB key popup state
 let TMDB = null;
+// Whether the popup on getting an AI helper is open
+let AI_POP = false;
+
+function aiPopHtml() {
+  return `
+  <div class="modal-backdrop">
+    <div class="modal fit name">
+      <div class="qa-head"><h2>🤖 AI helper</h2>${closeX('ai-close')}</div>
+      <div class="ed-note">${aiInstallHtml()}</div>
+    </div>
+  </div>`;
+}
 
 function tmdbHtml() {
   const t = TMDB;
@@ -3157,13 +3196,15 @@ function piggyHtml(cur) {
   </div>`;
 }
 
+// Whether Second guess can't be played on the current square: a multiple choice one
+const noGuess = (cur) => CATS[parseId(cur.id)[0]].type === 'choice';
 // Power-up buttons for one team: Second guess, Piggy-back and Double points
 // compact shows only the icons, for the answer screen
 function cardButtons(cur, t, i, compact) {
   const used = cur.used.includes(i), copy = copyBy(cur, i), doubled = (cur.doubled || []).includes(i);
-  const button = (kind, cls, act, on, extra = '') =>
-    `<button class="ubtn ${cls}${on ? ' on' : ''}${compact ? ' icon' : ''}" data-act="${act}" data-i="${i}" title="${POWERS[kind].name}${extra}">${compact ? powerIcon(kind) : powerLabel(kind) + extra}</button>`;
-  const guess = t.cards > 0 || used ? button('guess', '', 'use', used) : '';
+  const button = (kind, cls, act, on, extra = '', off = '') =>
+    `<button class="ubtn ${cls}${on ? ' on' : ''}${compact ? ' icon' : ''}" data-act="${act}" data-i="${i}" title="${off || POWERS[kind].name + extra}" ${off ? 'disabled' : ''}>${compact ? powerIcon(kind) : powerLabel(kind) + extra}</button>`;
+  const guess = t.cards > 0 || used ? button('guess', '', 'use', used, '', noGuess(cur) ? `${POWERS.guess.name} can't be played on multiple choice` : '') : '';
   const piggy = t.piggy > 0 || copy ? button('piggy', 'pig', 'copy', copy, copy ? ` on ${esc(S.teams[copy.from].name)}` : '') : '';
   const double = t.doubles > 0 || doubled ? button('double', 'dbl', 'double', doubled) : '';
   return guess + piggy + double;
@@ -3543,25 +3584,25 @@ const handlers = {
   'ed-start'() {
     if (!AI_OK()) { ED.mode = 'together'; ED.step = 'cats'; ED.error = ''; render(); return; }
     if (ED.mode === 'surprise') {
-      return edBusy('Claude is writing your surprise quiz… this takes a few minutes, longer with picture categories', async () => {
+      return edBusy('The AI helper is writing your surprise quiz… this takes a few minutes, longer with picture categories', async () => {
         ED.result = await api('POST', 'ai/surprise', { ...edRequest(), count: +(ED.catCount || 6) }); ED.step = 'surprise-done';
       });
     }
-    return edBusy('Asking Claude for category ideas… this can take a minute', async () => {
+    return edBusy('Asking the AI helper for category ideas… this can take a minute', async () => {
       ED.ideas = (await api('POST', 'ai/categories', edRequest())).categories; ED.chosen = []; ED.step = 'cats';
     });
   },
   // New ideas that follow the host's instructions; the chosen categories stay
   'ed-wish'() {
     const input = document.querySelector('[data-ed="wish"]'); if (input) ED.wish = input.value;
-    return edBusy('Asking Claude for category ideas…', async () => {
+    return edBusy('Asking the AI helper for category ideas…', async () => {
       const keep = ED.chosen.map((i) => ED.ideas[i]);
       const ideas = (await api('POST', 'ai/categories', { ...edRequest(), exclude: keep.map((i) => i.name) })).categories;
       ED.ideas = [...keep, ...ideas]; ED.chosen = keep.map((_, i) => i);
     });
   },
   'ed-more'() {
-    return edBusy('Asking Claude for more ideas…', async () => {
+    return edBusy('Asking the AI helper for more ideas…', async () => {
       const more = (await api('POST', 'ai/categories', { ...edRequest(), exclude: ED.ideas.map((i) => i.name) })).categories;
       const known = new Set(ED.ideas.map((i) => i.name.toLowerCase()));
       ED.ideas.push(...more.filter((i) => !known.has(i.name.toLowerCase())));
@@ -3613,14 +3654,14 @@ const handlers = {
       ED.cats = kept.cats.map((cat) => { if (cat) return cat; const k = n++; return made[k] || { ...blankCat(), ...fresh[k] }; });
       ED.sugg = kept.sugg; ED.panel = null; ED.step = 'questions'; ED.tab = 0; ED.error = '';
     };
-    // Without Claude the new categories start blank
+    // Without the AI helper the new categories start blank
     if (!AI_OK() || !fresh.length) {
       done([]);
       render();
       if (AI_OK()) fillSuggestions();
       return;
     }
-    await edBusy(`Claude is writing ${fresh.length * VALUES.length} questions… this can take a minute or two`, async () => {
+    await edBusy(`The AI helper is writing ${fresh.length * VALUES.length} questions… this can take a minute or two`, async () => {
       done((await api('POST', 'ai/questions', { ...edRequest(), categories: fresh })).categories || []);
     });
     if (ED && ED.step === 'questions') fillSuggestions();
@@ -3683,7 +3724,7 @@ const handlers = {
     if (input) st.steer = input.value;
     if (!st.loading) askSuggestions(ED.tab || 0, 10);
   },
-  // Takes a suggestion off the list; Claude is told not to suggest it again
+  // Takes a suggestion off the list; the AI helper is told not to suggest it again
   'bt-hide'(b) { const st = suggState(ED.tab); st.hidden.push(...st.list.splice(+b.dataset.i, 1)); render(); },
   async 'ed-back'(b) {
     if (b.dataset.to === 'sets') { if (await leaveEditor()) openSets(); return; }
@@ -3736,7 +3777,7 @@ const handlers = {
     const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r];
     choosePicture(cat, q, picList(cat, q, p.src)[+b.dataset.i]); p.linkError = ''; p.cropError = ''; render();
   },
-  // Claude chooses the zoom crop again
+  // The AI helper chooses the zoom crop again
   'pic-autocrop'() {
     const p = ED.panel, q = ED.cats[p.c].qs[p.r];
     if (!AI_OK() || !q.img || !q.img.url) return;
@@ -4018,6 +4059,8 @@ const handlers = {
   // TMDB key
   'tmdb-open'() { TMDB = { value: '', busy: '', error: '', done: '' }; render(); const f = document.querySelector('[data-tmdb-key]'); if (f) f.focus(); },
   'tmdb-close'() { TMDB = null; render(); },
+  'ai-open'() { AI_POP = true; render(); },
+  'ai-close'() { AI_POP = false; render(); },
   async 'tmdb-save'() {
     const key = TMDB.value.trim();
     if (!key) { TMDB.error = 'Paste the key first.'; render(); return; }
@@ -4067,8 +4110,9 @@ const handlers = {
     THEME.deleting = null; THEME.busy = ''; render();
   },
   async 'theme-apply'() {
+    if (!themeCan()) return;
     if (!THEME.description.trim()) { THEME.error = 'Describe the theme first.'; render(); return; }
-    THEME.busy = 'Claude is making the theme… this can take a few minutes. Keep this window open.'; THEME.error = ''; THEME.done = ''; render();
+    THEME.busy = 'The AI helper is making the theme… this can take a few minutes. Keep this window open.'; THEME.error = ''; THEME.done = ''; render();
     try {
       const { id, name } = await api('POST', 'theme', { description: THEME.description });
       window.QUIZ_SETTINGS = { ...(window.QUIZ_SETTINGS || {}), theme: id };
@@ -4086,7 +4130,7 @@ const handlers = {
   'pu-clear'() { S.squares = {}; save(); render(); },
   start() {
     if (catProblem()) return;
-    puModal = false; qaModal = 0; ED = null; VIEW = null; THEME = null; NAME = null; TMDB = null; PEOPLE = null; STATS = false; HISTORY = false; GAME = null;
+    puModal = false; qaModal = 0; ED = null; VIEW = null; THEME = null; NAME = null; TMDB = null; AI_POP = false; PEOPLE = null; STATS = false; HISTORY = false; GAME = null;
     S.teams.forEach((t) => { t.name = t.name.trim(); });
     S.teams.forEach((t) => { if (!t.name) t.name = freeTeamName(); });
     S.teams = S.teams.map((t) => ({ ...t, score: 0, cards: 0, piggy: 0, doubles: 0, players: t.players || [] }));
@@ -4144,6 +4188,7 @@ const handlers = {
     save(); renderOverlay();
   },
   use(b) {
+    if (noGuess(S.current)) return;
     const list = S.current.used, i = +b.dataset.i, k = list.indexOf(i);
     k >= 0 ? list.splice(k, 1) : list.push(i);
     save(); renderOverlay();
@@ -4559,7 +4604,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
     return y;
   };
   const lead = (name) => /[?;:!.]$/.test(name) ? `${name} ` : `${name}: `;
-  const music = cats.filter((c) => c.type === 'music'), themes = cats.filter((c) => c.type === 'theme'), stills = cats.some((c) => c.type === 'still'), logos = cats.some((c) => c.type === 'logo'), zooms = cats.some((c) => c.type === 'zoom'), figures = cats.some((c) => c.type === 'figure'), ballpark = cats.find((c) => c.type === 'ballpark');
+  const choices = cats.filter((c) => c.type === 'choice'), music = cats.filter((c) => c.type === 'music'), themes = cats.filter((c) => c.type === 'theme'), stills = cats.some((c) => c.type === 'still'), logos = cats.some((c) => c.type === 'logo'), zooms = cats.some((c) => c.type === 'zoom'), figures = cats.some((c) => c.type === 'figure'), ballpark = cats.find((c) => c.type === 'ballpark');
   const hasClosest = cats.some((c) => c.type !== 'ballpark' && c.qs.some((q) => q.closest));
   const exampleCat = (cats.find((c) => !c.type) || cats[0]).name;
 
@@ -4609,6 +4654,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
 
   const special = [];
   if (music.length) special.push([R(lead(music.map((c) => c.name).join(' and ')), 'bold'), R('a short clip, played '), R('once', 'bold'), R('. The song wins the points, '), R(`the artist +${ARTIST_BONUS}`, 'bold'), R('.')]);
+  if (choices.length) special.push([R(lead(choices.map((c) => c.name).join(' and ')), 'bold'), R('choose one of the options given. '), R(`${POWERS.guess.name} can't be played here.`, 'bold')]);
   if (themes.length) special.push([R('Theme tunes: ', 'bold'), R('a 5-second clip of a film or series theme, played '), R('once', 'bold'), R('. Name the film or series.')]);
   if (stills) special.push([R('Movie stills: ', 'bold'), R('a frame from a film. Name the film.')]);
   if (logos) special.push([R('Logos: ', 'bold'), R("a brand's logo with its name covered. Name the brand.")]);
@@ -5372,12 +5418,13 @@ function uiSnapshot() {
   if (qaModal === 4) ui.sets = { renaming: SETS.renaming, deleting: SETS.deleting, clearing: SETS.clearing, ...(SETS.busy && !SETS.busy.startsWith('Loading') ? { error: RELOADED_BUSY } : {}) };
   if (qaModal === 5 && TRIM) ui.trim = { id: TRIM.id, tab: TRIM.tab, back: TRIM.back, ...(TRIM.dirty && TRIM.set ? { set: TRIM.set } : {}), ...(TRIM.busy && TRIM.set ? { error: RELOADED_BUSY } : {}) };
   if (THEME) {
-    const making = THEME.busy.startsWith('Claude'), other = THEME.busy && !making && !THEME.busy.startsWith('Loading');
+    const making = THEME.busy.startsWith('The AI helper'), other = THEME.busy && !making && !THEME.busy.startsWith('Loading');
     ui.theme = { description: THEME.description, deleting: THEME.deleting,
-      ...(making ? { error: 'The page was reloaded while Claude was making the theme. It may still finish: look for it in the list in a few minutes before making it again.' } : other ? { error: RELOADED_BUSY } : {}) };
+      ...(making ? { error: 'The page was reloaded while the AI helper was making the theme. It may still finish: look for it in the list in a few minutes before making it again.' } : other ? { error: RELOADED_BUSY } : {}) };
   }
   if (NAME) ui.name = { value: NAME.value, ...(NAME.busy ? { error: RELOADED_BUSY } : {}) };
   if (TMDB) ui.tmdb = TMDB.busy ? { error: RELOADED_BUSY } : {};
+  if (AI_POP) ui.aiPop = true;
   if (PEOPLE) ui.people = PEOPLE;
   if (STATS) ui.stats = true;
   if (HISTORY) ui.history = { game: GAME, deleting: DELETING_GAME, clearing: CLEARING_GAMES };
@@ -5449,6 +5496,7 @@ async function restoreUi() {
   if (ui.theme) { await handlers['theme-open'](); Object.assign(THEME, ui.theme); }
   if (ui.name) NAME = { value: ui.name.value, busy: '', error: '', done: '' };
   if (ui.tmdb) TMDB = { value: '', busy: '', error: ui.tmdb.error || '', done: '' };
+  AI_POP = !!ui.aiPop && HELPER && !AI.tool;
   if (ui.people) PEOPLE = ui.people;
   STATS = !!ui.stats;
   if (ui.history) { HISTORY = true; GAME = SAVE.games.some((g) => g.id === ui.history.game) ? ui.history.game : null; DELETING_GAME = ui.history.deleting || null; CLEARING_GAMES = !!ui.history.clearing; }
@@ -5477,7 +5525,7 @@ function restoreTimer(kept) {
   } else if (kept.running) timerResume();
   else timerDraw();
 }
-// After a reload while the editor was saving or Claude was writing, tells what may have happened
+// After a reload while the editor was saving or the AI helper was writing, tells what may have happened
 async function settleInterrupted() {
   if (ED.step === 'save' && !ED.editId) {
     // The helper finishes a save on its own, so the set may already be there
@@ -5519,7 +5567,7 @@ async function boot() {
     } catch (e) { /* No set in use */ }
   }
   if (HELPER) {
-    try { const st = await api('GET', 'status'); CLAUDE_OK = !!st.claude; TMDB_OK = !!st.tmdb; } catch (e) { HELPER = false; }
+    try { const st = await api('GET', 'status'); AI = { tool: st.ai || null, name: st.ai_name || '', can: new Set(st.can || []) }; TMDB_OK = !!st.tmdb; } catch (e) { HELPER = false; }
   }
   // A game saved with another set, or with no set in use, starts fresh
   if ((S.setId || null) !== (ACTIVE ? ACTIVE.id : null) || (!ACTIVE && S.phase !== 'setup')) S = freshState(S);

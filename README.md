@@ -8,7 +8,7 @@ A Jeopardy-style quiz game for a group of friends, played on a TV or laptop scre
 |---|---|
 | Play the game | A web browser. Chrome or Edge is best. |
 | Make or change question sets by hand | Nothing more. In Chrome or Edge changes are saved straight into the project folder; other browsers download the changed files for you to move there. |
-| Have Claude write questions or make new themes | A Mac with **Python 3** (macOS offers to install it the first time it's needed), and [Claude Code](https://claude.com/claude-code) installed and signed in. |
+| Have the AI helper write questions or make new themes | A Mac with **Python 3** (macOS offers to install it the first time it's needed), and one of [Claude Code](https://claude.com/claude-code), [ChatGPT's Codex CLI](https://github.com/openai/codex), [GitHub Copilot CLI](https://github.com/github/copilot-cli) or [Gemini CLI](https://github.com/google-gemini/gemini-cli) installed and signed in. |
 | Print the rules for the players | Nothing more. The game makes the rules PDF when you ask for it. |
 | Keep teams, players and game history | Chrome or Edge. They're saved in `save_file.js` in the project folder; other browsers keep them in the browser only. |
 
@@ -31,6 +31,7 @@ The ⚙️ button in the top right corner of the setup screen has:
 - **Teams & players**: rename teams and players, add or remove players from teams, delete them, or delete all teams and players with 🗑 Delete all.
 - **Statistics**: wins, points and right answers for every player and team.
 - **Game history**: every finished game; open one to replay it question by question, or delete it with 🗑; 🗑 Delete all empties the history.
+- **AI helper**: shown only when the quiz helper is running and no AI helper was found; it says which ones to install.
 - **Clear all data**: deletes every team, player, game in the history and question set; the quiz name, theme and TMDB key stay.
 
 The **🎁 Place power-ups** button in the Power-ups section of the setup screen shows or moves the squares that hide a power-up. Keep the screen away from the guests when you open it.
@@ -51,17 +52,19 @@ In the question editor each song also shows its clip: ▶ plays the 2 seconds, �
 
 The players hear the clip once, and the timer starts when it ends. The host can play it again without affecting the timer.
 
-## Make questions and themes with Claude
+## Make questions and themes with the AI helper
 
-1. Install [Claude Code](https://claude.com/claude-code) and sign in.
+1. Install one of Claude Code, ChatGPT's Codex CLI, GitHub Copilot CLI or Gemini CLI and sign in. The helper uses the first one it finds, in that order. GitHub Copilot CLI can't search the web, so with it pictures come only from MovieStillsDB, TMDB or a pasted link.
 2. Double-click `start-quiz.command`. The first time, macOS may ask for permission: right-click the file, choose **Open**, then confirm.
    On other systems, run `python3 quiz-server.py` from the project folder instead.
 3. The game opens in your browser. Keep the small window that started it open while you use it.
 4. In ⚙️ → **Question sets** → **Set**, choose:
-   - **Build from scratch**: works with or without Claude. Choose or add your own categories and write or review every question. With Claude it suggests categories, drafts the questions and offers 10 suggestions at each difficulty to swap in, with more whenever you like.
-   - **Surprise me**: Claude writes the whole quiz without showing you, so you can play too.
+   - **Build from scratch**: works with or without the AI helper. Choose or add your own categories and write or review every question. With the AI helper it suggests categories, drafts the questions and offers 10 suggestions at each difficulty to swap in, with more whenever you like.
+   - **Surprise me**: the AI helper writes the whole quiz without showing you, so you can play too.
 5. In ⚙️ → **Themes**, describe a new look and press **Make theme**.
 
-Claude can take a few minutes to make a quiz or a theme.
+The AI helper can take a few minutes to make a quiz or a theme.
+
+A **🔢 Multiple choice** category has questions with a few written options (one of 3 or one of 4). Second guess can't be played on its squares.
 
 You can also ask Claude Code directly in this folder, for example "change the questions" or "make a Halloween theme". The project includes instructions for both.
