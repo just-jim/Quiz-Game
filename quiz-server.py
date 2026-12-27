@@ -672,6 +672,8 @@ ZOOM_MIN_SIDE = 600
 NO_FALLBACK_TYPES = ("logo", "zoom")
 # Longest side of a saved picture
 IMAGE_MAX_SIDE = 2560
+# Widest PNG whose first row the corner check will inflate
+PNG_CHECK_MAX_WIDTH = 20000
 # Size the picture cache is trimmed from, and down to
 IMAGE_CACHE_MAX = 500 * 1024 * 1024
 IMAGE_CACHE_KEEP = 400 * 1024 * 1024
@@ -730,7 +732,7 @@ def top_corners_clear(raw):
         if not raw.startswith(b"\x89PNG\r\n\x1a\n") or raw[12:16] != b"IHDR":
             return None
         width, depth, kind, interlace = int.from_bytes(raw[16:20], "big"), raw[24], raw[25], raw[28]
-        if depth != 8 or kind not in (4, 6) or interlace or not width:
+        if depth != 8 or kind not in (4, 6) or interlace or not width or width > PNG_CHECK_MAX_WIDTH:
             return None
         bpp = 4 if kind == 6 else 2
         need = width * bpp + 1

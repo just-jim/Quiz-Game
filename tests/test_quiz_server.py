@@ -787,6 +787,12 @@ class PictureTests(unittest.TestCase):
         self.assertIsNone(qs.top_corners_clear(png_bytes(3, 6, [solid], interlace=1)))
         self.assertTrue(qs.has_alpha(png_bytes(3, 6, [solid], depth=16)))
 
+    def test_top_corners_clear_skips_pictures_claiming_a_huge_width(self):
+        from unittest import mock
+        huge = png_bytes(qs.PNG_CHECK_MAX_WIDTH + 1, 6, [b"\x00" + bytes(8)])
+        with mock.patch.object(qs.zlib, "decompressobj", side_effect=AssertionError("inflated")):
+            self.assertIsNone(qs.top_corners_clear(huge))
+
     def test_top_corners_clear_undoes_row_filters(self):
         pixels = [(200, 10, 10, 255), (40, 50, 60, 255), (1, 2, 3, 0)]
         flat = bytes(v for p in pixels for v in p)
