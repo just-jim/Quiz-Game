@@ -1347,6 +1347,8 @@ const editedSet = (name, cats) => JSON.stringify(cleanSet({ name: String(name ||
 // Editing a saved set saves each change on its own, a moment after the last one
 const AUTO = { timer: null, run: null, again: false, state: '', note: '', saved: false };
 const AUTO_DELAY = 1200;
+// Whether the editor has changes to the set or its suggestions since the last save
+const edDirty = (ed) => editedSet(ed.name, ed.cats) !== ed.savedAs || (ed.suggSaved != null && JSON.stringify(suggToStore(ed)) !== ed.suggSaved);
 // Whether changes can be saved without a click: through the helper, or a folder the browser already allows
 async function canAutosave() {
   if (HELPER) return true;
@@ -1357,7 +1359,7 @@ async function canAutosave() {
 function scheduleAutosave() {
   if (!ED || !ED.editId || !ED.auto || ED.step !== 'questions' || edRowDrag || picDraw) return;
   clearTimeout(AUTO.timer);
-  const dirty = editedSet(ED.name, ED.cats) !== ED.savedAs;
+  const dirty = edDirty(ED);
   // Waiting changes show as saving, not as the last save's result
   if (AUTO.state !== 'saving' && AUTO.state !== '' && (dirty || AUTO.state === 'invalid')) { AUTO.state = ''; drawAutosave(); }
   if (dirty) AUTO.timer = setTimeout(autosave, AUTO_DELAY);
@@ -1367,13 +1369,13 @@ async function autosave() {
   if (AUTO.run) { AUTO.again = true; return AUTO.run; }
   const ed = ED;
   if (!ed || !ed.editId || !ed.auto) return;
-  const sent = editedSet(ed.name, ed.cats);
-  if (sent === ed.savedAs) return;
+  if (!edDirty(ed)) return;
+  const sent = editedSet(ed.name, ed.cats), suggSent = JSON.stringify(suggToStore(ed));
   if (!validCats(JSON.parse(sent).categories)) { AUTO.state = 'invalid'; drawAutosave(); return; }
   AUTO.state = 'saving'; drawAutosave();
   AUTO.run = (async () => {
     try {
-      const body = { name: ed.name.trim(), categories: ed.cats, suggestions: suggToStore(ed) };
+      const body = { name: ed.name.trim(), categories: ed.cats, suggestions: JSON.parse(suggSent) };
       let note = '';
       if (HELPER) {
         const out = await api('PUT', `sets/${ed.editId}`, body);
@@ -1387,11 +1389,12 @@ async function autosave() {
       try { localStorage.setItem(suggKey(ed.editId), JSON.stringify(suggToStore())); } catch (e) { /* Browser storage full */ }
       // Changes made while saving are saved next
       ed.savedAs = editedSet(ed.name, ed.cats) === sent || mergedOnly(ed, sent) ? editedSet(ed.name, ed.cats) : sent;
+      ed.suggSaved = suggSent;
       AUTO.state = 'saved'; AUTO.note = note; AUTO.saved = true;
       if (ED === ed && ed.leaving) { ed.leaving = false; ed.error = ''; const warn = document.querySelector('.modal.ed .ed-error'); if (warn) warn.remove(); }
     } catch (err) { AUTO.state = 'error'; AUTO.note = err.message; }
     AUTO.run = null;
-    if (ED === ed) { drawAutosave(); if (AUTO.again || ed.savedAs !== editedSet(ed.name, ed.cats)) { AUTO.again = false; if (AUTO.state !== 'error') scheduleAutosave(); } }
+    if (ED === ed) { drawAutosave(); if (AUTO.again || edDirty(ed)) { AUTO.again = false; if (AUTO.state !== 'error') scheduleAutosave(); } }
   })();
   return AUTO.run;
 }
@@ -1442,7 +1445,7 @@ const mergedOnly = (ed, sent) => {
 // Finishes any waiting save before leaving the editor; the set in play picks up what was saved.
 // Returns false, once, when changes couldn't be saved, so the host can fix them or leave without them.
 async function leaveEditor() {
-  if (ED && ED.editId && !ED.auto && editedSet(ED.name, ED.cats) !== ED.savedAs && ED.leaving !== editedSet(ED.name, ED.cats)) {
+  if (ED && ED.editId && !ED.auto && edDirty(ED) && ED.leaving !== editedSet(ED.name, ED.cats)) {
     ED.leaving = editedSet(ED.name, ED.cats);
     ED.error = "Your changes aren't saved yet. Use Save this set to keep them, or press ✕ again to leave without them.";
     render();
@@ -1451,8 +1454,8 @@ async function leaveEditor() {
   if (ED && ED.editId && ED.auto) {
     clearTimeout(AUTO.timer);
     if (AUTO.run) await AUTO.run;
-    if (ED && editedSet(ED.name, ED.cats) !== ED.savedAs) await autosave();
-    if (ED && editedSet(ED.name, ED.cats) !== ED.savedAs && ED.leaving !== editedSet(ED.name, ED.cats)) {
+    if (ED && edDirty(ED)) await autosave();
+    if (ED && edDirty(ED) && ED.leaving !== editedSet(ED.name, ED.cats)) {
       ED.leaving = editedSet(ED.name, ED.cats);
       ED.error = `Your last changes aren't saved: ${AUTO.state === 'invalid' ? 'every question needs a question and an answer' : AUTO.note || 'the set could not be saved'}. Press ✕ again to leave without them.`;
       render();
@@ -1467,7 +1470,7 @@ async function leaveEditor() {
 const autosaveText = () => ({
   saving: 'Saving…', saved: `✓ Saved${AUTO.note ? ` · ${AUTO.note}` : ''}`,
   invalid: 'Not saved yet: every question needs a question and an answer.', error: `Not saved: ${AUTO.note}`,
-}[AUTO.state] || (ED && ED.savedAs && editedSet(ED.name, ED.cats) !== ED.savedAs ? 'Saving…' : '✓ All changes saved'));
+}[AUTO.state] || (ED && ED.savedAs && edDirty(ED) ? 'Saving…' : '✓ All changes saved'));
 // The status line, with a retry button after a failed save
 const autosaveHtml = () => `<span class="ed-autosave${AUTO.state === 'error' || AUTO.state === 'invalid' ? ' bad' : ''}">${esc(autosaveText())}</span>${AUTO.state === 'error' ? '<button class="btn" data-act="ed-autosave">↻ Try again</button>' : ''}`;
 // Updates the status without drawing the editor again, so typing isn't interrupted
@@ -3475,6 +3478,9 @@ const handlers = {
     VIEW = null;
     ED = { ...newEditor(), step: 'questions', cats, editId: id, name: set.name, language, sugg: suggFromStore(Array.isArray(set.suggestions) && set.suggestions.length ? set.suggestions : readStore(suggKey(id)), cats),
       tab: tab < cats.length ? tab : 0, savedAs: editedSet(set.name, cats), auto: await canAutosave() };
+    // Each chosen question in its suggestions, as the tabs list them
+    ED.cats.forEach((_, c) => listChosen(c));
+    ED.suggSaved = JSON.stringify(suggToStore(ED));
     Object.assign(AUTO, { state: '', note: '', saved: false, again: false });
     qaModal = 3; render(); fillSuggestions();
   },
@@ -3482,7 +3488,7 @@ const handlers = {
   async 'ed-trim'() {
     const id = ED.editId, tab = ED.tab || 0;
     if (ED.auto) { if (!await leaveEditor()) return; }
-    else if (editedSet(ED.name, ED.cats) !== ED.savedAs) {
+    else if (edDirty(ED)) {
       let ok = false;
       await edBusy('Saving the set and cutting the song clips…', async () => {
         await api('PUT', `sets/${id}`, { name: ED.name.trim(), categories: ED.cats, suggestions: suggToStore() });
@@ -4214,6 +4220,7 @@ document.addEventListener('input', (e) => {
     showSuggest(t);
   } else if (t.dataset.steer !== undefined && ED) {
     suggState(ED.tab || 0).steer = t.value;
+    scheduleAutosave();
   } else if (t.dataset.ed !== undefined && ED) {
     ED[t.dataset.ed] = t.type === 'checkbox' ? t.checked : t.value;
   } else if (t.dataset.quizName !== undefined && NAME) {
