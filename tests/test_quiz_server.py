@@ -1101,7 +1101,7 @@ class PictureTests(unittest.TestCase):
         for a in ("Mission: Impossible – Fallout", "(500) Days of Summer", "Star Wars - The Empire Strikes Back"):
             self.assertEqual(qs.answer_only({"a": a, "h": "2018"}, "still"), {"a": a, "h": "2018"})
         out = qs.answer_only({"a": "Alien (also accept Aliens)", "h": "1979"}, "still")
-        self.assertEqual((out["a"], out["h"]), ("Alien", "1979 · Also accept Aliens"))
+        self.assertEqual((out["a"], out["h"]), ("Alien", "1979"))
 
     def test_a_wrong_year_still_finds_the_film(self):
         TMDB["search"] = lambda url: b'{"results": []}' if "year=" in url else b'{"results": [{"id": 7}]}'
@@ -1618,16 +1618,16 @@ class ClaudeTests(unittest.TestCase):
 
     def test_answers_keep_only_the_answer(self):
         cases = [
-            ({"a": "Hedwig (also accept Hedwig the owl)"}, "Hedwig", "Also accept Hedwig the owl"),
+            ({"a": "Hedwig (also accept Hedwig the owl)"}, "Hedwig", None),
             ({"a": "Venus, not Mercury", "h": "Hottest planet"}, "Venus", "Hottest planet · Not Mercury"),
-            ({"a": "Ravenclaw (Δεκτό και «Ράβενκλο»)"}, "Ravenclaw", "Δεκτό και «Ράβενκλο»"),
+            ({"a": "Ravenclaw (Δεκτό και «Ράβενκλο»)"}, "Ravenclaw", None),
             ({"a": "1912 (the Titanic)"}, "1912", "The Titanic"),
             ({"a": "8 minutes — light is fast"}, "8 minutes", "Light is fast"),
-            ({"a": "Paris; accept Lutetia"}, "Paris", "Accept Lutetia"),
+            ({"a": "Paris; accept Lutetia"}, "Paris", None),
         ]
         for q, a, h in cases:
             out = qs.answer_only(q)
-            self.assertEqual((out["a"], out["h"]), (a, h), q)
+            self.assertEqual((out["a"], out.get("h")), (a, h), q)
         # Answers that are only the answer stay as they are
         for a in ("Romeo and Juliet", "Spider-Man", "Wingardium Leviosa", "Alpha Centauri", "Rock, Paper, Scissors"):
             self.assertEqual(qs.answer_only({"a": a}), {"a": a})
@@ -1635,14 +1635,14 @@ class ClaudeTests(unittest.TestCase):
     def test_song_titles_keep_their_brackets(self):
         self.assertEqual(qs.answer_only({"a": "(I Can't Get No) Satisfaction"}, "music")["a"], "(I Can't Get No) Satisfaction")
         out = qs.answer_only({"a": "Last Christmas (or Last Xmas)", "h": "Wham!"}, "music")
-        self.assertEqual((out["a"], out["h"]), ("Last Christmas", "Wham! · Or Last Xmas"))
+        self.assertEqual((out["a"], out["h"]), ("Last Christmas", "Wham!"))
 
     def test_suggestions_and_drafts_get_pure_answers(self):
         self.app._ask = lambda task, body, shape, quality=None: (
             {"options": [{"q": "Owl?", "a": "Hedwig (accept Hedwig)", "points": 200}]} if task == "suggestions"
             else {"name": "x", "categories": [{"name": f"C{c}", "qs": [{"q": f"Q{c}{i}?", "a": f"A{c}{i} (not B)"} for i in range(5)]} for c in range(3)]})
         sugg = self.app.ai_suggestions({"category": {"name": "Cat"}, "count": 1, "points": 200})["options"][0]
-        self.assertEqual((sugg["a"], sugg["h"]), ("Hedwig", "Accept Hedwig"))
+        self.assertEqual((sugg["a"], sugg.get("h")), ("Hedwig", None))
         cats = self.app.ai_questions({"categories": [{"name": f"C{c}"} for c in range(3)]})["categories"]
         self.assertEqual((cats[0]["qs"][0]["a"], cats[0]["qs"][0]["h"]), ("A00", "Not B"))
         self.assertIn("nothing else", qs.ALT_QUALITY)
@@ -2345,6 +2345,187 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class ContentRuleTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.app = qs.App(self.dir)
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def test_choice_type_is_valid_and_needs_a_question(self):
+        self.assertIn("choice", qs.TYPES)
+        self.assertIn("choice", qs.IDEA_TYPES)
+        cats = sample_set()["categories"]
+        cats[1]["type"] = "choice"
+        self.assertEqual(qs.validate_set({"name": "x", "categories": cats}), [])
+        cats[1]["qs"][0] = {"a": "B"}
+        self.assertEqual(qs.validate_set({"name": "x", "categories": cats}), ["Cat 0 question 1: needs a question"])
+        self.assertEqual(qs.validate_draft(draft("x", [{"name": "C", "type": "choice", "qs": []}])), [])
+        self.assertEqual(qs.clean_category({"name": "C", "type": "choice", "qs": [{"q": "A, B or C?", "a": "B"}]})["type"], "choice")
+        self.assertIn('"choice"', qs.question_shape(6))
+        self.assertIn("3 or 4 options", qs.QUALITY)
+        # The page's ideas may be multiple choice, with or without instructions
+        self.app._ask = lambda task, body, shape, quality=None: {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)]
+                                                               + [{"name": "Pick one", "type": "choice", "example": {"q": "A, B or C?", "a": "B"}}]}
+        out = self.app.ai_categories({"group": "friends"})["categories"]
+        self.assertIn(("Pick one", "choice"), [(c["name"], c.get("type")) for c in out])
+        out = self.app.ai_categories({"group": "friends", "wish": "all multiple choice"})["categories"]
+        self.assertIn(("Pick one", "choice"), [(c["name"], c.get("type")) for c in out])
+
+    def test_quality_forbids_fifty_fifty(self):
+        prompts = []
+        self.app._ask = lambda task, body, shape, quality=None: prompts.append(body) or {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)]}
+        self.app.ai_categories({"group": "friends"})
+        self.app.ai_categories({"group": "friends", "wish": "anything"})
+        for text in (qs.QUALITY, qs.ALT_QUALITY, *prompts):
+            self.assertIn("Never write a 50/50", text)
+            self.assertIn("true or false", text)
+        self.assertEqual(len(prompts), 2)
+        self.assertIn("50/50", qs.skill_rules())
+
+    def test_answer_only_drops_accept_tails_and_accept_hints(self):
+        cases = [
+            ({"a": "Hedwig (also accept Hedwig the owl)", "h": "Harry's pet"}, "Hedwig", "Harry's pet"),
+            ({"a": "Paris, or Lutetia"}, "Paris", None),
+            ({"a": "Rome / aka The Eternal City"}, "Rome", None),
+            ({"a": "Ravenclaw", "h": "Δεκτό και «Ράβενκλο»"}, "Ravenclaw", None),
+            ({"a": "Venus", "h": "Accept Aphrodite · Second planet"}, "Venus", "Second planet"),
+            ({"a": "Venus", "h": "Hot; or Hesperus"}, "Venus", "Hot"),
+            ({"a": "Venus, not Mercury", "h": "Hottest planet"}, "Venus", "Hottest planet · Not Mercury"),
+            ({"a": "8 minutes — light is fast"}, "8 minutes", "Light is fast"),
+            ({"a": "Venus", "h": "Not Mercury"}, "Venus", "Not Mercury"),
+        ]
+        for q, a, h in cases:
+            out = qs.answer_only(q)
+            self.assertEqual((out["a"], out.get("h")), (a, h), q)
+        out = qs.answer_only({"a": "Alien (also accept Aliens)", "h": "1979, also accept 1980"}, "still")
+        self.assertEqual((out["a"], out["h"]), ("Alien", "1979"))
+        self.assertEqual(qs.answer_only({"a": "Venus", "h": "Hot (also known as Hesperus) [or Vesper]"}).get("h"), "Hot")
+
+    def test_every_ai_answer_path_cleans_answers(self):
+        dirty = lambda a: {"q": f"Question {a}?", "a": f"{a} (also accept X)", "h": "or Y"}
+        def ask(task, body, shape, quality=None):
+            if task == "categories":
+                return {"categories": [{"name": f"Idea {i}", "example": dirty(f"Ex{i}")} for i in range(8)]}
+            if task in ("alternatives", "suggestions"):
+                return {"options": [{**dirty(f"O{i}"), "points": 200} for i in range(3)]}
+            cats = [{"name": f"C{c}", "qs": [dirty(f"A{c}{i}") for i in range(5)]} for c in range(3)]
+            return {"name": "x", "categories": cats}
+        self.app._ask = ask
+        self.app.fill_pictures = lambda data: None
+        self.app.existing_keys = lambda: set()
+        req = {"categories": [{"name": f"C{c}"} for c in range(3)], "category": {"name": "C"}, "points": 200, "count": 3}
+        answers = [c["example"]["a"] for c in self.app.ai_categories({"group": "x"})["categories"] if c["example"]["a"].startswith("Ex")]
+        answers += [q["a"] for c in self.app.ai_questions(req)["categories"] for q in c["qs"]]
+        answers += [o["a"] for o in self.app.ai_alternatives(req)["options"]]
+        answers += [o["a"] for o in self.app.ai_suggestions({**req, "points": 200})["options"]]
+        saved = self.app.ai_surprise({"count": 3})
+        answers += [q["a"] for c in self.app.store.get_set(saved["id"])["categories"] for q in c["qs"]]
+        hints = [q.get("h") for c in self.app.store.get_set(saved["id"])["categories"] for q in c["qs"]]
+        self.assertGreater(len(answers), 30)
+        self.assertTrue(all("accept" not in a and "(" not in a for a in answers), answers)
+        self.assertEqual(set(hints), {None})
+
+    def test_web_images_skip_seen_links(self):
+        os.environ["QUIZ_CLAUDE_CMD"] = json.dumps(FAKE)
+        self.addCleanup(os.environ.pop, "QUIZ_CLAUDE_CMD", None)
+        prompts = []
+        real = qs.run_ai
+        qs.run_ai = lambda prompt, **kw: prompts.append(prompt) or real(prompt, **kw)
+        self.addCleanup(setattr, qs, "run_ai", real)
+        seen = ["https://img.example/a.jpg", "https://img.example/b.jpg"]
+        out = self.app.find_images({"type": "still", "a": "Jaws", "source": "web", "seen": seen})
+        self.assertEqual(out["images"], ["https://img.example/c.jpg"])
+        self.assertIn("already shown", prompts[0])
+        self.assertTrue(all(u in prompts[0] for u in seen))
+        self.assertEqual(self.app.web_images("still", "Jaws", "", seen), ["https://img.example/dead.jpg", "https://img.example/c.jpg"])
+        # At most 100 links are listed
+        many = [f"https://img.example/s{i}.jpg" for i in range(120)]
+        self.app.find_images({"type": "logo", "a": "Shell", "seen": many})
+        self.assertIn("/s99.jpg", prompts[-1])
+        self.assertNotIn("/s100.jpg", prompts[-1])
+        with self.assertRaises(qs.ApiError):
+            self.app.find_images({"type": "still", "a": "Jaws", "source": "web", "seen": [*seen, "https://img.example/c.jpg"]})
+
+    def folder_set(self, name, kind, folder):
+        cats = sample_set(name)["categories"]
+        cats[1] = {"name": "Pics", "type": "still", "media": folder,
+                   "qs": [{"a": f"Film {i}", "h": "1999", "img": {"url": f"https://img.example/{i}.jpg", "file": f"{qs.VALUES[i]}.jpg"}} for i in range(5)]}
+        cats[0] = {"name": "Tunes", "type": "theme", "clips": "tunes",
+                   "qs": [{"a": f"Show {i}", "clip": {"file": f"{qs.VALUES[i]}.wav"}} for i in range(5)]}
+        return {"name": name, "categories": cats}
+
+    def write_files(self, sid, folders):
+        for folder, ext in folders.items():
+            (self.app.store.root / sid / folder).mkdir(parents=True, exist_ok=True)
+            for v in qs.VALUES:
+                (self.app.store.root / sid / folder / f"{v}{ext}").write_bytes(f"{sid}-{folder}-{v}".encode())
+
+    def test_copy_category_between_draft_and_finished_sets(self):
+        root = self.app.store.root
+        src = self.app.store.save_set(self.folder_set("Source", "still", "pics"))
+        self.write_files(src, {"pics": ".jpg", "tunes": ".wav"})
+        target = self.app.store.save_set(sample_set("Target"))
+        dest = self.app.store.save_draft(draft("Half", [{"name": "Cat", "qs": []}]))
+        # Into a finished set: both folders copied, the copy points at them
+        out = self.app.copy_category(target, src, 1)
+        self.assertEqual(out, {"id": target, "name": "Pics"})
+        cats = self.app.store.get_set(target)["categories"]
+        self.assertEqual(cats[-1]["name"], "Pics")
+        self.assertEqual(cats[-1]["media"], "pics")
+        self.assertEqual((root / target / "pics" / "200.jpg").read_bytes(), f"{src}-pics-200".encode())
+        self.assertEqual(cats[-1]["qs"][0]["img"]["file"], "200.jpg")
+        self.app.copy_category(target, src, 0)
+        self.assertEqual((root / target / "tunes" / "1000.wav").read_bytes(), f"{src}-tunes-1000".encode())
+        # The source is untouched
+        self.assertEqual(len(self.app.store.get_set(src)["categories"]), 6)
+        self.assertTrue((root / src / "pics" / "200.jpg").exists())
+        # Name clash and a folder name already taken: both categories stay intact
+        out = self.app.copy_category(target, src, 1)
+        self.assertEqual(out["name"], "Pics (2)")
+        self.assertEqual(self.app.copy_category(target, src, 1)["name"], "Pics (3)")
+        cats = self.app.store.get_set(target)["categories"]
+        self.assertEqual([c.get("media") for c in cats[-4:]], ["pics", None, "pics-2", "pics-3"])
+        (root / target / "pics" / "200.jpg").write_bytes(b"changed")
+        self.assertEqual((root / target / "pics-2" / "200.jpg").read_bytes(), f"{src}-pics-200".encode())
+        # A folder on disk the set doesn't list is not overwritten either
+        (root / dest / "pics").mkdir()
+        (root / dest / "pics" / "keep.txt").write_text("keep")
+        out = self.app.copy_category(dest, src, 1)
+        self.assertEqual(out, {"id": dest, "name": "Pics"})
+        self.assertEqual((root / dest / "pics" / "keep.txt").read_text(), "keep")
+        draft_cats = self.app.store.get_draft(dest)["categories"]
+        self.assertEqual(draft_cats[-1]["media"], "pics-2")
+        self.assertIs(self.app.store.get_draft(dest)["draft"], True)
+        # From a draft into a finished set
+        draft_src = self.app.store.save_draft(draft("Wip", [{"name": "Capitals", "type": "", "qs": [{"q": f"Q{i}?", "a": f"A{i}"} for i in range(5)]}]))
+        self.assertEqual(self.app.copy_category(target, draft_src, 0)["name"], "Capitals")
+        self.assertNotIn("type", self.app.store.get_set(target)["categories"][-1])
+        # An unfinished category can't go into a finished set, and nothing changes
+        before = (root / target / "set.js").read_text()
+        unfinished = self.app.store.save_draft(draft("Wip2", [{"name": "Empty", "qs": [{"q": "", "a": ""}]}]))
+        with self.assertRaises(qs.ApiError) as ctx:
+            self.app.copy_category(target, unfinished, 0)
+        self.assertEqual((ctx.exception.status, str(ctx.exception)), (400, "That category isn't finished yet."))
+        self.assertEqual((root / target / "set.js").read_text(), before)
+        self.assertEqual(self.app.copy_category(dest, unfinished, 0)["name"], "Empty")
+        for args in ((target, "nope", 0), ("nope", src, 0), (target, src, 99), (target, src, "1")):
+            with self.assertRaises(qs.ApiError):
+                self.app.copy_category(*args)
+
+    def test_copy_category_to_a_full_set_is_refused(self):
+        src = self.app.store.save_set(self.folder_set("Source", "still", "pics"))
+        self.write_files(src, {"pics": ".jpg"})
+        cats = [{"name": f"C{c}", "qs": []} for c in range(qs.MAX_CATS)]
+        full = self.app.store.save_draft(draft("Full", cats))
+        with self.assertRaises(qs.ApiError) as ctx:
+            self.app.copy_category(full, src, 1)
+        self.assertEqual((ctx.exception.status, str(ctx.exception)), (400, "That question set is full."))
+        self.assertFalse((self.app.store.root / full / "pics").exists())
+        self.assertEqual(len(self.app.store.get_draft(full)["categories"]), qs.MAX_CATS)
+
+
 class HttpTests(unittest.TestCase):
     """Runs the real HTTP handler on a free local port."""
 
@@ -2387,6 +2568,18 @@ class HttpTests(unittest.TestCase):
         self.assertIs(data["draft"], True)
         status, _ = self.call("PUT", "/api/settings/set", {"set": out["id"]})
         self.assertEqual(status, 400)
+
+    def test_copy_category_over_http(self):
+        _, src = self.call("POST", "/api/sets", sample_set("Http Source"))
+        _, dest = self.call("POST", "/api/sets", {**draft_body("Http Target"), "draft": True})
+        status, out = self.call("POST", f"/api/sets/{dest['id']}/copy-category", {"from": src["id"], "cat": 2})
+        self.assertEqual((status, out), (200, {"id": dest["id"], "name": "Cat 1"}))
+        _, data = self.call("GET", f"/api/sets/{dest['id']}")
+        self.assertEqual(data["categories"][-1]["name"], "Cat 1")
+        status, out = self.call("POST", f"/api/sets/{dest['id']}/copy-category", {"from": src["id"], "cat": 40})
+        self.assertEqual(status, 400)
+        status, _ = self.call("POST", f"/api/sets/{dest['id']}/copy-category", {"from": src["id"], "cat": 2}, header=False)
+        self.assertEqual(status, 403)
 
     def test_suggestions_over_http(self):
         status, out = self.call("POST", "/api/ai/suggestions", {"category": {"name": "Cat"}, "count": 3, "points": 200})

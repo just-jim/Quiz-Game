@@ -41,9 +41,9 @@ CLIP_TYPES = ("music", "theme")
 PICTURE_TYPES = ("logo", "zoom", "still", "figure")
 # Picture types saved as PNG
 PNG_TYPES = ("logo", "figure")
-TYPES = (None, "music", "theme", "ballpark", *PICTURE_TYPES)
+TYPES = (None, "music", "theme", "ballpark", "choice", *PICTURE_TYPES)
 # Category types the AI helper may suggest, the ones the page offers
-IDEA_TYPES = ("music", "theme", "ballpark", "still", "logo", "zoom", "figure")
+IDEA_TYPES = ("music", "theme", "ballpark", "choice", "still", "logo", "zoom", "figure")
 # How likely Surprise me makes each category type
 SURPRISE_WEIGHTS = {None: 40, "music": 10, "theme": 10, "ballpark": 10, "still": 10, "logo": 10, "zoom": 10, "figure": 10}
 # How Surprise me names each type to the AI helper
@@ -274,14 +274,26 @@ def clean_img(img):
 
 # What the AI helper sometimes writes after the answer: alternatives, exclusions and explanations
 EXTRA_WORDS = r"(?:also\s+)?(?:accept(?:ed|s)?|or|also|aka|not|except|δεκτ\w*|επίσης|ή|όχι|οχι)"
+# The alternatives among them, which are dropped instead of moved to the hint
+ALT_START = re.compile(r"(?:also\s+)?(?:accept(?:ed|s)?|or|also|aka|δεκτ\w*|επίσης|ή)\b", re.IGNORECASE)
 IN_BRACKETS = re.compile(r"\s*[(\[]([^)\]]*)[)\]]")
 EXTRA_IN_BRACKETS = re.compile(r"\s*[(\[]\s*(" + EXTRA_WORDS + r"\b[^)\]]*)[)\]]", re.IGNORECASE)
 EXTRA_AFTER = re.compile(r"\s*[;,/]\s*(" + EXTRA_WORDS + r"\b.*)$", re.IGNORECASE)
 EXPLAINED_AFTER = re.compile(r"\s+[–—-]\s+(.+)$")
+HINT_PARTS = re.compile(r"\s*[·;]\s*")
+ALT_IN_BRACKETS = re.compile(r"\s*[(\[]\s*" + ALT_START.pattern + r"[^)\]]*[)\]]", re.IGNORECASE)
+ALT_AFTER = re.compile(r"\s*[,/]\s*" + ALT_START.pattern + r".*$", re.IGNORECASE)
+
+
+def hint_only(h):
+    """A host hint without any alternatives."""
+    parts = [ALT_AFTER.sub("", ALT_IN_BRACKETS.sub("", x)).strip() for x in HINT_PARTS.split(h)]
+    kept = [x for x in parts if x and not ALT_START.match(x)]
+    return " · ".join(kept) if kept != HINT_PARTS.split(h) else h
 
 
 def answer_only(q, kind=None):
-    """Moves anything besides the answer itself over to the host hint. Song and film titles keep their brackets."""
+    """Drops alternatives and moves any other extra over to the host hint. Song and film titles keep their brackets."""
     a, moved = str(q.get("a") or ""), []
     found = EXTRA_IN_BRACKETS if kind in TITLE_TYPES else IN_BRACKETS
     moved += [m.group(1).strip() for m in found.finditer(a)]
@@ -292,12 +304,18 @@ def answer_only(q, kind=None):
             moved.append(tail.group(1).strip())
             a = a[:tail.start()]
     a = a.strip()
-    moved = [m for m in moved if m]
-    if not moved or not a:
-        return q
-    notes = [m[0].upper() + m[1:] for m in moved]
     h = str(q.get("h") or "").strip()
-    return {**q, "a": a, "h": " · ".join([h, *notes] if h else notes)}
+    h = hint_only(h)
+    moved = [m for m in moved if m and not ALT_START.match(m)]
+    out = {k: v for k, v in q.items() if k != "h"}
+    if not a:
+        a, moved = str(q.get("a") or ""), []
+    out["a"] = a
+    notes = [m[0].upper() + m[1:] for m in moved]
+    h = " · ".join([h, *notes] if h else notes)
+    if h:
+        out["h"] = h
+    return out
 
 
 def pure_answers(data):
@@ -1305,17 +1323,30 @@ def skill_rules():
     return "\n".join("## " + p.strip() for p in keep)
 
 
-# Alternatives belong in the host's note, not in the answer the room sees
+# The answer the room sees is the answer alone
 ANSWER_ONLY = (
-    "The answer (a) is the answer and nothing else: no alternatives (\"accept ...\", \"also ...\", \"or ...\"), "
-    "no exclusions (\"not ...\"), no explanations and nothing in brackets. Put all of that in the host hint (h) "
-    "instead, for example a: \"Venus\", h: \"Not Mercury: Venus's thick atmosphere traps the heat\"."
+    "The answer (a) is the answer and nothing else: no alternatives (\"accept ...\", \"also ...\", \"or ...\", "
+    "\"aka ...\") anywhere, not in the answer and not in the host hint, no exclusions (\"not ...\") in the answer, no "
+    "explanations and nothing in brackets. Put an explanation in the host hint (h) instead, for example a: "
+    "\"Venus\", h: \"Not Mercury: Venus's thick atmosphere traps the heat\"."
+)
+
+# Two-option questions and categories are coin flips
+FIFTY_FIFTY = (
+    "Never write a 50/50 question or category: no true or false, this or that, yes or no, and no question with "
+    "only two options."
+)
+
+# What a multiple choice question looks like
+CHOICE_RULE = (
+    "A multiple choice question (type \"choice\") lists its 3 or 4 options in the question text (q) and its answer "
+    "is one of them."
 )
 
 QUALITY = (
     "Follow these rules for categories and questions: short answers that fit on paper, difficulty rising from "
-    "200 to 1000, correct facts only, exactly one right answer, and host hints (h) for accepted alternatives. "
-    + ANSWER_ONLY + " Write from your own knowledge; don't search or open any files."
+    "200 to 1000, correct facts only, exactly one right answer, and host hints (h) for explanations. "
+    + ANSWER_ONLY + " " + FIFTY_FIFTY + " " + CHOICE_RULE + " Write from your own knowledge; don't search or open any files."
 )
 
 
@@ -1332,10 +1363,13 @@ ALT_QUALITY = (
     "places and eras. Keep each question one short sentence that reads well aloud in a noisy room, with nothing "
     "that depends on spelling. Avoid pure recall with nothing to reason from, trick questions, anything upsetting, "
     "and records or \"currently\" facts that may have changed. Every answer is short enough for paper and certainly "
-    "correct. Put the reasoning or accepted alternatives in the host hint (h). Mark year or big-number answers with "
-    "\"closest\": true. " + ANSWER_ONLY
+    "correct. Put the reasoning in the host hint (h). Mark year or big-number answers with "
+    "\"closest\": true. " + ANSWER_ONLY + " " + FIFTY_FIFTY + " " + CHOICE_RULE
 )
 
+
+CHOICE_NOTE = (" It is a multiple choice category: put the 3 or 4 options in the question text, for example \"Which of "
+               "these is the largest: A, B or C?\", and give the right option as the answer. Never use only two options.")
 
 THEME_NOTE = (" It is a theme tune category: give films or series whose main theme is well known, the title as the answer "
               "and what it is (film or TV series and year) as the hint, with no question text.")
@@ -1358,7 +1392,7 @@ FIGURE_NOTE = (" It is a silhouettes category: give characters or objects with a
 
 def question_shape(n):
     return (
-        '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "theme" | "still" | "logo" | "zoom" | "figure" | "ballpark" (omit for normal), '
+        '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "theme" | "still" | "logo" | "zoom" | "figure" | "ballpark" | "choice" (omit for normal), '
         '"qs": [5 x {"q": "question (omit for music, theme, still, logo, zoom and figure)", "a": "short answer, nothing else", "h": "optional host hint, with any accepted alternatives", '
         '"closest": true (only for year or big-number answers outside the ballpark category)}]}]}'
     )
@@ -1435,18 +1469,20 @@ class App:
         os.chmod(TMDB_KEY_FILE, 0o600)
         return {"ok": True}
 
-    def web_images(self, kind, title, context):
-        """Picture links the AI helper finds on the web."""
+    def web_images(self, kind, title, context, seen=()):
+        """Picture links the AI helper finds on the web, leaving out the ones already shown."""
         wants = IMAGE_WANTS[kind].format(a=title, context=context)
+        seen = [u for u in seen if isinstance(u, str)][:100]
+        shown = ("\nThese pictures were already shown, so give none of them:\n" + "\n".join(seen)) if seen else ""
         prompt = (f"TASK: images\nSearch the web for {wants}. Give direct links to image files (.jpg, .png or .webp), "
-                  "not pages, at most 10.\nReply with JSON only, no other text, in exactly this shape:\n"
+                  f"not pages, at most 10.{shown}\nReply with JSON only, no other text, in exactly this shape:\n"
                   '{"images": ["https://...", "https://..."]}')
         text = run_ai(prompt, need=("web",), timeout=180, tier="small", effort="low", system=JSON_SYSTEM)
         try:
             links = extract_json(text).get("images")
         except ValueError:
             raise ApiError(502, "The AI helper did not answer in the expected format. Please try again.")
-        return [u for u in links if isinstance(u, str)][:10] if isinstance(links, list) else []
+        return [u for u in links if isinstance(u, str) and u not in seen][:10] if isinstance(links, list) else []
 
     def auto_picture(self, req):
         """Where the AI helper would crop a zoom photo, or cover the brand name on a logo; the fallback when the AI helper failed."""
@@ -1500,18 +1536,19 @@ class App:
         if kind not in PICTURE_TYPES or not title:
             raise ApiError(400, "Say what kind of picture and what it shows.")
         skip = {u for u in req.get("skip") or [] if isinstance(u, str)}
+        seen = [u for u in req["seen"] if isinstance(u, str)][:100] if isinstance(req.get("seen"), list) else []
         source = req.get("source") if req.get("source") in ("msdb", "tmdb", "web") else "msdb"
         links = []
         if kind != "still":
             source = "web"
-            links = self.web_images(kind, title, context)
+            links = self.web_images(kind, title, context, seen)
         elif source == "tmdb":
             key = self.tmdb_key()
             if not key:
                 raise ApiError(400, "Add a TMDB key in ⚙️ → 🔑 TMDB key to search TMDB.")
             links = tmdb_stills(key, title, year)
         elif source == "web":
-            links = self.web_images(kind, title, context)
+            links = self.web_images(kind, title, context, seen)
         else:
             # From the page the shown stills reach, past pages with nothing new, until a page lists nothing
             film = msdb_film(title, year)
@@ -1527,7 +1564,7 @@ class App:
                     break
         candidates = []
         for url in links:
-            if url not in skip and url not in candidates:
+            if url not in skip and url not in seen and url not in candidates:
                 candidates.append(url)
 
         def works(url):
@@ -1605,6 +1642,51 @@ class App:
         if notes:
             out["note"] = " ".join(notes)
         return out
+
+    def copy_category(self, to_sid, from_sid, index):
+        """Copies a category, with its clips or pictures, from one set to the end of another; either may be a draft."""
+        source, target = self.store.read_set(from_sid), self.store.read_set(to_sid)
+        if not source or not target:
+            raise ApiError(404, "That question set wasn't found. It may have been deleted.")
+        if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(source["categories"]):
+            raise ApiError(400, "That category wasn't found.")
+        if len(target["categories"]) >= MAX_CATS:
+            raise ApiError(400, "That question set is full.")
+        cat = json.loads(json.dumps(source["categories"][index]))
+        if not cat.get("type"):
+            cat.pop("type", None)
+        finished = target.get("draft") is not True
+        if finished and validate_set({"name": "x", "categories": [cat] * MIN_CATS}):
+            raise ApiError(400, "That category isn't finished yet.")
+        taken = {c["name"].strip().lower() for c in target["categories"]}
+        name, n = cat["name"].strip(), 2
+        while name.lower() in taken:
+            name, n = f"{cat['name'].strip()} ({n})", n + 1
+        cat["name"] = name
+        # The category's clips or pictures go to a folder name the target doesn't use yet
+        field = "clips" if cat.get("type") in CLIP_TYPES else "media" if cat.get("type") in PICTURE_TYPES else None
+        old, copied = cat.get(field) if field else None, None
+        if old and re.fullmatch(r"[a-z0-9-]+", old) and (self.store.root / from_sid / old).is_dir():
+            used = {c.get(f) for c in target["categories"] for f in ("clips", "media")}
+            new, n = old, 2
+            while new in used or (self.store.root / to_sid / new).exists():
+                new, n = f"{old}-{n}", n + 1
+            copied = self.store.root / to_sid / new
+            shutil.copytree(self.store.root / from_sid / old, copied)
+            cat[field] = new
+        elif field:
+            cat.pop(field, None)
+        target["categories"].append(cat)
+        try:
+            if finished:
+                self.store.save_set(target, to_sid)
+            else:
+                self.store.save_draft(target, to_sid)
+        except ApiError:
+            if copied:
+                shutil.rmtree(copied, ignore_errors=True)
+            raise
+        return {"id": to_sid, "name": name}
 
     def pick_clip(self, req):
         """A song's preview, or the one the host chose, and where good clips start in it, for the editor to play and adjust."""
@@ -1821,8 +1903,9 @@ class App:
                 "one where teams see a brand's logo with its name covered and name the brand gets \"type\": \"logo\"; "
                 "one where teams see a close-up of a photo and name what it shows gets \"type\": \"zoom\"; "
                 "one where teams see a black outline of a character or object and name it gets \"type\": \"figure\"; "
-                "one where teams guess a number and the closest team wins gets \"type\": \"ballpark\"; leave out type "
-                "for any other category."
+                "one where teams guess a number and the closest team wins gets \"type\": \"ballpark\"; "
+                "one where every question lists 3 or 4 options to choose from gets \"type\": \"choice\"; leave out type "
+                "for any other category. " + FIFTY_FIFTY
             )
         else:
             body = (
@@ -1834,24 +1917,26 @@ class App:
                 "and up to 2 of brand logos (teams see a logo with its name covered), each with \"type\": \"logo\", "
                 "and up to 2 of zoomed photos (teams see a close-up of a photo and name what it shows), each with \"type\": \"zoom\", "
                 "and up to 2 of silhouettes (teams see a character or object as a black outline and name it), each with \"type\": \"figure\", "
-                "but no more than 3 of these five kinds together."
+                "but no more than 3 of these five kinds together. You may also suggest up to 2 multiple choice categories "
+                "(every question lists 3 or 4 options to choose from), each with \"type\": \"choice\". " + FIFTY_FIFTY
             )
         if exclude:
             body += f"\nDo not repeat these: {', '.join(exclude)}."
-        out = self._ask("categories", body, '{"categories": [20+ x {"name": "...", "type?": "music|theme|still|logo|zoom|figure|ballpark", "example": {"q": "...", "a": "..."}}]}')
+        out = self._ask("categories", body, '{"categories": [20+ x {"name": "...", "type?": "music|theme|still|logo|zoom|figure|ballpark|choice", "example": {"q": "...", "a": "..."}}]}')
         ideas, taken = [], {x.lower() for x in exclude}
         for c in out.get("categories") or []:
             if not isinstance(c, dict) or not _text(c.get("name")) or c["name"].strip().lower() in taken:
                 continue
-            kind = c.get("type") if c.get("type") in (IDEA_TYPES if wish else ("theme", "still", "logo", "zoom", "figure")) else None
+            kind = c.get("type") if c.get("type") in (IDEA_TYPES if wish else ("theme", "still", "logo", "zoom", "figure", "choice")) else None
             if c.get("type") and not kind:
                 continue
             if kind and not wish and (sum(i.get("type") == kind for i in ideas) >= 2
                                       or sum(i.get("type") in ("theme", "still", "logo", "zoom", "figure") for i in ideas) >= 3):
                 continue
             ex = c.get("example") if isinstance(c.get("example"), dict) else {}
+            ex = answer_only({"q": str(ex.get("q", "")), "a": str(ex.get("a", ""))}, kind)
             ideas.append({"name": c["name"].strip(), **({"type": kind} if kind else {}),
-                          "example": {"q": str(ex.get("q", "")), "a": str(ex.get("a", ""))}})
+                          "example": {"q": ex["q"], "a": ex["a"]}})
             taken.add(c["name"].strip().lower())
         if len(ideas) < 6:
             raise ApiError(502, "The AI helper suggested too few categories. Please try again.")
@@ -1889,6 +1974,7 @@ class App:
             "Make 3 of them fit the players described above; make the other 7 anything that suits the category and "
             "would be a great question at this party, beyond what the description mentions."
             + (" It is a music category: give songs as answers and the artist as the hint, with no question text." if kind == "music" else "")
+            + (CHOICE_NOTE if kind == "choice" else "")
             + (THEME_NOTE if kind == "theme" else "")
             + (STILL_NOTE if kind == "still" else "")
             + (LOGO_NOTE if kind == "logo" else "")
@@ -1928,6 +2014,7 @@ class App:
             "fit the players described above; make the rest anything that suits the category and would be a great "
             "question at this party, beyond what the description mentions."
             + (" It is a music category: give songs as answers and the artist as the hint, with no question text." if kind == "music" else "")
+            + (CHOICE_NOTE if kind == "choice" else "")
             + (THEME_NOTE if kind == "theme" else "")
             + (STILL_NOTE if kind == "still" else "")
             + (LOGO_NOTE if kind == "logo" else "")
@@ -2284,6 +2371,9 @@ class Handler(SimpleHTTPRequestHandler):
             if method == "POST" and len(parts) == 3 and parts[2] == "rename":
                 app.store.rename(parts[1], self._body().get("name"))
                 return {"ok": True}
+            if method == "POST" and len(parts) == 3 and parts[2] == "copy-category":
+                body = self._body()
+                return app.copy_category(parts[1], body.get("from"), body.get("cat"))
             if method == "DELETE" and len(parts) == 1:
                 return app.delete_all_sets()
             if method == "DELETE" and len(parts) == 2:
