@@ -214,10 +214,18 @@
   .ed-mode.on, .ed-idea.on { border-color: var(--gold); background: rgba(255,209,102,0.12); }
   .ed-field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; font-size: clamp(14px, 1vw, 20px); }
   .ed-field.ed-short { max-width: 28em; }
-  .ed-field textarea, .ed-field input, .ed-rename {
+  .ed-mode-opts { align-items: flex-end; gap: 16px; }
+  /* Questions and hints show the line breaks they were written with */
+  .question, .qa-q, .qa-a small, .bt-sugg > span, .gv-q small, #overlay .hint { white-space: pre-line; }
+  .ed-autosave { color: var(--muted); font-size: clamp(12px, 0.8vw, 16px); }
+  .ed-autosave.bad { color: #ff9b9b; }
+  .ed-mode-opts .ed-field.ed-short { flex: 1; }
+  .ed-field textarea, .ed-field input, .ed-field select, .ed-rename, .ed-own input, .bt-steer input, .song-find input {
     background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.25); color: var(--ink);
     border-radius: 8px; padding: 0.45em 0.7em; font: inherit; resize: none;
   }
+  /* Boxes that grow with their text, up to 8 lines */
+  .ed-field textarea.ed-grow { field-sizing: content; min-height: 2.4em; max-height: calc(8lh + 0.9em); line-height: 1.35; overflow-y: auto; }
   .ed-names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; margin-bottom: 12px; }
   .ed-name-row { display: grid; grid-template-columns: 1.5em 1fr auto auto; gap: 8px; align-items: center; font-size: clamp(16px, 1.25vw, 26px); }
   .ed-name-row input, .ed-name-row select { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.25); color: var(--ink); border-radius: 8px; padding: 0.45em 0.7em; font: inherit; }
