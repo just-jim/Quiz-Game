@@ -2,7 +2,7 @@
 """Local helper for the quiz.
 
 Serves the game on http://127.0.0.1:8765, stores question sets in question-sets/,
-and runs Claude Code (`claude -p`) for the question editor and the theme changer.
+and runs an AI tool (Claude, ChatGPT, Copilot or Gemini) for the question editor and the theme changer.
 Start it with start-quiz.command or `python3 quiz-server.py`.
 """
 import hashlib
@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unicodedata
 import wave
 import webbrowser
@@ -41,11 +42,11 @@ PICTURE_TYPES = ("logo", "zoom", "still", "figure")
 # Picture types saved as PNG
 PNG_TYPES = ("logo", "figure")
 TYPES = (None, "music", "theme", "ballpark", *PICTURE_TYPES)
-# Category types Claude may suggest, the ones the page offers
+# Category types the AI helper may suggest, the ones the page offers
 IDEA_TYPES = ("music", "theme", "ballpark", "still", "logo", "zoom", "figure")
 # How likely Surprise me makes each category type
 SURPRISE_WEIGHTS = {None: 40, "music": 10, "theme": 10, "ballpark": 10, "still": 10, "logo": 10, "zoom": 10, "figure": 10}
-# How Surprise me names each type to Claude
+# How Surprise me names each type to the AI helper
 SURPRISE_LABELS = {None: "normal questions", "music": "song clips", "theme": "theme tunes", "ballpark": "closest wins",
                    "still": "movie stills", "logo": "logos", "zoom": "zoomed photos", "figure": "silhouettes"}
 # Category types whose answers are titles that keep their brackets and dashes
@@ -234,7 +235,7 @@ def _box(box):
     return out
 
 
-# Smallest and largest side of a zoom crop, and the crop used when Claude gives none
+# Smallest and largest side of a zoom crop, and the crop used when the AI helper gives none
 CROP_MIN = 0.05
 CROP_MAX = 0.8
 FALLBACK_CROP = {"x": 0.375, "y": 0.375, "w": 0.25, "h": 0.25}
@@ -271,7 +272,7 @@ def clean_img(img):
     return out or None
 
 
-# What Claude sometimes writes after the answer: alternatives, exclusions and explanations
+# What the AI helper sometimes writes after the answer: alternatives, exclusions and explanations
 EXTRA_WORDS = r"(?:also\s+)?(?:accept(?:ed|s)?|or|also|aka|not|except|δεκτ\w*|επίσης|ή|όχι|οχι)"
 IN_BRACKETS = re.compile(r"\s*[(\[]([^)\]]*)[)\]]")
 EXTRA_IN_BRACKETS = re.compile(r"\s*[(\[]\s*(" + EXTRA_WORDS + r"\b[^)\]]*)[)\]]", re.IGNORECASE)
@@ -300,7 +301,7 @@ def answer_only(q, kind=None):
 
 
 def pure_answers(data):
-    """answer_only for every question of a set Claude wrote."""
+    """answer_only for every question of a set the AI helper wrote."""
     for cat in (data.get("categories") or []) if isinstance(data, dict) else []:
         if isinstance(cat, dict) and isinstance(cat.get("qs"), list):
             cat["qs"] = [answer_only(q, cat.get("type")) if isinstance(q, dict) else q for q in cat["qs"]]
@@ -1037,7 +1038,7 @@ def msdb_stills(film_url, page=1):
     return links, len(items)
 
 
-# What Claude is asked to find for each picture type
+# What the AI helper is asked to find for each picture type
 IMAGE_WANTS = {
     "still": "real frames from the film \"{a}\"{context}, without titles, captions or text on them (sites such as FILMGRAB have these)",
     "logo": "the logo of the brand \"{a}\"{context}, ideally its symbol without the brand name written on it, on a plain or transparent background",
@@ -1074,60 +1075,210 @@ def save_picture(src, out, kind):
     raise ApiError(502, "That picture couldn't be saved.")
 
 
-def claude_cmd():
+# The AI tools the helper can use, in the order it looks for them
+AI_TOOLS = ("claude", "codex", "copilot", "gemini")
+AI_NAMES = {"claude": "Claude", "codex": "ChatGPT", "copilot": "Copilot", "gemini": "Gemini"}
+# What each tool can do from the helper: search the web, read pictures and files, write files
+AI_CAN = {"claude": {"web", "read", "write"}, "codex": {"web", "read", "write"}, "copilot": {"read", "write"},
+          "gemini": {"web", "read", "write"}}
+NEED_WORDS = {"web": "search the web", "read": "look at pictures", "write": "write files"}
+# The model each tool uses for a small, mid or strong request
+TIER_MODELS = {"claude": {"small": "haiku", "mid": "sonnet", "strong": "opus"},
+               "copilot": {"small": "auto", "mid": "auto", "strong": "auto"},
+               "gemini": {"small": "flash-lite", "mid": "flash", "strong": "pro"}}
+# Error text that means the model asked for isn't available to this user
+MODEL_ERROR = re.compile(r"model|not available|not supported|no access|does not have access|unknown model|"
+                         r"invalid model|model_not_found", re.I)
+# The tool found for each set of overrides and PATH, with when it was looked for
+AI_FOUND = {}
+AI_LOCK = threading.Lock()
+# How long before looking again when no tool was found
+AI_RECHECK = 60
+
+
+def ai_override():
+    """The tool and command set in the environment, or None."""
+    custom = os.environ.get("QUIZ_AI_CMD")
+    if custom:
+        tool = os.environ.get("QUIZ_AI", "claude")
+        return (tool if tool in AI_TOOLS else "claude"), json.loads(custom)
     custom = os.environ.get("QUIZ_CLAUDE_CMD")
     if custom:
-        return json.loads(custom)
-    return [shutil.which("claude") or "claude"]
+        return "claude", json.loads(custom)
+    return None
 
 
-# Model and effort for each kind of request: questions on Opus for reliable facts, category ideas on Sonnet
-MODELS = {
-    "categories": ("sonnet", "low"), "suggestions": ("opus", "low"), "alternatives": ("opus", "low"),
-    "questions": ("opus", "low"), "surprise": ("opus", "low"),
+def _answers_version(cmd):
+    try:
+        return subprocess.run(cmd + ["--version"], capture_output=True, text=True, timeout=20).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def find_ai():
+    """The first AI tool that is installed and answers --version, or None."""
+    key = (os.environ.get("QUIZ_AI_CMD"), os.environ.get("QUIZ_AI"), os.environ.get("QUIZ_CLAUDE_CMD"),
+           os.environ.get("PATH"))
+    with AI_LOCK:
+        found = AI_FOUND.get(key)
+        if found and (found[0] or time.monotonic() - found[1] < AI_RECHECK):
+            return found[0]
+        tool, cmd = ai_override() or (None, None)
+        if cmd is not None:
+            tool = tool if _answers_version(cmd) else None
+        else:
+            tool = next((t for t in AI_TOOLS if shutil.which(t) and _answers_version([shutil.which(t)])), None)
+        AI_FOUND[key] = (tool, time.monotonic())
+        return tool
+
+
+def ai_cmd(tool):
+    override = ai_override()
+    if override and override[0] == tool:
+        return list(override[1])
+    return [shutil.which(tool) or tool]
+
+
+def _with_system(prompt, system):
+    return f"{system}\n\n{prompt}" if system else prompt
+
+
+def ai_command(tool, prompt, need, cwd, dirs, images, model, effort, system, files, out):
+    """The command line for one run of the tool."""
+    base = ai_cmd(tool)
+    if tool == "claude":
+        # A lean session: no MCP servers, no plugins or hooks from the user's settings, nothing saved
+        cmd = base + ["-p", prompt, "--output-format", "json", "--strict-mcp-config",
+                      "--setting-sources", "project,local", "--no-session-persistence"]
+        if model:
+            cmd += ["--model", model]
+        if effort:
+            cmd += ["--effort", effort]
+        if system:
+            cmd += ["--system-prompt", system]
+        tools, allowed = [], []
+        if "web" in need:
+            tools += ["WebSearch", "WebFetch"]
+            allowed += ["WebSearch", "WebFetch"]
+        if "read" in need:
+            tools.append("Read")
+            allowed.append("Read")
+        if "write" in need:
+            tools += ["Write", "Edit"]
+            # Only the given files may be written, otherwise any edit is accepted
+            allowed += [f"{t}({f})" for f in files for t in ("Write", "Edit")] or ["Write", "Edit"]
+        if tools:
+            cmd += ["--tools", ",".join(sorted(tools)), "--allowedTools", *allowed]
+        else:
+            cmd += ["--tools", ""]
+        if "read" in need:
+            for d in dirs:
+                cmd += ["--add-dir", str(d)]
+        if "write" in need and not files:
+            cmd += ["--permission-mode", "acceptEdits"]
+        return cmd
+    full = _with_system(prompt, system)
+    if tool == "codex":
+        cmd = base + (["--search"] if "web" in need else []) + [
+            "exec", "--skip-git-repo-check", "--ephemeral",
+            "--sandbox", "workspace-write" if "write" in need else "read-only", "-o", str(out)]
+        for path in images:
+            cmd += ["-i", str(path)]
+        if effort:
+            cmd += ["-c", f'model_reasoning_effort="{effort}"']
+        return cmd + ["--", full]
+    if tool == "copilot":
+        cmd = base + ["-p", full, "-s", "--no-ask-user"]
+        if model:
+            cmd += ["--model", model]
+        if "read" in need:
+            for path in images:
+                cmd += ["--attachment", str(path)]
+            for d in dirs:
+                cmd += ["--add-dir", str(d)]
+        if "write" in need:
+            cmd += ["--allow-tool=write", "--add-dir", str(cwd)]
+        return cmd
+    if "read" in need and images:
+        full += "\n" + " ".join(f"@{path}" for path in images)
+    cmd = base + ["-p", full, "-o", "json"]
+    if model:
+        cmd += ["-m", model]
+    if "read" in need:
+        for d in dirs:
+            cmd += ["--include-directories", str(d)]
+    if "write" in need or "web" in need:
+        cmd += ["--approval-mode", "yolo"]
+    return cmd
+
+
+def ai_answer(tool, proc, out):
+    """The answer of one run as (text, None, None), or (None, "stopped" or "reported", error text)."""
+    if proc.returncode != 0:
+        return None, "stopped", (proc.stderr or proc.stdout).strip()[:300]
+    if tool == "codex":
+        text = out.read_text(encoding="utf-8") if out.is_file() else ""
+        return (text or proc.stdout).strip(), None, None
+    if tool == "copilot":
+        return proc.stdout.strip(), None, None
+    try:
+        got = json.loads(proc.stdout)
+    except ValueError:
+        return proc.stdout, None, None
+    if not isinstance(got, dict):
+        return proc.stdout, None, None
+    if tool == "claude":
+        if got.get("is_error"):
+            return None, "reported", str(got.get("result", ""))[:300]
+        return str(got.get("result", "")), None, None
+    if got.get("error"):
+        error = got["error"]
+        return None, "reported", str(error.get("message", error) if isinstance(error, dict) else error)[:300]
+    return str(got.get("response", "")), None, None
+
+
+def run_ai(prompt, need=(), timeout=300, cwd=ROOT, dirs=(), images=(), tier=None, effort=None, system=None, files=()):
+    """Runs the AI tool found on this computer and returns the text of its final answer."""
+    tool = find_ai()
+    if not tool:
+        raise ApiError(503, "No AI helper was found on this computer.")
+    missing = [n for n in ("web", "read", "write") if n in need and n not in AI_CAN[tool]]
+    if missing:
+        raise ApiError(501, f"{AI_NAMES[tool]} can't {NEED_WORDS[missing[0]]} here.")
+    model = TIER_MODELS.get(tool, {}).get(tier)
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "answer.txt"
+        for attempt in range(2):
+            cmd = ai_command(tool, prompt, need, cwd, dirs, images, model, effort, system, files, out)
+            try:
+                proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+            except FileNotFoundError:
+                raise ApiError(503, "No AI helper was found on this computer.")
+            except subprocess.TimeoutExpired:
+                raise ApiError(504, "The AI helper took too long to answer. Please try again.")
+            text, kind, detail = ai_answer(tool, proc, out)
+            if text is not None:
+                return text
+            # Once more with the tool's own model when the one asked for isn't available
+            if attempt == 0 and (model or effort) and MODEL_ERROR.search(detail):
+                model = effort = None
+                continue
+            break
+    raise ApiError(502, (f"The AI helper stopped with an error: {detail}" if kind == "stopped"
+                         else f"The AI helper reported an error: {detail}"))
+
+
+# Tier and effort for each kind of request: questions on the strong tier for reliable facts, category ideas on mid
+TIERS = {
+    "categories": ("mid", "low"), "suggestions": ("strong", "low"), "alternatives": ("strong", "low"),
+    "questions": ("strong", "low"), "surprise": ("strong", "low"),
 }
 # The short system prompt for requests that only need a JSON answer
 JSON_SYSTEM = "You write content for a party quiz game. Answer with the JSON you are asked for and nothing else."
 
 
-def run_claude(prompt, tools, timeout=300, cwd=ROOT, extra=(), model=None, effort=None, system=None):
-    """Runs `claude -p` and returns the text of its final answer."""
-    # A lean session: no MCP servers, no plugins or hooks from the user's settings, nothing saved
-    cmd = claude_cmd() + ["-p", prompt, "--output-format", "json", "--strict-mcp-config",
-                          "--setting-sources", "project,local", "--no-session-persistence", *extra]
-    if model:
-        cmd += ["--model", model]
-    if effort:
-        cmd += ["--effort", effort]
-    if system:
-        cmd += ["--system-prompt", system]
-    if tools:
-        names = sorted({t.split("(")[0] for t in tools})
-        cmd += ["--tools", ",".join(names), "--allowedTools", *tools]
-    else:
-        cmd += ["--tools", ""]
-    try:
-        proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
-    except FileNotFoundError:
-        raise ApiError(503, "Claude Code (the `claude` command) was not found on this computer.")
-    except subprocess.TimeoutExpired:
-        raise ApiError(504, "Claude took too long to answer. Please try again.")
-    if proc.returncode != 0:
-        detail = (proc.stderr or proc.stdout).strip()[:300]
-        raise ApiError(502, f"Claude stopped with an error: {detail}")
-    try:
-        out = json.loads(proc.stdout)
-    except ValueError:
-        return proc.stdout
-    if isinstance(out, dict):
-        if out.get("is_error"):
-            raise ApiError(502, f"Claude reported an error: {str(out.get('result', ''))[:300]}")
-        return str(out.get("result", ""))
-    return proc.stdout
-
-
 def extract_json(text):
-    """Finds the JSON object in Claude's reply, with or without a ``` fence."""
+    """Finds the JSON object in the AI helper's reply, with or without a ``` fence."""
     candidates = [text]
     candidates += re.findall(r"```(?:json)?\s*(.*?)```", text, flags=re.S)
     if "{" in text and "}" in text:
@@ -1143,7 +1294,7 @@ def extract_json(text):
 
 
 def skill_rules():
-    """The category and question rules from the change-questions skill, given in the prompt instead of read by Claude."""
+    """The category and question rules from the change-questions skill, given in the prompt instead of read by the AI helper."""
     path = ROOT / ".claude" / "skills" / "change-questions" / "SKILL.md"
     try:
         text = path.read_text(encoding="utf-8")
@@ -1168,7 +1319,7 @@ QUALITY = (
 )
 
 
-# The brief for the 10 replacement questions, given inline so Claude answers without reading any files
+# The brief for the 10 replacement questions, given inline so the AI helper answers without reading any files
 ALT_QUALITY = (
     "Write from your own knowledge; don't search or open any files. Aim for the standard of the best trivia apps "
     "and pub quizzes, such as Quizoid, QI and r/trivia. Write for the room, not for yourself: subjects an ordinary "
@@ -1264,12 +1415,9 @@ class App:
     # Status and sets
 
     def status(self):
-        try:
-            proc = subprocess.run(claude_cmd() + ["--version"], capture_output=True, text=True, timeout=20)
-            found = proc.returncode == 0
-        except (OSError, subprocess.TimeoutExpired):
-            found = False
-        return {"ok": True, "claude": found, "tmdb": bool(self.tmdb_key())}
+        tool = find_ai()
+        return {"ok": True, "ai": tool, "ai_name": AI_NAMES.get(tool), "can": sorted(AI_CAN.get(tool, ())),
+                "tmdb": bool(self.tmdb_key())}
 
     def tmdb_key(self):
         try:
@@ -1288,20 +1436,20 @@ class App:
         return {"ok": True}
 
     def web_images(self, kind, title, context):
-        """Picture links Claude finds on the web."""
+        """Picture links the AI helper finds on the web."""
         wants = IMAGE_WANTS[kind].format(a=title, context=context)
         prompt = (f"TASK: images\nSearch the web for {wants}. Give direct links to image files (.jpg, .png or .webp), "
                   "not pages, at most 10.\nReply with JSON only, no other text, in exactly this shape:\n"
                   '{"images": ["https://...", "https://..."]}')
-        text = run_claude(prompt, ["WebSearch", "WebFetch"], timeout=180, model="sonnet", effort="low", system=JSON_SYSTEM)
+        text = run_ai(prompt, need=("web",), timeout=180, tier="small", effort="low", system=JSON_SYSTEM)
         try:
             links = extract_json(text).get("images")
         except ValueError:
-            raise ApiError(502, "Claude did not answer in the expected format. Please try again.")
+            raise ApiError(502, "The AI helper did not answer in the expected format. Please try again.")
         return [u for u in links if isinstance(u, str)][:10] if isinstance(links, list) else []
 
     def auto_picture(self, req):
-        """Where Claude would crop a zoom photo, or cover the brand name on a logo; the fallback when Claude failed."""
+        """Where the AI helper would crop a zoom photo, or cover the brand name on a logo; the fallback when the AI helper failed."""
         kind = req.get("type")
         if kind not in ("zoom", "logo"):
             raise ApiError(400, "Only zoom photos and logos can be placed automatically.")
@@ -1311,7 +1459,7 @@ class App:
         return got
 
     def place_picture(self, kind, url, answer):
-        """Claude's crop of a zoom photo or covers of a logo, or None when Claude failed."""
+        """The AI helper's crop of a zoom photo or covers of a logo, or None when the AI helper failed."""
         path = cached_image(url)
         answer = str(answer or "").strip()
         subject = f' of "{answer}"' if answer else ""
@@ -1328,8 +1476,8 @@ class App:
                       "(x and y are the top-left corner). Give an empty list if there are none.\n"
                       f'Reply with JSON only, in exactly this shape:\n{{"cover": [{shape}]}}')
         try:
-            text = run_claude(prompt, ["Read"], timeout=180, extra=("--add-dir", str(path.parent)), model="sonnet",
-                              effort="low", system=JSON_SYSTEM)
+            text = run_ai(prompt, need=("read",), timeout=180, dirs=(path.parent,), images=(path,), tier="mid",
+                          effort="low", system=JSON_SYSTEM)
             got = extract_json(text)
         except (ApiError, ValueError):
             return None
@@ -1608,7 +1756,7 @@ class App:
         self.store.save_set(data, sid)
         return missing
 
-    # Claude steps
+    # AI helper steps
 
     def existing_keys(self):
         """Keys of every question in the saved sets."""
@@ -1619,7 +1767,7 @@ class App:
         return keys
 
     def existing_note(self):
-        """Tells Claude which questions the saved sets already use."""
+        """Tells the AI helper which questions the saved sets already use."""
         used = []
         for s in self.store.list_sets():
             for cat in self.store.get_set(s["id"])["categories"]:
@@ -1630,7 +1778,7 @@ class App:
                 "or the same question reworded:\n" + "\n".join(f"- {u}" for u in used))
 
     def _no_repeats(self, cats, req):
-        """Swaps any question that is already in a saved set, or twice in this one, for a new one from Claude."""
+        """Swaps any question that is already in a saved set, or twice in this one, for a new one from the AI helper."""
         used = self.existing_keys()
         for cat in cats:
             kind = cat.get("type")
@@ -1642,7 +1790,7 @@ class App:
                                                     "avoid": [x.get("a" if kind in CLIP_TYPES else "q") for x in cat["qs"]]},
                                                    skip=used)["options"]
                     if not options:
-                        raise ApiError(502, "Claude kept suggesting questions that are already used. Please try again.")
+                        raise ApiError(502, "The AI helper kept suggesting questions that are already used. Please try again.")
                     cat["qs"][r] = q = options[0]
                     key = question_key(q, kind)
                 used.add(key)
@@ -1652,12 +1800,12 @@ class App:
         if quality is None:
             quality = QUALITY + "\n" + skill_rules()
         prompt = f"TASK: {task}\n{quality}\n{body}\nReply with JSON only, no other text, in exactly this shape:\n{shape}"
-        model, effort = MODELS.get(task, (None, None))
-        text = run_claude(prompt, [], model=model, effort=effort, system=JSON_SYSTEM)
+        tier, effort = TIERS.get(task, (None, None))
+        text = run_ai(prompt, tier=tier, effort=effort, system=JSON_SYSTEM)
         try:
             return extract_json(text)
         except ValueError:
-            raise ApiError(502, "Claude did not answer in the expected format. Please try again.")
+            raise ApiError(502, "The AI helper did not answer in the expected format. Please try again.")
 
     def ai_categories(self, req):
         exclude = [str(x) for x in req.get("exclude") or []]
@@ -1706,7 +1854,7 @@ class App:
                           "example": {"q": str(ex.get("q", "")), "a": str(ex.get("a", ""))}})
             taken.add(c["name"].strip().lower())
         if len(ideas) < 6:
-            raise ApiError(502, "Claude suggested too few categories. Please try again.")
+            raise ApiError(502, "The AI helper suggested too few categories. Please try again.")
         if wish:
             return {"categories": ideas}
         # The song and estimation categories come first, unless they were offered already
@@ -1726,7 +1874,7 @@ class App:
         if not errors and len(out["categories"]) != len(cats):
             errors = [f"{len(out['categories'])} categories instead of {len(cats)}"]
         if errors:
-            raise ApiError(502, "Claude's questions were incomplete (" + "; ".join(errors[:3]) + "). Please try again.")
+            raise ApiError(502, "The AI helper's questions were incomplete (" + "; ".join(errors[:3]) + "). Please try again.")
         return {"categories": self._no_repeats(clean_set(out)["categories"], req)}
 
     def ai_alternatives(self, req, skip=None):
@@ -1753,7 +1901,7 @@ class App:
         options = [clean_question(answer_only(o, kind), kind) for o in out.get("options") or []
                    if isinstance(o, dict) and _text(o.get("a")) and (kind in CLIP_TYPES + PICTURE_TYPES or _text(o.get("q")))]
         if not options:
-            raise ApiError(502, "Claude gave too few options. Please try again.")
+            raise ApiError(502, "The AI helper gave too few options. Please try again.")
         # Leave out anything in the avoid list, and when replacing a repeat, anything in skip
         taken = (skip or set()) | {question_key({"q": x, "a": x}, kind) for x in avoid}
         fresh, seen = [], set()
@@ -1763,11 +1911,11 @@ class App:
                 fresh.append(o)
                 seen.add(key)
         if not fresh and skip is None:
-            raise ApiError(502, "Claude only suggested questions that are already in this category. Please try again.")
+            raise ApiError(502, "The AI helper only suggested questions that are already in this category. Please try again.")
         return {"options": fresh[:10]}
 
     def _suggest(self, req, count, points):
-        """One request to Claude for count questions at one difficulty, or spread across them when points is None."""
+        """One request to the AI helper for count questions at one difficulty, or spread across them when points is None."""
         cat = req.get("category") or {}
         kind = cat.get("type")
         avoid = [str(x) for x in req.get("avoid") or []]
@@ -1829,7 +1977,7 @@ class App:
                             picked[v].append(q)
         options = [q for v in levels for q in picked[v]]
         if not options:
-            raise errors[0] if errors else ApiError(502, "Claude gave no new suggestions. Please try again.")
+            raise errors[0] if errors else ApiError(502, "The AI helper gave no new suggestions. Please try again.")
         return {"options": options}
 
     def ai_surprise(self, req):
@@ -1856,7 +2004,7 @@ class App:
         if not errors and len(out["categories"]) != count:
             errors = [f"{len(out['categories'])} categories instead of {count}"]
         if errors:
-            raise ApiError(502, "Claude's quiz was incomplete. Please try again.")
+            raise ApiError(502, "The AI helper's quiz was incomplete. Please try again.")
         out = {**clean_set(out)}
         out["categories"] = self._no_repeats(out["categories"], req)
         self.fill_pictures(out)
@@ -1870,7 +2018,7 @@ class App:
         return answer
 
     def fill_pictures(self, data):
-        """Gives each picture question without one the first picture found, with Claude's crop or covers."""
+        """Gives each picture question without one the first picture found, with the AI helper's crop or covers."""
         todo = [(cat["type"], q) for cat in data["categories"] if cat.get("type") in PICTURE_TYPES
                 for q in cat["qs"] if not q.get("img")]
 
@@ -1889,7 +2037,7 @@ class App:
                     q["img"] = {"url": links[0], **self.auto_picture({"type": kind, "url": links[0], "a": q.get("a")})}
                     q["img"].pop("fallback", None)
                 elif kind == "logo":
-                    # A logo is used only once Claude placed its covers, trying at most 3 links
+                    # A logo is used only once the AI helper placed its covers, trying at most 3 links
                     for url in links[:3]:
                         try:
                             got = self.place_picture(kind, url, q.get("a"))
@@ -1976,7 +2124,7 @@ class App:
         return {"ok": True}
 
     def theme(self, req):
-        """Has Claude write a new theme file in themes/ and switches to it."""
+        """Has the AI helper write a new theme file in themes/ and switches to it."""
         description = str(req.get("description") or "").strip()
         if not description:
             raise ApiError(400, "Describe the theme first.")
@@ -1997,8 +2145,7 @@ class App:
             "sentence describing the theme."
         )
         try:
-            summary = run_claude(prompt, ["Read", f"Write({target})", f"Edit({target})"], timeout=900, cwd=self.root,
-                                 extra=["--disallowedTools", "Bash", "WebFetch", "WebSearch"])
+            summary = run_ai(prompt, need=("read", "write"), timeout=900, cwd=self.root, files=(target,))
         except ApiError:
             if self._theme_path(tid).exists():
                 self._theme_path(tid).unlink()
@@ -2008,7 +2155,7 @@ class App:
         if f'["{tid}"]' not in text or "window.QUIZ_THEMES" not in text or "css:" not in text:
             if path.exists():
                 path.unlink()
-            raise ApiError(502, "Claude's theme file was incomplete, so it was removed. Please try again.")
+            raise ApiError(502, "The AI helper's theme file was incomplete, so it was removed. Please try again.")
         self.write_theme_index()
         self.set_theme({"theme": tid})
         name = next((t["name"] for t in self.list_themes() if t["id"] == tid), tid)

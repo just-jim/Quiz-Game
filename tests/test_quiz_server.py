@@ -976,9 +976,9 @@ class PictureTests(unittest.TestCase):
     def test_a_figure_category_in_surprise_does_not_ask_for_covers(self):
         self._serve(b=make_png(800, 500, alpha=True))
         prompts = []
-        orig = qs.run_claude
-        qs.run_claude = lambda prompt, *a, **k: prompts.append(prompt) or orig(prompt, *a, **k)
-        self.addCleanup(setattr, qs, "run_claude", orig)
+        orig = qs.run_ai
+        qs.run_ai = lambda prompt, *a, **k: prompts.append(prompt) or orig(prompt, *a, **k)
+        self.addCleanup(setattr, qs, "run_ai", orig)
         self.app.fill_pictures({"categories": [{"type": "figure", "qs": [{"a": "Pikachu"}]}]})
         self.assertFalse([p for p in prompts if p.startswith("TASK: covers")])
 
@@ -1267,9 +1267,9 @@ class PictureTests(unittest.TestCase):
 
     def stub_claude(self):
         prompts = []
-        orig = qs.run_claude
-        qs.run_claude = lambda prompt, *a, **k: prompts.append(prompt) or '{"images": ["https://img.example/a.jpg"]}'
-        self.addCleanup(setattr, qs, "run_claude", orig)
+        orig = qs.run_ai
+        qs.run_ai = lambda prompt, *a, **k: prompts.append(prompt) or '{"images": ["https://img.example/a.jpg"]}'
+        self.addCleanup(setattr, qs, "run_ai", orig)
         return prompts
 
     def test_a_logo_category_saves_png_files_and_keeps_covers(self):
@@ -1284,27 +1284,27 @@ class PictureTests(unittest.TestCase):
         self.assertEqual(out, {"crop": {"x": 0.2, "y": 0.3, "w": 0.15, "h": 0.4}})
 
     def test_a_bad_crop_answer_is_clamped_or_replaced(self):
-        orig = qs.run_claude
-        self.addCleanup(setattr, qs, "run_claude", orig)
+        orig = qs.run_ai
+        self.addCleanup(setattr, qs, "run_ai", orig)
         req = {"type": "zoom", "url": "https://img.example/a.jpg"}
-        qs.run_claude = lambda *a, **k: '{"crop": {"x": 0.9, "y": 0.9, "w": 1, "h": 0.01}}'
+        qs.run_ai = lambda *a, **k: '{"crop": {"x": 0.9, "y": 0.9, "w": 1, "h": 0.01}}'
         crop = self.app.auto_picture(req)["crop"]
         self.assertEqual((crop["w"], crop["h"], crop["y"]), (0.8, 0.05, 0.9))
         self.assertAlmostEqual(crop["x"], 0.2)
-        qs.run_claude = lambda *a, **k: "nonsense"
+        qs.run_ai = lambda *a, **k: "nonsense"
         self.assertEqual(self.app.auto_picture(req), {"crop": qs.FALLBACK_CROP, "fallback": True})
 
         def fail(*a, **k):
             raise qs.ApiError(502, "no")
-        qs.run_claude = fail
+        qs.run_ai = fail
         self.assertEqual(self.app.auto_picture(req), {"crop": qs.FALLBACK_CROP, "fallback": True})
         self.assertEqual(self.app.auto_picture({"type": "logo", "url": req["url"]}), {"cover": [], "fallback": True})
         self.assertIsNone(self.app.place_picture("logo", req["url"], "Shell"))
 
     def test_a_logo_with_no_lettering_is_not_a_fallback(self):
-        orig = qs.run_claude
-        self.addCleanup(setattr, qs, "run_claude", orig)
-        qs.run_claude = lambda *a, **k: '{"cover": []}'
+        orig = qs.run_ai
+        self.addCleanup(setattr, qs, "run_ai", orig)
+        qs.run_ai = lambda *a, **k: '{"cover": []}'
         self.assertEqual(self.app.auto_picture({"type": "logo", "url": "https://img.example/a.jpg"}), {"cover": []})
 
     def test_claude_places_logo_covers(self):
@@ -1313,16 +1313,19 @@ class PictureTests(unittest.TestCase):
 
     def test_the_crop_prompt_points_claude_at_the_cached_file(self):
         calls = []
-        orig = qs.run_claude
-        self.addCleanup(setattr, qs, "run_claude", orig)
-        qs.run_claude = lambda prompt, tools, **k: calls.append((prompt, tools, k)) or '{"crop": {"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2}}'
+        orig = qs.run_ai
+        self.addCleanup(setattr, qs, "run_ai", orig)
+        qs.run_ai = lambda prompt, **k: calls.append((prompt, k)) or '{"crop": {"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2}}'
         self.app.auto_picture({"type": "zoom", "url": "https://img.example/a.jpg", "a": "Eiffel Tower"})
-        prompt, tools, kw = calls[0]
+        prompt, kw = calls[0]
+        path = qs.cached_image("https://img.example/a.jpg")
         self.assertTrue(prompt.startswith("TASK: crop"))
-        self.assertIn(str(qs.cached_image("https://img.example/a.jpg")), prompt)
+        self.assertIn(str(path), prompt)
         self.assertIn("Eiffel Tower", prompt)
-        self.assertEqual(tools, ["Read"])
-        self.assertIn(str(qs.IMAGE_CACHE), kw["extra"])
+        self.assertEqual(kw["need"], ("read",))
+        self.assertEqual(kw["dirs"], (qs.IMAGE_CACHE,))
+        self.assertEqual(kw["images"], (path,))
+        self.assertEqual((kw["tier"], kw["effort"]), ("mid", "low"))
 
     def test_auto_picture_rejects_other_types(self):
         with self.assertRaises(qs.ApiError) as e:
@@ -1330,10 +1333,10 @@ class PictureTests(unittest.TestCase):
         self.assertEqual(e.exception.status, 400)
 
     def test_a_logo_answer_keeps_valid_boxes_up_to_8(self):
-        orig = qs.run_claude
-        self.addCleanup(setattr, qs, "run_claude", orig)
+        orig = qs.run_ai
+        self.addCleanup(setattr, qs, "run_ai", orig)
         boxes = [{"x": 0.1, "y": 0.1, "w": 0.1, "h": 0.1}] * 10 + [{"x": 2, "y": 0, "w": 1, "h": 1}]
-        qs.run_claude = lambda *a, **k: json.dumps({"cover": boxes})
+        qs.run_ai = lambda *a, **k: json.dumps({"cover": boxes})
         out = self.app.auto_picture({"type": "logo", "url": "https://img.example/a.jpg"})
         self.assertEqual(len(out["cover"]), 8)
 
@@ -1680,15 +1683,15 @@ class ClaudeTests(unittest.TestCase):
 
     def test_suggestions_ask_each_difficulty_on_its_own(self):
         prompts = []
-        run = qs.run_claude
-        qs.run_claude = lambda prompt, tools, **kw: prompts.append((prompt, kw)) or run(prompt, tools, **kw)
+        run = qs.run_ai
+        qs.run_ai = lambda prompt, **kw: prompts.append((prompt, kw)) or run(prompt, **kw)
         try:
             out = self.app.ai_suggestions({"category": {"name": "Cat"}})["options"]
         finally:
-            qs.run_claude = run
+            qs.run_ai = run
         self.assertEqual(len(prompts), 5)
         self.assertEqual(sorted(o["points"] for o in out), sorted([200, 400, 600, 800, 1000] * 10))
-        self.assertTrue(all(kw["model"] == "opus" and kw["effort"] == "low" for _, kw in prompts))
+        self.assertTrue(all(kw["tier"] == "strong" and kw["effort"] == "low" for _, kw in prompts))
 
     def test_claude_starts_without_plugins_mcp_or_tools(self):
         seen = []
@@ -1711,24 +1714,24 @@ class ClaudeTests(unittest.TestCase):
 
     def test_suggestions_for_one_difficulty(self):
         calls = []
-        run = qs.run_claude
-        qs.run_claude = lambda prompt, tools, **kw: calls.append(prompt) or run(prompt, tools, **kw)
+        run = qs.run_ai
+        qs.run_ai = lambda prompt, **kw: calls.append(prompt) or run(prompt, **kw)
         try:
             out = self.app.ai_suggestions({"category": {"name": "Cat"}, "count": 5, "points": 600})["options"]
         finally:
-            qs.run_claude = run
+            qs.run_ai = run
         self.assertTrue(all(o["points"] == 600 for o in out))
         self.assertIn("All of them are for 600 points", calls[0])
 
     def test_suggestions_follow_the_hosts_direction(self):
         prompts = []
-        run = qs.run_claude
-        qs.run_claude = lambda prompt, tools, **kw: prompts.append(prompt) or run(prompt, tools, **kw)
+        run = qs.run_ai
+        qs.run_ai = lambda prompt, **kw: prompts.append(prompt) or run(prompt, **kw)
         try:
             self.app.ai_suggestions({"category": {"name": "Songs", "type": "music"}, "count": 3, "points": 400,
                                      "steer": "songs from the 90s and 2000s"})
         finally:
-            qs.run_claude = run
+            qs.run_ai = run
         self.assertIn("follow it for every one: songs from the 90s and 2000s", prompts[0])
 
     def test_suggestions_request_is_routed(self):
@@ -1799,15 +1802,15 @@ class ClaudeTests(unittest.TestCase):
     def test_alternatives_do_not_check_saved_sets(self):
         self._saved_with({(1, 0): "Option 0?"})
         calls = []
-        run = qs.run_claude
-        qs.run_claude = lambda prompt, tools, **kw: calls.append((prompt, tools)) or run(prompt, tools, **kw)
+        run = qs.run_ai
+        qs.run_ai = lambda prompt, **kw: calls.append((prompt, kw.get("need", ()))) or run(prompt, **kw)
         try:
             out = self.app.ai_alternatives({"category": {"name": "Cat"}, "points": 200, "current": {}})
         finally:
-            qs.run_claude = run
+            qs.run_ai = run
         self.assertIn("Option 0?", [o["q"] for o in out["options"]])
         self.assertNotIn("Option 0?", calls[0][0])
-        self.assertEqual(calls[0][1], [])
+        self.assertEqual(calls[0][1], ())
 
     def test_alternatives_still_skip_the_category_questions(self):
         out = self.app.ai_alternatives({"category": {"name": "Cat"}, "points": 200, "current": {}, "avoid": ["Option 3?"]})
@@ -2032,7 +2035,309 @@ class ClaudeTests(unittest.TestCase):
 
     def test_missing_claude_reports_status(self):
         os.environ["QUIZ_CLAUDE_CMD"] = json.dumps(["/no/such/claude"])
-        self.assertFalse(self.app.status()["claude"])
+        self.assertIsNone(self.app.status()["ai"])
+
+
+# A stand-in AI command: records its arguments and prints the answer each tool gives
+FAKE_TOOL = """#!{py}
+import json, os, sys
+name = os.path.basename(sys.argv[0])
+args = sys.argv[1:]
+with open(os.environ["FAKE_AI_LOG"], "a") as f:
+    f.write(json.dumps([name] + args) + "\\n")
+if args == ["--version"]:
+    sys.exit(0 if name in os.environ.get("FAKE_AI_WORKING", name).split(",") else 1)
+mode = os.environ.get("FAKE_AI_MODE", "")
+flagged = any(a in ("--model", "-m") or "model_reasoning_effort" in a or a == "--effort" for a in args)
+if mode == "no-model" and flagged:
+    print("Error: the model you asked for is not available on your plan", file=sys.stderr)
+    sys.exit(1)
+if mode == "always-model":
+    print("Error: unknown model", file=sys.stderr)
+    sys.exit(1)
+if mode == "fail":
+    print("Error: rate limit reached, try later", file=sys.stderr)
+    sys.exit(1)
+if mode == "json-error" and name == "claude":
+    print(json.dumps({{"is_error": True, "result": "Invalid model: opus"}}))
+    sys.exit(0)
+answer = os.environ.get("FAKE_AI_ANSWER", '{{"images": ["https://img.example/a.jpg"]}}')
+if name == "claude":
+    print(json.dumps({{"type": "result", "result": answer}}))
+elif name == "codex":
+    with open(args[args.index("-o") + 1], "w") as f:
+        f.write(answer)
+    print("progress noise")
+elif name == "copilot":
+    print(answer)
+else:
+    print(json.dumps({{"response": answer, "stats": {{}}}}))
+"""
+
+
+class AiToolTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.bin = self.dir / "bin"
+        self.bin.mkdir()
+        self.log = self.dir / "calls.txt"
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("QUIZ_AI", "QUIZ_CLAUDE", "FAKE_AI"))}
+        env.update(PATH=str(self.bin), FAKE_AI_LOG=str(self.log))
+        patch = mock.patch.dict(os.environ, env, clear=True)
+        patch.start()
+        self.addCleanup(patch.stop)
+        qs.AI_FOUND.clear()
+        self.addCleanup(qs.AI_FOUND.clear)
+        self.app = qs.App(self.dir)
+        key_file = mock.patch.object(qs, "TMDB_KEY_FILE", self.dir / "tmdb-key.txt")
+        key_file.start()
+        self.addCleanup(key_file.stop)
+        self.addCleanup(shutil.rmtree, self.dir)
+
+    def install(self, *tools):
+        for tool in tools:
+            path = self.bin / tool
+            path.write_text(FAKE_TOOL.format(py=sys.executable))
+            path.chmod(0o755)
+        qs.AI_FOUND.clear()
+
+    def calls(self):
+        """Each run of a stand-in tool, without the --version checks."""
+        if not self.log.exists():
+            return []
+        rows = [json.loads(line) for line in self.log.read_text().splitlines()]
+        return [r for r in rows if r[1:] != ["--version"]]
+
+    def test_find_ai_prefers_claude_then_codex_copilot_gemini(self):
+        self.assertIsNone(qs.find_ai())
+        self.install("gemini")
+        self.assertEqual(qs.find_ai(), "gemini")
+        self.install("copilot")
+        self.assertEqual(qs.find_ai(), "copilot")
+        self.install("codex")
+        self.assertEqual(qs.find_ai(), "codex")
+        self.install("claude")
+        self.assertEqual(qs.find_ai(), "claude")
+        # A command that is there but doesn't answer --version is skipped
+        os.environ["FAKE_AI_WORKING"] = "copilot,gemini"
+        qs.AI_FOUND.clear()
+        self.assertEqual(qs.find_ai(), "copilot")
+
+    def test_find_ai_is_kept_and_looks_again_a_minute_after_finding_none(self):
+        clock = [1000.0]
+        patch = mock.patch.object(qs.time, "monotonic", lambda: clock[0])
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.assertIsNone(qs.find_ai())
+        for tool in ("codex", "gemini"):
+            (self.bin / tool).write_text(FAKE_TOOL.format(py=sys.executable))
+            (self.bin / tool).chmod(0o755)
+        clock[0] += 30
+        self.assertIsNone(qs.find_ai())
+        clock[0] += 31
+        self.assertEqual(qs.find_ai(), "codex")
+        (self.bin / "codex").unlink()
+        clock[0] += 600
+        self.assertEqual(qs.find_ai(), "codex")
+
+    def test_env_overrides_name_the_command_and_tool(self):
+        other = self.dir / "other"
+        other.mkdir()
+        (other / "gemini").write_text(FAKE_TOOL.format(py=sys.executable))
+        (other / "gemini").chmod(0o755)
+        os.environ["QUIZ_AI_CMD"] = json.dumps([str(other / "gemini")])
+        os.environ["QUIZ_AI"] = "gemini"
+        self.assertEqual(qs.find_ai(), "gemini")
+        self.assertEqual(qs.run_ai("hi"), '{"images": ["https://img.example/a.jpg"]}')
+        self.assertEqual(self.calls()[-1][1:3], ["-p", "hi"])
+        del os.environ["QUIZ_AI_CMD"], os.environ["QUIZ_AI"]
+        os.environ["QUIZ_CLAUDE_CMD"] = json.dumps(FAKE)
+        self.assertEqual(qs.find_ai(), "claude")
+        os.environ["QUIZ_CLAUDE_CMD"] = json.dumps(["/no/such/claude"])
+        self.assertIsNone(qs.find_ai())
+
+    def test_run_ai_builds_each_tools_command(self):
+        pic = self.dir / "pics" / "a.jpg"
+        pic.parent.mkdir()
+        pic.write_bytes(b"x")
+        answer = '{"images": ["https://img.example/a.jpg"]}'
+
+        def run(tool, **kw):
+            self.install(tool)
+            for other in set(qs.AI_TOOLS) - {tool}:
+                (self.bin / other).unlink(missing_ok=True)
+            qs.AI_FOUND.clear()
+            self.assertEqual(qs.run_ai("PROMPT", system="SYS", **kw), answer)
+            return self.calls()[-1][1:]
+
+        # Claude: tools from the needs, the tier's model, its own system prompt
+        cmd = run("claude", need=("web",), tier="small", effort="low")
+        self.assertEqual(cmd[:2], ["-p", "PROMPT"])
+        for flag in ("--strict-mcp-config", "--no-session-persistence"):
+            self.assertIn(flag, cmd)
+        self.assertEqual(cmd[cmd.index("--output-format") + 1], "json")
+        self.assertEqual(cmd[cmd.index("--setting-sources") + 1], "project,local")
+        self.assertEqual(cmd[cmd.index("--model") + 1], "haiku")
+        self.assertEqual(cmd[cmd.index("--effort") + 1], "low")
+        self.assertEqual(cmd[cmd.index("--system-prompt") + 1], "SYS")
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "WebFetch,WebSearch")
+        self.assertNotIn("--permission-mode", cmd)
+        cmd = run("claude", need=("read",), tier="mid", dirs=(pic.parent,), images=(pic,))
+        self.assertEqual(cmd[cmd.index("--model") + 1], "sonnet")
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "Read")
+        self.assertEqual(cmd[cmd.index("--add-dir") + 1], str(pic.parent))
+        cmd = run("claude", need=("read", "write"), tier="strong")
+        self.assertEqual(cmd[cmd.index("--model") + 1], "opus")
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "Edit,Read,Write")
+        self.assertEqual(cmd[cmd.index("--permission-mode") + 1], "acceptEdits")
+        cmd = run("claude", need=("read", "write"), files=("themes/x.js",))
+        self.assertIn("Write(themes/x.js)", cmd)
+        self.assertIn("Edit(themes/x.js)", cmd)
+        self.assertNotIn("--permission-mode", cmd)
+        cmd = run("claude")
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "")
+        self.assertNotIn("--model", cmd)
+
+        # ChatGPT: exec in a sandbox, the answer read from the -o file, the system prompt in front
+        cmd = run("codex", need=("web",), tier="small", effort="low")
+        self.assertEqual(cmd[:2], ["--search", "exec"])
+        for flag in ("--skip-git-repo-check", "--ephemeral"):
+            self.assertIn(flag, cmd)
+        self.assertEqual(cmd[cmd.index("--sandbox") + 1], "read-only")
+        self.assertIn("-o", cmd)
+        self.assertEqual(cmd[cmd.index("-c") + 1], 'model_reasoning_effort="low"')
+        self.assertNotIn("--model", cmd)
+        self.assertNotIn("-m", cmd)
+        self.assertEqual(cmd[-2:], ["--", "SYS\n\nPROMPT"])
+        cmd = run("codex", need=("read",), tier="mid", dirs=(pic.parent,), images=(pic,))
+        self.assertNotIn("--search", cmd)
+        self.assertEqual(cmd[cmd.index("-i") + 1], str(pic))
+        cmd = run("codex", need=("read", "write"))
+        self.assertEqual(cmd[cmd.index("--sandbox") + 1], "workspace-write")
+        self.assertNotIn("-c", cmd)
+
+        # Copilot: silent prompt mode, auto model, files attached
+        cmd = run("copilot", need=("read",), tier="mid", effort="low", dirs=(pic.parent,), images=(pic,))
+        self.assertEqual(cmd[:2], ["-p", "SYS\n\nPROMPT"])
+        for flag in ("-s", "--no-ask-user"):
+            self.assertIn(flag, cmd)
+        self.assertEqual(cmd[cmd.index("--model") + 1], "auto")
+        self.assertEqual(cmd[cmd.index("--attachment") + 1], str(pic))
+        self.assertEqual(cmd[cmd.index("--add-dir") + 1], str(pic.parent))
+        self.assertNotIn("--allow-tool=write", cmd)
+        cmd = run("copilot", need=("read", "write"))
+        self.assertIn("--allow-tool=write", cmd)
+        self.assertEqual(cmd[cmd.index("--add-dir") + 1], str(qs.ROOT))
+        self.assertNotIn("--model", cmd)
+
+        # Gemini: JSON output, the tier's model, pictures as @ references
+        cmd = run("gemini", need=("read",), tier="small", effort="low", dirs=(pic.parent,), images=(pic,))
+        self.assertEqual(cmd[0], "-p")
+        self.assertTrue(cmd[1].startswith("SYS\n\nPROMPT"))
+        self.assertIn("@" + str(pic), cmd[1])
+        self.assertEqual(cmd[cmd.index("-o") + 1], "json")
+        self.assertEqual(cmd[cmd.index("-m") + 1], "flash-lite")
+        self.assertEqual(cmd[cmd.index("--include-directories") + 1], str(pic.parent))
+        self.assertNotIn("--approval-mode", cmd)
+        cmd = run("gemini", need=("web",), tier="mid")
+        self.assertEqual(cmd[cmd.index("-m") + 1], "flash")
+        self.assertEqual(cmd[cmd.index("--approval-mode") + 1], "yolo")
+        cmd = run("gemini", need=("write",), tier="strong")
+        self.assertEqual(cmd[cmd.index("-m") + 1], "pro")
+        self.assertEqual(cmd[cmd.index("--approval-mode") + 1], "yolo")
+
+    def test_run_ai_without_tool_is_503(self):
+        with self.assertRaises(qs.ApiError) as ctx:
+            qs.run_ai("hi")
+        self.assertEqual(ctx.exception.status, 503)
+        self.assertEqual(str(ctx.exception), "No AI helper was found on this computer.")
+
+    def test_run_ai_missing_capability_is_501(self):
+        self.install("copilot")
+        with self.assertRaises(qs.ApiError) as ctx:
+            qs.run_ai("hi", need=("web",))
+        self.assertEqual(ctx.exception.status, 501)
+        self.assertEqual(str(ctx.exception), "Copilot can't search the web here.")
+        self.assertEqual(self.calls(), [])
+
+    def test_model_fallback_retries_once_without_model(self):
+        os.environ["FAKE_AI_MODE"] = "no-model"
+        for tool in ("claude", "gemini", "copilot", "codex"):
+            self.install(tool)
+            self.log.unlink(missing_ok=True)
+            self.assertEqual(qs.run_ai("hi", tier="strong", effort="low"), '{"images": ["https://img.example/a.jpg"]}')
+            first, second = self.calls()
+            self.assertTrue({"--model", "-m", "-c", "--effort"} & set(first))
+            self.assertFalse({"--model", "-m", "-c", "--effort"} & set(second))
+            (self.bin / tool).unlink()
+        # A JSON error naming the model also falls back
+        os.environ["FAKE_AI_MODE"] = "json-error"
+        self.install("claude")
+        self.log.unlink(missing_ok=True)
+        with self.assertRaises(qs.ApiError) as ctx:
+            qs.run_ai("hi", tier="strong")
+        self.assertEqual(len(self.calls()), 2)
+        self.assertIn("The AI helper reported an error", str(ctx.exception))
+
+    def test_other_errors_do_not_retry(self):
+        os.environ["FAKE_AI_MODE"] = "fail"
+        self.install("claude")
+        with self.assertRaises(qs.ApiError) as ctx:
+            qs.run_ai("hi", tier="strong", effort="low")
+        self.assertEqual(ctx.exception.status, 502)
+        self.assertIn("The AI helper stopped with an error", str(ctx.exception))
+        self.assertIn("rate limit", str(ctx.exception))
+        self.assertEqual(len(self.calls()), 1)
+        # A model error without a model to drop is not retried, and a retry is never retried
+        os.environ["FAKE_AI_MODE"] = "always-model"
+        for kw, runs in (({}, 1), ({"tier": "strong", "effort": "low"}, 2)):
+            self.log.unlink()
+            with self.assertRaises(qs.ApiError) as ctx:
+                qs.run_ai("hi", **kw)
+            self.assertEqual(ctx.exception.status, 502)
+            self.assertEqual(len(self.calls()), runs)
+
+    def test_a_slow_tool_says_the_ai_helper_took_too_long(self):
+        self.install("claude")
+        qs.find_ai()
+        with mock.patch.object(qs.subprocess, "run", side_effect=qs.subprocess.TimeoutExpired("claude", 1)):
+            with self.assertRaises(qs.ApiError) as ctx:
+                qs.run_ai("hi")
+        self.assertEqual(ctx.exception.status, 504)
+        self.assertEqual(str(ctx.exception), "The AI helper took too long to answer. Please try again.")
+
+    def test_status_reports_ai_and_capabilities(self):
+        status = self.app.status()
+        self.assertEqual(status, {"ok": True, "ai": None, "ai_name": None, "can": [], "tmdb": False})
+        self.install("copilot")
+        status = self.app.status()
+        self.assertEqual((status["ai"], status["ai_name"], status["can"]), ("copilot", "Copilot", ["read", "write"]))
+        self.assertNotIn("claude", status)
+        self.install("claude")
+        self.assertEqual(self.app.status()["can"], ["read", "web", "write"])
+
+    def test_web_images_uses_the_small_tier(self):
+        self.install("claude")
+        self.app.web_images("still", "Jaws", "")
+        cmd = self.calls()[-1]
+        self.assertEqual(cmd[cmd.index("--model") + 1], "haiku")
+        self.assertEqual(cmd[cmd.index("--effort") + 1], "low")
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "WebFetch,WebSearch")
+        self.install("copilot")
+        (self.bin / "claude").unlink()
+        qs.AI_FOUND.clear()
+        with self.assertRaises(qs.ApiError) as ctx:
+            self.app.web_images("still", "Jaws", "")
+        self.assertEqual(ctx.exception.status, 501)
+
+    def test_messages_say_ai_helper(self):
+        self.install("claude")
+        os.environ["FAKE_AI_ANSWER"] = "not json"
+        with self.assertRaises(qs.ApiError) as ctx:
+            self.app.web_images("still", "Jaws", "")
+        self.assertEqual(str(ctx.exception), "The AI helper did not answer in the expected format. Please try again.")
+        source = (qs.ROOT / "quiz-server.py").read_text()
+        self.assertNotRegex(source, r'ApiError\(\d+, f?"[^"]*Claude')
 
 
 if __name__ == "__main__":
