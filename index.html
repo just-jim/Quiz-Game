@@ -1585,6 +1585,8 @@ function aiHelpHtml() {
 }
 // Old drafts from the write-it-yourself flow open on their questions, with their categories to go back to
 function upgradeEditor(ed) {
+  // Jeopardy levels that were loading before a reload are asked again
+  Object.values(ed.sugg || {}).forEach((st) => Object.values((st && st.jeo) || {}).forEach((lv) => { if (lv) lv.loading = false; }));
   const manual = ed.mode === 'manual' || ed.step === 'names';
   if (ed.mode === 'manual' || (ed.mode === 'surprise' && ed.step === 'mode' && !AI_OK())) ed.mode = 'together';
   if (manual) {
