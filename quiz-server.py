@@ -1393,7 +1393,7 @@ FIGURE_NOTE = (" It is a silhouettes category: give characters or objects with a
 def question_shape(n):
     return (
         '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "theme" | "still" | "logo" | "zoom" | "figure" | "ballpark" | "choice" (omit for normal), '
-        '"qs": [5 x {"q": "question (omit for music, theme, still, logo, zoom and figure)", "a": "short answer, nothing else", "h": "optional host hint, with any accepted alternatives", '
+        '"qs": [5 x {"q": "question (omit for music, theme, still, logo, zoom and figure)", "a": "short answer, nothing else", "h": "optional host hint (an explanation, never alternatives)", '
         '"closest": true (only for year or big-number answers outside the ballpark category)}]}]}'
     )
 
@@ -1686,7 +1686,20 @@ class App:
             if copied:
                 shutil.rmtree(copied, ignore_errors=True)
             raise
-        return {"id": to_sid, "name": name}
+        out = {"id": to_sid, "name": name}
+        if finished:
+            # Files the copy brought are reused; the missing ones are cut or downloaded
+            saved = self.store.get_set(to_sid)
+            missing = self.save_clips(to_sid, clip_owners(saved))
+            no_picture = self.save_media(to_sid, media_owners(saved))
+            notes = []
+            if missing:
+                notes.append("No clip could be saved for " + ", ".join(missing) + ".")
+            if no_picture:
+                notes.append("No picture could be saved for " + ", ".join(no_picture) + ".")
+            if notes:
+                out["note"] = " ".join(notes)
+        return out
 
     def pick_clip(self, req):
         """A song's preview, or the one the host chose, and where good clips start in it, for the editor to play and adjust."""

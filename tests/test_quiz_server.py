@@ -2514,6 +2514,45 @@ class ContentRuleTests(unittest.TestCase):
             with self.assertRaises(qs.ApiError):
                 self.app.copy_category(*args)
 
+    def test_copy_url_only_categories_into_a_finished_set_saves_their_files(self):
+        root = self.app.store.root
+        cut = []
+        real_cut, real_wav, real_find = qs.cut_clip, qs.preview_wav, qs.find_preview
+        qs.preview_wav = lambda url: PREVIEW_WAV
+        qs.find_preview = lambda term: "https://audio.example/x.m4a"
+        qs.cut_clip = lambda src, start, out, length=None: cut.append(out.name) or Path(out).write_bytes(b"wav")
+        for name, fn in (("cut_clip", real_cut), ("preview_wav", real_wav), ("find_preview", real_find)):
+            self.addCleanup(setattr, qs, name, fn)
+        pics = {"name": "Pics", "type": "still", "qs": [{"a": f"Film {i}", "h": "1999", "img": {"url": f"https://img.example/{i}.jpg"}} for i in range(5)]}
+        tunes = {"name": "Tunes", "type": "theme", "qs": [{"a": f"Show {i}", "clip": {"url": "https://audio.example/x.m4a", "start": 1}} for i in range(5)]}
+        src = self.app.store.save_draft(draft("Wip", [pics, tunes]))
+        target = self.app.store.save_set(sample_set("Target"))
+        out = self.app.copy_category(target, src, 0)
+        self.assertEqual(out, {"id": target, "name": "Pics"})
+        cat = self.app.store.get_set(target)["categories"][-1]
+        self.assertEqual([q["img"]["file"] for q in cat["qs"]], [f"{v}.jpg" for v in qs.VALUES])
+        self.assertTrue((root / target / cat["media"] / "200.jpg").is_file())
+        out = self.app.copy_category(target, src, 1)
+        cat = self.app.store.get_set(target)["categories"][-1]
+        self.assertEqual([q["clip"]["file"] for q in cat["qs"]], [f"{v}.wav" for v in qs.VALUES])
+        self.assertTrue((root / target / cat["clips"] / "200.wav").is_file())
+        self.assertNotIn("note", out)
+        # A picture that can't be downloaded is reported
+        bad = {"name": "Bad", "type": "still", "qs": [{"a": f"B{i}", "h": "x", "img": {"url": f"https://img.example/{i}.jpg"}} for i in range(5)]}
+        bad["qs"][0]["img"]["url"] = "https://img.example/dead.jpg"
+        src2 = self.app.store.save_draft(draft("Wip2", [bad]))
+        real_cached = qs.cached_image
+        def cached(url, *a, **k):
+            if "dead" in url:
+                raise qs.ApiError(502, "no")
+            return real_cached(url, *a, **k)
+        qs.cached_image = cached
+        self.addCleanup(setattr, qs, "cached_image", real_cached)
+        self.assertEqual(self.app.copy_category(target, src2, 0)["note"], "No picture could be saved for B0.")
+
+    def test_question_shape_keeps_alternatives_out_of_the_hint(self):
+        self.assertNotIn("accepted alternatives", qs.question_shape(6))
+
     def test_copy_category_to_a_full_set_is_refused(self):
         src = self.app.store.save_set(self.folder_set("Source", "still", "pics"))
         self.write_files(src, {"pics": ".jpg"})
