@@ -52,7 +52,7 @@ The "Name That Tune" category plays short song clips from the `songs` folder, na
    On other systems, run `python3 quiz-server.py` from the project folder instead.
 3. The game opens in your browser. Keep the small window that started it open while you use it.
 4. In ⚙️ → **Question sets** → **Set**, choose:
-   - **Build it together**: Claude suggests categories, you choose the ones you want, then review and swap any question.
+   - **Build it together**: Claude suggests categories, you choose the ones you want or add your own, then swap in questions from 10 suggestions at each difficulty, and ask for more whenever you like.
    - **Surprise me**: Claude writes the whole quiz without showing you, so you can play too.
    - **Write it yourself**: type all the questions and answers.
 5. In ⚙️ → **Themes**, describe a new look and press **Make theme**.

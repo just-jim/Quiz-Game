@@ -229,10 +229,10 @@
   .ed-ideas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; }
   .ed-idea { text-align: left; background: rgba(255,255,255,0.06); border: 2px solid transparent; border-radius: 10px; padding: 8px 10px; font-size: clamp(12px, 0.85vw, 17px); display: flex; flex-direction: column; gap: 3px; }
   .ed-idea small { color: var(--muted); font-size: 0.85em; }
+  .ed-own { margin-top: 10px; }
+  .ed-own input { flex: 1; max-width: 420px; }
   .ed-idea .ed-badge { align-self: flex-start; }
   .ed-badge { display: inline-block; font-size: 0.75em; font-weight: 600; color: var(--gold); background: rgba(255,209,102,0.12); border-radius: 20px; padding: 0.1em 0.6em; white-space: nowrap; }
-  .ed-row { grid-template-columns: 3em 1.4fr 1fr auto; align-items: start; }
-  .ed-tools { display: flex; flex-direction: column; gap: 4px; }
   .btn.ed-mini { font-size: clamp(11px, 0.7vw, 14px); padding: 0 0.6em; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; height: 2.1em; line-height: 1; white-space: nowrap; }
   .btn.danger { background: rgba(255,107,107,0.25); border-color: var(--bad); }
   .ed-panel {
@@ -240,10 +240,71 @@
     background: var(--panel-2); border: 2px solid var(--gold); border-radius: 14px; padding: 14px 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
     display: flex; flex-direction: column; gap: 6px;
   }
-  .ed-options { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
   .ed-panel h3 { margin: 0 0 6px; font-size: clamp(14px, 1vw, 20px); }
   .ed-option { text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 10px; background: rgba(255,255,255,0.06); border-radius: 8px; padding: 6px 10px; font-size: clamp(12px, 0.8vw, 16px); }
   .ed-option:hover { background: rgba(255,209,102,0.16); }
+  .song-find input { flex: 1; min-width: 0; }
+  .song-hits { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .song-hit { display: flex; gap: 6px; align-items: center; }
+  .song-hit .ed-option { flex: 1; min-width: 0; grid-template-columns: 1fr; }
+  /* Build it together: a category's questions next to the suggestions */
+  .bt-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .btn.bt-tab { font-size: clamp(12px, 0.85vw, 17px); padding: 0.4em 0.9em; }
+  .btn.bt-tab.on { border-color: var(--gold); background: rgba(255,209,102,0.16); color: var(--gold); }
+  .bt-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; height: 58vh; }
+  .bt-col { display: flex; flex-direction: column; min-height: 0; background: rgba(255,255,255,0.05); border-radius: 12px; padding: 10px 12px; }
+  .bt-col h3 { margin: 0 0 6px; font-size: clamp(14px, 1vw, 20px); color: var(--gold); }
+  .bt-col h3 .btn { text-transform: none; }
+  .bt-q-row { display: grid; grid-template-columns: 3em 1fr; gap: 6px; align-items: center; border-top: 1px solid rgba(255,255,255,0.08); padding: 4px 0; }
+  .bt-q-row > .qa-pts { font-size: clamp(12px, 0.8vw, 17px); }
+  .bt-q { display: flex; align-items: center; gap: 8px; min-width: 0; border-radius: 8px; }
+  .bt-q.lifted { background: rgba(255,209,102,0.12); outline: 2px solid var(--gold); box-shadow: 0 8px 20px rgba(0,0,0,0.45); }
+  .bt-q.lifted .trim-grip { color: var(--gold); cursor: grabbing; }
+  .bt-pick { flex: 1; min-width: 0; display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; text-align: left; color: inherit; background: none; border: 2px solid transparent; border-radius: 8px; padding: 5px 6px; font-size: clamp(12px, 0.8vw, 17px); line-height: 1.25; cursor: pointer; }
+  .bt-pick:hover { background: rgba(255,255,255,0.05); }
+  .bt-q.on .bt-pick { border-color: var(--gold); background: rgba(255,209,102,0.12); }
+  .bt-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; margin-bottom: 8px; }
+  .bt-sugg-row { display: flex; align-items: center; gap: 6px; }
+  .bt-sugg { flex: 1; grid-template-columns: 3em 1fr auto; align-items: baseline; }
+  .btn.bt-hide { flex: none; opacity: 0.55; }
+  .btn.bt-preview { flex: none; min-width: 6.2em; }
+  .bt-clip { display: inline-flex; gap: 3px; flex: none; }
+  .bt-clip .bt-preview { min-width: 2.4em; }
+  .bt-clip-none { flex: none; font-size: clamp(11px, 0.7vw, 14px); color: var(--muted); }
+  .btn.bt-preview.on { border-color: var(--gold); color: var(--gold); }
+  .btn.bt-hide:hover { opacity: 1; }
+  .bt-wait { margin: 6px 0; }
+  .modal.trim .trim-list { max-height: 64vh; overflow-y: auto; padding-right: 6px; }
+  .trim-row { display: grid; grid-template-columns: 3.4em 1fr; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+  .trim-grip { display: flex; align-items: center; padding: 6px 2px; color: var(--muted); cursor: grab; touch-action: none; user-select: none; }
+  .trim-grip:not(.ready) { opacity: 0.3; cursor: default; }
+  .trim-grip.ready:hover { color: var(--gold); }
+  .trim-grip svg { width: 14px; height: 20px; fill: currentColor; }
+  .trim-item { display: grid; grid-template-columns: auto minmax(8em, 14em) 1fr auto; gap: 10px; align-items: center; min-width: 0; border-radius: 8px; padding: 0 6px 0 0; }
+  .trim-item.lifted { background: rgba(255,209,102,0.12); outline: 2px solid var(--gold); box-shadow: 0 8px 20px rgba(0,0,0,0.45); }
+  .trim-item.lifted .trim-grip { color: var(--gold); cursor: grabbing; }
+  .trim-song { display: flex; flex-direction: column; min-width: 0; }
+  .trim-song b, .trim-song small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trim-song small { color: var(--muted); }
+  .trim-wave { position: relative; height: 54px; border-radius: 8px; background: rgba(0,0,0,0.3); overflow: hidden; touch-action: none; }
+  .trim-wave.ready { cursor: pointer; }
+  .trim-wave canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .trim-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,0.8); pointer-events: none; z-index: 1; }
+  .trim-sel { position: absolute; top: 0; bottom: 0; background: rgba(255,209,102,0.28); border: 2px solid var(--gold); border-radius: 6px; cursor: grab; box-sizing: border-box; }
+  .trim-sel:active { cursor: grabbing; }
+  .trim-h { position: absolute; top: 0; bottom: 0; width: 10px; cursor: ew-resize; }
+  .trim-h.l { left: -5px; } .trim-h.r { right: -5px; }
+  .trim-h::after { content: ''; position: absolute; top: 30%; bottom: 30%; left: 3px; width: 4px; border-radius: 2px; background: var(--gold); }
+  .trim-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: clamp(11px, 0.75vw, 15px); padding: 0 8px; text-align: center; }
+  .trim-len { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; font-weight: 800; font-variant-numeric: tabular-nums; font-size: clamp(11px, 0.75vw, 15px); color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+  .set-row.draft { grid-template-columns: 1fr auto; border: 1px dashed var(--gold); margin-bottom: 10px; }
+  .bt-steer { margin-bottom: 8px; }
+  .bt-steer input { flex: 1; min-width: 0; }
+  .bt-ptabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  .btn.bt-ptab small { opacity: 0.6; margin-left: 0.3em; font-weight: 400; }
+  .btn.bt-ptab.on { border-color: var(--gold); background: rgba(255,209,102,0.16); color: var(--gold); }
+  .bt-sugg.chosen { border: 2px solid var(--gold); background: rgba(255,209,102,0.16); cursor: default; }
+  .bt-chosen-mark { flex: none; width: 2.1em; text-align: center; color: var(--gold); font-weight: 900; }
   .ed-option b { color: var(--gold); }
   .modal.sets { width: min(1100px, 94vw); }
   .modal.theme { width: min(1000px, 94vw); }
@@ -1152,22 +1213,18 @@ function qaModalHtml() {
   </div>`;
 }
 
-// Six category cards listing every question; editable adds Change and Edit buttons
-function qaGrid(cats, editable = false) {
+// Category cards listing every question
+function qaGrid(cats) {
   return `
       <div class="qa-grid">
-        ${cats.map((cat, c) => `
+        ${cats.map((cat) => `
         <div class="qa-cat">
-          <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)}${editable ? ` <button class="btn ed-mini" data-act="ed-cat" data-c="${c}">✎ Rename</button>` : ''}</h3>
+          <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)}</h3>
           ${cat.qs.map((q, r) => `
-          <div class="qa-row${editable ? ' ed-row' : ''}">
+          <div class="qa-row">
             <span class="qa-pts">${VALUES[r]}</span>
             <span class="qa-q">${cat.type === 'music' ? '🎵 Song clip' : q.q ? esc(q.q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
             <span class="qa-a">${q.a ? esc(q.a) : '<span class="qa-empty">—</span>'}${q.h ? `<small>${esc(q.h)}</small>` : ''}</span>
-            ${editable ? `<span class="ed-tools">
-              <button class="btn ed-mini" data-act="ed-change" data-c="${c}" data-r="${r}" ${CLAUDE_OK ? '' : 'disabled'}>↻ Change</button>
-              <button class="btn ed-mini" data-act="ed-edit" data-c="${c}" data-r="${r}">✎ Edit</button>
-            </span>` : ''}
           </div>`).join('')}
         </div>`).join('')}
       </div>`;
@@ -1179,7 +1236,7 @@ const AI_OK = () => HELPER && CLAUDE_OK;
 const CAT_TYPES = [['', 'Questions'], ['music', '🎵 Song clips'], ['ballpark', '🎯 Closest wins']];
 const blankCat = () => ({ name: '', qs: Array.from({ length: 5 }, () => ({ q: '', a: '' })) });
 const blankCats = () => Array.from({ length: 6 }, blankCat);
-const newEditor = () => ({ step: 'mode', mode: AI_OK() ? 'together' : 'manual', group: '', language: 'English', ideas: [], chosen: [], cats: null, panel: null, name: '', useNow: true, busy: '', error: '', result: null });
+const newEditor = () => ({ step: 'mode', mode: AI_OK() ? 'together' : 'manual', group: '', language: 'English', ideas: [], chosen: [], cats: null, panel: null, tab: 0, sugg: {}, name: '', busy: '', error: '', result: null });
 
 function editorHtml() {
   const e = ED;
@@ -1219,16 +1276,18 @@ function editorHtml() {
           <b>${esc(idea.name)}</b> ${typeBadge(idea.type)}
           ${idea.example && idea.example.q ? `<small>${esc(idea.example.q)} → ${esc(idea.example.a)}</small>` : ''}
         </button>`).join('')}
-      </div>`;
+      </div>
+      <div class="row ed-own"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40"><button class="btn" data-act="ed-own-add">${PLUS}Add category</button></div>`;
     actions = `<button class="btn" data-act="ed-back" data-to="mode">← Back</button><button class="btn" data-act="ed-more">More ideas</button><span class="spacer"></span>
       <button class="btn primary" data-act="ed-draft" ${e.chosen.length >= SET_CAT_MIN && e.chosen.length <= SET_CAT_MAX ? '' : 'disabled'}>Draft the questions ▶</button>`;
   } else if (e.step === 'questions') {
-    body = qaGrid(e.cats, true) + (e.panel ? panelHtml() : '');
-    actions = `<button class="btn" data-act="ed-back" data-to="${e.editId ? 'view' : e.mode === 'manual' ? 'names' : 'cats'}">← ${e.editId ? 'Back without saving' : 'Back to categories'}</button><span class="spacer"></span><button class="btn primary" data-act="ed-to-save">Save this set ▶</button>`;
+    body = btHtml() + (e.panel ? panelHtml() : '');
+    actions = e.editId && e.auto
+      ? `<span class="spacer"></span><span class="row ed-autosave-box">${autosaveHtml()}</span>`
+      : `${e.editId ? '' : `<button class="btn" data-act="ed-back" data-to="${e.mode === 'manual' ? 'names' : 'cats'}">← Back to categories</button>`}<span class="spacer"></span><button class="btn primary" data-act="ed-to-save">Save this set ▶</button>`;
   } else if (e.step === 'save') {
     body = `
-      <label class="ed-field ed-short">Name of the set <input type="text" data-ed="name" value="${esc(e.name)}" maxlength="60"></label>
-      ${HELPER || window.showDirectoryPicker ? `<label class="ed-check"><input type="checkbox" data-ed="useNow" ${e.useNow ? 'checked' : ''}> Play this set now (starts a new game)</label>` : ''}`;
+      <label class="ed-field ed-short">Name of the set <input type="text" data-ed="name" value="${esc(e.name)}" maxlength="60"></label>`;
     actions = `<button class="btn" data-act="ed-back" data-to="questions">← Back</button><span class="spacer"></span><button class="btn primary" data-act="ed-save">Save ▶</button>`;
   } else if (e.step === 'surprise-done') {
     body = `
@@ -1249,6 +1308,335 @@ function editorHtml() {
       ${e.busy ? busyNote(e.busy) : ''}
     </div>
   </div>`;
+}
+
+// The questions step shows each category's questions next to its suggestions
+const btView = () => !!(ED && ED.cats);
+// One category's questions next to the suggestions for it: Claude's when it is available, and any the host writes
+function btHtml() {
+  const e = ED, c = e.tab || 0, cat = e.cats[c], music = cat.type === 'music', st = suggState(c), pt = e.ptab || VALUES[0];
+  listChosen(c);
+  const chosen = cat.qs[VALUES.indexOf(pt)];
+  const qText = (q) => music ? `🎵 ${esc(q.a)}` : esc(q.q);
+  const aText = (q) => music ? esc(q.h || '') : esc(q.a);
+  // Songs get a button that plays a 30-second preview
+  const listen = (q) => {
+    if (!music || !q.a) return '';
+    const key = `${q.a} ${q.h || ''}`.trim(), on = PREVIEW.key === key;
+    return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="bt-preview" data-song="${esc(key)}" title="Play a 30-second preview" aria-label="Play a 30-second preview">${on ? (PREVIEW.audio ? '■ Stop' : '…') : '▶ Listen'}</button>`;
+  };
+  // A song in the quiz shows its 2-second clip, which can be heard, nudged earlier or later, or swapped for another part
+  const clipTools = (q, r) => {
+    if (!music || !q.a) return '';
+    if (!HELPER) return listen(q);
+    const cl = q.clip, key = `clip:${c}:${r}`, on = PREVIEW.key === key;
+    if (!cl) return CLIP_FAIL[songTerm(q)] ? `<span class="bt-clip-none" title="${esc(CLIP_FAIL[songTerm(q)])}">No clip</span><button class="btn ed-mini" data-act="clip-retry" data-r="${r}" title="Try again">↻ Try again</button>`
+      : '<span class="bt-clip-none">Finding the clip…</span>';
+    return `<span class="bt-clip">
+      <button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="clip-play" data-r="${r}" title="Play the clip">${on ? '■' : '▶'}</button>
+      <button class="btn ed-mini" data-act="clip-nudge" data-r="${r}" data-d="-0.5" title="Half a second earlier" ${cl.url ? '' : 'disabled'}>‹</button>
+      <button class="btn ed-mini" data-act="clip-nudge" data-r="${r}" data-d="0.5" title="Half a second later" ${cl.url ? '' : 'disabled'}>›</button>
+      <button class="btn ed-mini" data-act="clip-next" data-r="${r}" title="Another part of the song">↻</button>
+    </span>`;
+  };
+  return `
+    <div class="bt-tabs">${e.cats.map((k, i) => `<button class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${esc(k.name)}</button>`).join('')}</div>
+    <div class="bt-cols">
+      <div class="bt-col">
+        <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)} <button class="btn ed-mini" data-act="ed-cat" data-c="${c}">✎ Rename</button>${music && e.editId && HELPER ? ` <button class="btn ed-mini" data-act="ed-trim" title="Trim this set's song clips">✂ Song clips</button>` : ''}</h3>
+        ${cat.qs.map((q, r) => `
+        <div class="bt-q-row" data-qrow="${r}">
+        <span class="qa-pts">${VALUES[r]}</span>
+        <div class="bt-q${VALUES[r] === pt ? ' on' : ''}${edRowDrag && edRowDrag.c === c && edRowDrag.r === r ? ' lifted' : ''}">
+          <span class="trim-grip bt-grip${e.panel || e.busy ? '' : ' ready'}" data-bt-grip="${r}" title="Drag to change its points">${GRIP_ICON}</span>
+          <button class="bt-pick" data-act="bt-ptab" data-v="${VALUES[r]}">
+            <span class="qa-q">${q.a ? qText(q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
+            <span class="qa-a">${q.a ? aText(q) : ''}${!music && q.h ? `<small>${esc(q.h)}</small>` : ''}</span>
+          </button>
+          ${clipTools(q, r)}
+          <button class="btn ed-mini" data-act="ed-edit" data-c="${c}" data-r="${r}">✎ Edit</button>
+        </div>
+        </div>`).join('')}
+      </div>
+      <div class="bt-col">
+        <h3>Suggestions</h3>
+        <div class="bt-ptabs">${VALUES.map((v) => `<button class="btn ed-mini bt-ptab${pt === v ? ' on' : ''}" data-act="bt-ptab" data-v="${v}">${v} <small>${st.list.filter((o) => o.points === v).length}</small></button>`).join('')}</div>
+        <div class="bt-list">
+          ${st.list.map((o, i) => o.points !== pt ? '' : `
+          <div class="bt-sugg-row">
+            <button class="ed-option bt-sugg${sameQuestion(o, chosen) ? ' chosen' : ''}" data-act="bt-use" data-i="${i}">
+              <span class="qa-pts">${o.points}</span><span>${qText(o)}</span><b>${aText(o)}</b>
+            </button>
+            ${listen(o)}
+            ${sameQuestion(o, chosen) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : `<button class="btn ed-mini bt-hide" data-act="bt-hide" data-i="${i}" title="Not wanted" aria-label="Not wanted">✕</button>`}
+          </div>`).join('')}
+          ${st.loading ? '<p class="muted bt-wait">Claude is thinking of suggestions…</p>' : ''}
+          ${errorNote(st.error)}
+        </div>
+        ${AI_OK() ? `<div class="row bt-steer"><input type="text" data-steer value="${esc(st.steer || '')}" maxlength="300" placeholder="Steer the suggestions, for example: ${esc(steerExample(c))}"><button class="btn" data-act="bt-steer" ${st.loading ? 'disabled' : ''}>↻ Suggest</button></div>` : ''}
+        <div class="row">${AI_OK() ? `<button class="btn" data-act="bt-more" ${st.loading ? 'disabled' : ''}>↻ ${st.asked ? 'More suggestions' : 'Suggestions from Claude'}</button>` : ''}${music ? '<button class="btn" data-act="song-open">🔎 Add a song</button>' : '<button class="btn" data-act="bt-write">✎ Write one</button>'}</div>
+      </div>
+    </div>`;
+}
+
+// A question copied into the suggestions has no saved file, which another song may take; a song keeps its chosen part
+const unfiled = (q) => q.clip && q.clip.url ? { ...q, clip: { url: q.clip.url, start: q.clip.start } } : (({ clip, ...rest }) => rest)(q);
+const questionKey = (q) => `${q.q || ''}|${q.a || ''}`.trim().toLowerCase();
+const sameQuestion = (a, b) => !!(a && b && b.a && questionKey(a) === questionKey(b));
+// Each question in the quiz is also in the suggestions of its difficulty, where it shows as the chosen one
+function listChosen(c) {
+  const cat = ED.cats[c], st = suggState(c);
+  cat.qs.forEach((q, r) => {
+    if (q.a && !st.list.some((o) => o.points === VALUES[r] && sameQuestion(o, q))) st.list.push({ ...unfiled(q), points: VALUES[r] });
+  });
+  sortSuggestions(st);
+}
+// Dragging a question by its handle moves it to other points; its place in the suggestions moves with it
+let edRowDrag = null;
+function moveQuestion(c, from, to) {
+  const qs = ED.cats[c].qs, st = suggState(c), order = qs.map((_, r) => r);
+  order.splice(to, 0, order.splice(from, 1)[0]);
+  // The suggestion each question shows as chosen takes its new points
+  const marks = order.map((old) => st.list.find((o) => o.points === VALUES[old] && sameQuestion(o, qs[old])));
+  marks.forEach((o, r) => { if (o) o.points = VALUES[r]; });
+  const moved = order.map((old) => qs[old]);
+  qs.splice(0, qs.length, ...moved);
+  sortSuggestions(st);
+}
+document.addEventListener('pointerdown', (e) => {
+  const grip = ED && !ED.panel && !ED.busy && !edRowDrag && e.button === 0 && e.target.closest && e.target.closest('.bt-grip.ready');
+  if (!grip) return;
+  e.preventDefault();
+  stopPreview();
+  edRowDrag = { c: ED.tab || 0, r: +grip.dataset.btGrip, moved: false };
+  render();
+});
+document.addEventListener('pointermove', (e) => {
+  const d = edRowDrag; if (!d || !ED) return;
+  const rows = [...document.querySelectorAll('.bt-q-row[data-qrow]')];
+  let to = 0;
+  rows.forEach((row, i) => { if (e.clientY >= row.getBoundingClientRect().top) to = i; });
+  if (to === d.r) return;
+  moveQuestion(d.c, d.r, to);
+  d.r = to; d.moved = true;
+  render();
+});
+const endEdRowDrag = () => {
+  const d = edRowDrag; if (!d) return;
+  edRowDrag = null;
+  // The moved question's difficulty opens in the suggestions
+  if (d.moved && ED) { ED.ptab = VALUES[d.r]; keepEditor(); }
+  render();
+};
+document.addEventListener('pointerup', endEdRowDrag);
+document.addEventListener('pointercancel', endEdRowDrag);
+// Makes suggestion i the question at its difficulty; the one it replaces stays in the list
+function useSuggestion(i) {
+  const c = ED.tab || 0, cat = ED.cats[c], o = suggState(c).list[i], r = VALUES.indexOf(o.points);
+  if (r < 0 || sameQuestion(o, cat.qs[r])) return;
+  const { points, ...q } = o;
+  cat.qs[r] = { ...q };
+}
+
+// Song clips in the editor: the helper finds each song's preview and good 2-second starts in it.
+// Starts and length are kept on the question only while editing; the helper keeps just the chosen start.
+const CLIP_FAIL = {};
+let clipBusy = false, clipRetry = null;
+const songTerm = (q) => `${q.a} ${q.h || ''}`.trim();
+// Asks the helper for the clip of one song at a time that has none yet, the open category first
+async function fillClips() {
+  if (clipBusy || !HELPER || !btView()) return;
+  const order = [ED.tab || 0, ...ED.cats.map((_, c) => c).filter((c) => c !== (ED.tab || 0))];
+  let want = null;
+  for (const c of order) {
+    const cat = ED.cats[c];
+    if (cat.type !== 'music') continue;
+    const q = cat.qs.find((x) => x.a && !x.clip && !CLIP_FAIL[songTerm(x)]);
+    if (q) { want = q; break; }
+  }
+  if (!want) return;
+  const ed = ED;
+  clipBusy = true;
+  try {
+    const out = await api('POST', 'clips/pick', { term: songTerm(want) });
+    want.clip = { url: out.url, start: out.start };
+    want.clipStarts = out.starts; want.clipLen = out.duration;
+  } catch (err) {
+    CLIP_FAIL[songTerm(want)] = err.message;
+    // A retry the host asked for says why it failed again
+    if (clipRetry === songTerm(want)) toast(err.message);
+  }
+  if (clipRetry === songTerm(want)) clipRetry = null;
+  clipBusy = false;
+  if (ED !== ed) { fillClips(); return; }
+  keepEditor();
+  if (!ED.panel) render();
+  fillClips();
+}
+// Plays the 2 seconds of question r's clip in the open category
+function playClipAt(r) {
+  const cat = ED.cats[ED.tab || 0], q = cat.qs[r], cl = q.clip, key = `clip:${ED.tab || 0}:${r}`;
+  if (PREVIEW.key === key) { stopPreview(); previewRender(); return; }
+  stopPreview();
+  if (!cl) return;
+  const src = cl.url || (ED.editId && cat.clips && cl.file ? `question-sets/${ED.editId}/${cat.clips}/${cl.file}` : '');
+  if (!src) return;
+  const audio = new Audio(src);
+  audio.volume = 0;
+  PREVIEW.key = key; PREVIEW.audio = audio;
+  const end = () => { if (PREVIEW.audio === audio) { stopPreview(); previewRender(); } };
+  audio.addEventListener('loadedmetadata', () => { if (cl.url) audio.currentTime = cl.start; });
+  audio.addEventListener('playing', () => { easeAudio(audio, cl.url ? cl.start : 0, cl.url ? trimLen(cl) : audio.duration || 6.5); setTimeout(end, cl.url ? trimLen(cl) * 1000 : 6500); }, { once: true });
+  audio.addEventListener('ended', end);
+  audio.play().catch(() => { end(); toast("The clip couldn't play"); });
+  previewRender();
+}
+
+// Song previews: a 30-second clip found through the iTunes search, played in the page
+const PREVIEW = { key: null, audio: null };
+const previewCache = {};
+function stopPreview() {
+  if (PREVIEW.audio) PREVIEW.audio.pause();
+  PREVIEW.key = null; PREVIEW.audio = null;
+}
+// The preview address for a song and artist, or '' when the search finds none
+// Songs from the Apple music search: null when the search couldn't be reached
+function itunesSearch(term, limit) {
+  return new Promise((resolve) => {
+    const cb = `quizPreview${Date.now()}${Math.floor(Math.random() * 1000)}`, tag = document.createElement('script');
+    const done = (list) => { delete window[cb]; tag.remove(); clearTimeout(timer); resolve(list); };
+    const timer = setTimeout(() => done(null), 8000);
+    window[cb] = (data) => done(((data && data.results) || []).filter((x) => x.trackName).map((x) => ({ song: x.trackName, artist: x.artistName || '', preview: x.previewUrl || '' })));
+    tag.onerror = () => done(null);
+    tag.src = `https://itunes.apple.com/search?media=music&entity=song&limit=${limit}&term=${encodeURIComponent(term)}&callback=${cb}`;
+    document.head.appendChild(tag);
+  });
+}
+async function findPreview(term) {
+  if (!(term in previewCache)) previewCache[term] = ((await itunesSearch(term, 3)) || []).map((x) => x.preview).find(Boolean) || '';
+  return previewCache[term];
+}
+const previewRender = () => { if (ED && !ED.panel) render(); };
+async function playPreview(key) {
+  if (PREVIEW.key === key) { stopPreview(); previewRender(); return; }
+  stopPreview();
+  PREVIEW.key = key; previewRender();
+  const url = await findPreview(key);
+  if (PREVIEW.key !== key) return;
+  if (!url) { PREVIEW.key = null; previewRender(); toast('No preview found for that song'); return; }
+  const audio = new Audio(url);
+  PREVIEW.audio = audio;
+  audio.addEventListener('ended', () => { if (PREVIEW.audio === audio) { stopPreview(); previewRender(); } });
+  audio.play().catch(() => { if (PREVIEW.audio === audio) { stopPreview(); previewRender(); toast("The preview couldn't play"); } });
+  previewRender();
+}
+
+// An example direction for the steering box: one for songs, one for estimates, and a different one for each other category
+function steerExample(c) {
+  const cat = ED.cats[c];
+  if (cat.type === 'music') return 'songs from the 90s and 2000s';
+  if (cat.type === 'ballpark') return 'numbers about space, sizes and distances';
+  const ideas = ['fewer dates, more surprising facts', 'questions the younger players can answer too', 'harder ones for the trivia fans',
+    'more about Greece', 'things from the last 20 years', 'funnier, more light-hearted questions', 'everyday things everyone has seen'];
+  const n = ED.cats.slice(0, c).filter((k) => !k.type).length;
+  return ideas[n % ideas.length];
+}
+
+// Kept in this browser: the unfinished new set, and each saved set's suggestions
+const DRAFT_KEY = 'dinnerQuiz.draft', suggKey = (id) => `dinnerQuiz.sugg.${id}`;
+// The suggestions of every category, by category name, ready to store
+const suggToStore = () => (ED.cats || []).map((cat, c) => {
+  const st = ED.sugg[c] || {};
+  return { name: cat.name, list: st.list || [], hidden: st.hidden || [], steer: st.steer || '' };
+}).filter((x) => x.list.length || x.hidden.length || x.steer);
+// Stored suggestions matched to the categories by name; a category with some is not asked again
+function suggFromStore(stored, cats) {
+  const out = {};
+  (cats || []).forEach((cat, c) => {
+    const x = (stored || []).find((k) => k.name === cat.name);
+    if (x) out[c] = { list: x.list || [], hidden: x.hidden || [], steer: x.steer || '', loading: false, asked: !!(x.list || []).length, error: '' };
+  });
+  return out;
+}
+const readStore = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
+const loadDraft = () => readStore(DRAFT_KEY);
+let keepTimer = null;
+// Stores the editor's work shortly after each change: a new set as the draft, a saved set's suggestions under its id
+function keepEditor() {
+  scheduleAutosave();
+  clearTimeout(keepTimer);
+  const ed = ED;
+  keepTimer = setTimeout(() => {
+    try {
+      const sugg = (ed.cats || []).map((cat, c) => ({ name: cat.name, list: (ed.sugg[c] || {}).list || [], hidden: (ed.sugg[c] || {}).hidden || [], steer: (ed.sugg[c] || {}).steer || '' }))
+        .filter((x) => x.list.length || x.hidden.length || x.steer);
+      if (ed.editId) { if (ed.cats) localStorage.setItem(suggKey(ed.editId), JSON.stringify(sugg)); }
+      else if (ed.mode !== 'surprise' && (ed.step !== 'mode' || ed.group.trim())) {
+        const { panel, busy, error, result, sugg: _, ...keep } = ed;
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...keep, sugg, saved: localStamp() }));
+      }
+    } catch (e) { /* Browser storage full */ }
+  }, 300);
+}
+// Opens the draft where it was left
+function continueDraft() {
+  const d = loadDraft();
+  if (!d) return;
+  const { sugg, saved, ...rest } = d;
+  ED = { ...newEditor(), ...rest, sugg: suggFromStore(sugg, rest.cats), panel: null, busy: '', error: '' };
+  qaModal = 3; render(); fillSuggestions();
+}
+
+// Suggestions from easiest to hardest
+const sortSuggestions = (st) => st.list.sort((x, y) => x.points - y.points);
+// Suggestions for each category: { list, hidden (not wanted), steer (the host's direction), loading, asked, error }
+const suggState = (c) => ED.sugg[c] || (ED.sugg[c] = { list: [], hidden: [], loading: false, asked: false, error: '' });
+const SUGGESTIONS_FIRST = 10;
+// Asks for the first 10 suggestions at each difficulty of each category, one category at a time, the open one first
+function fillSuggestions() {
+  // Writing a set by hand gets suggestions only when the host asks
+  if (!btView() || !AI_OK() || (ED.mode !== 'together' && !ED.editId)) return;
+  if (ED.cats.some((_, c) => suggState(c).loading)) return;
+  const order = [ED.tab || 0, ...ED.cats.map((_, c) => c).filter((c) => c !== (ED.tab || 0))];
+  const next = order.find((c) => !suggState(c).asked);
+  if (next === undefined) return;
+  askSuggestions(next, SUGGESTIONS_FIRST);
+  fillSuggestions();
+}
+async function askSuggestions(c, count, points) {
+  const ed = ED, st = suggState(c), cat = ED.cats[c];
+  st.loading = true; st.asked = true; st.error = ''; st.pending = { count, ...(points ? { points } : {}) };
+  if (!ED.panel) render();
+  try {
+    const avoid = [...cat.qs, ...st.list, ...st.hidden].map((q) => q.q || q.a).filter(Boolean);
+    const options = (await api('POST', 'ai/suggestions', { ...edRequest(), category: { name: cat.name, type: cat.type }, count, avoid, ...(points ? { points } : {}), ...(st.steer && st.steer.trim() ? { steer: st.steer.trim() } : {}) })).options;
+    const seen = new Set([...cat.qs, ...st.list, ...st.hidden].map((q) => String(q.q || q.a).trim().toLowerCase()));
+    // New suggestions go first within their difficulty
+    st.list.unshift(...options.filter((o) => !seen.has(String(o.q || o.a).trim().toLowerCase())));
+    sortSuggestions(st);
+  } catch (err) { st.error = err.message; }
+  st.loading = false; delete st.pending;
+  if (ED !== ed) return;
+  keepEditor();
+  // An open edit panel keeps what is being typed; the list shows when it closes
+  if (!ED.panel) render();
+  fillSuggestions();
+}
+
+// The question typed in the side panel, or null when it lacks the question or the answer.
+// The question and the hint keep their line breaks; the answer is one line.
+function panelQuestion(cat) {
+  const lines = (v) => v.split('\n').map((l) => l.trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  const val = (k) => {
+    const el = document.querySelector(`[data-panel="${k}"]`);
+    if (!el) return undefined;
+    if (el.type === 'checkbox') return el.checked;
+    return k === 'q' || k === 'h' ? lines(el.value) : el.value.replace(/\s*\n\s*/g, ' ').trim();
+  };
+  const q = { ...(cat.type === 'music' ? {} : { q: val('q') }), a: val('a') };
+  if (val('h')) q.h = val('h');
+  if (val('closest')) q.closest = true;
+  return !q.a || (cat.type !== 'music' && !q.q) ? null : q;
 }
 
 // Side panel for changing or editing one question
@@ -1292,14 +1680,28 @@ function panelHtml() {
 // Question sets list state
 let SETS = { list: [], busy: '', error: '', done: '', renaming: null, deleting: null };
 
+// The unfinished new set, shown above the saved ones
+function draftRow() {
+  const d = loadDraft();
+  if (!d) return '';
+  const where = { mode: 'describing the players', cats: 'choosing categories', names: 'naming categories', questions: 'choosing questions', save: 'saving' }[d.step] || '';
+  return `
+      <div class="set-row draft">
+        <span class="set-name"><b>📝 ${esc(d.name && d.name !== 'My quiz' ? d.name : 'Unfinished question set')}</b><small>${where ? `Left while ${where} · ` : ''}${esc(String(d.saved || '').replace('T', ' ').slice(0, 16))}</small></span>
+        <span class="set-tools"><button class="btn ed-mini primary" data-act="draft-continue">▶ Continue</button><button class="btn ed-mini" data-act="draft-discard">🗑 Discard</button></span>
+      </div>`;
+}
+
 function setsHtml() {
-  const row = ({ id, name, updated }) => {
+  const row = ({ id, name, updated, songs }) => {
     const playing = (ACTIVE ? ACTIVE.id : null) === id;
     const tools = SETS.renaming === id
       ? `<input type="text" class="ed-rename" data-rename value="${esc(name)}" maxlength="60"><button class="btn ed-mini" data-act="set-rename-save" data-id="${id}">✓ Save</button><button class="btn ed-mini" data-act="set-rename" data-id="">Cancel</button>`
       : SETS.deleting === id
-        ? `<span class="ed-warn-inline">Delete for good?</span><button class="btn ed-mini danger" data-act="set-delete-yes" data-id="${id}">🗑 Delete</button><button class="btn ed-mini" data-act="set-delete" data-id="">Keep</button>`
+        ? `<span class="ed-warn-inline">${setPlayed(id) ? 'Delete? Its games stay in the history.' : 'Delete for good?'}</span><button class="btn ed-mini danger" data-act="set-delete-yes" data-id="${id}">🗑 Delete</button><button class="btn ed-mini" data-act="set-delete" data-id="">Keep</button>`
         : `<button class="btn ed-mini" data-act="set-view" data-id="${id}">👁 View</button>
+           <button class="btn ed-mini" data-act="set-edit" data-id="${id}">✎ Edit</button>
+           ${songs && HELPER ? `<button class="btn ed-mini" data-act="set-trim" data-id="${id}">✂ Song clips</button>` : ''}
            <button class="btn ed-mini" data-act="set-rename" data-id="${id}">✎ Rename</button>
            <button class="btn ed-mini" data-act="set-delete" data-id="${id}">🗑 Delete</button>`;
     return `
@@ -1322,6 +1724,7 @@ function setsHtml() {
       ${helperNote()}
       ${errorNote(SETS.error)}
       ${SETS.done ? `<p class="ed-done">${SETS.done}</p>` : ''}
+      ${draftRow()}
       <div class="set-list">${SETS.list.length ? SETS.list.map(row).join('') : '<p class="muted">No question sets found.</p>'}</div>
       ${SETS.busy ? busyNote(SETS.busy) : ''}
     </div>
@@ -1836,13 +2239,47 @@ const handlers = {
     try { VIEW = { id, set: await loadSet(id) }; qaModal = 2; } catch (err) { VIEW = null; SETS.error = err.message; }
     render();
   },
-  'set-edit'() {
-    ED = { ...newEditor(), step: 'questions', cats: JSON.parse(JSON.stringify(VIEW.set.categories)), editId: VIEW.id, name: VIEW.set.name };
-    qaModal = 3; render();
+  async 'set-edit'(b) {
+    const id = b.dataset.id, tab = +(b.dataset.tab || 0);
+    SETS.error = '';
+    let set;
+    try { set = await loadSet(id); } catch (err) { SETS.error = err.message; render(); return; }
+    const cats = JSON.parse(JSON.stringify(set.categories));
+    // Suggestions come in the set's language
+    const language = /[\u0370-\u03ff]/.test(JSON.stringify(cats)) ? 'Greek' : 'English';
+    VIEW = null;
+    ED = { ...newEditor(), step: 'questions', cats, editId: id, name: set.name, language, sugg: suggFromStore(readStore(suggKey(id)), cats),
+      tab: tab < cats.length ? tab : 0, savedAs: editedSet(set.name, cats), auto: await canAutosave() };
+    Object.assign(AUTO, { state: '', note: '', saved: false, again: false });
+    qaModal = 3; render(); fillSuggestions();
+  },
+  // From the editor to the set's song clips, saving changes first since that page works on the saved set
+  async 'ed-trim'() {
+    const id = ED.editId, tab = ED.tab || 0;
+    if (ED.auto) { if (!await leaveEditor()) return; }
+    else if (editedSet(ED.name, ED.cats) !== ED.savedAs) {
+      let ok = false;
+      await edBusy('Saving the set and cutting the song clips…', async () => {
+        await api('PUT', `sets/${id}`, { name: ED.name.trim(), categories: ED.cats });
+        try { localStorage.setItem(suggKey(id), JSON.stringify(suggToStore())); } catch (e) { /* Browser storage full */ }
+        ok = true;
+      });
+      if (!ok) return;
+    }
+    // The open category's tab among the song categories
+    const music = ED.cats.map((cat, c) => cat.type === 'music' ? c : -1).filter((c) => c >= 0);
+    await openTrim(id, { tab: Math.max(0, music.indexOf(tab)), back: { tab } });
   },
   // Question editor
-  'ed-open'() { ED = newEditor(); qaModal = 3; render(); },
-  'ed-close'() { if (ED && ED.editId) { ED = null; qaModal = 2; render(); } else openSets(); },
+  'ed-open'() {
+    if (loadDraft() && !confirm('Start a new question set? Your unfinished one will be discarded.')) return;
+    localStorage.removeItem(DRAFT_KEY);
+    ED = newEditor(); qaModal = 3; render();
+  },
+  'draft-continue'() { continueDraft(); },
+  'draft-discard'() { if (confirm('Discard the unfinished question set?')) { localStorage.removeItem(DRAFT_KEY); render(); } },
+  async 'ed-close'() { if (await leaveEditor()) openSets(); },
+  'ed-autosave'() { AUTO.state = ''; autosave(); },
   'ed-mode'(b) { ED.mode = b.dataset.mode; render(); },
   'ed-start'() {
     if (ED.mode === 'manual') { if (!ED.cats) ED.cats = blankCats(); ED.step = 'names'; ED.error = ''; render(); return; }
@@ -1937,10 +2374,14 @@ const handlers = {
         if (saved.downloaded) { openSets(saved.note); return; }
         ({ id, note } = saved);
       } else {
-        ({ id } = id ? await api('PUT', `sets/${id}`, body) : await api('POST', 'sets', body));
+        const out = id ? await api('PUT', `sets/${id}`, body) : await api('POST', 'sets', body);
+        id = out.id; note = out.note || '';
       }
+      // The suggestions stay with the saved set, and a new set is no longer a draft
+      try { localStorage.setItem(suggKey(id), JSON.stringify(suggToStore())); } catch (e) { /* Browser storage full */ }
+      if (!ED.editId) { clearTimeout(keepTimer); localStorage.removeItem(DRAFT_KEY); }
       await loadIndex();
-      if (ED.useNow || (ACTIVE && ACTIVE.id === id)) {
+      if (ACTIVE && ACTIVE.id === id) {
         await useSet(id); ED = null; VIEW = null; qaModal = 0; toast(`Now playing: ${ACTIVE.name}${note ? `. ${note}` : ''}`);
       } else {
         openSets(esc(note));
@@ -2202,8 +2643,8 @@ const handlers = {
 };
 
 // Clicks that choose an option, and clicks whose action already plays its own sound
-const SELECT_ACTS = new Set(['piggy-pick', 'first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-mode', 'ed-choose', 'ed-play', 'theme-use']);
-const OWN_SOUND_ACTS = new Set(['open', 'show-q', 'show-a', 'cards-done', 'done', 'results', 'draw', 'play-clip']);
+const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-tab', 'piggy-pick', 'first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-mode', 'ed-play', 'theme-use']);
+const OWN_SOUND_ACTS = new Set(['clip-play', 'clip-nudge', 'clip-next', 'bt-preview', 'open', 'show-q', 'show-a', 'cards-done', 'done', 'results', 'draw', 'play-clip']);
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
@@ -2226,6 +2667,10 @@ document.addEventListener('keydown', (e) => {
   if (!t.dataset) return;
   if (e.key === 'Escape' && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined)) hideSuggest(t);
   if (e.key !== 'Enter') return;
+  if (t.dataset.ed === 'own') { e.preventDefault(); handlers['ed-own-add'](); return; }
+  if (t.dataset.ed === 'wish' && t.tagName === 'INPUT') { e.preventDefault(); handlers['ed-wish'](); return; }
+  if (t.dataset.steer !== undefined) { e.preventDefault(); handlers['bt-steer'](); return; }
+  if (t.dataset.panel === 'find') { e.preventDefault(); handlers['song-find'](); return; }
   if (t.dataset.playerFor !== undefined || t.dataset.team !== undefined) {
     const first = SUGGEST && SUGGEST.owner === t && SUGGEST.classList.contains('open') && SUGGEST.querySelector('.sg');
     if (first) { e.preventDefault(); first.click(); } else if (t.dataset.team !== undefined) t.blur();
