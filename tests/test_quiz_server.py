@@ -15,6 +15,32 @@ spec.loader.exec_module(qs)
 FAKE = [sys.executable, str(ROOT / "tests" / "fake_claude.py")]
 
 
+def make_wav(path, seconds=30, loud=(10, 12), rate=8000):
+    """A quiet stereo WAV with one loud stretch, standing in for a decoded song preview."""
+    import math
+    import wave
+    from array import array
+    samples = array("h")
+    for n in range(seconds * rate):
+        t = n / rate
+        level = 12000 if loud[0] <= t < loud[1] else 300
+        v = int(level * math.sin(2 * math.pi * 440 * t))
+        samples.extend((v, v))
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(samples.tobytes())
+    return path
+
+
+# The tests never reach Apple: every song has the same stand-in preview
+OFFLINE = Path(tempfile.mkdtemp())
+PREVIEW_WAV = make_wav(OFFLINE / "preview.wav")
+qs.find_preview = lambda term: "https://audio-ssl.itunes.apple.com/" + qs.slugify(term) + ".m4a"
+qs.preview_wav = lambda url: PREVIEW_WAV
+
+
 def sample_set(name="Test Set"):
     cats = [{"name": "Name That Tune", "type": "music", "qs": [{"a": f"Song {i}", "h": "Artist"} for i in range(5)]}]
     cats += [{"name": f"Cat {c}", "qs": [{"q": f"Q{c}{i}?", "a": f"A{c}{i}"} for i in range(5)]} for c in range(5)]
@@ -96,6 +122,255 @@ class StoreTests(unittest.TestCase):
         sid = self.store.save_set(sample_set("Old"))
         self.store.rename(sid, "New name")
         self.assertEqual(self.store.get_set(sid)["name"], "New name")
+
+
+class ClipTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.app = qs.App(self.dir)
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def test_the_liveliest_stretch_comes_first(self):
+        starts, duration = qs.clip_starts(PREVIEW_WAV)
+        self.assertAlmostEqual(duration, 30, places=1)
+        self.assertTrue(9.5 <= starts[0] <= 10.5, starts)
+        self.assertTrue(all(3 <= s <= 28 for s in starts))
+        self.assertTrue(all(abs(a - b) >= 3 for i, a in enumerate(starts) for b in starts[i + 1:]))
+
+    def test_a_clip_is_two_seconds(self):
+        import wave
+        out = self.dir / "clip.wav"
+        qs.cut_clip(PREVIEW_WAV, 10, out)
+        with wave.open(str(out)) as w:
+            self.assertAlmostEqual(w.getnframes() / w.getframerate(), 2.0, places=2)
+
+    def test_saving_cuts_a_clip_for_each_song(self):
+        sid = self.app.save_set(sample_set("Party"))["id"]
+        cat = self.app.store.get_set(sid)["categories"][0]
+        self.assertEqual(cat["clips"], "name-that-tune")
+        files = sorted(p.name for p in (self.dir / "question-sets" / sid / "name-that-tune").iterdir())
+        self.assertEqual(files, ["1000.wav", "200.wav", "400.wav", "600.wav", "800.wav"])
+        self.assertTrue(all(q["clip"]["file"] and q["clip"]["url"] for q in cat["qs"]))
+
+    def test_two_song_categories_get_their_own_folders(self):
+        data = sample_set("Two")
+        data["categories"][1] = {"name": "Name That Tune", "type": "music", "qs": [{"a": f"Other {i}"} for i in range(5)]}
+        sid = self.app.save_set(data)["id"]
+        cats = self.app.store.get_set(sid)["categories"]
+        self.assertEqual([cats[0]["clips"], cats[1]["clips"]], ["name-that-tune", "name-that-tune-2"])
+
+    def test_the_chosen_start_is_used(self):
+        data = sample_set("Chosen")
+        data["categories"][0]["qs"][0]["clip"] = {"url": "https://audio-ssl.itunes.apple.com/x.m4a", "start": 4.5}
+        sid = self.app.save_set(data)["id"]
+        clip = self.app.store.get_set(sid)["categories"][0]["qs"][0]["clip"]
+        self.assertEqual((clip["start"], clip["file"]), (4.5, "200.wav"))
+
+    def test_clips_from_other_sites_are_dropped(self):
+        self.assertIsNone(qs.clean_clip({"url": "https://example.com/song.m4a", "start": 3}))
+
+    def test_removing_the_song_category_removes_its_clips(self):
+        sid = self.app.save_set(sample_set("Gone"))["id"]
+        data = self.app.store.get_set(sid)
+        data["categories"][0] = {"name": "Plain", "qs": [{"q": f"P{i}?", "a": "a"} for i in range(5)]}
+        self.app.save_set(data, sid)
+        self.assertEqual([p.name for p in (self.dir / "question-sets" / sid).iterdir()], ["set.js"])
+
+    def test_deleting_a_set_removes_its_clips(self):
+        self.app.save_set(sample_set("Keep"))
+        sid = self.app.save_set(sample_set("Bye"))["id"]
+        self.app.store.delete(sid)
+        self.assertFalse((self.dir / "question-sets" / sid).exists())
+
+    def test_a_set_in_the_game_history_is_only_marked_deleted(self):
+        self.app.save_set(sample_set("Keep"))
+        sid = self.app.save_set(sample_set("Played"))["id"]
+        self.app.write_save({"players": [], "teams": [], "games": [{"id": "g1", "set": {"id": sid, "name": "Played"}, "teams": []}]})
+        self.assertEqual(self.app.delete_set(sid), {"ok": True, "kept": True})
+        folder = self.dir / "question-sets" / sid
+        self.assertTrue((folder / "set.js").exists() and (folder / "name-that-tune" / "200.wav").exists())
+        self.assertTrue(self.app.store.get_set(sid)["deleted"])
+        self.assertNotIn(sid, [x["id"] for x in self.app.store.list_sets()])
+        self.assertNotIn(f'"{sid}"', (self.dir / "question-sets" / "index.js").read_text())
+        # It can't be deleted twice, and a new set with the same name gets its own folder
+        with self.assertRaises(qs.ApiError):
+            self.app.delete_set(sid)
+        self.assertNotEqual(self.app.save_set(sample_set("Played"))["id"], sid)
+
+    def test_a_set_not_in_the_history_is_removed(self):
+        self.app.save_set(sample_set("Keep"))
+        sid = self.app.save_set(sample_set("Unplayed"))["id"]
+        self.app.write_save({"players": [], "teams": [], "games": [{"id": "g1", "set": {"id": "other", "name": "x"}, "teams": []}]})
+        self.assertEqual(self.app.delete_set(sid), {"ok": True, "kept": False})
+        self.assertFalse((self.dir / "question-sets" / sid).exists())
+
+    def test_deleted_sets_do_not_count_as_the_last_one(self):
+        sid = self.app.save_set(sample_set("Played"))["id"]
+        other = self.app.save_set(sample_set("Other"))["id"]
+        self.app.write_save({"players": [], "teams": [], "games": [{"id": "g1", "set": {"id": sid, "name": "Played"}, "teams": []}]})
+        self.app.delete_set(sid)
+        with self.assertRaises(qs.ApiError):
+            self.app.delete_set(other)
+
+    def test_a_kept_file_without_a_preview_stays(self):
+        sid = self.app.save_set(sample_set("Old"))["id"]
+        data = self.app.store.get_set(sid)
+        folder = self.dir / "question-sets" / sid / "name-that-tune"
+        (folder / "200.mp3").write_bytes(b"ID3 old clip")
+        data["categories"][0]["qs"][0]["clip"] = {"file": "200.mp3"}
+        # The set records the file, as a set with MP3 clips does
+        self.app.store.save_set(data, sid)
+        self.app.save_set(data, sid)
+        self.assertEqual((folder / "200.mp3").read_bytes(), b"ID3 old clip")
+        self.assertFalse((folder / "200.wav").exists())
+
+    def test_an_old_file_name_is_not_used_for_another_song(self):
+        sid = self.app.save_set(sample_set("Stale"))["id"]
+        folder = self.dir / "question-sets" / sid / "name-that-tune"
+        (folder / "200.wav").write_bytes(b"clip of song 0")
+        (folder / "400.wav").write_bytes(b"clip of song 1")
+        data = self.app.store.get_set(sid)
+        qs_ = data["categories"][0]["qs"]
+        # The editor still thinks song 1 has 200.wav, which belongs to song 0
+        qs_[1]["clip"] = {**qs_[1]["clip"], "file": "200.wav"}
+        self.app.save_set(data, sid)
+        self.assertEqual((folder / "200.wav").read_bytes(), b"clip of song 0")
+        self.assertNotEqual((folder / "400.wav").read_bytes(), b"clip of song 0")
+
+    def test_saving_returns_the_saved_set(self):
+        out = self.app.save_set(sample_set("Back"))
+        self.assertEqual(out["set"]["categories"][0]["qs"][0]["clip"]["file"], "200.wav")
+
+    def test_unchanged_clips_are_kept_without_the_network(self):
+        sid = self.app.save_set(sample_set("Twice"))["id"]
+        folder = self.dir / "question-sets" / sid / "name-that-tune"
+        (folder / "200.wav").write_bytes(b"RIFF kept")
+        find = qs.find_preview
+        qs.find_preview = lambda term: (_ for _ in ()).throw(qs.ApiError(502, "offline"))
+        try:
+            out = self.app.save_set(self.app.store.get_set(sid), sid)
+        finally:
+            qs.find_preview = find
+        self.assertNotIn("note", out)
+        self.assertEqual((folder / "200.wav").read_bytes(), b"RIFF kept")
+
+    def test_moved_clips_follow_their_song(self):
+        sid = self.app.save_set(sample_set("Moved"))["id"]
+        folder = self.dir / "question-sets" / sid / "name-that-tune"
+        (folder / "200.wav").write_bytes(b"first")
+        (folder / "400.wav").write_bytes(b"second")
+        data = self.app.store.get_set(sid)
+        qs_ = data["categories"][0]["qs"]
+        qs_[0], qs_[1] = qs_[1], qs_[0]
+        self.app.save_set(data, sid)
+        saved = self.app.store.get_set(sid)["categories"][0]["qs"]
+        self.assertEqual([saved[0]["a"], saved[0]["clip"]["file"]], ["Song 1", "200.wav"])
+        self.assertEqual((folder / "200.wav").read_bytes(), b"second")
+        self.assertEqual((folder / "400.wav").read_bytes(), b"first")
+
+    def test_a_song_moved_to_other_points_shifts_the_others(self):
+        sid = self.app.save_set(sample_set("Shift"))["id"]
+        folder = self.dir / "question-sets" / sid / "name-that-tune"
+        for v in (200, 400, 600, 800, 1000):
+            (folder / f"{v}.wav").write_bytes(f"clip {v}".encode())
+        data = self.app.store.get_set(sid)
+        qs_ = data["categories"][0]["qs"]
+        qs_.insert(4, qs_.pop(0))
+        self.app.save_set(data, sid)
+        saved = self.app.store.get_set(sid)["categories"][0]["qs"]
+        self.assertEqual([q["a"] for q in saved], ["Song 1", "Song 2", "Song 3", "Song 4", "Song 0"])
+        self.assertEqual([(folder / f"{v}.wav").read_bytes() for v in (200, 400, 600, 800, 1000)],
+                         [b"clip 400", b"clip 600", b"clip 800", b"clip 1000", b"clip 200"])
+
+    def test_renamed_song_categories_keep_their_own_clips(self):
+        data = sample_set("Swap")
+        data["categories"][1] = {"name": "Hits", "type": "music", "qs": [{"a": f"Hit {i}"} for i in range(5)]}
+        data["categories"][0]["name"] = "Tunes"
+        sid = self.app.save_set(data)["id"]
+        base = self.dir / "question-sets" / sid
+        for folder, tag in (("tunes", b"tunes"), ("hits", b"hits")):
+            for v in (200, 400, 600, 800, 1000):
+                (base / folder / f"{v}.wav").write_bytes(tag + str(v).encode())
+        data = self.app.store.get_set(sid)
+        data["categories"][0]["name"], data["categories"][1]["name"] = "Hits", "Oldies"
+        self.app.save_set(data, sid)
+        self.assertEqual((base / "hits" / "200.wav").read_bytes(), b"tunes200")
+        self.assertEqual((base / "oldies" / "200.wav").read_bytes(), b"hits200")
+
+    def test_a_failed_new_cut_keeps_the_old_clip(self):
+        sid = self.app.save_set(sample_set("Nudged"))["id"]
+        folder = self.dir / "question-sets" / sid / "name-that-tune"
+        (folder / "200.wav").write_bytes(b"RIFF before")
+        data = self.app.store.get_set(sid)
+        clip = data["categories"][0]["qs"][0]["clip"]
+        data["categories"][0]["qs"][0]["clip"] = {"url": clip["url"], "start": 7.5, "was": "200.wav"}
+        wav = qs.preview_wav
+        qs.preview_wav = lambda url: (_ for _ in ()).throw(qs.ApiError(502, "offline"))
+        try:
+            out = self.app.save_set(data, sid)
+        finally:
+            qs.preview_wav = wav
+        self.assertIn("Song 0", out["note"])
+        saved = self.app.store.get_set(sid)["categories"][0]["qs"][0]["clip"]
+        self.assertEqual((saved["start"], saved.get("file"), saved["was"]), (7.5, None, "200.wav"))
+        self.assertEqual((folder / "200.wav").read_bytes(), b"RIFF before")
+        # The next save cuts the new part
+        self.app.save_set(self.app.store.get_set(sid), sid)
+        saved = self.app.store.get_set(sid)["categories"][0]["qs"][0]["clip"]
+        self.assertEqual((saved["start"], saved["file"]), (7.5, "200.wav"))
+        self.assertNotEqual((folder / "200.wav").read_bytes(), b"RIFF before")
+
+    def test_preview_audio_route_gives_the_wav(self):
+        handler = qs.Handler.__new__(qs.Handler)
+        handler.app, handler.headers = self.app, {}
+        handler.path = "/api/clips/audio?url=https%3A%2F%2Faudio-ssl.itunes.apple.com%2Fx.m4a"
+        self.assertEqual(handler._api("GET"), PREVIEW_WAV)
+
+    def test_a_trimmed_clip_keeps_its_length(self):
+        import wave
+        data = sample_set("Trim")
+        data["categories"][0]["qs"][0]["clip"] = {"url": "https://audio-ssl.itunes.apple.com/x.m4a", "start": 9, "len": 3.5}
+        sid = self.app.save_set(data)["id"]
+        clip = self.app.store.get_set(sid)["categories"][0]["qs"][0]["clip"]
+        self.assertEqual(clip["len"], 3.5)
+        with wave.open(str(self.dir / "question-sets" / sid / "name-that-tune" / "200.wav")) as w:
+            self.assertAlmostEqual(w.getnframes() / w.getframerate(), 3.5, places=2)
+
+    def test_a_clip_eases_in_and_out(self):
+        from array import array
+        import wave
+        src, out = self.dir / "loud.wav", self.dir / "clip.wav"
+        make_wav(src, seconds=4, loud=(0, 4))
+        qs.cut_clip(src, 1.0, out, 2.0)
+        with wave.open(str(out)) as w:
+            rate, raw = w.getframerate(), array("h", w.readframes(w.getnframes()))
+        left = [abs(v) for v in raw[::2]]
+        peak = lambda a, b: max(left[int(a * rate):int(b * rate)])
+        fade = qs.CLIP_FADE
+        # Silent at the very ends, quieter during the fades, full in the middle
+        self.assertEqual((left[0], left[-1]), (0, 0))
+        self.assertLess(peak(0, fade / 4), 0.25 * peak(0.5, 1.5))
+        self.assertLess(peak(2 - fade / 4, 2), 0.25 * peak(0.5, 1.5))
+        self.assertGreater(peak(0.5, 1.5), 11000)
+
+    def test_clip_length_stays_within_limits(self):
+        self.assertEqual(qs.clean_clip({"url": "https://a.apple.com/x", "start": 1, "len": 30})["len"], qs.CLIP_MAX)
+        self.assertNotIn("len", qs.clean_clip({"url": "https://a.apple.com/x", "start": 1, "len": 2}))
+
+    def test_sets_with_songs_are_marked(self):
+        self.app.save_set(sample_set("Songs"))
+        plain = sample_set("Plain")
+        plain["categories"][0] = {"name": "Words", "qs": [{"q": f"W{i}?", "a": "a"} for i in range(5)]}
+        self.app.save_set(plain)
+        marks = {s["name"]: s.get("songs", False) for s in self.app.store.list_sets()}
+        self.assertEqual(marks, {"Songs": True, "Plain": False})
+
+    def test_pick_gives_the_preview_and_starts(self):
+        out = self.app.pick_clip({"term": "Wonderwall Oasis"})
+        self.assertTrue(out["url"].startswith("https://"))
+        self.assertEqual(out["start"], out["starts"][0])
 
 
 class ClaudeTests(unittest.TestCase):

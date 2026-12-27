@@ -19,7 +19,7 @@ Ask the user which way they want to do it:
 ## Surprise mode
 
 1. Do step 1 (understand the group) and ask which language to use. Ask nothing about the content itself.
-2. **Leave out the music category unless the user asks for it.** It needs the host to prepare song clips, which would reveal the songs. If they do want it, tell them they will see the song titles when they prepare the clips.
+2. **Leave out the music category unless the user asks for it.** The host has to listen to the song clips before the game, which would reveal the songs. If they do want it, tell them they will see and hear the songs when they check the clips.
 3. Pick 6 varied categories that suit the group, mixing classic trivia with other kinds as described in step 2. Write all 30 questions to the quality rules in step 3.
 4. Check your own work before applying:
    - every fact is correct
@@ -94,7 +94,7 @@ For each chosen category show a table with the points, the question and the answ
    - Keep category names short enough for the board headers (about 25 characters at most).
    - Keep 3 to 12 categories, 6 unless the user asked for another number.
    - **Special categories are switched on only by their `type`.** If no category has `type: 'music'`, none of the song features are used: clip playback, the play counter, the Song and Artist buttons and the artist points. Likewise, without `type: 'ballpark'` nothing uses closest-team-wins, the missing penalty or the exact-answer bonus. **Never remove that code.** Only leave the type out of the set, so the features can come back later.
-2. **Song clips** — if there is a music category, tell the user to put the clips in `songs/` as `200.mp3`, `400.mp3`, `600.mp3`, `800.mp3` and `1000.mp3`, each about 2 seconds long, replacing the ones there. Without the files the game simply doesn't show the Play clip button, and the host plays the songs from a phone.
+2. **Song clips** — nothing to cut by hand. When the set is saved with the helper running (`start-quiz.command`), the helper cuts a 2-second clip of each song from its Apple preview into `question-sets/<set id>/<category>/<points>.wav`, one folder per song category. Tell the user to open the set in the question editor and listen to each clip: the automatic pick can't hear the lyrics, so they should move any clip that gives the song away or sings the title. A song without a clip has no Play clip button in the game, and the host plays it from a phone.
 3. **Rules PDF** — nothing to build. The 📄 Rules button next to Start game on the setup screen draws the players' rules in the page (`rulesPdfLayout()` in `index.html`) and opens them as a PDF in a new tab. It uses the current setup: the quiz name, the teams, the categories chosen for the game and the timer. It reads the category names and special categories by itself:
    - It shows the song bullet only when there is a music category, and the estimation bullet only when there is an estimation category.
    - It shows the "Year questions" bullet when any question has `closest`, without naming the categories.

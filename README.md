@@ -43,7 +43,13 @@ Teams, players and every finished game are kept in `save_file.js`, which is part
 
 ### Song clips
 
-The "Name That Tune" category plays short song clips from the `songs` folder, named after their points: `200.mp3`, `400.mp3`, `600.mp3`, `800.mp3` and `1000.mp3`. The clips for the Christmas Dinner set are included. For a set with other songs, replace these five files. Without them, the host can play the songs from a phone instead.
+Song categories play a 2-second clip of each song. When you save a set with the helper running (on a Mac), it cuts each clip from the song's 30-second Apple preview and saves it in the set's folder, `question-sets/<set>/<category>/`, next to the set's questions in `set.js`. Clips are named after their points (`200.wav` to `1000.wav`). A set can have more than one song category; each gets its own folder.
+
+To fine-tune them, open ⚙️ → Question sets and click **✂ Song clips** on the set. Each song shows its preview as a waveform with the clip as a highlighted window: drag the window to move it, drag its edges to make it shorter or longer (1 to 6 seconds), or click anywhere in the waveform to move it there. It plays each time you let go; **Save clips** cuts the new clips.
+
+In the question editor each song also shows its clip: ▶ plays the 2 seconds, ‹ and › move them half a second earlier or later, and ↻ jumps to another lively part of the song. The helper's first pick skips the opening seconds, but it can't hear the lyrics, so listen to each clip and move it if it gives the song away or sings the title. A song without a clip has no Play clip button in the game; the host can play it from a phone instead.
+
+The players hear the clip once, and the timer starts when it ends. The host can play it again without affecting the timer.
 
 ## Make questions and themes with Claude
 

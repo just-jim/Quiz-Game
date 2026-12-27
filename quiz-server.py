@@ -5,18 +5,26 @@ Serves the game on http://127.0.0.1:8765, stores question sets in question-sets/
 and runs Claude Code (`claude -p`) for the question editor and the theme changer.
 Start it with start-quiz.command or `python3 quiz-server.py`.
 """
+import hashlib
 import json
 import os
 import re
 import shutil
+import ssl
 import subprocess
 import sys
+import tempfile
+import threading
 import unicodedata
+import wave
 import webbrowser
+from array import array
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlencode, urlparse
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 PORT = 8765
@@ -162,11 +170,33 @@ def clean_question(q, kind=None):
         out["h"] = q["h"].strip()
     if q.get("closest") is True and kind != "ballpark":
         out["closest"] = True
+    clip = clean_clip(q.get("clip")) if kind == "music" else None
+    if clip:
+        out["clip"] = clip
     return out
 
 
+def song_key(q):
+    return f"{q.get('a', '')}|{q.get('h', '')}".strip().lower()
+
+
+def clip_owners(data):
+    """Which song each saved clip file belongs to, as {(category folder, file): song}; None for a new set."""
+    if not data:
+        return None
+    owners = {}
+    for cat in data["categories"]:
+        if cat.get("type") == "music" and cat.get("clips"):
+            for q in cat["qs"]:
+                for field in ("file", "was"):
+                    name = (q.get("clip") or {}).get(field)
+                    if name:
+                        owners[(cat["clips"], name)] = song_key(q)
+    return owners
+
+
 class Store:
-    """Question sets saved as question-sets/<id>.js and listed in question-sets/index.js."""
+    """Question sets saved as question-sets/<id>/set.js and listed in question-sets/index.js."""
 
     def __init__(self, root):
         self.root = Path(root)
@@ -257,6 +287,168 @@ class Store:
         if settings.get("set") == sid:
             del settings["set"]
             self.write_settings(settings)
+
+
+# Song clips: 2 seconds of a song's 30-second preview from Apple, decoded with macOS's afconvert
+CLIP_SECONDS = 2.0
+# Shortest and longest clip the host can trim to
+CLIP_MIN, CLIP_MAX = 1.0, 6.0
+# Suggestions at each difficulty for a category, and how many extra to ask for in case some repeat
+SUGGESTIONS, SUGGEST_SPARE = 10, 2
+# Seconds the clip fades in and out over
+CLIP_FADE = 0.1
+CLIP_CACHE = Path(tempfile.gettempdir()) / "quiz-helper" / "clips"
+HEADERS = {"User-Agent": "quiz-helper"}
+# One decode at a time for each preview, as the helper answers requests in parallel
+CLIP_LOCKS, CLIP_LOCKS_GUARD = {}, threading.Lock()
+
+
+def _ssl_context():
+    """Certificates for secure downloads: certifi's when it is installed, as Python from python.org has none of its own."""
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
+SSL_CONTEXT = _ssl_context()
+
+
+def fetch(url, timeout):
+    """The bytes at an https address, through curl when Python's own download fails."""
+    try:
+        with urlopen(Request(url, headers=HEADERS), timeout=timeout, context=SSL_CONTEXT) as res:
+            return res.read()
+    except OSError as err:
+        curl = shutil.which("curl")
+        if not curl:
+            raise
+        run = subprocess.run([curl, "-fsSL", "--max-time", str(timeout), "-A", HEADERS["User-Agent"], url], capture_output=True)
+        if run.returncode != 0:
+            raise OSError(run.stderr.decode("utf-8", "replace").strip()[:200] or str(err))
+        return run.stdout
+
+
+def preview_allowed(url):
+    """Previews are only fetched from Apple's servers."""
+    host = urlparse(url).hostname or ""
+    return url.startswith("https://") and (host.endswith(".apple.com") or host.endswith(".mzstatic.com"))
+
+
+def find_preview(term):
+    """The preview address of the first song the iTunes search finds for "song artist"."""
+    url = "https://itunes.apple.com/search?" + urlencode({"term": term, "media": "music", "entity": "song", "limit": 3})
+    try:
+        data = json.loads(fetch(url, 15).decode("utf-8"))
+    except (OSError, ValueError):
+        raise ApiError(502, "The song search didn't answer. Check the internet connection.")
+    found = next((r["previewUrl"] for r in data.get("results", []) if preview_allowed(r.get("previewUrl") or "")), None)
+    if not found:
+        raise ApiError(404, f"No preview found for {term}.")
+    return found
+
+
+def preview_wav(url):
+    """Downloads a preview and decodes it to a WAV file once; returns its path."""
+    if not preview_allowed(url):
+        raise ApiError(400, "That preview address is not from Apple.")
+    afconvert, ffmpeg = shutil.which("afconvert"), shutil.which("ffmpeg")
+    if not afconvert and not ffmpeg:
+        raise ApiError(503, "Cutting song clips needs a Mac (the afconvert tool) or ffmpeg.")
+    CLIP_CACHE.mkdir(parents=True, exist_ok=True)
+    key = hashlib.sha1(url.encode()).hexdigest()[:16]
+    with CLIP_LOCKS_GUARD:
+        lock = CLIP_LOCKS.setdefault(key, threading.Lock())
+    with lock:
+        final = CLIP_CACHE / f"{key}.wav"
+        if final.exists():
+            return final
+        work = Path(tempfile.mkdtemp(dir=CLIP_CACHE))
+        try:
+            _decode_preview(url, afconvert, ffmpeg, work / "in.m4a", work / "out.wav")
+            os.replace(work / "out.wav", final)
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+        return final
+
+
+def _decode_preview(url, afconvert, ffmpeg, src, wav):
+    """Downloads a preview to src and decodes it to wav."""
+    try:
+        src.write_bytes(fetch(url, 30))
+    except OSError:
+        raise ApiError(502, "The song preview couldn't be downloaded.")
+    # afconvert comes with macOS; ffmpeg is tried when it is missing or fails
+    commands = ([[afconvert, "-f", "WAVE", "-d", "LEI16@44100", "-c", "2", str(src), str(wav)]] if afconvert else []) + \
+               ([[ffmpeg, "-y", "-loglevel", "error", "-i", str(src), "-ac", "2", "-ar", "44100", "-sample_fmt", "s16", str(wav)]] if ffmpeg else [])
+    for cmd in commands:
+        run = subprocess.run(cmd, capture_output=True)
+        if run.returncode == 0 and wav.exists():
+            break
+        wav.unlink(missing_ok=True)
+    if not wav.exists():
+        raise ApiError(502, "The song preview couldn't be decoded.")
+
+
+def read_wav(path):
+    """Rate, channels and 16-bit samples of a WAV file."""
+    with wave.open(str(path)) as w:
+        rate, channels, raw = w.getframerate(), w.getnchannels(), w.readframes(w.getnframes())
+    samples = array("h")
+    samples.frombytes(raw)
+    if sys.byteorder == "big":
+        samples.byteswap()
+    return rate, channels, samples
+
+
+def clip_starts(path, count=6):
+    """Where good 2-second clips start, best first: the liveliest stretches, skipping the first 3 seconds and the end,
+    at least 3 seconds apart. Returns (starts, duration)."""
+    rate, channels, samples = read_wav(path)
+    frame = max(1, rate // 4) * channels
+    energy = []
+    for i in range(0, len(samples) - frame + 1, frame):
+        part = samples[i:i + frame:8 * channels]
+        energy.append(sum(x * x for x in part) / max(1, len(part)))
+    duration = len(samples) / channels / rate
+    span = int(CLIP_SECONDS * 4)
+    first, last = 12, len(energy) - span - 2
+    if last < first:
+        return [round(max(0.0, (duration - CLIP_SECONDS) / 2), 2)], duration
+    scored = sorted(range(first, last + 1), key=lambda k: -sum(energy[k:k + span]))
+    starts = []
+    for k in scored:
+        if all(abs(k - j) >= 12 for j in starts):
+            starts.append(k)
+        if len(starts) == count:
+            break
+    return [round(k / 4, 2) for k in starts], duration
+
+
+def cut_clip(path, start, out, seconds=CLIP_SECONDS):
+    """Writes the given seconds from start of a WAV file to out, with a short fade at each end."""
+    rate, channels, samples = read_wav(path)
+    total = len(samples) // channels
+    first = int(max(0.0, min(start, total / rate - seconds)) * rate)
+    part = samples[first * channels:(first + int(seconds * rate)) * channels]
+    frames = len(part) // channels
+    fade = min(int(CLIP_FADE * rate), frames // 2)
+    for f in range(fade):
+        # Smoothstep, so the sound eases in and out
+        x = f / fade
+        gain = x * x * (3 - 2 * x)
+        for c in range(channels):
+            part[f * channels + c] = int(part[f * channels + c] * gain)
+            part[(frames - 1 - f) * channels + c] = int(part[(frames - 1 - f) * channels + c] * gain)
+    if sys.byteorder == "big":
+        part.byteswap()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(out), "wb") as w:
+        w.setnchannels(channels)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(part.tobytes())
 
 
 def claude_cmd():
@@ -425,10 +617,106 @@ class App:
         return {"ok": True, "claude": found}
 
     def save_set(self, data, sid=None):
-        """Saves a set."""
-        if sid is not None and not self.store.get_set(sid):
+        """Saves a set, and the 2-second clips of its song categories next to it."""
+        before = self.store.get_set(sid) if sid is not None else None
+        if sid is not None and not before:
             raise ApiError(404, "That question set wasn't found. It may have been deleted.")
-        return {"id": self.store.save_set(data, sid)}
+        sid = self.store.save_set(data, sid)
+        missing = self.save_clips(sid, clip_owners(before))
+        # The set as saved, so the editor gets the clip files without asking again
+        out = {"id": sid, "set": self.store.get_set(sid)}
+        if missing:
+            out["note"] = "No clip could be saved for " + ", ".join(missing) + "."
+        return out
+
+    def pick_clip(self, req):
+        """A song's preview and where good 2-second clips start in it, for the editor to play and adjust."""
+        term = str(req.get("term") or "").strip()[:200]
+        if not term:
+            raise ApiError(400, "Which song?")
+        url = find_preview(term)
+        starts, duration = clip_starts(preview_wav(url))
+        return {"url": url, "start": starts[0], "starts": starts, "duration": round(duration, 2)}
+
+    def preview_audio(self, url):
+        """The decoded preview of a song, for the trimming page to draw and play."""
+        return preview_wav(url)
+
+    def save_clips(self, sid, owners=None):
+        """Cuts each song's clip into question-sets/<set>/<category>/<points>.wav and removes old ones.
+        A song without a chosen clip gets the automatic one. Returns the songs that couldn't get a clip."""
+        data = self.store.get_set(sid)
+        folder = self.store.root / sid
+        songs = [cat for cat in data["categories"] if cat.get("type") == "music"]
+        # Every saved file is read before anything is written, as a renamed category may take another's folder.
+        # keep: files whose clip is unchanged; was: the file a changed clip had, used if its new cut fails
+        keep, was = {}, {}
+        for k, cat in enumerate(songs):
+            old = folder / cat["clips"] if cat.get("clips") else None
+            for r, q in enumerate(cat["qs"]):
+                clip = q.get("clip") or {}
+                for field, store in (("file", keep), ("was", was)):
+                    name = clip.get(field)
+                    # A file is only reused for the song it was cut from, in case the editor sent an old name
+                    if owners is not None and owners.get((cat.get("clips"), name)) != song_key(q):
+                        continue
+                    if old and name and (old / name).is_file():
+                        store[(k, r)] = (Path(name).suffix, (old / name).read_bytes())
+        used, missing = set(), []
+        for k, cat in enumerate(songs):
+            base = slugify(cat["name"])
+            name, n = base, 2
+            while name in used:
+                name, n = f"{base}-{n}", n + 1
+            for r, q in enumerate(cat["qs"]):
+                clip = {key: v for key, v in (q.get("clip") or {}).items() if key in ("url", "start", "len")}
+                saved = keep.get((k, r))
+                if not saved:
+                    try:
+                        if not clip.get("url"):
+                            url = find_preview(f"{q['a']} {q.get('h', '')}".strip())
+                            clip = {"url": url, "start": clip_starts(preview_wav(url))[0][0]}
+                        target = folder / name / f"{VALUES[r]}.wav"
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        cut_clip(preview_wav(clip["url"]), clip["start"], target, clip.get("len", CLIP_SECONDS))
+                        q["clip"] = {**clip, "file": target.name}
+                        continue
+                    except (ApiError, OSError, ValueError, EOFError, wave.Error, IndexError):
+                        missing.append(q["a"])
+                        saved = was.get((k, r))
+                if saved:
+                    suffix, raw = saved
+                    target = folder / name / f"{VALUES[r]}{suffix}"
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(raw)
+                    # A clip whose new cut failed keeps the old file as "was", so the next save tries again
+                    q["clip"] = {**clip, "file": target.name} if (k, r) in keep else {**clip, "was": target.name}
+                elif clip:
+                    q["clip"] = clip
+                else:
+                    q.pop("clip", None)
+            if (folder / name).is_dir():
+                cat["clips"] = name
+                used.add(name)
+            else:
+                cat.pop("clips", None)
+        # Clips of songs and categories that are no longer in the set
+        if folder.is_dir():
+            files = {(c["clips"], q["clip"].get("file") or q["clip"].get("was")) for c in data["categories"] if c.get("clips")
+                     for q in c["qs"] if (q.get("clip") or {}).get("file") or (q.get("clip") or {}).get("was")}
+            for sub in folder.iterdir():
+                if sub.name == SET_FILE:
+                    continue
+                if not sub.is_dir() or sub.name not in used:
+                    shutil.rmtree(sub, ignore_errors=True) if sub.is_dir() else sub.unlink()
+                    continue
+                for f in sub.iterdir():
+                    if (sub.name, f.name) not in files:
+                        f.unlink()
+            if not any(folder.iterdir()):
+                folder.rmdir()
+        self.store.save_set(data, sid)
+        return missing
 
     # Claude steps
 
@@ -806,13 +1094,17 @@ class Handler(SimpleHTTPRequestHandler):
                 app.store.rename(parts[1], self._body().get("name"))
                 return {"ok": True}
             if method == "DELETE" and len(parts) == 2:
-                app.store.delete(parts[1])
-                return {"ok": True}
+                return app.delete_set(parts[1])
         if method == "POST" and parts[:1] == ["ai"] and len(parts) == 2:
             step = {"categories": app.ai_categories, "questions": app.ai_questions,
-                    "alternatives": app.ai_alternatives, "surprise": app.ai_surprise}.get(parts[1])
+                    "alternatives": app.ai_alternatives, "suggestions": app.ai_suggestions, "surprise": app.ai_surprise}.get(parts[1])
             if step:
                 return step(self._body())
+        if method == "GET" and parts == ["clips", "audio"]:
+            url = (parse_qs(urlparse(self.path).query).get("url") or [""])[0]
+            return self.app.preview_audio(url)
+        if method == "POST" and parts == ["clips", "pick"]:
+            return app.pick_clip(self._body())
         if method == "PUT" and parts == ["settings", "name"]:
             return app.set_name(self._body())
         if method == "PUT" and parts == ["save"]:
@@ -853,6 +1145,8 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else PORT
     Handler.app = App(ROOT)
+    # The set list notes which sets have song categories
+    Handler.app.store.write_index()
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/index.html"
     print(f"Quiz helper running. Open {url}\nKeep this window open during the game. Press Ctrl+C to stop.")
