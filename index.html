@@ -284,6 +284,8 @@
   .type-menu button { text-align: left; white-space: nowrap; padding: 0.4em 0.8em 0.4em 0.4em; border-radius: 8px; background: transparent; }
   .type-menu button:hover { background: rgba(255,255,255,0.08); }
   .type-menu button.on { color: var(--gold); }
+  .type-menu button:disabled { opacity: 0.45; cursor: default; background: transparent; }
+  .type-menu .tm-note { margin: 4px 0.4em 2px; font-size: 0.85em; color: var(--muted); }
   .tm-check { display: inline-block; width: 1.4em; text-align: center; }
   .ed-badge { display: inline-block; font-size: 0.75em; font-weight: 600; color: var(--gold); background: rgba(255,209,102,0.12); border-radius: 20px; padding: 0.1em 0.6em; white-space: nowrap; }
   .btn.ed-mini { font-size: clamp(11px, 0.7vw, 14px); padding: 0 0.6em; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; height: 2.1em; line-height: 1; white-space: nowrap; }
@@ -765,6 +767,9 @@ const clampCats = (n) => Math.max(CAT_MIN, Math.min(CAT_MAX, n));
 const firstCats = (n) => SET_CATS.map((_, i) => i).slice(0, n);
 // Whether the quiz helper (quiz-server.py) is serving the page
 let HELPER = location.protocol === 'http:';
+// Whether the quiz runs from a website without the helper: everything is kept in this browser
+const webMode = () => !HELPER && location.protocol !== 'file:' && !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+let WEB = webMode();
 // The AI tool the helper found, its name and what it can do (web, read, write)
 let AI = { tool: null, name: '', can: new Set() };
 // Whether the helper has a TMDB key for movie frames
@@ -840,7 +845,17 @@ function freshState(keep) {
 }
 
 function load() { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } }
-function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+function save() { keepStore(STORE, S); }
+// Said when this browser can't keep any more
+const BROWSER_FULL = "This browser's storage is full. Delete a browser set or some pictures.";
+// Keeps a value in this browser; on the web a full storage is said
+function keepStore(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { if (WEB) toast(BROWSER_FULL); return false; }
+}
+// Keeps a value in this browser, or throws when it is full
+function storeOrThrow(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { throw new Error(BROWSER_FULL); }
+}
 // Whether a list of category numbers all belong to the chosen set
 const catsFit = (cats) => Array.isArray(cats) && cats.length > 0 && cats.every((i) => Number.isInteger(i) && i >= 0 && i < SET_CATS.length);
 // Why no game can start for want of a set in use, or ''
@@ -1340,7 +1355,8 @@ function renderSetup() {
 
 // Host popups on the setup screen. Steps of qaModal:
 // 0 closed, 2 answers of a set, 3 editor, 4 question sets list
-const helperNote = () => !HELPER
+const WEB_NOTE = 'No AI helper on the web: sets are made by hand.';
+const helperNote = () => WEB ? `<p class="ed-note">${WEB_NOTE}</p>` : !HELPER
   ? '<p class="ed-note">To have the AI helper write questions, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>'
   : !AI.tool ? '<p class="ed-note">No AI helper was found on this computer, so it can\'t write questions.</p>' : '';
 // Close button for the top right corner of a popup
@@ -1363,7 +1379,7 @@ const AUTO_DELAY = 1200;
 const edDirty = (ed) => editedSet(ed.name, ed.cats) !== ed.savedAs || (ed.suggSaved != null && JSON.stringify(suggToStore(ed)) !== ed.suggSaved);
 // Whether changes can be saved without a click: through the helper, or a folder the browser already allows
 async function canAutosave() {
-  if (HELPER) return true;
+  if (HELPER || WEB) return true;
   if (!window.showDirectoryPicker) return false;
   const dir = SETS_DIR || await dirStore('readonly');
   try { return !!dir && await dir.queryPermission({ mode: 'readwrite' }) === 'granted'; } catch (e) { return false; }
@@ -1398,7 +1414,7 @@ async function autosave() {
         const out = await saveSetLocally(ed.editId, body);
         if (out.downloaded) throw new Error('This browser can only download the set. Use Save to keep the changes.');
       }
-      try { localStorage.setItem(suggKey(ed.editId), JSON.stringify(suggToStore())); } catch (e) { /* Browser storage full */ }
+      keepStore(suggKey(ed.editId), suggToStore());
       // Changes made while saving are saved next
       ed.savedAs = editedSet(ed.name, ed.cats) === sent || mergedOnly(ed, sent) ? editedSet(ed.name, ed.cats) : sent;
       ed.suggSaved = suggSent;
@@ -1555,7 +1571,9 @@ function typeMenuType(target) {
 function typeMenuHtml() {
   if (!ED || !ED.typeMenu) return '';
   const cur = typeMenuType(ED.typeMenu.target);
-  return `<div class="type-menu">${CAT_TYPES.map(([v, label]) => `<button class="${v === cur ? 'on' : ''}" data-act="type-pick" data-type="${v}"><span class="tm-check">${v === cur ? '✓' : ''}</span>${label}</button>`).join('')}</div>`;
+  // On the web songs can't be found or cut
+  const off = (v) => WEB && (v === 'music' || v === 'theme') && v !== cur;
+  return `<div class="type-menu">${CAT_TYPES.map(([v, label]) => `<button class="${v === cur ? 'on' : ''}" data-act="type-pick" data-type="${v}" ${off(v) ? 'disabled' : ''}><span class="tm-check">${v === cur ? '✓' : ''}</span>${label}</button>`).join('')}${WEB ? '<p class="tm-note">Song clips need the quiz helper.</p>' : ''}</div>`;
 }
 // Puts the type menu under its pill, or above it, inside the window
 function placeTypeMenu() {
@@ -1572,13 +1590,14 @@ const newEditor = () => ({ step: 'mode', mode: 'together', group: '', language: 
 
 // The AI helper's status with the round help button
 function aiNoteHtml() {
-  const note = AI_OK() ? 'The AI helper is ready.' : !HELPER ? "The AI helper isn't available: the quiz helper isn't running." : 'No AI helper was found on this computer.';
+  const note = AI_OK() ? 'The AI helper is ready.' : WEB ? WEB_NOTE : !HELPER ? "The AI helper isn't available: the quiz helper isn't running." : 'No AI helper was found on this computer.';
   return `<div class="ed-ai"><p class="ed-note">${note}</p><button class="help-q ${ED.aiHelp ? 'on' : ''}" data-act="ai-help" title="How the AI helper helps" aria-label="How the AI helper helps">?</button>${aiHelpHtml()}</div>`;
 }
 // How to make the AI helper available, by what is missing
 function aiHelpHtml() {
   if (!ED || !ED.aiHelp) return '';
   const body = AI_OK() ? `<p>The AI helper (${esc(AI.name)}) is ready: it will suggest categories and questions.</p>`
+    : WEB ? `<p>${WEB_NOTE} The AI helper works when the quiz runs on a computer with the quiz helper.</p>`
     : !HELPER ? `<p>The AI helper needs the quiz helper. Start it by double-clicking <b>start-quiz.command</b> in the quiz folder.</p>
       <p>Keep its window open, then reload this page.</p>`
     : aiInstallHtml();
@@ -1679,6 +1698,36 @@ function aiIdeasHtml() {
         </div>`;
   }).join('')}</div>`;
 }
+// The real Jeopardy questions file, read once by the page on the web
+let JEO_FILE = null;
+function pageJeopardy() {
+  if (!JEO_FILE) JEO_FILE = fetch('jeopardy_real_questions.json').then((res) => { if (!res.ok) throw new Error('No Jeopardy questions file.'); return res.json(); })
+    .then((data) => Object.fromEntries(Object.entries(data && typeof data === 'object' ? data : {}).filter(([, lv]) => lv && typeof lv === 'object' && !Array.isArray(lv))))
+    .catch((err) => { JEO_FILE = null; throw err; });
+  return JEO_FILE;
+}
+// Text that identifies a question in any set, like the helper's question_key
+const setQuestionKey = (q, cat) => [...String((isClips(cat) || isPictures(cat) ? q.a : q.q) || '').toLowerCase().normalize('NFKD')].filter((ch) => /[\p{L}\p{N}]/u.test(ch)).join('');
+// Asks the helper for Jeopardy categories or questions; on the web the page answers from the file
+async function jeoAsk(what, body) {
+  if (!WEB) return api('POST', `jeopardy/${what}`, body);
+  const data = await pageJeopardy();
+  if (what === 'categories') {
+    const taken = new Set((body.exclude || []).map((n) => String(n).trim().toLowerCase()));
+    const names = shuffle(Object.keys(data).filter((n) => !taken.has(n.trim().toLowerCase()))).slice(0, body.count || 12);
+    return { categories: names.map((name) => ({ name, count: Object.values(data[name]).reduce((n, v) => n + (Array.isArray(v) ? v.length : 0), 0) })), ai: false };
+  }
+  const want = String(body.category || '').trim().toLowerCase(), name = Object.keys(data).find((n) => n.trim().toLowerCase() === want);
+  if (!want || !name) throw new Error("That category isn't in the Jeopardy questions.");
+  if (!VALUES.includes(body.points)) throw new Error('Choose a points level.');
+  // Every question of the level, minus those the sets already have
+  const taken = new Set((body.avoid || []).map((q) => setQuestionKey({ q })));
+  for (const x of await loadIndex()) {
+    try { (await loadSet(x.id)).categories.forEach((cat) => cat.qs.forEach((q) => taken.add(setQuestionKey(q, cat)))); } catch (e) { /* Left out */ }
+  }
+  const pool = (data[name][String(body.points)] || []).filter((q) => q && typeof q.q === 'string' && q.q.trim() && typeof q.a === 'string' && q.a.trim() && !taken.has(setQuestionKey(q)));
+  return { options: shuffle(pool).map((q) => ({ q: q.q.trim(), a: q.a.trim(), points: body.points, ...(q['us-specific'] ? { us: true } : {}) })), level: pool.length };
+}
 // Jeopardy categories for the players; more never repeats those shown
 async function loadJeopardy(more) {
   const ed = ED, j = ed.jeo = ed.jeo || { list: [], shown: [], loading: false, error: '', asked: false };
@@ -1686,7 +1735,7 @@ async function loadJeopardy(more) {
   j.shown = j.shown || j.list.map((x) => x.name);
   j.loading = true; j.error = ''; render();
   try {
-    const got = (await api('POST', 'jeopardy/categories', { ...edRequest(), exclude: more ? j.shown : [], count: 12 })).categories;
+    const got = (await jeoAsk('categories', { ...edRequest(), exclude: more ? j.shown : [], count: 12 })).categories;
     const known = new Set(more ? j.shown : []);
     j.list = [...(more ? j.list : []), ...got.filter((x) => !known.has(x.name))];
     j.shown = [...new Set([...j.shown, ...j.list.map((x) => x.name)])];
@@ -2425,10 +2474,12 @@ function picturePanelHtml(p, cat) {
   const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" title="Use this picture"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>`).join('')}</div>` : '';
   const noKey = from === 'tmdb' && !TMDB_OK, noWeb = picWebNote(cat, from);
   const tabs = cat.type === 'still' ? `<div class="pic-tabs">${STILL_SOURCES.map(([k, label]) => `<button class="btn ed-mini bt-ptab${k === from ? ' on' : ''}" data-act="pic-src" data-src="${k}" ${k === 'web' && !AI_CAN('web') ? `disabled title="${esc(aiCant('web'))}"` : ''}>${label}</button>`).join('')}</div>` : '';
-  const tools = !HELPER ? '<p class="ed-note">To find pictures, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>' : `
+  const linkRow = (more) => `<div class="row song-find"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>${p.linkBusy ? 'Checking…' : 'Use link'}</button>${more}</div>
+          ${errorNote(p.linkError)}`;
+  // On the web pictures come from pasted links only
+  const tools = WEB ? linkRow('') : !HELPER ? '<p class="ed-note">To find pictures, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>' : `
           ${tabs}
-          <div class="row song-find"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>${p.linkBusy ? 'Checking…' : 'Use link'}</button><button class="btn" data-act="pic-more" ${searching || !q.a || noKey || noWeb ? 'disabled' : ''}>↻ More</button></div>
-          ${errorNote(p.linkError)}
+          ${linkRow(`<button class="btn" data-act="pic-more" ${searching || !q.a || noKey || noWeb ? 'disabled' : ''}>↻ More</button>`)}
           ${searching ? `<p class="muted bt-wait">Finding pictures…${from === 'msdb' || from === 'tmdb' ? '' : ' this can take a few minutes when the AI helper searches the web.'}</p>` : ''}
           ${errorNote((p.errors || {})[from])}
           ${noKey ? '<p class="ed-note">Movie frames come from TMDB once you add its key in ⚙️ → 🔑 TMDB key.</p>' : ''}
@@ -2736,7 +2787,7 @@ function keepDraft(ed) {
   if (!ed.draftKey) ed.draftKey = newDraftKey();
   if (!ed.draftId) ed.draftId = (readStore(PENDING_PREFIX + ed.draftKey) || {}).id || null;
   ed.edited = localStamp();
-  try { localStorage.setItem(PENDING_PREFIX + ed.draftKey, JSON.stringify({ id: ed.draftId || null, body: draftBody(ed), saved: ed.edited })); } catch (e) { /* Browser storage full */ }
+  keepStore(PENDING_PREFIX + ed.draftKey, { id: ed.draftId || null, body: draftBody(ed), saved: ed.edited });
   if (HELPER) writeDraft(ed);
 }
 // The single browser draft of older versions becomes a browser copy like the others
@@ -2778,7 +2829,7 @@ function keepEditor() {
   clearTimeout(keepTimer);
   const ed = ED;
   keepTimer = setTimeout(() => {
-    if (ed.editId) { try { if (ed.cats) localStorage.setItem(suggKey(ed.editId), JSON.stringify(suggToStore(ed))); } catch (e) { /* Browser storage full */ } }
+    if (ed.editId) { if (ed.cats) keepStore(suggKey(ed.editId), suggToStore(ed)); }
     else if (ed.mode !== 'surprise' && (ed.step !== 'mode' || ed.group.trim() || ed.name.trim())) keepDraft(ed);
   }, 300);
 }
@@ -2899,7 +2950,7 @@ async function askJeopardy(c, points) {
   lv.loading = true; lv.error = '';
   if (!ED.panel) render();
   try {
-    const got = await api('POST', 'jeopardy/questions', { ...edRequest(), category: jeoLink(cat), points, count: 10, avoid: lv.list.map((o) => o.q) });
+    const got = await jeoAsk('questions', { ...edRequest(), category: jeoLink(cat), points, count: 10, avoid: lv.list.map((o) => o.q) });
     const seen = new Set(lv.list.map(questionKey));
     lv.list.push(...got.options.filter((o) => o.points === points && !seen.has(questionKey(o))));
     lv.level = Math.max(0, got.level - got.options.length);
@@ -3252,7 +3303,7 @@ function draftRow(d) {
 const SETS_HELPER = 'Start the quiz helper to delete question sets.';
 function setsHtml() {
   const drafts = draftList(), hasSets = drafts.length > 0 || SETS.list.some((x) => !x.draft);
-  const row = ({ id, name, updated, songs }) => {
+  const row = ({ id, name, updated, songs, web, copyOf }) => {
     const playing = (ACTIVE ? ACTIVE.id : null) === id;
     const tools = SETS.renaming === id
       ? `<input type="text" class="ed-rename" data-rename value="${esc(name)}" maxlength="60"><button class="btn ed-mini" data-act="set-rename-save" data-id="${id}">✓ Save</button><button class="btn ed-mini" data-act="set-rename" data-id="">Cancel</button>`
@@ -3262,10 +3313,12 @@ function setsHtml() {
            <button class="btn ed-mini" data-act="set-edit" data-id="${id}">✎ Edit</button>
            ${songs && HELPER ? `<button class="btn ed-mini" data-act="set-trim" data-id="${id}">✂ Audio clipping</button>` : ''}
            <button class="btn ed-mini" data-act="set-rename" data-id="${id}">✎ Rename</button>
-           <button class="btn ed-mini" data-act="set-delete" data-id="${id}">🗑 Delete</button>`;
+           ${!WEB || (web && !copyOf) ? `<button class="btn ed-mini" data-act="set-delete" data-id="${id}">🗑 Delete</button>` : ''}
+           ${WEB && copyOf ? `<button class="btn ed-mini" data-act="set-original" data-id="${id}" title="Drop this browser's changes">↺ Original</button>` : ''}`;
+    const saved = updated ? `Saved ${esc(updated.replace('T', ' ').slice(0, 16))}` : '';
     return `
       <div class="set-row ${playing ? 'playing' : ''}">
-        <span class="set-name"><b>${esc(name)}</b>${updated ? `<small>Saved ${esc(updated.replace('T', ' ').slice(0, 16))}</small>` : ''}</span>
+        <span class="set-name"><b>${esc(name)}</b>${web || saved ? `<small>${web ? `💻 in this browser${saved ? ' · ' : ''}` : ''}${saved}</small>` : ''}</span>
         ${playing ? '<span class="ed-badge">▶ playing now</span>' : `<button class="btn ed-mini primary" data-act="ed-play" data-id="${id}">Use</button>`}
         <span class="set-tools">${tools}</span>
       </div>`;
@@ -3277,14 +3330,14 @@ function setsHtml() {
         <h2>📋 Question sets</h2>
         <div class="row">
           ${SETS.clearing
-            ? '<span class="ed-warn-inline">Delete all question sets?</span><button class="btn danger" data-act="sets-clear-yes">🗑 Delete</button><button class="btn" data-act="sets-clear">Keep</button>'
-            : `<button class="btn" data-act="sets-clear" ${HELPER && hasSets ? '' : 'disabled'} ${HELPER ? '' : `title="${SETS_HELPER}"`}>🗑 Delete all</button>`}
+            ? `<span class="ed-warn-inline">${WEB ? 'Delete all sets kept in this browser?' : 'Delete all question sets?'}</span><button class="btn danger" data-act="sets-clear-yes">🗑 Delete</button><button class="btn" data-act="sets-clear">Keep</button>`
+            : `<button class="btn" data-act="sets-clear" ${(HELPER && hasSets) || (WEB && setCounts().all) ? '' : 'disabled'} ${HELPER || WEB ? '' : `title="${SETS_HELPER}"`}>🗑 Delete all</button>`}
           <button class="btn" data-act="ed-open">${PLUS}Set</button>
           ${closeX('qa-hide')}
         </div>
       </div>
       ${helperNote()}
-      ${!HELPER && hasSets ? `<p class="ed-note">${SETS_HELPER}</p>` : ''}
+      ${!HELPER && !WEB && hasSets ? `<p class="ed-note">${SETS_HELPER}</p>` : ''}
       ${errorNote(SETS.error)}
       ${SETS.done ? `<p class="ed-done">${SETS.done}</p>` : ''}
       ${drafts.map(draftRow).join('')}
@@ -3318,7 +3371,7 @@ const WISH_EXAMPLE = 'For example: only music categories, each with songs from a
 
 // Theme popup state
 let THEME = null;
-const themeNote = () => !HELPER
+const themeNote = () => WEB ? '<p class="ed-note">New themes are made by the AI helper, which isn\'t available on the web.</p>' : !HELPER
   ? '<p class="ed-note">To make or delete themes, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>'
   : !AI.tool ? '<p class="ed-note">No AI helper was found on this computer, so new themes can\'t be made.</p>'
   : !themeCan() ? `<p class="ed-note">${esc(aiCant(AI_CAN('read') ? 'write' : 'read'))} New themes can't be made.</p>` : '';
@@ -3868,7 +3921,7 @@ const handlers = {
       let ok = false;
       await edBusy('Saving the set and cutting the audio clips…', async () => {
         await api('PUT', `sets/${id}`, { name: ED.name.trim(), categories: ED.cats, suggestions: suggToStore() });
-        try { localStorage.setItem(suggKey(id), JSON.stringify(suggToStore())); } catch (e) { /* Browser storage full */ }
+        keepStore(suggKey(id), suggToStore());
         ok = true;
       });
       if (!ok) return;
@@ -4192,7 +4245,7 @@ const handlers = {
     keepEditor(); picRender();
   },
   'pic-more'() { const p = ED.panel, cat = ED.cats[p.c]; panelPictures(p, !!(picList(cat, cat.qs[p.r], p.src) || []).length); },
-  // A pasted link is used once the helper could load it as a picture
+  // A pasted link is used once the helper, or on the web this browser, could load it as a picture
   async 'pic-link'() {
     const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r], url = (p.link || '').trim();
     if (!url || p.linkBusy) return;
@@ -4201,10 +4254,13 @@ const handlers = {
     if (/^https?:\/\/\S+$/i.test(url)) {
       p.linkBusy = true; picRender();
       try {
-        const res = await fetch(`/api/images/file?url=${encodeURIComponent(url)}${cat.type === 'zoom' ? '&type=zoom' : ''}`);
-        ok = res.ok && /^image\//.test(res.headers.get('Content-Type') || '');
-        // A zoom picture that is too small says so
-        if (res.status === 422) why = (await res.json().catch(() => ({}))).error || '';
+        if (WEB) ok = await new Promise((done) => { const pic = new Image(); pic.onload = () => done(pic.naturalWidth > 0); pic.onerror = () => done(false); pic.src = url; });
+        else {
+          const res = await fetch(`/api/images/file?url=${encodeURIComponent(url)}${cat.type === 'zoom' ? '&type=zoom' : ''}`);
+          ok = res.ok && /^image\//.test(res.headers.get('Content-Type') || '');
+          // A zoom picture that is too small says so
+          if (res.status === 422) why = (await res.json().catch(() => ({}))).error || '';
+        }
       } catch (e) { /* Shown as not a picture */ }
       p.linkBusy = false;
     }
@@ -4281,9 +4337,9 @@ const handlers = {
         // A draft with a file is finished in its place
         const saved = await saveSetLocally(id || ED.draftId, body);
         // Without the helper no clips are cut, so new songs have none
-        const unclipped = ED.cats.some((cat) => isClips(cat) && cat.qs.some((q) => !(q.clip && q.clip.file)));
+        const unclipped = !WEB && ED.cats.some((cat) => isClips(cat) && cat.qs.some((q) => !(q.clip && q.clip.file)));
         if (unclipped) saved.note = `${saved.note ? `${saved.note} ` : ''}Some songs have no clip yet: start the quiz helper and save the set again to cut them.`;
-        const unsaved = ED.cats.some((cat) => isPictures(cat) && cat.qs.some((q) => !(q.img && q.img.file)));
+        const unsaved = !WEB && ED.cats.some((cat) => isPictures(cat) && cat.qs.some((q) => !(q.img && q.img.file)));
         if (unsaved) saved.note = `${saved.note ? `${saved.note} ` : ''}Some pictures aren't saved yet: start the quiz helper and save the set again to download them.`;
         if (saved.downloaded) { openSets(saved.note); return; }
         ({ id, note } = saved);
@@ -4297,7 +4353,7 @@ const handlers = {
         id = out.id; note = out.note || '';
       }
       // The suggestions stay with the saved set, and a new set is no longer a draft
-      try { localStorage.setItem(suggKey(id), JSON.stringify(suggToStore())); } catch (e) { /* Browser storage full */ }
+      keepStore(suggKey(id), suggToStore());
       if (!ED.editId) { clearTimeout(keepTimer); localStorage.removeItem(PENDING_PREFIX + ED.draftKey); }
       await loadIndex();
       if (ACTIVE && ACTIVE.id === id) {
@@ -4391,7 +4447,7 @@ const handlers = {
   'clear-open'() { CLEAR = { busy: '', error: '' }; render(); loadIndex().then(render); },
   'clear-close'() { if (CLEAR && !CLEAR.busy) { CLEAR = null; render(); } },
   async 'clear-yes'() {
-    if (!CLEAR || CLEAR.busy || (!HELPER && setCounts().all)) return;
+    if (!CLEAR || CLEAR.busy || (!HELPER && !WEB && setCounts().all)) return;
     CLEAR.busy = 'Deleting…'; CLEAR.error = ''; render();
     try {
       SAVE = emptySave();
@@ -4410,14 +4466,15 @@ const handlers = {
   'set-rename'(b) { SETS.renaming = b.dataset.id || null; SETS.deleting = null; render(); },
   'sets-clear'() { SETS.clearing = !SETS.clearing; SETS.renaming = null; SETS.deleting = null; render(); },
   async 'sets-clear-yes'() {
-    if (!HELPER) return;
+    if (!HELPER && !WEB) return;
     SETS.busy = 'Deleting…'; SETS.error = ''; SETS.done = ''; SETS.clearing = false; render();
     try {
-      const out = await api('DELETE', 'sets');
+      const out = WEB ? {} : await api('DELETE', 'sets');
       dropBrowserSets();
       if (out.kept > 0) SETS.done = `Kept for the game history: ${out.kept}`;
       await loadIndex();
       if (ACTIVE && !SET_INDEX.some((x) => x.id === ACTIVE.id && !x.draft)) dropActiveSet();
+      else if (WEB && ACTIVE) await refreshActiveSet(ACTIVE.id);
     } catch (err) { SETS.error = err.message; }
     SETS.busy = ''; await loadSets();
   },
@@ -4438,6 +4495,18 @@ const handlers = {
     SETS.busy = ''; await loadSets();
   },
   'set-delete'(b) { SETS.deleting = b.dataset.id || null; SETS.renaming = null; render(); },
+  // Drops this browser's copy of a repo set, so the repo set is back
+  async 'set-original'(b) {
+    const id = b.dataset.id;
+    SETS.busy = 'Restoring…'; SETS.error = ''; SETS.done = ''; render();
+    try {
+      deleteWebSet(id); localStorage.removeItem(suggKey(id));
+      await loadIndex();
+      if (ACTIVE && ACTIVE.id === id) await refreshActiveSet(id);
+      SETS.done = 'The original set is back.';
+    } catch (err) { SETS.error = err.message; }
+    SETS.busy = ''; await loadSets();
+  },
   async 'set-delete-yes'(b) {
     const id = b.dataset.id;
     SETS.busy = 'Deleting…'; SETS.error = ''; SETS.done = ''; render();
@@ -4750,12 +4819,14 @@ function loadScript(src) {
 async function loadIndex() {
   try { await loadScript('question-sets/index.js'); } catch (e) { /* No sets folder: no set can be used */ }
   SET_INDEX = Array.isArray(window.QUIZ_SET_INDEX) ? window.QUIZ_SET_INDEX : [];
+  if (WEB) SET_INDEX = webIndex(SET_INDEX);
   return SET_INDEX;
 }
 
 async function loadSet(id) {
-  await loadScript(`question-sets/${id}/set.js`);
-  const set = (window.QUIZ_SETS || {})[id];
+  const kept = WEB && webSets()[id];
+  if (!kept) await loadScript(`question-sets/${id}/set.js`);
+  const set = kept ? JSON.parse(JSON.stringify(kept.set)) : (window.QUIZ_SETS || {})[id];
   if (set && set.draft === true) throw new Error("That question set isn't finished yet.");
   if (!set || !validCats(set.categories)) throw new Error('That question set file is incomplete.');
   return set;
@@ -4802,6 +4873,32 @@ function cleanSet(data) {
 const setFileText = (id, set) => `(window.QUIZ_SETS = window.QUIZ_SETS || {})[${JSON.stringify(id)}] = ${JSON.stringify(set, null, 2)};\n`;
 const indexFileText = (list) => `window.QUIZ_SET_INDEX = ${JSON.stringify(list, null, 2)};\n`;
 const localStamp = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19); };
+
+// Sets kept in this browser on the web: { [id]: { set, updated, copyOf } }, copyOf naming the repo set it replaces
+const WEB_SETS_KEY = 'dinnerQuiz.webSets', WEB_SETTINGS_KEY = 'dinnerQuiz.webSettings';
+const webSets = () => { const all = readStore(WEB_SETS_KEY); return all && typeof all === 'object' ? all : {}; };
+// Keeps a set in this browser under id, or a new web-<name> id; returns the id
+function saveWebSet(id, set) {
+  const all = webSets(), was = id && all[id], repo = Array.isArray(window.QUIZ_SET_INDEX) ? window.QUIZ_SET_INDEX : [];
+  if (!id) id = newSetId(`web-${newSetId(set.name, [])}`, [...repo.map((x) => x.id), ...Object.keys(all)]);
+  const copyOf = was ? was.copyOf : repo.some((x) => x.id === id) ? id : null;
+  storeOrThrow(WEB_SETS_KEY, { ...all, [id]: { set, updated: localStamp(), ...(copyOf ? { copyOf } : {}) } });
+  return id;
+}
+function deleteWebSet(id) {
+  const { [id]: gone, ...rest } = webSets();
+  storeOrThrow(WEB_SETS_KEY, rest);
+}
+// The repo's finished sets with this browser's sets, a browser copy in place of its repo set
+function webIndex(repo) {
+  const all = webSets(), list = repo.filter((x) => !x.draft && !all[x.id]);
+  Object.entries(all).forEach(([id, { set, updated, copyOf }]) => {
+    if (!set || !Array.isArray(set.categories)) return;
+    const songs = set.categories.some(isClips), pictures = set.categories.some(isPictures);
+    list.push({ id, name: set.name, updated, web: true, ...(copyOf && repo.some((x) => x.id === copyOf) ? { copyOf } : {}), ...(songs ? { songs } : {}), ...(pictures ? { pictures } : {}) });
+  });
+  return list.sort((x, y) => x.name.toLowerCase().localeCompare(y.name.toLowerCase()));
+}
 
 // Folder access to question-sets/, kept for the next visit where the browser allows it
 let SETS_DIR = null;
@@ -4853,6 +4950,11 @@ const setPlayed = (id) => SAVE.games.some((g) => g.set && g.set.id === id);
 // Deletes a set without the helper: from the folder where the browser allows it, else by downloading the new list.
 // A set the game history uses is only marked as deleted, so its files stay.
 async function deleteSetLocally(id) {
+  if (WEB) {
+    if (!webSets()[id]) throw new Error("Only sets kept in this browser can be deleted here.");
+    deleteWebSet(id); await loadIndex();
+    return {};
+  }
   const index = await loadIndex(), draft = index.some((x) => x.id === id && x.draft);
   const rest = index.filter((x) => x.id !== id), keep = !draft && setPlayed(id);
   if (window.showDirectoryPicker) {
@@ -4880,6 +4982,7 @@ function newSetId(name, taken) {
 async function saveSetLocally(id, data) {
   const set = cleanSet(data);
   if (!validCats(set.categories)) throw new Error('Every question needs a question and an answer.');
+  if (WEB) { await loadIndex(); id = saveWebSet(id, set); await loadIndex(); return { id, note: '' }; }
   const isNew = !id, entry = { name: set.name, updated: localStamp() };
   let index = await loadIndex();
   if (isNew) id = newSetId(set.name, index.map((x) => x.id));
@@ -4899,9 +5002,14 @@ async function saveSetLocally(id, data) {
   return { id, downloaded: true, note: `“${esc(set.name)}” was downloaded. ${where}${renamed ? ', and <b>index.js</b> into the question-sets folder, replacing the old one' : ''}.` };
 }
 
-// Saves settings to question-sets/settings.js; returns { downloaded } when the file was downloaded instead
+// Saves settings to question-sets/settings.js, on the web in this browser; returns { downloaded } when the file was downloaded instead
 async function saveSettings(patch) {
   const next = { ...(window.QUIZ_SETTINGS || {}), ...patch };
+  if (WEB) {
+    storeOrThrow(WEB_SETTINGS_KEY, { ...(readStore(WEB_SETTINGS_KEY) || {}), ...patch });
+    window.QUIZ_SETTINGS = next;
+    return {};
+  }
   if (HELPER) {
     for (const [key, value] of Object.entries(patch)) await api('PUT', `settings/${key}`, { [key]: value });
   } else if (window.showDirectoryPicker) {
@@ -5386,7 +5494,7 @@ const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const playerName = (id) => (SAVE.players.find((p) => p.id === id) || {}).name || '?';
 
 async function loadSave() {
-  try { await loadScript('save_file.js'); } catch (e) { /* No save file yet */ }
+  if (!WEB) { try { await loadScript('save_file.js'); } catch (e) { /* No save file yet */ } }
   let local = null;
   try { local = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* Nothing kept in this browser */ }
   // The newer copy wins: this browser keeps its own when it can't write the file
@@ -5414,10 +5522,11 @@ async function saveFileHandle() {
   return handle;
 }
 
-// Writes the save data to save_file.js, keeping a copy in this browser too
+// Writes the save data to save_file.js, keeping a copy in this browser too; on the web only in this browser
 async function writeSave() {
   SAVE.updated = localStamp();
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* Browser storage full */ }
+  const kept = keepStore(SAVE_KEY, SAVE);
+  if (WEB) { SAVE_STATUS = 'browser'; return kept; }
   try {
     if (HELPER) { await api('PUT', 'save', SAVE); SAVE_STATUS = 'helper'; return true; }
     if (window.showOpenFilePicker) {
@@ -5660,23 +5769,24 @@ function deleteGameHtml() {
 let CLEAR = null;
 // How many sets Clear all data deletes; browser copies without a file count as unfinished
 function setCounts() {
-  const files = SET_INDEX.filter((x) => x.draft).length, finished = SET_INDEX.length - files;
+  // On the web only this browser's sets go
+  const files = SET_INDEX.filter((x) => x.draft).length, finished = SET_INDEX.filter((x) => !x.draft && (!WEB || x.web)).length;
   const copies = pendingDrafts().filter((c) => !c.id || !SET_INDEX.some((x) => x.id === c.id)).length;
   return { all: finished + files + copies, unfinished: files + copies };
 }
 const countOf = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // Asks before every team, player, game and question set goes
 function clearHtml() {
-  const sets = setCounts(), blocked = !HELPER && sets.all > 0;
+  const sets = setCounts(), blocked = !HELPER && !WEB && sets.all > 0;
   const counts = [countOf(SAVE.teams.length, 'team', 'teams'), countOf(SAVE.players.length, 'player', 'players'),
     countOf(SAVE.games.length, 'game in the history', 'games in the history'),
-    countOf(sets.all, 'question set', 'question sets') + (sets.unfinished ? ` (${sets.unfinished} unfinished)` : '')];
+    countOf(sets.all, WEB ? 'question set kept in this browser' : 'question set', WEB ? 'question sets kept in this browser' : 'question sets') + (sets.unfinished ? ` (${sets.unfinished} unfinished)` : '')];
   return `
   <div class="modal-backdrop">
     <div class="modal fit confirm-modal">
       <div class="qa-head"><h2>🗑 Clear all data</h2>${closeX('clear-close')}</div>
       <ul class="ed-done clear-list">${counts.map((c) => `<li>${c}</li>`).join('')}</ul>
-      <p class="ed-note">The quiz name, theme and TMDB key stay.</p>
+      <p class="ed-note">${WEB ? "The quiz name, theme and the website's question sets stay." : 'The quiz name, theme and TMDB key stay.'}</p>
       ${blocked ? `<p class="ed-note">${SETS_HELPER}</p>` : ''}
       ${errorNote(CLEAR.error)}
       <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="clear-close" ${CLEAR.busy ? 'disabled' : ''}>Keep</button><button class="btn danger" data-act="clear-yes" ${blocked || CLEAR.busy ? 'disabled' : ''}>🗑 Delete everything</button></div>
@@ -5686,6 +5796,7 @@ function clearHtml() {
 // Removes this browser's copies of unfinished sets and its kept suggestions
 function dropBrowserSets() {
   Object.keys(localStorage).filter((k) => k.startsWith(DRAFT_KEY) || k.startsWith('dinnerQuiz.sugg.')).forEach((k) => localStorage.removeItem(k));
+  localStorage.removeItem(WEB_SETS_KEY);
 }
 
 const gameDate = (g) => String(g.date).replace('T', ' ').slice(0, 16);
@@ -5777,6 +5888,7 @@ function dropActiveSet() {
   SET_CATS = []; ACTIVE = null;
   localStorage.removeItem(SET_KEY);
   if (window.QUIZ_SETTINGS && window.QUIZ_SETTINGS.set === id) { const { set, ...rest } = window.QUIZ_SETTINGS; window.QUIZ_SETTINGS = rest; }
+  if (WEB && id) keepStore(WEB_SETTINGS_KEY, { ...(readStore(WEB_SETTINGS_KEY) || {}), set: null });
   timerStop(); stopClip();
   S = freshState(S); useGameCats(); save();
 }
@@ -5943,7 +6055,7 @@ async function settleInterrupted() {
     const saved = index.find((x) => !x.draft && x.name.trim().toLowerCase() === name);
     if (saved) {
       localStorage.removeItem(PENDING_PREFIX + ED.draftKey);
-      try { localStorage.setItem(suggKey(saved.id), JSON.stringify(suggToStore())); } catch (e) { /* Browser storage full */ }
+      keepStore(suggKey(saved.id), suggToStore());
       openSets(`“${esc(saved.name)}” was saved.`); loadSets();
       return;
     }
@@ -5954,7 +6066,12 @@ async function settleInterrupted() {
 }
 
 async function boot() {
+  if (HELPER) {
+    try { const st = await api('GET', 'status'); AI = { tool: st.ai || null, name: st.ai_name || '', can: new Set(st.can || []) }; TMDB_OK = !!st.tmdb; JEO_OK = !!st.jeopardy; } catch (e) { HELPER = false; WEB = webMode(); }
+  }
   try { await loadScript('question-sets/settings.js'); } catch (e) { /* No settings file: the page title is used */ }
+  // On the web this browser's choices go over the repo's settings
+  if (WEB) window.QUIZ_SETTINGS = { ...(window.QUIZ_SETTINGS || {}), ...(readStore(WEB_SETTINGS_KEY) || {}) };
   const name = window.QUIZ_SETTINGS && window.QUIZ_SETTINGS.name;
   if (typeof name === 'string' && name.trim()) { QUIZ_NAME = name.trim(); document.title = QUIZ_NAME; }
   const chosen = (window.QUIZ_SETTINGS && window.QUIZ_SETTINGS.theme) || 'christmas';
@@ -5976,10 +6093,8 @@ async function boot() {
       SET_CATS = set.categories; ACTIVE = { id: pick, name: set.name };
     } catch (e) { /* No set in use */ }
   }
-  if (HELPER) {
-    try { const st = await api('GET', 'status'); AI = { tool: st.ai || null, name: st.ai_name || '', can: new Set(st.can || []) }; TMDB_OK = !!st.tmdb; JEO_OK = !!st.jeopardy; } catch (e) { HELPER = false; }
-    if (JEO_OK) { try { JEO_NAMES = (await api('POST', 'jeopardy/categories', { all: true })).names || []; } catch (e) { /* Names not known */ } }
-  }
+  if (HELPER && JEO_OK) { try { JEO_NAMES = (await api('POST', 'jeopardy/categories', { all: true })).names || []; } catch (e) { /* Names not known */ } }
+  if (WEB) { try { JEO_NAMES = Object.keys(await pageJeopardy()); JEO_OK = JEO_NAMES.length > 0; } catch (e) { /* No Jeopardy file */ } }
   // A game saved with another set, or with no set in use, starts fresh
   if ((S.setId || null) !== (ACTIVE ? ACTIVE.id : null) || (!ACTIVE && S.phase !== 'setup')) S = freshState(S);
   useGameCats(); save();

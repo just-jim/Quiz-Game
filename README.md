@@ -11,6 +11,7 @@ A Jeopardy-style quiz game for a group of friends, played on a TV or laptop scre
 | Have the AI helper write questions or make new themes | A Mac with **Python 3** (macOS offers to install it the first time it's needed), and one of [Claude Code](https://claude.com/claude-code), [ChatGPT's Codex CLI](https://github.com/openai/codex), [GitHub Copilot CLI](https://github.com/github/copilot-cli) or [Gemini CLI](https://github.com/google-gemini/gemini-cli) installed and signed in. |
 | Print the rules for the players | Nothing more. The game makes the rules PDF when you ask for it. |
 | Keep teams, players and game history | Chrome or Edge. They're saved in `save_file.js` in the project folder; other browsers keep them in the browser only. |
+| Play from a website, such as GitHub Pages | Nothing more. The repository's question sets are there to play; sets you make or edit by hand, the quiz name, theme, teams, players and history are kept in that browser only (marked 💻 in this browser; ↺ Original brings back a set you changed). Without the helper there is no AI helper and no song clips. |
 
 ## Play the game
 
