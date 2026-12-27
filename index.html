@@ -969,10 +969,10 @@ function drawPlays() {
 // The who-plays-first wheel while it is open
 let drawing = null;
 // Wheel of luck: each team gets slices around a wheel that winds up, spins, slows down and stops under the pointer
-function spinWheel() {
+function spinWheel(kept) {
   if (drawing) return;
   const n = S.teams.length, reps = n <= 2 ? 4 : n === 3 ? 3 : 2, m = n * reps, seg = 360 / m;
-  const win = Math.floor(Math.random() * n), target = win + n * Math.floor(Math.random() * reps);
+  const win = kept && kept.win < n ? kept.win : Math.floor(Math.random() * n), target = win + n * Math.floor(Math.random() * reps);
   const total = 360 * (6 + Math.floor(Math.random() * 2)) - (target + 0.12 + Math.random() * 0.76) * seg;
   const point = (a, rad) => [Math.sin((a * Math.PI) / 180) * rad, -Math.cos((a * Math.PI) / 180) * rad];
   const slices = Array.from({ length: m }, (_, j) => {
@@ -996,24 +996,24 @@ function spinWheel() {
     </svg></div>
     <p class="draw-result"></p>`;
   document.body.appendChild(pop);
-  drawing = pop;
+  drawing = pop; pop.dataset.win = win;
   const wheel = pop.querySelector('.wheel'), flap = pop.querySelector('.flapper'), wrap = pop.querySelector('.wheel-wrap');
   const windUp = 450, spin = 6200, back = 14;
   // Turned angle at time t: a short pull back, then a long spin that slows down to a stop
   const angle = (t) => t < windUp ? -back * Math.sin((t / windUp) * Math.PI / 2)
     : -back + (total + back) * (1 - (1 - Math.min(1, (t - windUp) / spin)) ** 4);
-  let t0 = null, lastPeg = 0, closeTimer = null, skipped = false, landed = false;
+  let t0 = null, lastPeg = 0, closeTimer = null, skipped = !!kept, landed = false;
   const close = () => { clearTimeout(closeTimer); pop.remove(); drawing = null; };
   // A click while it spins stops the wheel on its final slice; a click after that closes it
   pop.addEventListener('click', () => { if (landed) close(); else skipped = true; });
   const land = () => {
-    landed = true;
+    landed = true; pop.dataset.landed = '1';
     wrap.classList.add('done');
     wrap.insertAdjacentHTML('beforeend', `<span class="burst">${sparkles()}</span>`);
     const res = pop.querySelector('.draw-result');
     res.innerHTML = `<span style="color:${TEAM_COLORS[win % TEAM_COLORS.length]}">${esc(S.teams[win].name)}</span> plays first!`;
     pop.classList.add('done');
-    sound.reveal(); [784, 988, 1175, 1568].forEach((f, i) => bell(f, 0.15 + i * 0.09, i === 3 ? 1.2 : 0.4));
+    if (!kept) { sound.reveal(); [784, 988, 1175, 1568].forEach((f, i) => bell(f, 0.15 + i * 0.09, i === 3 ? 1.2 : 0.4)); }
     S.picker = win; save(); render();
     closeTimer = setTimeout(close, 5000);
   };
@@ -1023,7 +1023,7 @@ function spinWheel() {
     wheel.setAttribute('transform', `rotate(${a})`);
     // A tick and a flick of the pointer each time a peg passes it
     const peg = Math.floor(Math.max(0, a) / seg);
-    if (peg !== lastPeg) {
+    if (peg !== lastPeg && !kept) {
       lastPeg = peg;
       tone(1700, 0, 0.025, 'square', 0.05);
       flap.setAttribute('transform', 'rotate(-22 0 -103)');
@@ -2217,6 +2217,7 @@ function fitOverlay() {
 }
 
 function renderOverlay() {
+  keepUi();
   const ov = $('#overlay');
   const cur = S.current;
   if (!cur || S.phase !== 'board' || cur.step === 'reveal') { ov.classList.add('hidden'); ov.classList.remove('timeup'); ov.innerHTML = ''; return; }
@@ -3065,6 +3066,8 @@ document.addEventListener('change', (e) => {
 
 document.addEventListener('input', (e) => {
   const t = e.target;
+  if (ED) keepEditor();
+  keepUi();
   if (t.dataset.team !== undefined) {
     const slot = S.teams[+t.dataset.team];
     slot.name = t.value;
@@ -4084,6 +4087,156 @@ async function useSet(id) {
   try { return await saveSettings({ set: id }); } catch (e) { return {}; }
 }
 
+// The set in play after it was edited: new questions and clips, same game
+async function refreshActiveSet(id) {
+  const set = await loadSet(id), kept = CATS.map((c) => c.name);
+  SET_CATS = set.categories; ACTIVE = { id, name: set.name };
+  const picks = kept.map((n) => SET_CATS.findIndex((c) => c.name === n)).filter((i) => i >= 0);
+  if (picks.length === kept.length) S.cats = picks;
+  useGameCats(); save();
+}
+
+// The open screen and popups, kept in this browser tab so a reload comes back to the same point
+const UI_KEY = 'dinnerQuiz.ui';
+let uiReady = false, uiTimer = null;
+const RELOADED_BUSY = 'The page was reloaded while this was working. Please try again.';
+// A field's address: its tag and data attributes
+const fieldKey = (el) => {
+  const attrs = [...el.attributes].filter((a) => a.name.startsWith('data-'));
+  return attrs.length ? el.tagName.toLowerCase() + attrs.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : '';
+};
+// A scroll box's address: its tag and classes, and which of them it is
+const scrollKey = (el) => {
+  const sel = el.tagName.toLowerCase() + [...el.classList].map((c) => `.${CSS.escape(c)}`).join('');
+  return `${sel}|${[...document.querySelectorAll(sel)].indexOf(el)}`;
+};
+function uiSnapshot() {
+  const ui = {};
+  if (MENU) ui.menu = true;
+  if (puModal) ui.pu = true;
+  if (qaModal === 2 && VIEW) ui.view = VIEW.id;
+  if (qaModal === 3 && ED) {
+    keepSongPanel();
+    const { busy, ...ed } = ED;
+    ui.ed = { ...ed, ...(busy ? { interrupted: true } : {}) };
+  }
+  if (qaModal === 4) ui.sets = { renaming: SETS.renaming, deleting: SETS.deleting, ...(SETS.busy && !SETS.busy.startsWith('Loading') ? { error: RELOADED_BUSY } : {}) };
+  if (qaModal === 5 && TRIM) ui.trim = { id: TRIM.id, tab: TRIM.tab, back: TRIM.back, ...(TRIM.dirty && TRIM.set ? { set: TRIM.set } : {}), ...(TRIM.busy && TRIM.set ? { error: RELOADED_BUSY } : {}) };
+  if (THEME) {
+    const making = THEME.busy.startsWith('Claude'), other = THEME.busy && !making && !THEME.busy.startsWith('Loading');
+    ui.theme = { description: THEME.description, deleting: THEME.deleting,
+      ...(making ? { error: 'The page was reloaded while Claude was making the theme. It may still finish: look for it in the list in a few minutes before making it again.' } : other ? { error: RELOADED_BUSY } : {}) };
+  }
+  if (NAME) ui.name = { value: NAME.value, ...(NAME.busy ? { error: RELOADED_BUSY } : {}) };
+  if (PEOPLE) ui.people = PEOPLE;
+  if (STATS) ui.stats = true;
+  if (HISTORY) ui.history = { game: GAME, deleting: DELETING_GAME };
+  if (SAVEUI) ui.save = { clearing: SAVEUI.clearing };
+  if (GAME_SETTINGS) ui.gameSettings = true;
+  if (PIGGY !== null) ui.piggy = PIGGY;
+  if (drawing) ui.wheel = { win: +drawing.dataset.win };
+  // A question's timer: what is left now, and whether it runs
+  if (S.current && S.current.step === 'question') ui.timer = { left: T.running ? Math.max(0, (T.end - Date.now()) / 1000) : T.left, total: T.total, running: T.running, finished: T.finished, at: Date.now() };
+  // What is typed but not yet applied, and how far each list is scrolled
+  const fields = {}, scrolls = {};
+  document.querySelectorAll('.modal-backdrop input, .modal-backdrop textarea, .modal-backdrop select, #overlay input, .setup input[data-player-for]').forEach((el) => {
+    const k = fieldKey(el); if (k) fields[k] = el.type === 'checkbox' ? el.checked : el.value;
+  });
+  document.querySelectorAll('.modal-backdrop *').forEach((el) => { if (el.scrollTop > 0) scrolls[scrollKey(el)] = el.scrollTop; });
+  if (Object.keys(fields).length) ui.fields = fields;
+  if (Object.keys(scrolls).length) ui.scrolls = scrolls;
+  return ui;
+}
+function writeUi() {
+  clearTimeout(uiTimer);
+  if (!uiReady) return;
+  try { sessionStorage.setItem(UI_KEY, JSON.stringify(uiSnapshot())); } catch (e) { /* Browser storage full */ }
+}
+function keepUi() { if (!uiReady) return; clearTimeout(uiTimer); uiTimer = setTimeout(writeUi, 150); }
+window.addEventListener('pagehide', writeUi);
+document.addEventListener('scroll', keepUi, true);
+// Puts typed text and scroll positions back once the screen is drawn again
+function restoreFields(ui) {
+  Object.entries(ui.fields || {}).forEach(([k, v]) => {
+    const el = document.querySelector(k); if (!el) return;
+    if (el.type === 'checkbox') el.checked = !!v; else if (el.value !== v) el.value = v;
+    if (el.dataset.editTeam !== undefined || el.dataset.editPlayer !== undefined) el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  Object.entries(ui.scrolls || {}).forEach(([k, top]) => {
+    const [sel, i] = k.split('|'), el = document.querySelectorAll(sel)[+i]; if (el) el.scrollTop = top;
+  });
+}
+async function restoreUi() {
+  let ui = null;
+  try { ui = JSON.parse(sessionStorage.getItem(UI_KEY) || 'null'); } catch (e) { /* Unreadable: start from the setup screen */ }
+  if (!ui) return;
+  MENU = !!ui.menu; puModal = !!ui.pu;
+  let resend = [], searching = false;
+  if (ui.view) {
+    // The list behind it is ready for Back to question sets
+    SETS.list = await loadIndex();
+    try { VIEW = { id: ui.view, set: await loadSet(ui.view) }; qaModal = 2; } catch (e) { openSets(); loadSets(); }
+  } else if (ui.ed) {
+    const { interrupted, ...ed } = ui.ed;
+    // Suggestion requests that were on their way are sent again
+    Object.entries(ed.sugg || {}).forEach(([c, st]) => { if (st.loading) { st.loading = false; resend.push([+c, st.pending || { count: SUGGESTIONS_FIRST }]); } });
+    // A song search that was on its way is run again
+    if (ed.panel && ed.panel.searching) { ed.panel.searching = false; searching = true; }
+    if (ed.leaving) ed.error = '';
+    ED = { ...ed, busy: '', leaving: false }; qaModal = 3;
+    if (ED.editId) ED.auto = await canAutosave();
+    if (interrupted) await settleInterrupted();
+  } else if (ui.sets) {
+    openSets(); await loadSets(); Object.assign(SETS, ui.sets);
+  } else if (ui.trim) {
+    await openTrim(ui.trim.id, ui.trim);
+  }
+  if (ui.theme) { await handlers['theme-open'](); Object.assign(THEME, ui.theme); }
+  if (ui.name) NAME = { value: ui.name.value, busy: '', error: '', done: '' };
+  if (ui.people) PEOPLE = ui.people;
+  STATS = !!ui.stats;
+  if (ui.history) { HISTORY = true; GAME = SAVE.games.some((g) => g.id === ui.history.game) ? ui.history.game : null; DELETING_GAME = ui.history.deleting || null; }
+  if (ui.save) SAVEUI = { clearing: !!ui.save.clearing, error: '' };
+  GAME_SETTINGS = !!ui.gameSettings && S.phase === 'board';
+  if (typeof ui.piggy === 'number' && S.current) PIGGY = ui.piggy;
+  if (ED) { resend.forEach(([c, pending]) => askSuggestions(c, pending.count, pending.points)); fillSuggestions(); }
+  render();
+  restoreFields(ui);
+  if (searching && ED && ED.panel && ED.panel.kind === 'song') handlers['song-find']();
+  if (ui.wheel && S.phase === 'setup') spinWheel(ui.wheel);
+  if (ui.timer && S.current && S.current.step === 'question') restoreTimer(ui.timer);
+  return ui;
+}
+// The question timer carries on from where it was, or shows time's up
+function restoreTimer(kept) {
+  timerStop();
+  T.total = kept.total || S.timer;
+  T.left = Math.max(0, kept.left - (kept.running ? (Date.now() - kept.at) / 1000 : 0));
+  if (kept.finished || (kept.running && T.left <= 0)) {
+    T.left = 0; T.finished = true; timerDraw();
+    const label = $('#tlabel'); if (label) label.textContent = "Time's up! Pens down ✋";
+    if (canUseCards()) askAboutCards();
+  } else if (kept.running) timerResume();
+  else timerDraw();
+}
+// After a reload while the editor was saving or Claude was writing, tells what may have happened
+async function settleInterrupted() {
+  if (ED.step === 'save' && !ED.editId) {
+    // The helper finishes a save on its own, so the set may already be there
+    const name = (ED.name || '').trim().toLowerCase(), index = await loadIndex();
+    const saved = index.find((x) => x.name.trim().toLowerCase() === name);
+    if (saved) {
+      localStorage.removeItem(DRAFT_KEY);
+      try { localStorage.setItem(suggKey(saved.id), JSON.stringify(suggToStore())); } catch (e) { /* Browser storage full */ }
+      openSets(`“${esc(saved.name)}” was saved.`); loadSets();
+      return;
+    }
+  }
+  ED.error = ED.mode === 'surprise' || ED.step === 'save'
+    ? 'The page was reloaded while this was working. It may still finish: check the question sets list in a minute before trying again.'
+    : RELOADED_BUSY;
+}
+
 async function boot() {
   try { await loadScript('question-sets/settings.js'); } catch (e) { /* No settings file: the page title is used */ }
   const name = window.QUIZ_SETTINGS && window.QUIZ_SETTINGS.name;
@@ -4115,6 +4268,8 @@ async function boot() {
   useGameCats(); save();
   render();
   if (S.current && S.current.step === 'question') timerDraw();
+  try { await restoreUi(); } catch (e) { /* Start from the screen the game is on */ }
+  uiReady = true; writeUi();
 }
 
 // Resume a question that was open when the page was reloaded
