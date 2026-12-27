@@ -6,6 +6,7 @@ and runs Claude Code (`claude -p`) for the question editor and the theme changer
 Start it with start-quiz.command or `python3 quiz-server.py`.
 """
 import hashlib
+import html
 import ipaddress
 import json
 import os
@@ -674,7 +675,7 @@ def cached_image(url):
             pass
         return found
     try:
-        raw = fetch(url, 20, limit=IMAGE_MAX_BYTES, public_only=True)
+        raw = fetch(url, 20, MSDB_HEADERS if url.startswith(MSDB + "/") else None, limit=IMAGE_MAX_BYTES, public_only=True)
     except (ApiError, OSError, ValueError):
         raise ApiError(502, "That picture couldn't be loaded.")
     suffix = image_suffix(raw)
@@ -741,6 +742,50 @@ def tmdb_stills(key, title, year=None):
     backdrops = [b for b in images.get("backdrops") or [] if isinstance(b, dict) and b.get("file_path")]
     backdrops.sort(key=lambda b: b.get("width") or 0, reverse=True)
     return ["https://image.tmdb.org/t/p/w1280" + b["file_path"] for b in backdrops[:12]]
+
+
+MSDB = "https://www.moviestillsdb.com"
+MSDB_HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
+# Categories of MovieStillsDB pictures that carry the title
+MSDB_SKIP = ("lobby", "poster", "wallpaper")
+MSDB_PAGE_SIZE = 25
+
+
+def msdb_items(page_html):
+    """The pictures listed on a MovieStillsDB film page."""
+    found = re.search(r':initial-items="([^"]*)"', page_html)
+    try:
+        items = json.loads(html.unescape(found.group(1))) if found else []
+    except ValueError:
+        return []
+    return [i for i in items if isinstance(i, dict)] if isinstance(items, list) else []
+
+
+def msdb_stills(title, year=None, page=1):
+    """Picture links from one page of a film's MovieStillsDB stills."""
+    try:
+        films = json.loads(fetch(f"{MSDB}/api/search?{urlencode({'query': title})}", 20, MSDB_HEADERS))
+    except (ApiError, OSError, ValueError):
+        raise ApiError(502, "MovieStillsDB didn't answer. Try the TMDB or Web tab.")
+    films = [f for f in films if isinstance(f, dict) and str(f.get("url") or "").startswith("/movies/")] if isinstance(films, list) else []
+    if not films:
+        raise ApiError(502, "MovieStillsDB has no stills for this film. Try the TMDB or Web tab.")
+    film = next((f for f in films if year and str(f.get("meta") or "").strip().startswith(year)), None)
+    film = film or next((f for f in films if str(f.get("name") or "").strip().lower() == title.strip().lower()), films[0])
+    try:
+        raw = fetch(f"{MSDB}{film['url']}?page={page}", 20, MSDB_HEADERS)
+    except (ApiError, OSError):
+        raise ApiError(502, "MovieStillsDB didn't answer. Try the TMDB or Web tab.")
+    links = []
+    for item in msdb_items(raw.decode("utf-8", "replace")):
+        category = item.get("category")
+        name = str(category.get("name") or "").lower() if isinstance(category, dict) else ""
+        preview = item.get("preview")
+        path = preview.get("path") if isinstance(preview, dict) else None
+        if item.get("has_nudity") or any(w in name for w in MSDB_SKIP) or not isinstance(path, str):
+            continue
+        links.append(path)
+    return links
 
 
 # What Claude is asked to find for each picture type
@@ -992,7 +1037,7 @@ class App:
         return [u for u in links if isinstance(u, str)][:10] if isinstance(links, list) else []
 
     def find_images(self, req):
-        """Up to 6 working pictures for a question: TMDB first for stills, then Claude's web search."""
+        """Up to 6 working pictures for a question, from the one source asked for."""
         kind, title = req.get("type"), str(req.get("a") or "").strip()
         year = re.search(r"\b\d{4}\b", str(req.get("h") or ""))
         year = year.group() if year else ""
@@ -1001,16 +1046,29 @@ class App:
         if kind not in PICTURE_TYPES or not title:
             raise ApiError(400, "Say what kind of picture and what it shows.")
         skip = {u for u in req.get("skip") or [] if isinstance(u, str)}
-        key = self.tmdb_key()
-        tmdb = tmdb_stills(key, title, year) if kind == "still" and key else []
-        fresh = [u for u in tmdb if u not in skip]
-        links = [(u, "tmdb") for u in fresh]
-        if len(fresh) < 3:
-            try:
-                links += [(u, "web") for u in self.web_images(kind, title, context)]
-            except ApiError:
-                if not fresh:
-                    raise
+        source = req.get("source") if req.get("source") in ("msdb", "tmdb", "web") else "msdb"
+        links = []
+        if kind != "still":
+            source = "web"
+            links = self.web_images(kind, title, context)
+        elif source == "tmdb":
+            key = self.tmdb_key()
+            if not key:
+                raise ApiError(400, "Add a TMDB key in ⚙️ → 🔑 TMDB key to search TMDB.")
+            links = tmdb_stills(key, title, year)
+        elif source == "web":
+            links = self.web_images(kind, title, context)
+        else:
+            # The page after those already shown, then the next while a page has nothing new
+            first = 1 + len(skip) // MSDB_PAGE_SIZE
+            for page in range(first, first + 4):
+                found = msdb_stills(title, year, page)
+                if not found:
+                    break
+                links += found
+                if [u for u in found if u not in skip]:
+                    break
+        links = [(u, source) for u in links]
         candidates = []
         for url, source in links:
             if url not in skip and url not in [c[0] for c in candidates]:
@@ -1038,10 +1096,10 @@ class App:
                 for f in done:
                     ok[running.pop(f)] = f.result()
         good = [c for i, c in enumerate(candidates) if ok.get(i)][:6]
-        images, sources = [c[0] for c in good], [c[1] for c in good]
+        images = [c[0] for c in good]
         if not images:
             raise ApiError(502, "No pictures found. Try again or paste a link.")
-        return {"images": images, "source": "tmdb" if "tmdb" in sources else "web"}
+        return {"images": images, "source": source}
 
     def save_set(self, data, sid=None):
         """Saves a set, and the clips of its song categories and the pictures of its picture categories next to it."""

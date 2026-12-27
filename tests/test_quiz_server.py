@@ -1,3 +1,4 @@
+import html
 import importlib.util
 import json
 import os
@@ -71,7 +72,36 @@ qs.IMAGE_CACHE = OFFLINE / "images"
 TMDB = {"search": b'{"results": []}', "images": b'{"backdrops": []}', "calls": []}
 
 
+MSDB_ITEMS = [{"preview": {"path": f"https://www.moviestillsdb.com/i/500x/f{i}/jaws-lg.jpg"},
+               "category": {"name": "Publicity still"}, "has_nudity": False} for i in range(8)]
+MSDB_ITEMS[1]["category"]["name"] = "Lobby card"
+MSDB_ITEMS[2]["has_nudity"] = True
+MSDB_PAGE2 = [{"preview": {"path": f"https://www.moviestillsdb.com/i/500x/g{i}/jaws-lg.jpg"},
+               "category": {"name": "Publicity still"}, "has_nudity": False} for i in range(4)]
+MSDB_SEARCH = [{"url": "/movies/jaws-2-i77766", "name": "Jaws 2", "meta": "1978 - 98 pictures"},
+               {"url": "/movies/jaws-i73195", "name": "Jaws", "meta": "1975 - 274 pictures"}]
+# What the MovieStillsDB stand-in answers (search JSON, or an exception to raise), and the requests it saw
+MSDB = {"search": json.dumps(MSDB_SEARCH).encode(), "calls": []}
+
+
+def msdb_page(items):
+    return ('<div :initial-items="' + html.escape(json.dumps(items)) + '"></div>').encode()
+
+
 def fake_fetch(url, timeout, headers=None, **_):
+    if url.startswith("https://www.moviestillsdb.com/"):
+        MSDB["calls"].append((url, headers or {}))
+        if "/api/search" in url:
+            if isinstance(MSDB["search"], Exception):
+                raise MSDB["search"]
+            return MSDB["search"]
+        if "/i/500x/" in url:
+            return STILL_JPEG
+        if "?page=1" in url:
+            return msdb_page(MSDB_ITEMS)
+        if "?page=2" in url:
+            return msdb_page(MSDB_PAGE2)
+        return msdb_page([])
     if url.startswith("https://api.themoviedb.org/"):
         TMDB["calls"].append((url, headers or {}))
         if "/images" in url:
@@ -530,6 +560,8 @@ class PictureTests(unittest.TestCase):
         self.old_key_file = qs.TMDB_KEY_FILE
         qs.TMDB_KEY_FILE = self.dir / "tmdb-key.txt"
         TMDB["calls"].clear()
+        MSDB["calls"].clear()
+        MSDB["search"] = json.dumps(MSDB_SEARCH).encode()
         TMDB["search"] = b'{"results": [{"id": 7}]}'
         TMDB["images"] = json.dumps({"backdrops": [
             {"file_path": "/small.jpg", "width": 1920}, {"file_path": "/big.jpg", "width": 3840}]}).encode()
@@ -542,7 +574,7 @@ class PictureTests(unittest.TestCase):
 
     def test_stills_come_from_tmdb_with_a_key(self):
         self.app.set_tmdb_key("eyJ.test")
-        out = self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})
+        out = self.app.find_images({"type": "still", "a": "Jaws", "h": "1975", "source": "tmdb"})
         self.assertEqual(out["source"], "tmdb")
         self.assertEqual(out["images"][:2], ["https://image.tmdb.org/t/p/w1280/big.jpg", "https://image.tmdb.org/t/p/w1280/small.jpg"])
         search_url, headers = TMDB["calls"][0]
@@ -552,19 +584,19 @@ class PictureTests(unittest.TestCase):
 
     def test_a_short_key_goes_in_the_address(self):
         self.app.set_tmdb_key("abc123")
-        self.app.find_images({"type": "still", "a": "Jaws"})
+        self.app.find_images({"type": "still", "a": "Jaws", "source": "tmdb"})
         url, headers = TMDB["calls"][0]
         self.assertIn("api_key=abc123", url)
         self.assertNotIn("Authorization", headers)
 
     def test_without_a_key_claude_searches_the_web(self):
-        out = self.app.find_images({"type": "still", "a": "Jaws"})
+        out = self.app.find_images({"type": "still", "a": "Jaws", "source": "web"})
         self.assertEqual(out["source"], "web")
         self.assertEqual(TMDB["calls"], [])
         self.assertTrue(out["images"])
 
     def test_skipped_and_broken_links_are_left_out(self):
-        out = self.app.find_images({"type": "still", "a": "Jaws", "skip": ["https://img.example/a.jpg"]})
+        out = self.app.find_images({"type": "still", "a": "Jaws", "skip": ["https://img.example/a.jpg"], "source": "web"})
         self.assertNotIn("https://img.example/a.jpg", out["images"])
         self.assertFalse([u for u in out["images"] if "dead" in u])
         self.assertIn("https://img.example/b.jpg", out["images"])
@@ -572,7 +604,7 @@ class PictureTests(unittest.TestCase):
     def test_no_working_pictures_is_an_error(self):
         skip = [f"https://img.example/{n}.jpg" for n in "abc"]
         with self.assertRaises(qs.ApiError) as ctx:
-            self.app.find_images({"type": "still", "a": "Jaws", "skip": skip})
+            self.app.find_images({"type": "still", "a": "Jaws", "skip": skip, "source": "web"})
         self.assertEqual(ctx.exception.status, 502)
 
     def test_the_key_is_kept_out_of_git_and_status_tells_if_it_is_set(self):
@@ -752,18 +784,87 @@ class PictureTests(unittest.TestCase):
     def test_a_wrong_year_still_finds_the_film(self):
         TMDB["search"] = lambda url: b'{"results": []}' if "year=" in url else b'{"results": [{"id": 7}]}'
         self.app.set_tmdb_key("eyJ.test")
-        out = self.app.find_images({"type": "still", "a": "Jaws", "h": "Film, 1976"})
+        out = self.app.find_images({"type": "still", "a": "Jaws", "h": "Film, 1976", "source": "tmdb"})
         self.assertEqual(out["source"], "tmdb")
         searches = [url for url, _ in TMDB["calls"] if "search/movie" in url]
         self.assertIn("year=1976", searches[0])
         self.assertNotIn("year=", searches[1])
 
+    def test_stills_default_to_moviestillsdb(self):
+        out = self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})
+        self.assertEqual(out["source"], "msdb")
+        self.assertEqual(out["images"][0], "https://www.moviestillsdb.com/i/500x/f0/jaws-lg.jpg")
+        self.assertNotIn("https://www.moviestillsdb.com/i/500x/f1/jaws-lg.jpg", out["images"])
+        self.assertNotIn("https://www.moviestillsdb.com/i/500x/f2/jaws-lg.jpg", out["images"])
+        self.assertTrue(all(h.get("User-Agent", "").startswith("Mozilla/5.0") for _, h in MSDB["calls"]))
+        self.assertEqual(TMDB["calls"], [])
+
+    def test_moviestillsdb_picks_the_film_by_year_then_exact_name(self):
+        self.app.find_images({"type": "still", "a": "Jaws", "h": "1978"})
+        self.assertIn("https://www.moviestillsdb.com/movies/jaws-2-i77766?page=1", [u for u, _ in MSDB["calls"]])
+        MSDB["calls"].clear()
+        self.app.find_images({"type": "still", "a": "jaws"})
+        urls = [u for u, _ in MSDB["calls"]]
+        self.assertIn("https://www.moviestillsdb.com/movies/jaws-i73195?page=1", urls)
+        self.assertNotIn("https://www.moviestillsdb.com/movies/jaws-2-i77766?page=1", urls)
+
+    def test_moviestillsdb_refusing_gives_a_clear_error(self):
+        MSDB["search"] = qs.ApiError(403, "refused")
+        with self.assertRaises(qs.ApiError) as e:
+            self.app.find_images({"type": "still", "a": "Jaws"})
+        self.assertIn("MovieStillsDB didn't answer", str(e.exception))
+        MSDB["search"] = OSError("offline")
+        with self.assertRaises(qs.ApiError) as e:
+            self.app.find_images({"type": "still", "a": "Jaws"})
+        self.assertIn("MovieStillsDB didn't answer", str(e.exception))
+
+    def test_moviestillsdb_without_the_film_says_so(self):
+        MSDB["search"] = b"[]"
+        with self.assertRaises(qs.ApiError) as e:
+            self.app.find_images({"type": "still", "a": "Jaws"})
+        self.assertIn("MovieStillsDB has no stills for this film.", str(e.exception))
+
+    def test_more_from_moviestillsdb_reads_the_next_page(self):
+        first = self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})["images"]
+        usable = [f"https://www.moviestillsdb.com/i/500x/f{i}/jaws-lg.jpg" for i in (0, 3, 4, 5, 6, 7)]
+        self.assertEqual(first, usable)
+        MSDB["calls"].clear()
+        out = self.app.find_images({"type": "still", "a": "Jaws", "h": "1975", "skip": usable})
+        self.assertIn("https://www.moviestillsdb.com/movies/jaws-i73195?page=2", [u for u, _ in MSDB["calls"]])
+        self.assertEqual(out["images"], [f"https://www.moviestillsdb.com/i/500x/g{i}/jaws-lg.jpg" for i in range(4)])
+
+    def test_each_source_only_searches_itself(self):
+        self.app.set_tmdb_key("eyJ.test")
+        TMDB["images"] = json.dumps({"backdrops": [{"file_path": "/big.jpg", "width": 3840}]}).encode()
+        prompts = self.stub_claude()
+        out = self.app.find_images({"type": "still", "a": "Jaws", "source": "tmdb"})
+        self.assertEqual(out["images"], ["https://image.tmdb.org/t/p/w1280/big.jpg"])
+        self.assertEqual((prompts, MSDB["calls"]), ([], []))
+        TMDB["calls"].clear()
+        out = self.app.find_images({"type": "still", "a": "Jaws", "source": "web"})
+        self.assertTrue(all(u.startswith("https://img.example/") for u in out["images"]))
+        self.assertEqual((TMDB["calls"], MSDB["calls"]), ([], []))
+
+    def test_tmdb_without_a_key_asks_for_one(self):
+        with self.assertRaises(qs.ApiError) as e:
+            self.app.find_images({"type": "still", "a": "Jaws", "source": "tmdb"})
+        self.assertEqual(e.exception.status, 400)
+        self.assertIn("TMDB key", str(e.exception))
+
+    def test_msdb_items_ignores_a_page_without_items(self):
+        self.assertEqual(qs.msdb_items("<html></html>"), [])
+        self.assertEqual(qs.msdb_items('<div :initial-items="[broken"></div>'), [])
+
+    def test_other_picture_types_ignore_the_source(self):
+        out = self.app.find_images({"type": "logo", "a": "Shell", "source": "tmdb"})
+        self.assertTrue(out["images"])
+
     def test_more_goes_to_the_web_once_tmdb_links_are_shown(self):
         TMDB["images"] = json.dumps({"backdrops": [{"file_path": f"/s{i}.jpg", "width": 1920} for i in range(4)]}).encode()
         self.app.set_tmdb_key("eyJ.test")
-        shown = self.app.find_images({"type": "still", "a": "Jaws"})["images"]
+        shown = self.app.find_images({"type": "still", "a": "Jaws", "source": "tmdb"})["images"]
         self.assertEqual(len(shown), 4)
-        out = self.app.find_images({"type": "still", "a": "Jaws", "skip": shown})
+        out = self.app.find_images({"type": "still", "a": "Jaws", "skip": shown, "source": "web"})
         self.assertEqual(out["source"], "web")
         self.assertTrue(out["images"] and all(u.startswith("https://img.example/") for u in out["images"]))
 
@@ -811,7 +912,7 @@ class PictureTests(unittest.TestCase):
 
     def test_still_search_still_sends_only_the_year(self):
         prompts = self.stub_claude()
-        self.app.find_images({"type": "still", "a": "Jaws", "h": "1975, Spielberg"})
+        self.app.find_images({"type": "still", "a": "Jaws", "h": "1975, Spielberg", "source": "web"})
         self.assertIn('"Jaws" (1975)', prompts[0])
         self.assertNotIn("Spielberg", prompts[0])
 
@@ -827,7 +928,7 @@ class PictureTests(unittest.TestCase):
         orig = qs.fetch
         qs.fetch = lambda url, *a, **k: (seen.append(url) if url.startswith("https://image.tmdb.org/") else None) or orig(url, *a, **k)
         self.addCleanup(setattr, qs, "fetch", orig)
-        out = self.app.find_images({"type": "still", "a": "Jaws"})
+        out = self.app.find_images({"type": "still", "a": "Jaws", "source": "tmdb"})
         self.assertEqual(out["images"], [f"https://image.tmdb.org/t/p/w1280/many{i}.jpg" for i in range(6)])
         self.assertLess(len(seen), 12)
 
