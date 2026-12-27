@@ -1783,9 +1783,11 @@ async function findPictures(cat, q, skip, wait) {
   const term = picTerm(cat, q), key = skip ? `${term}|more|${skip.length}` : term;
   if (!skip && PIC_FOUND[term]) return PIC_FOUND[term];
   if (PIC_RUN[key]) return PIC_RUN[key];
-  while (wait && picRunning() >= PIC_MAX) await new Promise((r) => picWaiting.push(r));
-  if (!skip && PIC_FOUND[term]) return PIC_FOUND[term];
-  if (PIC_RUN[key]) return PIC_RUN[key];
+  let woke = false;
+  while (wait && picRunning() >= PIC_MAX) { await new Promise((r) => picWaiting.push(r)); woke = true; }
+  // A woken search that needs no request of its own wakes the next one
+  const ready = (!skip && PIC_FOUND[term]) || PIC_RUN[key];
+  if (ready) { if (woke) picWaiting.shift()?.(); return ready; }
   PIC_RUN[key] = api('POST', 'images/find', { type: cat.type, a: q.a, ...(q.h ? { h: q.h } : {}), ...(skip ? { skip } : {}) });
   try {
     const out = await PIC_RUN[key];
@@ -1800,8 +1802,9 @@ async function findPictures(cat, q, skip, wait) {
     const next = picWaiting.shift(); if (next) next();
   }
 }
-// The editor's picture of a question: its link through the helper, else its saved file
-const edPicSrc = (cat, img) => !img ? '' : img.url && HELPER ? `/api/images/file?url=${encodeURIComponent(img.url)}` : pictureSrc(cat, { img }, ED ? ED.editId : '');
+// The editor's picture of a question: its saved file, else its link through the helper
+const edPicSrc = (cat, img) => !img ? '' : img.file && cat.media ? pictureSrc(cat, { img: { file: img.file } }, ED ? ED.editId : '')
+  : img.url && HELPER ? `/api/images/file?url=${encodeURIComponent(img.url)}` : pictureSrc(cat, { img }, ED ? ED.editId : '');
 const thumbBroken = '<small>No picture</small>';
 // A small picture for a row; q tells whether its search runs or failed
 function picThumb(cat, img, q) {
@@ -1865,7 +1868,7 @@ function fillSuggestionPictures() {
   }
   return changed;
 }
-// Makes url the question's picture, checked; the old saved file is kept in case the new one can't be saved
+// Makes url the question's picture, checked; the old saved file is kept as was
 function choosePicture(q, url) {
   if (q.img && q.img.url === url) { q.img.checked = true; return; }
   const was = q.img && (q.img.file || q.img.was);
@@ -3164,7 +3167,7 @@ const handlers = {
   'pic-more'() { panelPictures(ED.panel, !!(ED.cats[ED.panel.c].qs[ED.panel.r].imgs || []).length); },
   // A pasted link is used once the helper could load it as a picture
   async 'pic-link'() {
-    const p = ED.panel, ed = ED, url = (p.link || '').trim();
+    const p = ED.panel, q = ED.cats[p.c].qs[p.r], url = (p.link || '').trim();
     if (!url || p.linkBusy) return;
     p.linkError = '';
     let ok = false;
@@ -3176,8 +3179,7 @@ const handlers = {
       } catch (e) { /* Shown as not a picture */ }
       p.linkBusy = false;
     }
-    if (ED !== ed) return;
-    const q = ED.cats[p.c].qs[p.r];
+    if (!ED || ED.panel !== p || ED.cats[p.c].qs[p.r] !== q) return;
     if (!ok) p.linkError = "That link isn't a picture.";
     else { choosePicture(q, url); q.imgs = [url, ...(q.imgs || []).filter((u) => u !== url)]; p.link = ''; }
     keepEditor(); picRender();
@@ -3246,6 +3248,8 @@ const handlers = {
         // Without the helper no clips are cut, so new songs have none
         const unclipped = ED.cats.some((cat) => isClips(cat) && cat.qs.some((q) => !(q.clip && q.clip.file)));
         if (unclipped) saved.note = `${saved.note ? `${saved.note} ` : ''}Some songs have no clip yet: start the quiz helper and save the set again to cut them.`;
+        const unsaved = ED.cats.some((cat) => isPictures(cat) && cat.qs.some((q) => !(q.img && q.img.file)));
+        if (unsaved) saved.note = `${saved.note ? `${saved.note} ` : ''}Some pictures aren't saved yet: start the quiz helper and save the set again to download them.`;
         if (saved.downloaded) { openSets(saved.note); return; }
         ({ id, note } = saved);
       } else {
