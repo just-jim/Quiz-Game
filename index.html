@@ -467,6 +467,14 @@
   .ov-fit { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3vh; }
   .ov-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .ov-actions .spacer { flex: 1; }
+  /* Picture questions: the picture fills the room between the prompt and the timer */
+  .ov-fit.pic { height: 100%; gap: 2vh; }
+  .question.pic-q { font-size: clamp(24px, 3.2vw, 70px); max-width: none; }
+  .pic-box { position: relative; width: 100%; display: flex; align-items: center; justify-content: center; }
+  .pic-box.big { flex: 1; min-height: 0; }
+  .pic-box.small { flex: 1; min-height: 20vh; max-height: 40vh; }
+  .pic-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .pic-none { color: var(--muted); font-size: clamp(18px, 2.1vw, 44px); font-style: italic; }
 
 
   .question { font-size: clamp(28px, 4.6vw, 100px); font-weight: 800; line-height: 1.18; max-width: 24ch; margin: 0; }
@@ -1238,7 +1246,7 @@ const MINUS = '<svg class="icon badge" viewBox="0 0 24 24"><circle cx="12" cy="1
 const closeX = (act) => `<button class="btn modal-x" data-act="${act}" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>`;
 const errorNote = (msg) => msg ? `<p class="ed-error">${esc(msg)}</p>` : '';
 const busyNote = (msg) => `<div class="ed-busy"><div class="ed-spinner"></div><p>${esc(msg)}</p></div>`;
-const typeBadge = (type) => type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : '';
+const typeBadge = (type) => type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie stills</span>' : '';
 
 // A set as it would be saved, to tell whether the editor has changes
 const editedSet = (name, cats) => JSON.stringify(cleanSet({ name: String(name || '').trim(), categories: cats }));
@@ -1394,7 +1402,7 @@ function qaGrid(cats) {
 // Question editor state
 let ED = null;
 const AI_OK = () => HELPER && CLAUDE_OK;
-const CAT_TYPES = [['', 'Questions'], ['music', '🎵 Song clips'], ['theme', '🎼 Theme tune'], ['ballpark', '🎯 Closest wins']];
+const CAT_TYPES = [['', 'Questions'], ['music', '🎵 Song clips'], ['theme', '🎼 Theme tune'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie still']];
 const typeSelect = (attr, type) => `<select class="ed-type" ${attr}>${CAT_TYPES.map(([v, label]) => `<option value="${v}" ${(type || '') === v ? 'selected' : ''}>${label}</option>`).join('')}</select>`;
 const blankCat = () => ({ name: '', qs: Array.from({ length: 5 }, () => ({ q: '', a: '' })) });
 const blankCats = () => Array.from({ length: 6 }, blankCat);
@@ -1629,6 +1637,22 @@ const CLIP_FAIL = {};
 let clipBusy = false, clipRetry = null;
 // Categories whose questions are clips, and their clips' default length in seconds
 const isClips = (cat) => !!cat && (cat.type === 'music' || cat.type === 'theme');
+// Picture types and the prompt shown when a picture question has none
+const PICTURE_PROMPTS = { still: 'Which film is this?' };
+const isPictures = (cat) => !!cat && Object.hasOwn(PICTURE_PROMPTS, cat.type || '');
+// A picture question's picture: the saved file in question-sets/<set>/<folder>/, else its link through the helper
+function pictureSrc(cat, q, setId) {
+  const img = q.img || {}, file = img.file || img.was;
+  if (cat.media && file) return `question-sets/${setId}/${cat.media}/${file}`;
+  if (!img.url) return '';
+  return HELPER ? `/api/images/file?url=${encodeURIComponent(img.url)}` : img.url;
+}
+const picNone = '<span class="pic-none">No picture</span>';
+// The picture on the question and answer screens; a broken link shows No picture
+const pictureHtml = (cat, q, cls) => {
+  const src = pictureSrc(cat, q, ACTIVE ? ACTIVE.id : 'christmas-dinner');
+  return `<div class="pic-box ${cls}">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=picNone">` : picNone}</div>`;
+};
 const clipDefault = (type) => type === 'theme' ? 5 : 2;
 // What the helper searches for: the song and artist, or the title's theme
 const songTerm = (q, type) => type === 'theme' ? `${q.a} theme` : `${q.a} ${q.h || ''}`.trim();
@@ -2411,12 +2435,15 @@ function renderOverlay() {
   const cat = CATS[c], q = cat.qs[r], v = VALUES[r];
   const picker = S.teams[cur.picker];
   const music = cat.type === 'music', clips = isClips(cat), closest = isClosest(c, r);
-  const qText = music ? '🎵 Name that tune!' : cat.type === 'theme' ? '🎼 Name the film or series!' : esc(q.q);
+  const pics = isPictures(cat);
+  const qText = music ? '🎵 Name that tune!' : cat.type === 'theme' ? '🎼 Name the film or series!' : pics ? esc(q.q || PICTURE_PROMPTS[cat.type]) : esc(q.q);
+  const long = !clips && !pics && q.q.length > 60;
 
   let body = '', actions = '';
   if (cur.step === 'question') {
     body = `
-      <p class="question${!clips && q.q.length > 60 ? " long" : ""}">${qText}</p>
+      <p class="question${long ? " long" : ""}${pics ? " pic-q" : ""}">${qText}</p>
+      ${pics ? pictureHtml(cat, q, 'big') : ''}
       ${music ? `<p class="q-sub">Write the song and the artist (+${ARTIST_BONUS} for the artist)</p>` : ''}
       ${clips ? '<button id="clipbtn" class="btn clip-btn hidden" data-act="play-clip">▶ Play clip</button>' : ''}
       ${closest ? '<p class="q-sub">🎯 Closest answer wins</p>' : ''}
@@ -2432,7 +2459,7 @@ function renderOverlay() {
     actions = questionActions(cur);
   } else if (cur.step === 'cards') {
     body = `
-      <p class="question${!clips && q.q.length > 60 ? " long" : ""}">${qText}</p>
+      <p class="question${long ? " long" : ""}">${qText}</p>
       <div class="card-pop${animatedCards === cur.id ? '' : ' anim'}">
         <div class="card-check">
           <h3>${PU_ICON} Is any team playing a power-up?</h3>
@@ -2447,6 +2474,7 @@ function renderOverlay() {
   } else if (cur.step === 'answer') {
     body = `
       <p class="question small">${qText}</p>
+      ${pics ? pictureHtml(cat, q, 'small') : ''}
       <p class="answer${animatedAnswer === cur.id ? "" : " anim"}">${esc(q.a)}</p>
       ${q.h ? `<p class="hint">${esc(q.h)}</p>` : ''}
       <div class="score-pick">
@@ -2493,7 +2521,7 @@ function renderOverlay() {
 
   ov.innerHTML = `
     <div class="ov-head"><span class="ov-cat">${esc(caps(cat.name))}</span><span class="ov-val">${v}</span><span class="ov-by">Chosen by ${esc(picker.name)}</span></div>
-    <div class="ov-body"><div class="ov-fit">${body}</div></div>
+    <div class="ov-body"><div class="ov-fit${pics && cur.step !== 'cards' ? ' pic' : ''}">${body}</div></div>
     <div class="ov-actions">${actions}</div>
     ${PIGGY !== null && (cur.step === 'cards' || cur.step === 'answer') ? piggyHtml(cur) : ''}`;
 
@@ -3327,7 +3355,7 @@ async function api(method, path, body) {
 }
 
 const validCats = (cats) => Array.isArray(cats) && cats.length >= SET_CAT_MIN && cats.length <= SET_CAT_MAX && cats.every((c) =>
-  c && c.name && Array.isArray(c.qs) && c.qs.length === 5 && c.qs.every((q) => q && q.a && (isClips(c) || q.q)));
+  c && c.name && Array.isArray(c.qs) && c.qs.length === 5 && c.qs.every((q) => q && q.a && (isClips(c) || isPictures(c) || q.q)));
 
 // Loads a script from the project folder, skipping the browser cache
 function loadScript(src) {
@@ -3359,16 +3387,33 @@ const cleanClip = (c) => !c ? null : {
   ...(typeof c.file === 'string' ? { file: c.file } : {}),
   ...(typeof c.was === 'string' ? { was: c.was } : {}),
 };
+// A part of a picture as fractions { x, y, w, h }, or null
+const cleanBox = (b) => b && typeof b === 'object' && ['x', 'y', 'w', 'h'].every((k) => typeof b[k] === 'number' && b[k] >= 0 && b[k] <= 1) ? { x: b.x, y: b.y, w: b.w, h: b.h } : null;
+// A picture as the set keeps it, like the helper's clean_img
+function cleanImg(img) {
+  if (!img || typeof img !== 'object') return null;
+  const out = {}, saved = (f) => typeof f === 'string' && /^[0-9]+\.(jpg|png)$/.test(f);
+  if (typeof img.url === 'string' && /^https?:\/\/[^/?#\s]+/i.test(img.url)) out.url = img.url;
+  if (saved(img.file)) out.file = img.file;
+  if (saved(img.was)) out.was = img.was;
+  if (img.checked === true) out.checked = true;
+  if (cleanBox(img.crop)) out.crop = cleanBox(img.crop);
+  const cover = Array.isArray(img.cover) ? img.cover.map(cleanBox).filter(Boolean).slice(0, 8) : [];
+  if (cover.length) out.cover = cover;
+  return Object.keys(out).length ? out : null;
+}
 // Keeps only the fields the game understands, like the helper does
 function cleanSet(data) {
   const cats = data.categories.map((cat) => ({
     name: cat.name.trim(), ...(cat.type ? { type: cat.type } : {}),
     ...(isClips(cat) && cat.clips ? { clips: cat.clips } : {}),
+    ...(isPictures(cat) && typeof cat.media === 'string' && /^[a-z0-9-]+$/.test(cat.media) ? { media: cat.media } : {}),
     qs: cat.qs.map((q) => ({
-      ...(isClips(cat) ? {} : { q: String(q.q || '').trim() }), a: String(q.a).trim(),
+      ...(isClips(cat) || (isPictures(cat) && !String(q.q || '').trim()) ? {} : { q: String(q.q || '').trim() }), a: String(q.a).trim(),
       ...(q.h && String(q.h).trim() ? { h: String(q.h).trim() } : {}),
       ...(q.closest === true && cat.type !== 'ballpark' ? { closest: true } : {}),
       ...(isClips(cat) && cleanClip(q.clip) && Object.keys(cleanClip(q.clip)).length ? { clip: cleanClip(q.clip) } : {}),
+      ...(isPictures(cat) && cleanImg(q.img) ? { img: cleanImg(q.img) } : {}),
     })),
   }));
   return { name: data.name.trim(), categories: cats };
@@ -3585,7 +3630,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
     return y;
   };
   const lead = (name) => /[?;:!.]$/.test(name) ? `${name} ` : `${name}: `;
-  const music = cats.filter((c) => c.type === 'music'), themes = cats.filter((c) => c.type === 'theme'), ballpark = cats.find((c) => c.type === 'ballpark');
+  const music = cats.filter((c) => c.type === 'music'), themes = cats.filter((c) => c.type === 'theme'), stills = cats.some((c) => c.type === 'still'), ballpark = cats.find((c) => c.type === 'ballpark');
   const hasClosest = cats.some((c) => c.type !== 'ballpark' && c.qs.some((q) => q.closest));
   const exampleCat = (cats.find((c) => !c.type) || cats[0]).name;
 
@@ -3636,6 +3681,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
   const special = [];
   if (music.length) special.push([R(lead(music.map((c) => c.name).join(' and ')), 'bold'), R('a short clip, played '), R('once', 'bold'), R('. The song wins the points, '), R(`the artist +${ARTIST_BONUS}`, 'bold'), R('.')]);
   if (themes.length) special.push([R('Theme tunes: ', 'bold'), R('a 5-second clip of a film or series theme, played '), R('once', 'bold'), R('. Name the film or series.')]);
+  if (stills) special.push([R('Movie stills: ', 'bold'), R('a frame from a film. Name the film.')]);
   if (ballpark) special.push([R(lead(ballpark.name), 'bold'), R('the closest guess wins. Spot on earns '), R(`+${EXACT_BONUS} more`, 'bold'), R('. No points are lost.')]);
   if (hasClosest) special.push([R('Year questions: ', 'bold'), R(ballpark ? `the closest year wins, like ${ballpark.name}.` : 'the closest year wins. No points are lost.')]);
   if (special.length) { y = heading('Special categories', y); y = bullets(special, y) + 3; }
@@ -3911,7 +3957,7 @@ function drawGamePdf(g, k, air, scale = 3) {
   const cols = [{ label: '#', w: 20 }, { label: 'Question', w: doc.CW - 20 - teamW * g.teams.length }, ...g.teams.map((t) => ({ label: t.name, w: teamW, align: 'right' }))];
   const tints = [];
   const rows = steps.map((s, n) => {
-    const what = isClips(s) ? `♪ ${s.a}${s.h ? ` – ${s.h}` : ''}` : s.q ? `${s.q} → ${s.a}` : '';
+    const what = isClips(s) ? `♪ ${s.a}${s.h ? ` – ${s.h}` : ''}` : isPictures(s) ? `🎬 ${s.a}${s.h ? ` – ${s.h}` : ''}` : s.q ? `${s.q} → ${s.a}` : '';
     const kind = foundOf(s);
     if (kind) tints[n] = { bg: CARD_PRINT[kind].bg, bar: CARD_PRINT[kind].color };
     return [
@@ -4254,7 +4300,7 @@ function gameHtml() {
   const dot = (i) => `<i class="gv-dot" style="background:${TEAM_COLORS[i % TEAM_COLORS.length]}"></i>`;
   const legend = g.teams.map((t, i) => `<span class="gv-team${t.score === top ? ' winner' : ''}">${dot(i)}${esc(t.name)} <b>${t.score}</b>${t.players.length ? `<small>${esc(t.players.map((p) => p.name).join(', '))}</small>` : ''}</span>`).join('');
   const rows = steps.map((s, k) => {
-    const what = isClips(s) ? `${s.type === 'theme' ? '🎼' : '🎵'} ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : s.q ? `${esc(s.q)} <span class="gv-a">${esc(s.a)}</span>` : '';
+    const what = isClips(s) ? `${s.type === 'theme' ? '🎼' : '🎵'} ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : isPictures(s) ? `🎬 ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : s.q ? `${esc(s.q)} <span class="gv-a">${esc(s.a)}</span>` : '';
     return `<tr${foundOf(s) ? ` class="gv-found-row pu-${foundOf(s)}"` : ''}>
       <td class="muted">${k + 1}</td>
       <td class="gv-q"><b>${esc(s.catName || `Category ${s.cat + 1}`)} · ${s.value}</b>${foundOf(s) ? ` <span class="gv-found pu-${foundOf(s)}">${powerLabel(foundOf(s))}</span>` : ''}${what ? `<small>${what}</small>` : ''}</td>
