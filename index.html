@@ -327,6 +327,30 @@
   .pic-cover-del { position: absolute; top: 2px; right: 2px; padding: 0 0.35em; border: none; border-radius: 4px; background: rgba(0,0,0,0.6); color: #fff; font-size: clamp(11px, 0.75vw, 15px); line-height: 1.35; cursor: pointer; }
   .pic-cover-del:hover { color: var(--gold); }
   .bt-thumb .pic-box { height: 100%; }
+  /* Zoom crops in the editor: the whole photo with the crop box beside what players see */
+  .pic-big.zoom { height: auto; flex: 1 1 34vh; min-height: 22vh; max-height: 34vh; gap: 8px; background: none; border-radius: 0; font-style: normal; }
+  .pic-big.zoom > .pic-box { flex: 2 1 0; min-width: 0; padding: 8px; border-radius: 10px; background: rgba(0,0,0,0.3); }
+  .crop-prev { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; gap: 4px; }
+  .crop-prev small { font-size: clamp(11px, 0.7vw, 14px); }
+  .pic-big .crop-prev .pic-box { flex: 1; height: auto; min-height: 0; border-radius: 10px; background: rgba(0,0,0,0.3); }
+  .pic-box.crop-edit { cursor: crosshair; touch-action: none; user-select: none; }
+  .pic-box.crop-edit .pic-frame { overflow: visible; }
+  .pic-shade { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .pic-shade > div { position: absolute; box-shadow: 0 0 0 100vmax rgba(0,0,0,0.55); }
+  .pic-crop { position: absolute; outline: 2px solid var(--gold); cursor: move; }
+  .pic-crop i { position: absolute; }
+  .pic-crop i[data-h="n"], .pic-crop i[data-h="s"] { left: 6px; right: 6px; height: 12px; cursor: ns-resize; }
+  .pic-crop i[data-h="w"], .pic-crop i[data-h="e"] { top: 6px; bottom: 6px; width: 12px; cursor: ew-resize; }
+  .pic-crop i[data-h="n"] { top: -6px; } .pic-crop i[data-h="s"] { bottom: -6px; } .pic-crop i[data-h="w"] { left: -6px; } .pic-crop i[data-h="e"] { right: -6px; }
+  .pic-crop i[data-h="n"]::after, .pic-crop i[data-h="s"]::after, .pic-crop i[data-h="w"]::after, .pic-crop i[data-h="e"]::after { content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 6px; margin: -3px -9px; border-radius: 3px; background: var(--gold); }
+  .pic-crop i[data-h="w"]::after, .pic-crop i[data-h="e"]::after { width: 6px; height: 18px; margin: -9px -3px; }
+  .pic-crop i[data-h$="w"][data-h^="n"], .pic-crop i[data-h$="e"][data-h^="n"], .pic-crop i[data-h$="w"][data-h^="s"], .pic-crop i[data-h$="e"][data-h^="s"] { width: 12px; height: 12px; background: var(--gold); border: 1px solid rgba(0,0,0,0.6); border-radius: 2px; }
+  .pic-crop i[data-h="nw"] { left: -6px; top: -6px; cursor: nwse-resize; } .pic-crop i[data-h="se"] { right: -6px; bottom: -6px; cursor: nwse-resize; }
+  .pic-crop i[data-h="ne"] { right: -6px; top: -6px; cursor: nesw-resize; } .pic-crop i[data-h="sw"] { left: -6px; bottom: -6px; cursor: nesw-resize; }
+  .pic-box.crop-edit.dragging, .pic-box.crop-edit.dragging * { cursor: grabbing; }
+  .crop-tools { display: flex; align-items: center; gap: 8px; }
+  .crop-tools input[type="range"] { flex: 1; accent-color: var(--gold); }
+  .crop-tools .btn { flex: none; min-width: 11.5em; }
   .bt-thumb .pic-none { font-size: 0.65em; font-style: normal; text-align: center; line-height: 1.1; }
   .pic-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .pic-cand { position: relative; aspect-ratio: 16 / 9; padding: 0; border: 3px solid transparent; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.3); cursor: pointer; }
@@ -1709,7 +1733,7 @@ function btHtml() {
           ${st.loading ? '<p class="muted bt-wait">Claude is thinking of suggestions…</p>' : ''}
           ${st.list.map((o, i) => o.points !== pt ? '' : `
           <div class="bt-sugg-row">
-            ${pics ? picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o) : ''}
+            ${pics ? picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o, true) : ''}
             <button class="ed-option bt-sugg${sameQuestion(o, chosen) ? ' chosen' : ''}" data-act="bt-use" data-i="${i}">
               <span class="qa-pts">${o.points}</span><span>${qText(o)}</span><b>${aText(o)}</b>
             </button>
@@ -1784,8 +1808,9 @@ document.addEventListener('pointercancel', endEdRowDrag);
 function useSuggestion(i) {
   const c = ED.tab || 0, cat = ED.cats[c], o = suggState(c).list[i], r = VALUES.indexOf(o.points);
   if (r < 0 || sameQuestion(o, cat.qs[r])) return;
-  const { points, ...q } = o;
-  cat.qs[r] = { ...q };
+  const { points, ...q } = JSON.parse(JSON.stringify(o));
+  if (cat.type === 'zoom' && q.img && q.img.url && !q.img.crop) q.img = { ...q.img, ...zoomStart() };
+  cat.qs[r] = q;
 }
 
 // Song clips in the editor: the helper finds each song's preview and good 2-second starts in it.
@@ -1837,7 +1862,7 @@ function picLoaded(img) {
 }
 // A picture fitted in its box, with optional cover boxes (del gives each a ✕), white plate and lazy loading; a broken link shows No picture
 // crop shows only that part, enlarged at most ZOOM_UPSCALE times; outline marks a part on the whole picture
-const pictureFrame = (src, { cover = [], plate = false, cls = '', del = false, lazy = false, crop = null, outline = null } = {}) => {
+const pictureFrame = (src, { cover = [], plate = false, cls = '', del = false, lazy = false, crop = null, outline = null, inner = '' } = {}) => {
   if (!src) return `<div class="pic-box ${cls}">${picNone}</div>`;
   const c = crop && fitCrop(crop), size = PIC_SIZE[src], o = outline && cleanBox(outline);
   const frame = c ? `<div class="pic-frame crop${size ? '' : ' pending'}" data-crop="${c.x} ${c.y} ${c.w} ${c.h}"${size ? ` style="${cropStyle(c, size)}"` : ''}>`
@@ -1848,7 +1873,7 @@ const pictureFrame = (src, { cover = [], plate = false, cls = '', del = false, l
     + cover.map((b, i) => !cleanBox(b) ? '' : `<div class="pic-cover" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%">`
       + `${del ? `<button class="pic-cover-del" data-act="pic-cover-del" data-i="${i}" title="Remove this cover" aria-label="Remove this cover">✕</button>` : ''}</div>`).join('')
     + (o ? `<div class="pic-outline" style="left:${o.x * 100}%;top:${o.y * 100}%;width:${o.w * 100}%;height:${o.h * 100}%"></div>` : '')
-    + '</div></div>';
+    + inner + '</div></div>';
 };
 // The picture on the question and answer screens; logo covers on the question screen only; zoom crop on the question screen, its outline on the answer screen
 const pictureHtml = (cat, q, cls, covered) => {
@@ -1962,8 +1987,9 @@ const edPicSrc = (cat, img) => !img ? '' : img.file && cat.media ? pictureSrc(ca
   : img.url && HELPER ? `/api/images/file?url=${encodeURIComponent(img.url)}` : pictureSrc(cat, { img }, ED ? ED.editId : '');
 const thumbBroken = '<small>No picture</small>';
 // A small picture for a row; q tells whether its search runs or failed
-function picThumb(cat, img, q) {
+function picThumb(cat, img, q, whole) {
   const src = edPicSrc(cat, img);
+  if (src && cat.type === 'zoom' && !whole) return `<span class="bt-thumb">${pictureFrame(src, { crop: img.crop || FALLBACK_CROP, lazy: true })}</span>`;
   if (src && cat.type === 'logo') return `<span class="bt-thumb">${pictureFrame(src, { cover: img.cover || [], plate: true, lazy: true })}</span>`;
   if (src) return `<span class="bt-thumb"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.outerHTML=thumbBroken"></span>`;
   const term = picTerm(cat, q), wait = HELPER && !PIC_FAIL[term] && (PIC_RUN[term] || !picList(cat, q));
@@ -1980,10 +2006,13 @@ function picRender() {
 // Looks for pictures soon after each render
 function pumpPictures() {
   clearTimeout(picTimer);
-  picTimer = setTimeout(() => { const a = fillPictures(), b = fillSuggestionPictures(); if (a || b) { keepEditor(); picRender(); } }, 0);
+  picTimer = setTimeout(() => { const a = fillPictures(), b = fillSuggestionPictures(); if (a || b) { keepEditor(); picRender(); } askCrops(); }, 0);
 }
+// A new picture for a question; a zoom one starts with the fallback crop and asks Claude for one
+const zoomStart = () => ({ crop: { ...FALLBACK_CROP }, cropAsk: true });
+const firstImg = (cat, url, more) => ({ url, ...more, ...(cat.type === 'zoom' ? zoomStart() : {}) });
 // Gives a question its first candidate, to be checked by the host
-const giveFirst = (cat, q, out) => { setPicList(cat, q, '', out.images); if (cat.type !== 'still') q.imgsFrom = out.source; if (!q.img) q.img = { url: out.images[0] }; };
+const giveFirst = (cat, q, out) => { setPicList(cat, q, '', out.images); if (cat.type !== 'still') q.imgsFrom = out.source; if (!q.img) q.img = firstImg(cat, out.images[0]); };
 // Gives each picture question without a picture its first candidate, searching for one question at a time, the open category first.
 // Returns whether some got one at once.
 function fillPictures() {
@@ -2025,10 +2054,37 @@ function fillSuggestionPictures() {
   return changed;
 }
 // Makes url the question's picture, checked; the old saved file is kept as was
-function choosePicture(q, url) {
+function choosePicture(cat, q, url) {
   if (q.img && q.img.url === url) { q.img.checked = true; return; }
   const was = q.img && (q.img.file || q.img.was);
-  q.img = { url, checked: true, ...(was ? { was } : {}) };
+  q.img = firstImg(cat, url, { checked: true, ...(was ? { was } : {}) });
+}
+
+// Claude's crops for zoom pictures, asked by url, at most 2 at a time; a question waits for one while its img has cropAsk
+const CROP_RUN = {};
+// Gives Claude's crop of url, or none when it failed, to the questions still waiting for it
+function cropAnswered(url, crop, err) {
+  if (!ED || !ED.cats) return;
+  ED.cats.forEach((cat, c) => cat.type === 'zoom' && cat.qs.forEach((q, r) => {
+    if (!q.img || !q.img.cropAsk || q.img.url !== url) return;
+    const { cropAsk, ...img } = q.img;
+    q.img = crop ? { ...img, crop: fitCrop(crop) } : img;
+    if (err && ED.panel && ED.panel.kind === 'picture' && ED.panel.c === c && ED.panel.r === r) ED.panel.cropError = err;
+  }));
+}
+function askCrops() {
+  if (!HELPER || !ED || !ED.cats) return;
+  for (const cat of ED.cats) {
+    if (cat.type !== 'zoom') continue;
+    for (const q of cat.qs) {
+      const url = q.img && q.img.cropAsk && q.img.url;
+      if (!url || CROP_RUN[url]) continue;
+      if (Object.keys(CROP_RUN).length >= PIC_MAX) return;
+      CROP_RUN[url] = api('POST', 'images/auto', { type: 'zoom', url, a: q.a || '' })
+        .then((out) => cropAnswered(url, out.crop), (err) => cropAnswered(url, null, err.message))
+        .finally(() => { delete CROP_RUN[url]; if (ED) { keepEditor(); picRender(); } askCrops(); });
+    }
+  }
 }
 // The picture panel's search in its open tab: the first candidates, or more after the ones shown
 async function panelPictures(p, more) {
@@ -2041,7 +2097,7 @@ async function panelPictures(p, more) {
       const had = picList(cat, q, src) || [], fresh = out.images.filter((u) => !had.includes(u));
       setPicList(cat, q, src, more ? [...had, ...fresh] : out.images);
       if (cat.type !== 'still') q.imgsFrom = out.source;
-      if (!q.img) q.img = { url: picList(cat, q, src)[0], checked: ED.panel === p };
+      if (!q.img) q.img = firstImg(cat, picList(cat, q, src)[0], { checked: ED.panel === p });
     }
   } catch (err) { p.errors = { ...(p.errors || {}), [src]: err.message }; }
   const { [src]: done, ...rest } = p.searching || {};
@@ -2080,7 +2136,7 @@ function picturePanelHtml(p, cat) {
             <label class="ed-field">${hLabel} <input type="text" data-panel="h" value="${esc(p.h)}"></label>
           </div>
           <label class="ed-field">Question (optional) <input type="text" data-panel="q" value="${esc(p.q)}" placeholder="${esc(PICTURE_PROMPTS[cat.type])}"></label>
-          ${cat.type === 'logo' && src ? `<div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: 'edit', del: true })}</div>
+          ${cat.type === 'zoom' && src ? cropToolHtml(p, src, img) : cat.type === 'logo' && src ? `<div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: 'edit', del: true })}</div>
           <p class="ed-note">${covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : 'Drag over any lettering that names the brand to cover it.'}</p>`
     : `<div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No picture yet'}</div>`}
           ${tools}
@@ -2088,6 +2144,96 @@ function picturePanelHtml(p, cat) {
         <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Close</button><button class="btn primary" data-act="pic-apply">Save question</button></div>
       </div>`;
 }
+
+// The crop tool: the whole photo with the crop box, what players see, and its size slider
+const CROP_HANDLES = ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'];
+const boxStyle = (b) => `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%`;
+function cropToolHtml(p, src, img) {
+  const crop = fitCrop(img.crop || FALLBACK_CROP), asking = HELPER && img.cropAsk, [lo, hi] = cropScales(crop);
+  const box = `<div class="pic-shade"><div style="${boxStyle(crop)}"></div></div><div class="pic-crop" style="${boxStyle(crop)}">${CROP_HANDLES.map((h) => `<i data-h="${h}"></i>`).join('')}</div>`;
+  return `<div class="pic-big zoom">${pictureFrame(src, { cls: 'crop-edit', inner: box })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { crop })}</div></div>
+          <div class="row crop-tools"><span class="muted">Size</span><input type="range" data-panel="zoom" min="0" max="1000" value="${cropSliderAt(crop)}" ${hi > lo * 1.0001 ? '' : 'disabled'} title="Make the box smaller or larger">${HELPER ? `<button class="btn ed-mini" data-act="pic-autocrop" ${asking ? 'disabled' : ''}>${asking ? 'Claude is choosing…' : '↺ Let Claude choose'}</button>` : ''}</div>
+          <p class="ed-note">Drag the box to the part players will see; drag its edges to change its shape.</p>
+          ${errorNote(p.cropError)}`;
+}
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+// The smallest and largest scale around a crop's centre that keep it valid and inside the picture
+function cropScales(c) {
+  const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+  const lo = Math.max(CROP_MIN / c.w, CROP_MIN / c.h), hi = Math.min(CROP_MAX / c.w, CROP_MAX / c.h, 2 * Math.min(cx, 1 - cx) / c.w, 2 * Math.min(cy, 1 - cy) / c.h);
+  return [Math.min(lo, 1), Math.max(hi, 1)];
+}
+// The slider's place for a crop, and the crop scaled to a slider place
+const cropSliderAt = (c) => { const [lo, hi] = cropScales(c); return hi > lo * 1.0001 ? Math.round(1000 * Math.log(1 / lo) / Math.log(hi / lo)) : 500; };
+function cropScaled(c, v) {
+  const [lo, hi] = cropScales(c), k = hi > lo * 1.0001 ? lo * (hi / lo) ** (v / 1000) : 1, w = c.w * k, h = c.h * k;
+  return { x: clamp(c.x + c.w / 2 - w / 2, 0, 1 - w), y: clamp(c.y + c.h / 2 - h / 2, 0, 1 - h), w, h };
+}
+// Shows a crop on the crop tool's box and preview while it is dragged
+function cropShow(c) {
+  document.querySelectorAll('.pic-box.crop-edit .pic-crop, .pic-box.crop-edit .pic-shade > div').forEach((el) => { el.style.cssText = boxStyle(c); });
+  const frame = document.querySelector('.crop-prev .pic-frame.crop'), pic = frame && frame.querySelector('img');
+  if (!pic) return;
+  frame.dataset.crop = `${c.x} ${c.y} ${c.w} ${c.h}`;
+  const size = PIC_SIZE[pic.getAttribute('src')];
+  if (size) for (const [k, v] of Object.entries(cropVars(c, size))) frame.style.setProperty(k, v);
+  Object.assign(pic.style, { width: `${100 / c.w}%`, height: `${100 / c.h}%`, left: `${-c.x / c.w * 100}%`, top: `${-c.y / c.h * 100}%` });
+}
+// Pressing on the box moves it, on a handle resizes it, elsewhere on the photo brings the box there
+document.addEventListener('pointerdown', (e) => {
+  const box = ED && ED.panel && ED.panel.kind === 'picture' && !picDraw && e.button === 0 && e.target.closest && e.target.closest('.pic-box.crop-edit');
+  const frame = box && box.querySelector('.pic-frame');
+  if (!frame || !frame.querySelector('.pic-crop')) return;
+  const q = ED.cats[ED.panel.c].qs[ED.panel.r];
+  e.preventDefault();
+  if (!q || !q.img) return;
+  const rect = frame.getBoundingClientRect(), handle = e.target.closest('[data-h]');
+  let b = fitCrop(q.img.crop || FALLBACK_CROP);
+  if (!handle && !e.target.closest('.pic-crop')) { const at = picDrawAt(rect, e); b = { ...b, x: clamp(at.x - b.w / 2, 0, 1 - b.w), y: clamp(at.y - b.h / 2, 0, 1 - b.h) }; }
+  picDraw = { kind: 'crop', q, rect, px: e.clientX, py: e.clientY, box0: b, box: b, h: handle ? handle.dataset.h : 'move' };
+  box.setPointerCapture(e.pointerId);
+  box.classList.add('dragging');
+  cropShow(b);
+});
+function cropDragTo(e) {
+  const d = picDraw, b = d.box0, dx = (e.clientX - d.px) / d.rect.width, dy = (e.clientY - d.py) / d.rect.height;
+  if (d.h === 'move') d.box = { ...b, x: clamp(b.x + dx, 0, 1 - b.w), y: clamp(b.y + dy, 0, 1 - b.h) };
+  else {
+    let l = b.x, t = b.y, r = b.x + b.w, btm = b.y + b.h;
+    if (d.h.includes('w')) l = clamp(l + dx, Math.max(0, r - CROP_MAX), r - CROP_MIN);
+    if (d.h.includes('e')) r = clamp(r + dx, l + CROP_MIN, Math.min(1, l + CROP_MAX));
+    if (d.h.includes('n')) t = clamp(t + dy, Math.max(0, btm - CROP_MAX), btm - CROP_MIN);
+    if (d.h.includes('s')) btm = clamp(btm + dy, t + CROP_MIN, Math.min(1, t + CROP_MAX));
+    d.box = { x: l, y: t, w: r - l, h: btm - t };
+  }
+  cropShow(d.box);
+}
+// Moving the size slider scales the box around its centre
+function cropSlide(t) {
+  const p = ED && ED.panel, q = p && p.kind === 'picture' && ED.cats[p.c].qs[p.r];
+  if (!q || !q.img) return;
+  if (!picDraw) picDraw = { kind: 'crop', q, box0: fitCrop(q.img.crop || FALLBACK_CROP) };
+  if (picDraw.kind !== 'crop' || picDraw.q !== q) return;
+  picDraw.box = cropScaled(picDraw.box0, +t.value);
+  cropShow(picDraw.box);
+}
+// Keeps a moved crop as the host's, checked; returns whether it changed
+function cropCommit(q, box) {
+  const r = (v) => Math.round(v * 10000) / 10000, fit = fitCrop({ x: r(box.x), y: r(box.y), w: r(box.w), h: r(box.h) }), old = q.img && q.img.crop;
+  const crop = { x: r(fit.x), y: r(fit.y), w: fit.w, h: fit.h };
+  if (!q.img || (old && ['x', 'y', 'w', 'h'].every((k) => old[k] === crop[k]))) return false;
+  const { cropAsk, ...img } = q.img;
+  q.img = { ...img, crop, checked: true };
+  return true;
+}
+// Ends a crop drag or slide: kept when it moved
+function cropEnd() {
+  const d = picDraw; if (!d || d.kind !== 'crop') return;
+  picDraw = null;
+  if (ED && d.box && cropCommit(d.q, d.box)) keepEditor(); else scheduleAutosave();
+  picRender();
+}
+document.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.panel === 'zoom') cropEnd(); });
 
 // Dragging on a logo in the picture panel draws a cover box over it
 const COVER_MAX = 8;
@@ -2115,13 +2261,14 @@ function picDrawTo(e) {
   frame.parentNode.classList.add('drawing');
   Object.assign(d.el.style, { left: `${d.box.x * 100}%`, top: `${d.box.y * 100}%`, width: `${d.box.w * 100}%`, height: `${d.box.h * 100}%` });
 }
-document.addEventListener('pointermove', (e) => { if (picDraw) picDrawTo(e); });
+document.addEventListener('pointermove', (e) => { if (picDraw && picDraw.kind === 'crop') { if (picDraw.rect) cropDragTo(e); } else if (picDraw) picDrawTo(e); });
 // A cancelled drag or a lost capture adds no cover
 const picDrawCancel = () => { if (picDraw) { picDraw = null; picRender(); } };
 document.addEventListener('pointercancel', picDrawCancel);
 document.addEventListener('lostpointercapture', picDrawCancel);
 document.addEventListener('pointerup', () => {
   const d = picDraw; if (!d) return;
+  if (d.kind === 'crop') { cropEnd(); return; }
   picDraw = null;
   const { x, y, w, h } = d.box, r = (v) => Math.round(v * 10000) / 10000;
   if (w >= 0.02 && h >= 0.02 && ED && (d.q.img.cover || []).length < COVER_MAX) {
@@ -3397,7 +3544,7 @@ const handlers = {
   'pic-open'(b) {
     const c = +b.dataset.c, r = +b.dataset.r, cat = ED.cats[c], q = cat.qs[r];
     const kept = picList(cat, q);
-    if (!q.img && kept && kept.length) q.img = { url: kept[0] };
+    if (!q.img && kept && kept.length) q.img = firstImg(cat, kept[0]);
     if (q.img) q.img.checked = true;
     ED.panel = { kind: 'picture', c, r, a: q.a || '', h: q.h || '', q: q.q || '', link: '', ...(cat.type === 'still' ? { src: 'msdb' } : {}), errors: {}, searching: {} }; ED.error = '';
     openPicTab(ED.panel, ED.panel.src);
@@ -3405,7 +3552,14 @@ const handlers = {
   'pic-src'(b) { openPicTab(ED.panel, b.dataset.src); },
   'pic-pick'(b) {
     const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r];
-    choosePicture(q, picList(cat, q, p.src)[+b.dataset.i]); p.linkError = ''; render();
+    choosePicture(cat, q, picList(cat, q, p.src)[+b.dataset.i]); p.linkError = ''; p.cropError = ''; render();
+  },
+  // Claude chooses the zoom crop again
+  'pic-autocrop'() {
+    const p = ED.panel, q = ED.cats[p.c].qs[p.r];
+    if (!HELPER || !q.img || !q.img.url) return;
+    q.img = { ...q.img, cropAsk: true }; p.cropError = '';
+    keepEditor(); render(); askCrops();
   },
   'pic-cover-del'(b) {
     const p = ED.panel, img = ED.cats[p.c].qs[p.r].img;
@@ -3421,18 +3575,20 @@ const handlers = {
     const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r], url = (p.link || '').trim();
     if (!url || p.linkBusy) return;
     p.linkError = '';
-    let ok = false;
+    let ok = false, why = '';
     if (/^https?:\/\/\S+$/i.test(url)) {
       p.linkBusy = true; picRender();
       try {
-        const res = await fetch(`/api/images/file?url=${encodeURIComponent(url)}`);
+        const res = await fetch(`/api/images/file?url=${encodeURIComponent(url)}${cat.type === 'zoom' ? '&type=zoom' : ''}`);
         ok = res.ok && /^image\//.test(res.headers.get('Content-Type') || '');
+        // A zoom picture that is too small says so
+        if (res.status === 422) why = (await res.json().catch(() => ({}))).error || '';
       } catch (e) { /* Shown as not a picture */ }
       p.linkBusy = false;
     }
     if (!ED || ED.panel !== p || ED.cats[p.c].qs[p.r] !== q) return;
-    if (!ok) p.linkError = "That link isn't a picture.";
-    else { choosePicture(q, url); setPicList(cat, q, p.src, [url, ...(picList(cat, q, p.src) || []).filter((u) => u !== url)]); p.link = ''; }
+    if (!ok) p.linkError = why || "That link isn't a picture.";
+    else { choosePicture(cat, q, url); setPicList(cat, q, p.src, [url, ...(picList(cat, q, p.src) || []).filter((u) => u !== url)]); p.link = ''; }
     keepEditor(); picRender();
   },
   // The question's text; the same answer keeps its picture
@@ -3862,6 +4018,7 @@ document.addEventListener('change', (e) => {
 
 document.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.dataset && t.dataset.panel === 'zoom') { cropSlide(t); return; }
   if (ED) keepEditor();
   keepUi();
   if (t.dataset.team !== undefined) {
