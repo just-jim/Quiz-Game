@@ -109,19 +109,25 @@ def validate_set(data):
     return errors
 
 
+def clean_category(cat, tolerant=False):
+    """Keeps only the category fields the game understands; tolerant fills missing question and answer text."""
+    out = {"name": cat["name"].strip()}
+    if cat.get("type"):
+        out["type"] = cat["type"]
+    if cat.get("type") in CLIP_TYPES and isinstance(cat.get("clips"), str) and re.fullmatch(r"[a-z0-9-]+", cat["clips"]):
+        out["clips"] = cat["clips"]
+    if cat.get("type") in PICTURE_TYPES and isinstance(cat.get("media"), str) and re.fullmatch(r"[a-z0-9-]+", cat["media"]):
+        out["media"] = cat["media"]
+    qs = [{**q, "q": q.get("q") or "", "a": q.get("a") or ""} for q in cat["qs"]] if tolerant else cat["qs"]
+    out["qs"] = [clean_question(q, cat.get("type")) for q in qs]
+    return out
+
+
 def clean_set(data):
     """Keeps only the fields the game understands."""
     cats = []
     for cat in data["categories"]:
-        out = {"name": cat["name"].strip()}
-        if cat.get("type"):
-            out["type"] = cat["type"]
-        if cat.get("type") in CLIP_TYPES and isinstance(cat.get("clips"), str) and re.fullmatch(r"[a-z0-9-]+", cat["clips"]):
-            out["clips"] = cat["clips"]
-        if cat.get("type") in PICTURE_TYPES and isinstance(cat.get("media"), str) and re.fullmatch(r"[a-z0-9-]+", cat["media"]):
-            out["media"] = cat["media"]
-        out["qs"] = [clean_question(q, cat.get("type")) for q in cat["qs"]]
-        cats.append(out)
+        cats.append(clean_category(cat))
     out = {"name": data["name"].strip(), "draft": False, "categories": cats}
     suggestions = clean_suggestions(data.get("suggestions"))
     if suggestions:
@@ -183,15 +189,7 @@ def clean_draft(data):
     """Keeps only the fields a draft stores; anything may be empty."""
     cats = []
     for cat in data["categories"]:
-        out = {"name": cat["name"].strip()}
-        if cat.get("type"):
-            out["type"] = cat["type"]
-        if cat.get("type") in CLIP_TYPES and isinstance(cat.get("clips"), str) and re.fullmatch(r"[a-z0-9-]+", cat["clips"]):
-            out["clips"] = cat["clips"]
-        if cat.get("type") in PICTURE_TYPES and isinstance(cat.get("media"), str) and re.fullmatch(r"[a-z0-9-]+", cat["media"]):
-            out["media"] = cat["media"]
-        out["qs"] = [clean_question({**q, "q": q.get("q") or "", "a": q.get("a") or ""}, cat.get("type")) for q in cat["qs"]]
-        cats.append(out)
+        cats.append(clean_category(cat, tolerant=True))
     editor = data.get("editor") if isinstance(data.get("editor"), dict) else {}
     return {"name": data["name"].strip(), "draft": True, "categories": cats,
             "editor": {k: v for k, v in editor.items() if k not in EDITOR_TRANSIENT},
