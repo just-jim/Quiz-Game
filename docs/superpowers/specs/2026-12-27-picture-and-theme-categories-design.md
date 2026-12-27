@@ -128,7 +128,13 @@ Questions Claude drafts in bulk, and suggestions the host puts in, get their pic
 ### Category ideas and Surprise me (my call)
 
 - **Category ideas:** without extra instructions, Claude may suggest up to a few typed ideas among the 20, each with its type set; Name That Tune and Ballpark It stay the fixed ideas. With extra instructions, Claude follows them, including asking only for picture types. The host can change the type of any idea before drafting.
-- **Surprise me:** the new types are left out unless the extra instructions ask for them, like song categories today, because the host would never check the pictures. When asked for, they get the automatic choices above.
+- **Surprise me:** ~~the new types are left out unless the extra instructions ask for them~~. Changed by the host on 2026-12-28: Surprise me leaves nothing out on purpose. Each category's type is drawn at random, with normal questions more likely than the others; see "Zoomed photos and Surprise me (2026-12-28)" below.
+
+### Zoomed photos and Surprise me (host's changes, 2026-12-28)
+
+- **Small photos are fine.** The close-up players see doesn't have to fill the screen: a lower-resolution photo gives a smaller close-up. Candidates need only 600 px on their longer side.
+- **Free crop shape.** The host can crop any shape, not a fixed 16:9 box. When Claude places a crop itself (automatic picks, Surprise me), it picks the shape and place that make the close-up interesting and challenging for that photo.
+- **Surprise me draws its types at random.** Every type the page offers can appear; each category gets a type by chance, with normal questions more likely, so a set may or may not have songs, stills, logos or zoomed photos. Picture categories in a Surprise set get their pictures from the helper before saving (first good candidate; Claude places zoom crops and logo covers itself), since nobody checks them.
 
 ### Build order
 
