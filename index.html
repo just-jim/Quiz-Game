@@ -474,6 +474,11 @@
   .pic-box.big { flex: 1; min-height: 0; }
   .pic-box.small { flex: 1; min-height: 20vh; max-height: 40vh; }
   .pic-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  /* Compact timer row under the picture */
+  .ov-fit.pic .timer-wrap { flex-direction: row; gap: 1.4vw; }
+  .ov-fit.pic .timer { width: clamp(80px, 6.2vw, 140px); }
+  .ov-fit.pic .timer-num { font-size: clamp(28px, 2.5vw, 54px); }
+  .ov-fit.pic .timer-label { font-size: clamp(18px, 1.8vw, 40px); min-height: 0; }
   .pic-none { color: var(--muted); font-size: clamp(18px, 2.1vw, 44px); font-style: italic; }
 
 
