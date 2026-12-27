@@ -300,7 +300,18 @@
   .pic-check { flex: none; font-size: clamp(10px, 0.65vw, 13px); font-weight: 800; color: var(--panel-2); background: var(--gold); border-radius: 20px; padding: 0.15em 0.6em; }
   .pic-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
   .pic-big { flex: none; position: relative; width: 100%; height: 18vh; border-radius: 10px; overflow: hidden; background: rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: var(--muted); font-style: italic; }
-  .pic-big img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .pic-big > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  /* Logos in the editor: a taller picture to draw covers on, and plated thumbnails */
+  .pic-big.logo { height: 34vh; }
+  .pic-big .pic-box { height: 100%; }
+  .pic-box.edit { cursor: crosshair; touch-action: none; user-select: none; }
+  .pic-box.drawing .pic-cover { opacity: 0.5; }
+  .pic-box.drawing .pic-cover-del { display: none; }
+  .pic-cover.new { outline: 2px dashed var(--gold); }
+  .pic-cover-del { position: absolute; top: 2px; right: 2px; padding: 0 0.35em; border: none; border-radius: 4px; background: rgba(0,0,0,0.6); color: #fff; font-size: clamp(11px, 0.75vw, 15px); line-height: 1.35; cursor: pointer; }
+  .pic-cover-del:hover { color: var(--gold); }
+  .bt-thumb .pic-box { height: 100%; }
+  .bt-thumb .pic-none { font-size: 0.65em; font-style: normal; text-align: center; line-height: 1.1; }
   .pic-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .pic-cand { position: relative; aspect-ratio: 16 / 9; padding: 0; border: 3px solid transparent; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.3); cursor: pointer; }
   .pic-cand img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -491,7 +502,7 @@
   .pic-box.big { flex: 1; min-height: 0; }
   .pic-box.small { flex: 1; min-height: 20vh; max-height: 40vh; }
   /* The picture's drawn area, so covers sit on the image */
-  .pic-frame { --pad: 0px; position: relative; flex: none; aspect-ratio: var(--ar, 16 / 9);
+  .pic-frame { --pad: 0px; position: relative; flex: none; overflow: hidden; aspect-ratio: var(--ar, 16 / 9);
     width: min(100cqw - 2 * var(--pad), (100cqh - 2 * var(--pad)) * var(--ar, 16 / 9)); }
   .pic-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
   /* White plate around logos */
@@ -1293,7 +1304,7 @@ async function canAutosave() {
   try { return !!dir && await dir.queryPermission({ mode: 'readwrite' }) === 'granted'; } catch (e) { return false; }
 }
 function scheduleAutosave() {
-  if (!ED || !ED.editId || !ED.auto || ED.step !== 'questions' || edRowDrag) return;
+  if (!ED || !ED.editId || !ED.auto || ED.step !== 'questions' || edRowDrag || picDraw) return;
   clearTimeout(AUTO.timer);
   const dirty = editedSet(ED.name, ED.cats) !== ED.savedAs;
   // Waiting changes show as saving, not as the last save's result
@@ -1634,7 +1645,7 @@ function btHtml() {
 const unfiled = (q) => {
   const { clip, img, ...rest } = q;
   if (clip && clip.url) rest.clip = { url: clip.url, start: clip.start };
-  if (img && img.url) rest.img = { url: img.url, ...(img.checked ? { checked: true } : {}) };
+  if (img && img.url) rest.img = { url: img.url, ...(img.checked ? { checked: true } : {}), ...(img.crop ? { crop: { ...img.crop } } : {}), ...(img.cover ? { cover: img.cover.map((b) => ({ ...b })) } : {}) };
   return rest;
 };
 const questionKey = (q) => `${q.q || ''}|${q.a || ''}`.trim().toLowerCase();
@@ -1715,11 +1726,21 @@ function pictureSrc(cat, q, setId) {
   return HELPER ? `/api/images/file?url=${encodeURIComponent(img.url)}` : img.url;
 }
 const picNone = '<span class="pic-none">No picture</span>';
-// A picture fitted in its box, with optional cover boxes and white plate; a broken link shows No picture
-const pictureFrame = (src, { cover = [], plate = false, cls = '' } = {}) => !src ? `<div class="pic-box ${cls}">${picNone}</div>`
-  : `<div class="pic-box ${cls}"><div class="pic-frame${plate ? ' plate' : ''}"><img src="${esc(src)}" alt=""`
-    + ` onload="this.parentNode.style.setProperty('--ar', this.naturalWidth / this.naturalHeight)" onerror="this.parentNode.outerHTML=picNone">`
-    + cover.map((b) => `<div class="pic-cover" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%"></div>`).join('')
+// Known width-to-height ratios of pictures by src
+const PIC_AR = {};
+// Fits a loaded picture's frame to its ratio
+function picLoaded(img) {
+  const r = img.naturalWidth / img.naturalHeight;
+  if (!(r > 0 && Number.isFinite(r))) return;
+  PIC_AR[img.getAttribute('src')] = r;
+  img.parentNode.style.setProperty('--ar', r);
+}
+// A picture fitted in its box, with optional cover boxes (del gives each a ✕) and white plate; a broken link shows No picture
+const pictureFrame = (src, { cover = [], plate = false, cls = '', del = false } = {}) => !src ? `<div class="pic-box ${cls}">${picNone}</div>`
+  : `<div class="pic-box ${cls}"><div class="pic-frame${plate ? ' plate' : ''}"${PIC_AR[src] ? ` style="--ar:${PIC_AR[src]}"` : ''}><img src="${esc(src)}" alt=""`
+    + ' onload="picLoaded(this)" onerror="this.parentNode.outerHTML=picNone">'
+    + cover.map((b, i) => !cleanBox(b) ? '' : `<div class="pic-cover" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%">`
+      + `${del ? `<button class="pic-cover-del" data-act="pic-cover-del" data-i="${i}" title="Remove this cover" aria-label="Remove this cover">✕</button>` : ''}</div>`).join('')
     + '</div></div>';
 // The picture on the question and answer screens; logo covers on the question screen only
 const pictureHtml = (cat, q, cls, covered) => {
@@ -1823,13 +1844,14 @@ const thumbBroken = '<small>No picture</small>';
 // A small picture for a row; q tells whether its search runs or failed
 function picThumb(cat, img, q) {
   const src = edPicSrc(cat, img);
+  if (src && cat.type === 'logo') return `<span class="bt-thumb">${pictureFrame(src, { cover: img.cover || [], plate: true })}</span>`;
   if (src) return `<span class="bt-thumb"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.outerHTML=thumbBroken"></span>`;
   const term = picTerm(cat, q), wait = HELPER && !PIC_FAIL[term] && (PIC_RUN[term] || !q.imgs);
   return `<span class="bt-thumb">${wait ? '<small>…</small>' : thumbBroken}</span>`;
 }
 // Draws the editor again unless a panel is open whose typing a render would lose; a picture panel keeps its own
 function picRender() {
-  if (!ED || (ED.panel && ED.panel.kind !== 'picture')) return;
+  if (!ED || picDraw || (ED.panel && ED.panel.kind !== 'picture')) return;
   const f = document.activeElement, k = f && f.dataset && f.dataset.panel, at = k ? f.selectionStart : null;
   render();
   const el = k && document.querySelector(`[data-panel="${k}"]`);
@@ -1872,7 +1894,7 @@ function fillSuggestionPictures() {
   if (!isPictures(cat)) return false;
   let changed = false;
   for (const o of suggState(c).list) {
-    if (o.points !== pt || !o.a || o.imgs) continue;
+    if (o.points !== pt || !o.a || o.imgs || o.img) continue;
     const term = picTerm(cat, o);
     if (PIC_FOUND[term]) { o.imgs = PIC_FOUND[term].images; o.imgsFrom = PIC_FOUND[term].source; changed = true; continue; }
     if (PIC_FAIL[term] || PIC_RUN[term]) continue;
@@ -1908,7 +1930,7 @@ async function panelPictures(p, more) {
 }
 // Side panel for a picture question: the chosen picture, the candidates, a pasted link, and the question's text
 function picturePanelHtml(p, cat) {
-  const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), imgs = q.imgs || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', 'Host hint (optional)'];
+  const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), imgs = q.imgs || [], covers = (img && img.cover) || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', 'Host hint (optional)'];
   const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" title="Use this picture"><img src="/api/images/file?url=${encodeURIComponent(u)}" alt="" loading="lazy" onerror="this.remove()"></button>`).join('')}</div>` : '';
   const tools = !HELPER ? '<p class="ed-note">To find pictures, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>' : `
           <div class="row song-find"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>${p.linkBusy ? 'Checking…' : 'Use link'}</button><button class="btn" data-act="pic-more" ${p.searching || !q.a ? 'disabled' : ''}>↻ More</button></div>
@@ -1926,12 +1948,55 @@ function picturePanelHtml(p, cat) {
             <label class="ed-field">${hLabel} <input type="text" data-panel="h" value="${esc(p.h)}"></label>
           </div>
           <label class="ed-field">Question (optional) <input type="text" data-panel="q" value="${esc(p.q)}" placeholder="${esc(PICTURE_PROMPTS[cat.type])}"></label>
-          <div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No picture yet'}</div>
+          ${cat.type === 'logo' && src ? `<div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: 'edit', del: true })}</div>
+          <p class="ed-note">${covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : 'Drag over any lettering that names the brand to cover it.'}</p>`
+    : `<div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No picture yet'}</div>`}
           ${tools}
         </div>
         <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Close</button><button class="btn primary" data-act="pic-apply">Save question</button></div>
       </div>`;
 }
+
+// Dragging on a logo in the picture panel draws a cover box over it
+const COVER_MAX = 8;
+let picDraw = null;
+const picDrawFrame = () => document.querySelector('.pic-box.edit .pic-frame');
+document.addEventListener('pointerdown', (e) => {
+  const box = ED && ED.panel && ED.panel.kind === 'picture' && !picDraw && e.button === 0 && e.target.closest && !e.target.closest('[data-act]') && e.target.closest('.pic-box.edit');
+  const frame = box && box.querySelector('.pic-frame');
+  if (!frame) return;
+  const q = ED.cats[ED.panel.c].qs[ED.panel.r];
+  e.preventDefault();
+  if (!q || !q.img || (q.img.cover || []).length >= COVER_MAX) return;
+  const rect = frame.getBoundingClientRect(), at = picDrawAt(rect, e);
+  picDraw = { q, rect, x: at.x, y: at.y, box: { x: at.x, y: at.y, w: 0, h: 0 }, el: null };
+  box.setPointerCapture(e.pointerId);
+  picDrawTo(e);
+});
+const picDrawAt = (rect, e) => ({ x: Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1), y: Math.min(Math.max((e.clientY - rect.top) / rect.height, 0), 1) });
+function picDrawTo(e) {
+  const d = picDraw, at = picDrawAt(d.rect, e);
+  d.box = { x: Math.min(d.x, at.x), y: Math.min(d.y, at.y), w: Math.abs(at.x - d.x), h: Math.abs(at.y - d.y) };
+  const frame = picDrawFrame();
+  if (!frame) return;
+  if (!d.el || !d.el.isConnected) { d.el = document.createElement('div'); d.el.className = 'pic-cover new'; frame.appendChild(d.el); }
+  frame.parentNode.classList.add('drawing');
+  Object.assign(d.el.style, { left: `${d.box.x * 100}%`, top: `${d.box.y * 100}%`, width: `${d.box.w * 100}%`, height: `${d.box.h * 100}%` });
+}
+document.addEventListener('pointermove', (e) => { if (picDraw) picDrawTo(e); });
+// A cancelled drag adds no cover
+document.addEventListener('pointercancel', () => { if (picDraw) { picDraw = null; picRender(); } });
+document.addEventListener('pointerup', () => {
+  const d = picDraw; if (!d) return;
+  picDraw = null;
+  const { x, y, w, h } = d.box, r = (v) => Math.round(v * 10000) / 10000;
+  if (w >= 0.02 && h >= 0.02 && ED && (d.q.img.cover || []).length < COVER_MAX) {
+    d.q.img.cover = [...(d.q.img.cover || []), { x: r(x), y: r(y), w: Math.min(r(w), r(1 - r(x))), h: Math.min(r(h), r(1 - r(y))) }];
+    d.q.img.checked = true;
+    keepEditor();
+  } else scheduleAutosave();
+  picRender();
+});
 
 // Song previews: a 30-second clip found through the iTunes search, played in the page
 const PREVIEW = { key: null, audio: null };
@@ -3177,6 +3242,14 @@ const handlers = {
   'pic-pick'(b) {
     const p = ED.panel, q = ED.cats[p.c].qs[p.r];
     choosePicture(q, q.imgs[+b.dataset.i]); p.linkError = ''; render();
+  },
+  'pic-cover-del'(b) {
+    const p = ED.panel, img = ED.cats[p.c].qs[p.r].img;
+    if (!img || !img.cover) return;
+    img.cover = img.cover.filter((_, i) => i !== +b.dataset.i);
+    if (!img.cover.length) delete img.cover;
+    img.checked = true;
+    keepEditor(); picRender();
   },
   'pic-more'() { panelPictures(ED.panel, !!(ED.cats[ED.panel.c].qs[ED.panel.r].imgs || []).length); },
   // A pasted link is used once the helper could load it as a picture
