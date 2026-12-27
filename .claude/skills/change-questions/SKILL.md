@@ -39,10 +39,11 @@ Unless the user already said it, ask one short question about who is playing: ho
 
 - Offer **at least 20 categories**, grouped by kind (for example words and language, guessing and logic, pop culture, everyday mysteries, light-hearted, music). Give each one a single example question with its answer.
 - Mix in categories that are not classic trivia, so people who are not trivia fans still get their moment.
-- Two categories have special handling in the game. Both are optional, so offer them when they fit:
+- Two categories have special handling in the game. Always include both in the list, as **Name That Tune** and **Ballpark It**; the user decides whether to pick them:
   - **Music** (`type: 'music'`): the host plays a short clip and teams name the song and the artist. The song scores the points and the artist +50, even on its own (the artist alone gives only the 50). A team playing Second guess gives two song and artist pairs and the better one counts. Difficulty comes from how well-known the song is.
   - **Estimation** (`type: 'ballpark'`): teams write a number and only the closest team scores, with +100 for an exact answer. No points are lost. A team playing Second guess gives two numbers and the closer one counts.
-- End with your 3 recommended picks and why, then let the user choose 6 (or another number from 3 to 12 if they want). If they keep some and want more ideas, give new options they have not seen yet.
+- **If the user says which categories they want** (for example "only music categories, each from a different decade"), every suggestion must follow that, instead of the usual mix and the two special categories. Song categories still get `type: 'music'` and estimation ones `type: 'ballpark'`, with at most one estimation category in a set.
+- End with your 3 recommended picks and why, then let the user choose 6 (or another number from 3 to 12 if they want). They can also name categories of their own. If they keep some and want more ideas, give new options they have not seen yet.
 
 ## 3. Draft the questions
 

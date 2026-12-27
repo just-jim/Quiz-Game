@@ -42,7 +42,7 @@ elif "TASK: alternatives" in prompt:
     reply({"options": [{"q": f"Option {i}?", "a": f"Ans {i}"} for i in range(10)]})
 elif "TASK: questions" in prompt or "TASK: surprise" in prompt:
     import re
-    asked = re.search(r"these (\d+) categories", prompt)
+    asked = re.search(r"these (\d+) categories", prompt) or re.search(r"Choose (\d+) varied categories", prompt)
     count = int(asked.group(1)) if asked else 6
     cats = [{"name": f"Category {c}", "qs": [{"q": f"Q{c}{i}?", "a": f"A{c}{i}"} for i in range(5)]} for c in range(count)]
     reply({"name": "Surprise Quiz", "categories": cats})

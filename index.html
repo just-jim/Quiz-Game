@@ -1279,7 +1279,13 @@ function editorHtml() {
       ${e.mode === 'manual' ? '' : `<label class="ed-field">Who is playing?
         <textarea data-ed="group" rows="2" placeholder="For example: 10 friends in their 30s, a few trivia fans, Christmas dinner">${esc(e.group)}</textarea>
       </label>
-      <label class="ed-field ed-short">Language <input type="text" data-ed="language" value="${esc(e.language)}"></label>`}`;
+      <label class="ed-field">Extra Instructions (optional)
+        <textarea data-ed="wish" rows="2" placeholder="${esc(WISH_EXAMPLE)}">${esc(e.wish || '')}</textarea>
+      </label>
+      <div class="row ed-mode-opts">
+        <label class="ed-field ed-short">Language <input type="text" data-ed="language" value="${esc(e.language)}"></label>
+        ${e.mode === 'surprise' ? `<label class="ed-field">Categories <select data-ed="catCount">${Array.from({ length: SET_CAT_MAX - SET_CAT_MIN + 1 }, (_, i) => SET_CAT_MIN + i).map((n) => `<option value="${n}"${n === +(e.catCount || 6) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+      </div>`}`;
     actions = `<span class="spacer"></span><button class="btn primary" data-act="ed-start">${e.mode === 'surprise' ? 'Make my surprise quiz ▶' : e.mode === 'manual' ? 'Name the categories ▶' : 'Suggest categories ▶'}</button>`;
   } else if (e.step === 'names') {
     body = `
@@ -1296,6 +1302,7 @@ function editorHtml() {
     actions = `<button class="btn" data-act="ed-back" data-to="mode">← Back</button><span class="spacer"></span><button class="btn primary" data-act="ed-names-done">Write the questions ▶</button>`;
   } else if (e.step === 'cats') {
     body = `
+      <div class="row bt-steer"><input type="text" data-ed="wish" value="${esc(e.wish || '')}" placeholder="Extra Instructions. ${esc(WISH_EXAMPLE)}" title="Extra Instructions" maxlength="500"><button class="btn" data-act="ed-wish">↻ Suggest</button></div>
       <p class="muted">Choose ${SET_CAT_MIN} to ${SET_CAT_MAX} categories · ${e.chosen.length} chosen</p>
       <div class="ed-ideas">
         ${e.ideas.map((idea, i) => `
@@ -2013,18 +2020,8 @@ async function edBusy(message, work) {
   if (ED) ED.busy = '';
   render();
 }
-const edRequest = () => ({ group: ED.group, language: ED.language });
-
-// Adds up to 10 replacement questions from Claude to the open Change panel, skipping any already shown
-async function moreOptions() {
-  const p = ED.panel, cat = ED.cats[p.c];
-  const avoid = [...cat.qs, ...p.options].map((q) => q.q || q.a);
-  const options = (await api('POST', 'ai/alternatives', {
-    ...edRequest(), category: { name: cat.name, type: cat.type }, points: VALUES[p.r], current: cat.qs[p.r], avoid,
-  })).options;
-  const seen = new Set(avoid.map((x) => String(x).trim().toLowerCase()));
-  if (ED && ED.panel === p) p.options.push(...options.filter((o) => !seen.has(String(o.q || o.a).trim().toLowerCase())));
-}
+const edRequest = () => ({ group: ED.group, language: ED.language, ...(ED.wish && ED.wish.trim() ? { wish: ED.wish.trim() } : {}) });
+const WISH_EXAMPLE = 'For example: only music categories, each with songs from a different decade';
 
 // Theme popup state
 let THEME = null;
@@ -2548,7 +2545,7 @@ const handlers = {
     if (ED.mode === 'manual') { if (!ED.cats) ED.cats = blankCats(); ED.step = 'names'; ED.error = ''; render(); return; }
     if (ED.mode === 'surprise') {
       return edBusy('Claude is writing your surprise quiz… this can take a minute or two', async () => {
-        ED.result = await api('POST', 'ai/surprise', edRequest()); ED.step = 'surprise-done';
+        ED.result = await api('POST', 'ai/surprise', { ...edRequest(), count: +(ED.catCount || 6) }); ED.step = 'surprise-done';
       });
     }
     return edBusy('Asking Claude for category ideas… this can take a minute', async () => {
@@ -2566,6 +2563,15 @@ const handlers = {
       : count('ballpark') > 1 ? 'Only one category can be a closest-wins category.' : '';
     if (!ED.error) { ED.step = 'questions'; ED.panel = null; }
     render();
+  },
+  // New ideas that follow the host's instructions; the chosen categories stay
+  'ed-wish'() {
+    const input = document.querySelector('[data-ed="wish"]'); if (input) ED.wish = input.value;
+    return edBusy('Asking Claude for category ideas…', async () => {
+      const keep = ED.chosen.map((i) => ED.ideas[i]);
+      const ideas = (await api('POST', 'ai/categories', { ...edRequest(), exclude: keep.map((i) => i.name) })).categories;
+      ED.ideas = [...keep, ...ideas]; ED.chosen = keep.map((_, i) => i);
+    });
   },
   'ed-more'() {
     return edBusy('Asking Claude for more ideas…', async () => {

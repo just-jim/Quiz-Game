@@ -657,6 +657,18 @@ class ClaudeTests(unittest.TestCase):
         self.assertNotIn("categories", out)
         self.assertIsNotNone(self.app.store.get_set(out["id"]))
 
+    def test_surprise_takes_a_number_of_categories_and_extra_instructions(self):
+        prompts = []
+        run = self.app._ask
+        self.app._ask = lambda task, body, shape, quality=None: prompts.append(body) or run(task, body, shape, quality)
+        out = self.app.ai_surprise({"group": "x", "count": 8, "wish": "only 90s pop culture"})
+        self.assertEqual(len(out["categoryNames"]), 8)
+        self.assertEqual(len(self.app.store.get_set(out["id"])["categories"]), 8)
+        self.assertIn("only 90s pop culture", prompts[0])
+        # Out of range counts are kept within the limits
+        shutil.rmtree(self.dir / "question-sets" / out["id"])
+        self.assertEqual(len(self.app.ai_surprise({"count": 40})["categoryNames"]), qs.MAX_CATS)
+
     def _theme_file(self, tid, name):
         folder = self.dir / "themes"
         folder.mkdir(exist_ok=True)

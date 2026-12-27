@@ -791,25 +791,44 @@ class App:
 
     def ai_categories(self, req):
         exclude = [str(x) for x in req.get("exclude") or []]
-        body = (
-            f"{describe_group(req)}\nSuggest at least 20 varied quiz categories, grouped across kinds (words and "
-            "language, guessing and logic, pop culture, everyday mysteries, light-hearted, music). Mix classic trivia "
-            "with other kinds. You may include one music category (type \"music\": the host plays a clip, teams name the "
-            "song) and one estimation category (type \"ballpark\": closest number wins)."
-            + (f"\nDo not repeat these: {', '.join(exclude)}." if exclude else "")
-        )
-        out = self._ask("categories", body, '{"categories": [20+ x {"name": "...", "type": "music" | "ballpark" (optional), "example": {"q": "...", "a": "..."}}]}')
-        ideas = []
+        wish = str(req.get("wish") or "").strip()[:500]
+        if wish:
+            # The host's instructions decide the kinds of category, songs and estimation included
+            body = (
+                f"{describe_group(req)}\nSuggest at least 20 quiz categories that follow the host's instructions "
+                f"exactly: {wish}\nEvery category must fit those instructions; don't add other kinds for variety. "
+                "A category where teams hear a short song clip and name the song and artist gets \"type\": \"music\"; "
+                "one where teams guess a number and the closest team wins gets \"type\": \"ballpark\"; leave out type "
+                "for any other category."
+            )
+        else:
+            body = (
+                f"{describe_group(req)}\nSuggest at least 20 varied quiz categories, grouped across kinds (words and "
+                "language, guessing and logic, pop culture, everyday mysteries, light-hearted, music). Mix classic trivia "
+                "with other kinds. Don't suggest song or estimation categories: the game always offers Name That Tune and "
+                "Ballpark It."
+            )
+        if exclude:
+            body += f"\nDo not repeat these: {', '.join(exclude)}."
+        out = self._ask("categories", body, '{"categories": [20+ x {"name": "...", "type?": "music|ballpark", "example": {"q": "...", "a": "..."}}]}')
+        ideas, taken = [], {x.lower() for x in exclude}
         for c in out.get("categories") or []:
-            if isinstance(c, dict) and _text(c.get("name")) and c.get("type") in TYPES:
-                ex = c.get("example") if isinstance(c.get("example"), dict) else {}
-                idea = {"name": c["name"].strip(), "example": {"q": str(ex.get("q", "")), "a": str(ex.get("a", ""))}}
-                if c.get("type"):
-                    idea["type"] = c["type"]
-                ideas.append(idea)
+            if not isinstance(c, dict) or not _text(c.get("name")) or c["name"].strip().lower() in taken:
+                continue
+            kind = c.get("type") if wish and c.get("type") in ("music", "ballpark") else None
+            if c.get("type") and not kind:
+                continue
+            ex = c.get("example") if isinstance(c.get("example"), dict) else {}
+            ideas.append({"name": c["name"].strip(), **({"type": kind} if kind else {}),
+                          "example": {"q": str(ex.get("q", "")), "a": str(ex.get("a", ""))}})
+            taken.add(c["name"].strip().lower())
         if len(ideas) < 6:
             raise ApiError(502, "Claude suggested too few categories. Please try again.")
-        return {"categories": ideas}
+        if wish:
+            return {"categories": ideas}
+        # The song and estimation categories come first, unless they were offered already
+        fixed = [dict(f, example=dict(f["example"])) for f in FIXED_IDEAS if f["name"].lower() not in {x.lower() for x in exclude}]
+        return {"categories": fixed + ideas}
 
     def ai_questions(self, req):
         cats = req.get("categories") or []
@@ -936,6 +955,8 @@ class App:
         if not _text(out.get("name")):
             out["name"] = "Surprise quiz"
         errors = validate_set(out)
+        if not errors and len(out["categories"]) != count:
+            errors = [f"{len(out['categories'])} categories instead of {count}"]
         if errors:
             raise ApiError(502, "Claude's quiz was incomplete. Please try again.")
         out = {**clean_set(out)}
