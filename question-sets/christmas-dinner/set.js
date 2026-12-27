@@ -7,25 +7,41 @@
       "qs": [
         {
           "a": "Seven Nation Army",
-          "h": "The White Stripes"
+          "h": "The White Stripes",
+          "clip": {
+            "file": "200.mp3"
+          }
         },
         {
           "a": "Let It Go",
-          "h": "Frozen (Disney)"
+          "h": "Frozen (Disney)",
+          "clip": {
+            "file": "400.mp3"
+          }
         },
         {
           "a": "Smells Like Teen Spirit",
-          "h": "Nirvana"
+          "h": "Nirvana",
+          "clip": {
+            "file": "600.mp3"
+          }
         },
         {
           "a": "Barbie Girl",
-          "h": "Aqua"
+          "h": "Aqua",
+          "clip": {
+            "file": "800.mp3"
+          }
         },
         {
           "a": "Dancing Queen",
-          "h": "ABBA"
+          "h": "ABBA",
+          "clip": {
+            "file": "1000.mp3"
+          }
         }
-      ]
+      ],
+      "clips": "name-that-tune"
     },
     {
       "name": "Ballpark It",
