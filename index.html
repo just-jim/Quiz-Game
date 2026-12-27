@@ -362,6 +362,14 @@
   .pic-cand img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .pic-cand:hover { border-color: rgba(255,209,102,0.5); }
   .pic-cand.on { border-color: var(--gold); }
+  /* The bigger picture next to the pointer over an editor thumbnail or candidate */
+  #pic-hover { position: fixed; left: 0; top: 0; z-index: 200; pointer-events: none; box-sizing: border-box; border: 2px solid var(--gold); border-radius: 10px; overflow: hidden; background: rgba(0,0,0,0.85); box-shadow: 0 16px 40px rgba(0,0,0,0.6); }
+  #pic-hover.plate { background: #fff; padding: 8px; }
+  #pic-hover img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  /* The picture panel: wide, with five candidates a row */
+  .ed-panel.pic-panel { width: min(1400px, calc(100% - 44px)); }
+  .pic-panel .pic-grid { grid-template-columns: repeat(5, 1fr); }
+  .pic-panel .pic-big:not(.logo):not(.zoom):not(.figure) { height: 26vh; }
   /* Silhouettes in the editor: the tag on a candidate without transparency and the warning under the picture */
   .pic-tag { position: absolute; left: 4px; bottom: 4px; padding: 0.1em 0.45em; border-radius: 4px; background: rgba(0,0,0,0.75); color: #ffd0d0; font-size: clamp(10px, 0.6vw, 12px); line-height: 1.3; pointer-events: none; }
   .pic-panel .ed-error.pic-warn-off { visibility: hidden; }
@@ -1166,9 +1174,12 @@ function applyTheme(id, theme) {
   try { if (LOOK.decorate) DECOR = LOOK.decorate({ back: $('#decor-back'), top: $('#decor-top') }) || {}; } catch (e) { DECOR = {}; }
 }
 
+// Lists whose scroll a render keeps while they show the same thing: the picture panel and a difficulty's suggestions
+const KEPT_SCROLLS = [['.pic-scroll', () => ED && ED.panel], ['.bt-list', () => ED && `${ED.tab || 0}|${ED.ptab || ''}`]];
 function render() {
   if (SUGGEST) SUGGEST.classList.remove('open');
   const trimList = document.querySelector('.trim-list'), trimTop = trimList ? trimList.scrollTop : 0;
+  const scrolled = KEPT_SCROLLS.map(([sel, what]) => { const el = document.querySelector(sel); return el ? [el.scrollTop, what()] : null; });
   if (S.phase === 'setup') { renderSetup(); fitSetup(); fitQaModal(); }
   else if (S.phase === 'end') renderEnd();
   else renderBoard();
@@ -1177,6 +1188,8 @@ function render() {
   drawTrim();
   keepUi();
   if (trimList && document.querySelector('.trim-list')) document.querySelector('.trim-list').scrollTop = trimTop;
+  KEPT_SCROLLS.forEach(([sel, what], i) => { const el = document.querySelector(sel); if (el && scrolled[i] && scrolled[i][1] === what()) el.scrollTop = scrolled[i][0]; });
+  picHoverCheck();
   // A song preview stops when its button is gone, for example when the editor closes
   if (PREVIEW.audio && !document.querySelector('.bt-preview')) stopPreview();
 }
@@ -1672,7 +1685,7 @@ function btHtml() {
   // A picture question shows whether its picture is checked, and a retry when none was found
   const picTools = (q, r) => {
     if (!pics || !q.a) return '';
-    const fail = !q.img && HELPER && PIC_FAIL[picTerm(cat, q)];
+    const fail = !q.img && picRetryable(cat, q);
     const shown = e.panel && e.panel.kind === 'picture' && e.panel.c === c && e.panel.r === r;
     const opaque = cat.type === 'figure' && q.img && !shown && noAlpha(edPicSrc(cat, q.img)) && !PIC_SEEN[edPicSrc(cat, q.img)];
     return `${q.img && (!q.img.checked || opaque) ? '<span class="pic-check" title="Open ✎ Edit to check the picture">check</span>' : ''}${fail ? `<button class="btn ed-mini" data-act="pic-retry" data-r="${r}" title="${esc(fail)}">↻ Try again</button>` : ''}`;
@@ -1729,6 +1742,7 @@ function btHtml() {
               <span class="qa-pts">${o.points}</span><span>${qText(o)}</span><b>${aText(o)}</b>
             </button>
             ${listen(o)}
+            ${pics && o.a && !o.img && !picList(cat, o) && picRetryable(cat, o) ? `<button class="btn ed-mini" data-act="pic-retry" data-i="${i}" title="${esc(PIC_FAIL[picTerm(cat, o)])}">↻ Try again</button>` : ''}
             ${sameQuestion(o, chosen) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : `<button class="btn ed-mini bt-hide" data-act="bt-hide" data-i="${i}" title="Not wanted" aria-label="Not wanted">✕</button>`}
           </div>`).join('')}
           ${errorNote(st.error)}
@@ -1967,7 +1981,9 @@ async function findPictures(cat, q, skip, wait, source) {
   // A woken search that needs no request of its own wakes the next one
   const ready = (!skip && PIC_FOUND[term]) || PIC_RUN[key];
   if (ready) { if (woke) picWaiting.shift()?.(); return ready; }
-  PIC_RUN[key] = api('POST', 'images/find', { type: cat.type, a: q.a, ...(q.h ? { h: q.h } : {}), ...(skip ? { skip } : {}), ...(src ? { source: src } : {}) });
+  // More from the web leaves out the links already listed
+  const seen = skip && picNeedsWeb(cat, source) ? { seen: skip } : {};
+  PIC_RUN[key] = api('POST', 'images/find', { type: cat.type, a: q.a, ...(q.h ? { h: q.h } : {}), ...(skip ? { skip } : {}), ...seen, ...(src ? { source: src } : {}) });
   try {
     const out = await PIC_RUN[key];
     if (!skip) PIC_FOUND[term] = out;
@@ -2014,6 +2030,8 @@ function checkAlpha(src) {
 }
 // A silhouette picture known to have no transparent background
 const noAlpha = (src) => { if (src) checkAlpha(src); return !!src && PIC_ALPHA[src] === false; };
+// Why a row's picture search failed, when asking again could help
+const picRetryable = (cat, q) => HELPER && !picWebNote(cat) && PIC_FAIL[picTerm(cat, q)];
 // A small picture for a row; q tells whether its search runs or failed
 function picThumb(cat, img, q, whole) {
   const src = edPicSrc(cat, img);
@@ -2024,6 +2042,49 @@ function picThumb(cat, img, q, whole) {
   const term = picTerm(cat, q), wait = HELPER && !PIC_FAIL[term] && (PIC_RUN[term] || !picList(cat, q));
   return `<span class="bt-thumb">${wait ? '<small>…</small>' : thumbBroken}</span>`;
 }
+// The hover preview: the whole picture of the editor thumbnail or candidate under the pointer, silhouettes in colour
+const PIC_HOVER = '.modal.ed .bt-thumb, .modal.ed .pic-cand';
+let picHoverFrom = null, picPointer = null;
+function picHoverHide() {
+  picHoverFrom = null;
+  const box = document.getElementById('pic-hover');
+  if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+}
+// Sizes the preview to its picture, at most 40% of the window each way, and puts it beside the pointer inside the window
+function picHoverPlace() {
+  const box = document.getElementById('pic-hover'), pic = box && box.querySelector('img');
+  if (!pic || !picPointer) return;
+  const pad = box.classList.contains('plate') ? 20 : 4, r = pic.naturalWidth / pic.naturalHeight > 0 ? pic.naturalWidth / pic.naturalHeight : PIC_AR[pic.getAttribute('src')] || 16 / 9;
+  const mw = innerWidth * 0.4 - pad, mh = innerHeight * 0.4 - pad, w = Math.min(mw, mh * r) + pad, h = Math.min(mh, mw / r) + pad, gap = 18;
+  let x = picPointer.x + gap, y = picPointer.y + gap;
+  if (x + w > innerWidth - 8) x = picPointer.x - gap - w;
+  if (y + h > innerHeight - 8) y = picPointer.y - gap - h;
+  x = clamp(x, 8, Math.max(8, innerWidth - w - 8)); y = clamp(y, 8, Math.max(8, innerHeight - h - 8));
+  Object.assign(box.style, { width: `${w}px`, height: `${h}px`, transform: `translate(${x}px, ${y}px)` });
+}
+// Shows the preview of the thumbnail at the pointer, or hides it
+function picHoverCheck(target) {
+  const under = target || (picPointer && document.elementFromPoint(picPointer.x, picPointer.y));
+  const t = under && under.closest && !edRowDrag && !picDraw ? under.closest(PIC_HOVER) : null, pic = t && t.querySelector('img'), src = pic && pic.getAttribute('src');
+  if (!src) { if (picHoverFrom) picHoverHide(); return; }
+  let box = document.getElementById('pic-hover');
+  if (!box) { box = document.createElement('div'); box.id = 'pic-hover'; box.className = 'hidden'; document.body.appendChild(box); }
+  const shown = box.querySelector('img');
+  picHoverFrom = t;
+  box.classList.toggle('plate', !!t.querySelector('.pic-frame.plate'));
+  if (!shown || shown.getAttribute('src') !== src) {
+    box.innerHTML = `<img src="${esc(src)}" alt="">`;
+    box.querySelector('img').onload = picHoverPlace;
+    box.querySelector('img').onerror = picHoverHide;
+  }
+  box.classList.remove('hidden');
+  picHoverPlace();
+}
+document.addEventListener('mouseover', (e) => { picPointer = { x: e.clientX, y: e.clientY }; picHoverCheck(e.target); });
+document.addEventListener('mousemove', (e) => { picPointer = { x: e.clientX, y: e.clientY }; if (picHoverFrom) picHoverPlace(); });
+document.addEventListener('mouseout', (e) => { if (!e.relatedTarget) { picPointer = null; picHoverHide(); } });
+document.addEventListener('scroll', () => { if (picHoverFrom) picHoverCheck(); }, true);
+document.addEventListener('pointerdown', () => { if (picHoverFrom && (edRowDrag || picDraw)) picHoverHide(); }, true);
 // Draws the editor again unless a panel is open whose typing a render would lose; a picture panel keeps its own
 function picRender() {
   if (!ED || picDraw || (ED.panel && ED.panel.kind !== 'picture')) return;
@@ -3823,7 +3884,8 @@ const handlers = {
     if (same) Object.assign(q, { ...(old.img ? { img: old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}), ...(old.imgsBy ? { imgsBy: old.imgsBy } : {}) });
     cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
   },
-  'pic-retry'(b) { const cat = ED.cats[ED.tab || 0]; delete PIC_FAIL[picTerm(cat, cat.qs[+b.dataset.r])]; render(); },
+  // Asks again for the pictures of a question or suggestion that got none
+  'pic-retry'(b) { const c = ED.tab || 0, cat = ED.cats[c], q = b.dataset.i != null ? suggState(c).list[+b.dataset.i] : cat.qs[+b.dataset.r]; if (q) delete PIC_FAIL[picTerm(cat, q)]; render(); },
   'song-open'() { ED.panel = { kind: 'song', c: ED.tab || 0 }; ED.error = ''; render(); const f = document.querySelector('[data-panel="find"]'); if (f) f.focus(); },
   async 'song-find'() {
     const p = keepSongPanel(), term = (p.find || '').trim();
