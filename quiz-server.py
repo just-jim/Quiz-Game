@@ -38,7 +38,7 @@ PICTURE_TYPES = ("logo", "zoom", "still", "figure")
 PNG_TYPES = ("logo", "figure")
 TYPES = (None, "music", "theme", "ballpark", *PICTURE_TYPES)
 # Category types Claude may suggest, the ones the page offers
-IDEA_TYPES = ("music", "theme", "ballpark", "still")
+IDEA_TYPES = ("music", "theme", "ballpark", "still", "logo")
 # Category types whose answers are titles that keep their brackets and dashes
 TITLE_TYPES = (*CLIP_TYPES, "still")
 # How many categories a set can have
@@ -898,11 +898,15 @@ THEME_NOTE = (" It is a theme tune category: give films or series whose main the
 STILL_NOTE = (" It is a movie still category: give films with a memorable, recognisable scene, well known at 200 and harder at 1000, "
               "the film's title only as the answer and the release year as the hint, with no question text.")
 
+LOGO_NOTE = (" It is a logos category: give brands with a well-known logo, well known at 200 and harder at 1000. Prefer logos with a symbol "
+             "or shape, since any lettering naming the brand will be covered. Give the brand name only as the answer and what the brand is "
+             "as the hint (for example \"Oil company, Netherlands\"), with no question text.")
+
 
 def question_shape(n):
     return (
-        '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "theme" | "still" | "ballpark" (omit for normal), '
-        '"qs": [5 x {"q": "question (omit for music, theme and still)", "a": "short answer, nothing else", "h": "optional host hint, with any accepted alternatives", '
+        '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "theme" | "still" | "logo" | "ballpark" (omit for normal), '
+        '"qs": [5 x {"q": "question (omit for music, theme, still and logo)", "a": "short answer, nothing else", "h": "optional host hint, with any accepted alternatives", '
         '"closest": true (only for year or big-number answers outside the ballpark category)}]}]}'
     )
 
@@ -1262,6 +1266,7 @@ class App:
                 "A category where teams hear a short song clip and name the song and artist gets \"type\": \"music\"; "
                 "one where teams hear a short clip of a film or series theme tune and name the title gets \"type\": \"theme\"; "
                 "one where teams see a frame from a film and name the title gets \"type\": \"still\"; "
+                "one where teams see a brand's logo with its name covered and name the brand gets \"type\": \"logo\"; "
                 "one where teams guess a number and the closest team wins gets \"type\": \"ballpark\"; leave out type "
                 "for any other category."
             )
@@ -1271,20 +1276,22 @@ class App:
                 "language, guessing and logic, pop culture, everyday mysteries, light-hearted, music). Mix classic trivia "
                 "with other kinds. Don't suggest song or estimation categories: the game always offers Name That Tune and "
                 "Ballpark It. You may suggest up to 2 categories of film or series theme tunes, each with \"type\": \"theme\", "
-                "and up to 2 of movie stills (a frame from a film), each with \"type\": \"still\", but no more than 3 of these two kinds together."
+                "and up to 2 of movie stills (a frame from a film), each with \"type\": \"still\", "
+                "and up to 2 of brand logos (teams see a logo with its name covered), each with \"type\": \"logo\", "
+                "but no more than 3 of these three kinds together."
             )
         if exclude:
             body += f"\nDo not repeat these: {', '.join(exclude)}."
-        out = self._ask("categories", body, '{"categories": [20+ x {"name": "...", "type?": "music|theme|still|ballpark", "example": {"q": "...", "a": "..."}}]}')
+        out = self._ask("categories", body, '{"categories": [20+ x {"name": "...", "type?": "music|theme|still|logo|ballpark", "example": {"q": "...", "a": "..."}}]}')
         ideas, taken = [], {x.lower() for x in exclude}
         for c in out.get("categories") or []:
             if not isinstance(c, dict) or not _text(c.get("name")) or c["name"].strip().lower() in taken:
                 continue
-            kind = c.get("type") if c.get("type") in (IDEA_TYPES if wish else ("theme", "still")) else None
+            kind = c.get("type") if c.get("type") in (IDEA_TYPES if wish else ("theme", "still", "logo")) else None
             if c.get("type") and not kind:
                 continue
             if kind and not wish and (sum(i.get("type") == kind for i in ideas) >= 2
-                                      or sum(i.get("type") in ("theme", "still") for i in ideas) >= 3):
+                                      or sum(i.get("type") in ("theme", "still", "logo") for i in ideas) >= 3):
                 continue
             ex = c.get("example") if isinstance(c.get("example"), dict) else {}
             ideas.append({"name": c["name"].strip(), **({"type": kind} if kind else {}),
@@ -1328,6 +1335,7 @@ class App:
             + (" It is a music category: give songs as answers and the artist as the hint, with no question text." if kind == "music" else "")
             + (THEME_NOTE if kind == "theme" else "")
             + (STILL_NOTE if kind == "still" else "")
+            + (LOGO_NOTE if kind == "logo" else "")
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
         )
         out = self._ask("alternatives", body, '{"options": [10 x {"q": "...", "a": "...", "h": "optional", "closest": true (optional)}]}',
@@ -1364,6 +1372,7 @@ class App:
             + (" It is a music category: give songs as answers and the artist as the hint, with no question text." if kind == "music" else "")
             + (THEME_NOTE if kind == "theme" else "")
             + (STILL_NOTE if kind == "still" else "")
+            + (LOGO_NOTE if kind == "logo" else "")
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
             + (f"\nThe host wants the questions to go in this direction, so follow it for every one: {steer}" if steer else "")
         )
@@ -1419,7 +1428,7 @@ class App:
         wish = str(req.get("wish") or "").strip()[:500]
         body = (
             f"{describe_group(req)}\nChoose {count} varied categories yourself and write the whole quiz. Leave out music "
-            "and theme tune categories and movie still categories unless the request asks for them. Give the set a short, fun name."
+            "and theme tune categories, movie still categories and logo categories unless the request asks for them. Give the set a short, fun name."
             + (f"\nThe host's extra instructions, which every category and question must follow: {wish}" if wish else "")
             + self.existing_note()
         )

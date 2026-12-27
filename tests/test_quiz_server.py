@@ -912,6 +912,61 @@ class ClaudeTests(unittest.TestCase):
             self.app.ai_surprise({})
         self.assertIn("movie still", prompts[0])
 
+    def test_logo_suggestions_are_brand_names_with_a_hint(self):
+        seen = {}
+        def ask(task, body, shape, quality=None):
+            seen["body"] = body
+            return {"options": [{"a": "Shell", "h": "Oil company, Netherlands", "points": 200}]}
+        self.app._ask = ask
+        out = self.app.ai_suggestions({"category": {"name": "Brands", "type": "logo"}, "count": 1, "points": 200})["options"][0]
+        self.assertEqual((out["a"], out["h"]), ("Shell", "Oil company, Netherlands"))
+        self.assertNotIn("q", out)
+        self.assertIn("logo", seen["body"])
+
+    def test_logo_alternatives_need_no_q(self):
+        seen = {}
+        def ask(task, body, shape, quality=None):
+            seen["body"] = body
+            return {"options": [{"a": "Shell", "h": "Oil company, Netherlands"}]}
+        self.app._ask = ask
+        out = self.app.ai_alternatives({"category": {"name": "Brands", "type": "logo"}, "points": 400})["options"]
+        self.assertEqual([(o["a"], o["h"]) for o in out], [("Shell", "Oil company, Netherlands")])
+        self.assertTrue(all("q" not in o for o in out))
+        self.assertIn("logo", seen["body"])
+
+    def test_category_ideas_may_be_logos(self):
+        logos = [{"name": f"Logos {i}", "type": "logo", "example": {}} for i in range(3)]
+        stills = [{"name": "Stills", "type": "still", "example": {}}]
+        themes = [{"name": "Themes", "type": "theme", "example": {}}]
+        plain = [{"name": f"Idea {i}", "example": {}} for i in range(15)]
+        self.app._ask = lambda task, body, shape, quality=None: {"categories": logos + stills + themes + plain}
+        out = self.app.ai_categories({"group": "friends"})["categories"]
+        self.assertEqual(sum(c.get("type") == "logo" for c in out), 2)
+        self.assertEqual(sum(c.get("type") in ("still", "theme", "logo") for c in out), 3)
+
+    def test_category_ideas_prompt_mentions_logos(self):
+        prompts = []
+        def ask(task, body, shape, quality=None):
+            prompts.append((body, shape))
+            return {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)]}
+        self.app._ask = ask
+        self.app.ai_categories({"group": "friends"})
+        self.app.ai_categories({"group": "friends", "wish": "brands"})
+        for body, shape in prompts:
+            self.assertIn('"type": "logo"', body)
+            self.assertIn("logo", shape)
+
+    def test_question_shape_offers_logo_and_surprise_leaves_it_out(self):
+        self.assertIn('"logo"', qs.question_shape(6))
+        prompts = []
+        def ask(task, body, shape, quality=None):
+            prompts.append(body)
+            raise qs.ApiError(502, "stop")
+        self.app._ask = ask
+        with self.assertRaises(qs.ApiError):
+            self.app.ai_surprise({})
+        self.assertIn("logo categories", prompts[0])
+
     def test_extract_json_from_fenced_text(self):
         self.assertEqual(qs.extract_json('Sure!\n```json\n{"a": 1}\n```'), {"a": 1})
         self.assertEqual(qs.extract_json('{"a": {"b": 2}}'), {"a": {"b": 2}})
@@ -938,10 +993,10 @@ class ClaudeTests(unittest.TestCase):
         self.assertTrue(all(c["type"] == "music" and c["name"].startswith("Decade") for c in out))
 
     def test_category_instructions_give_only_types_the_page_offers(self):
-        ideas = [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": "Logos", "type": "logo", "example": {}}]
+        ideas = [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": "Zooms", "type": "zoom", "example": {}}]
         self.app._ask = lambda task, body, shape, quality=None: {"categories": ideas}
         out = self.app.ai_categories({"group": "friends", "wish": "brands"})["categories"]
-        self.assertFalse([c for c in out if c.get("type") == "logo"])
+        self.assertFalse([c for c in out if c.get("type") == "zoom"])
 
     def test_normal_suggestions_without_a_question_are_dropped(self):
         self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Paris", "points": 200}, {"q": "Capital of Italy?", "a": "Rome", "points": 200}]}
