@@ -151,6 +151,9 @@ def clean_set(data):
     suggestions = clean_suggestions(data.get("suggestions"), data.get("categories") or [])
     if suggestions:
         out["suggestions"] = suggestions
+    cat_ideas = clean_cat_ideas(data.get("catIdeas"))
+    if cat_ideas:
+        out["catIdeas"] = cat_ideas
     # A deleted set that the game history uses keeps its files but leaves the list
     if data.get("deleted") is True:
         out["deleted"] = True
@@ -220,6 +223,38 @@ def clean_suggestions(value, cats=()):
                 x.pop("h", None)
         out.append(entry)
     return out
+
+
+# Most category ideas kept with a set
+MAX_CAT_IDEAS = 200
+
+
+def clean_cat_ideas(value):
+    """The category ideas of a set's categories stage, kept so they need no new request:
+    ai as [{name, type, example}] and jeo as {list: [{name, count}], shown: [names]}."""
+    if not isinstance(value, dict):
+        return None
+    ai = []
+    for idea in value.get("ai") if isinstance(value.get("ai"), list) else []:
+        if not isinstance(idea, dict) or not _text(idea.get("name")) or len(ai) >= MAX_CAT_IDEAS:
+            continue
+        entry = {"name": idea["name"].strip()}
+        if idea.get("type") in TYPES and idea.get("type"):
+            entry["type"] = idea["type"]
+        ex = idea.get("example")
+        if isinstance(ex, dict) and _text(ex.get("q")) and _text(ex.get("a")):
+            entry["example"] = {"q": ex["q"].strip(), "a": ex["a"].strip()}
+        ai.append(entry)
+    jeo = value.get("jeo") if isinstance(value.get("jeo"), dict) else {}
+    found = [{"name": x["name"], "count": x["count"] if isinstance(x.get("count"), int) and not isinstance(x.get("count"), bool) else 0}
+             for x in jeo.get("list") if isinstance(x, dict) and _text(x.get("name"))][:MAX_CAT_IDEAS] if isinstance(jeo.get("list"), list) else []
+    shown = [n for n in jeo.get("shown") if isinstance(n, str)][:MAX_CAT_IDEAS * 5] if isinstance(jeo.get("shown"), list) else []
+    out = {}
+    if ai:
+        out["ai"] = ai
+    if found:
+        out["jeo"] = {"list": found, "shown": shown}
+    return out or None
 
 
 def clean_draft(data):
@@ -398,6 +433,26 @@ def clean_question(q, kind=None):
     img = clean_img(q.get("img")) if kind in PICTURE_TYPES else None
     if img:
         out["img"] = img
+    if kind in PICTURE_TYPES:
+        out.update(clean_found(q))
+    return out
+
+
+# Most image links kept for a question
+MAX_FOUND = 60
+
+
+def clean_found(q):
+    """The image links found for a picture question, kept so they need no new search: imgs and imgsFrom, or imgsBy source."""
+    links = lambda v: [u for u in dict.fromkeys(v) if isinstance(u, str) and urlparse(u).scheme in ("http", "https")][:MAX_FOUND] if isinstance(v, list) else []
+    out = {}
+    if links(q.get("imgs")):
+        out["imgs"] = links(q["imgs"])
+        if isinstance(q.get("imgsFrom"), str) and q["imgsFrom"] in ("msdb", "tmdb", "web"):
+            out["imgsFrom"] = q["imgsFrom"]
+    by = {k: links(v) for k, v in q["imgsBy"].items() if k in ("msdb", "tmdb", "web")} if isinstance(q.get("imgsBy"), dict) else {}
+    if any(by.values()):
+        out["imgsBy"] = {k: v for k, v in by.items() if v}
     return out
 
 
@@ -1518,7 +1573,7 @@ def photo_links(subject, kind):
 DDG_URL = "https://duckduckgo.com/"
 # New DuckDuckGo results checked per search, and the shortest side kept for zoom photos
 DDG_KEEP, DDG_MIN_SIDE = 20, 400
-DDG_TERMS = {"logo": "{a} logo", "zoom": "{a}", "figure": "{a} transparent png"}
+DDG_TERMS = {"logo": "{a} logo", "zoom": "{a}", "figure": "{a} transparent png", "still": "{a} movie scene"}
 
 
 # A period named by a logo category, such as 80s, 1990s or retro
@@ -1556,7 +1611,7 @@ def ddg_images(subject, kind, period=""):
     out = []
     for r in results if isinstance(results, list) else []:
         url = r.get("image") if isinstance(r, dict) else None
-        small = min(r.get("width") or 0, r.get("height") or 0) < DDG_MIN_SIDE if kind == "zoom" else False
+        small = min(r.get("width") or 0, r.get("height") or 0) < DDG_MIN_SIDE if kind in ("zoom", "still") else False
         if isinstance(url, str) and url.startswith("https://") and not small and url not in out:
             out.append(url)
     if kind == "figure":
@@ -2084,7 +2139,7 @@ class App:
         return {"cover": [b for b in map(_box, cover) if b][:8]}
 
     def find_images(self, req):
-        """Up to 6 working images for a question, from the source asked for; web stills fall back to MovieStillsDB, then TMDB."""
+        """Up to 6 working images for a question, from the source asked for; web stills come from an image search, then the AI helper."""
         kind, title = req.get("type"), str(req.get("a") or "").strip()
         # A movie frame's year is in brackets after its title; older questions had it as the hint
         title, year = film_title(title) if kind == "still" else (title, "")
@@ -2126,23 +2181,9 @@ class App:
                 raise ApiError(400, "Add a TMDB key in ⚙️ → 🔑 TMDB key to search TMDB.")
             images = look(tmdb_stills(key, title, year))
         elif source == "web":
-            failed = None
-            try:
+            images = look(ddg_images(f"{title} {year}".strip(), kind)[:len(seen) + len(skip) + DDG_KEEP])
+            if not images[0] and find_ai():
                 images = look(self.web_images(kind, title, context, seen))
-            except ApiError as err:
-                failed, images = err, ([], [])
-            key = self.tmdb_key()
-            fallbacks = [("msdb", lambda: self.msdb_links(title, year, skip))]
-            fallbacks += [("tmdb", lambda: tmdb_stills(key, title, year))] if key else []
-            for name, links in fallbacks:
-                if images[0]:
-                    break
-                try:
-                    images, source = look(links()), name
-                except ApiError:
-                    continue
-            if not images[0] and failed:
-                raise failed
         else:
             images = look(self.msdb_links(title, year, skip))
             if not images[0] and rejected:

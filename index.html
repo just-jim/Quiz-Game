@@ -121,6 +121,16 @@
   .game-line { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
   .game-line .game-row { flex: 1; border-bottom: none; }
   .modal.confirm-modal { width: min(640px, 92vw); }
+  .modal.use-ask { width: min(760px, 92vw); }
+  .use-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
+  .use-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px 8px 12px; border: 2px solid rgba(255,255,255,0.12); border-radius: 12px; background: rgba(255,255,255,0.04); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; text-align: center; }
+  .use-slot b { font-size: 1.5em; color: var(--gold); }
+  .use-slot .use-do { font-weight: 700; font-size: 0.85em; }
+  .use-slot .use-q { width: 100%; font-size: 0.8em; color: var(--muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .use-slot.open { border-style: dashed; border-color: rgba(255,209,102,0.55); }
+  .use-slot.own { border-color: var(--gold); background: rgba(255,209,102,0.1); }
+  .use-slot:not(:disabled):hover { border-color: var(--gold); background: rgba(255,209,102,0.18); }
+  .use-slot:disabled { cursor: default; opacity: 0.45; }
   button.game-row { width: 100%; text-align: left; background: none; border-radius: 8px; padding: 6px 8px; color: var(--ink); }
   button.game-row:hover { background: rgba(255,209,102,0.1); }
   /* One saved game */
@@ -170,6 +180,8 @@
   .cat-none { font-size: clamp(16px, 1.25vw, 26px); padding: 0.55em 0; border: 1px solid transparent; color: var(--gold); font-weight: 700; }
   /* Emoji keep the message as tall as a row of chips */
   .cat-none i { font-style: normal; line-height: 0; }
+  .cat-set { margin-left: 0.6em; font-size: 0.6em; font-weight: 600; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .setup h2 .cat-warn { margin-left: auto; padding-left: 1em; font-size: 0.55em; }
   .cat-warn { margin-left: 8px; color: var(--gold); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .setup label { display: inline-flex; align-items: center; margin-right: 28px; }
   .mini { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-bottom: 12px; }
@@ -304,6 +316,15 @@
   /* The question set editor keeps one tall size on every step; its lists take the room left */
   .modal.qa.ed { height: 90vh; display: flex; flex-direction: column; }
   .modal.qa.ed > .modal-actions { margin-top: auto; padding-top: 12px; }
+  /* The background loading bar, in the editor's bottom edge */
+  .modal.qa.ed { position: relative; padding-bottom: 30px; }
+  .load-bar { position: absolute; left: 22px; right: 22px; bottom: 9px; display: flex; align-items: center; gap: 12px; height: 14px; pointer-events: none; }
+  .load-bar.off { visibility: hidden; }
+  .load-track { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .load-track i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, rgba(255,209,102,0.55), var(--gold)); transition: width 0.5s ease-out; }
+  .load-bar span { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .load-bar.done .load-track i { background: var(--ok); }
+  .load-bar.done span { color: var(--ok); }
   .ed-sugg-list { flex: 1; min-height: 8em; overflow-y: auto; font-size: clamp(12px, 0.85vw, 17px); }
   .ed-idea-box { position: relative; display: flex; flex-direction: column; font-size: clamp(12px, 0.85vw, 17px); }
   .ed-idea-box .ed-idea { flex: 1; padding-bottom: 2.6em; }
@@ -334,7 +355,9 @@
   .stepper .step-line.done { background: var(--gold); }
   /* The summary before a new set is saved */
   .sum-box { display: flex; flex-direction: column; gap: 4px; }
-  .sum-box > p { margin: 0 0 6px; }
+  .sum-stats { margin: 0 0 6px; flex: none; }
+  .ed-field.ed-inline { flex-direction: row; align-items: center; gap: 10px; white-space: nowrap; flex: none; }
+  .ed-field.ed-inline input { flex: 1; min-width: 0; }
   .sum-row .muted { margin: 0; }
   .sum-box { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
   .sum-cat { border-top: 1px solid rgba(255,255,255,0.08); border-left: 4px solid transparent; padding-left: 8px; }
@@ -351,7 +374,7 @@
   .sum-qs .bt-thumb { width: 3.2em; }
   .sum-said { min-width: 0; line-height: 1.3; }
   .sum-said small { margin-left: 0.3em; }
-  .sum-pic { cursor: zoom-in; }
+  .sum-qs .bt-thumb { cursor: zoom-in; }
   .btn.pencil { font-size: 0.8em; padding: 0 0.35em; margin-left: 0.25em; background: transparent; border-color: transparent; color: var(--muted); vertical-align: 0.05em; }
   .btn.pencil:hover:not(:disabled) { background: rgba(255,255,255,0.12); color: var(--ink); }
   [data-dbl] { cursor: text; }
@@ -440,6 +463,8 @@
   .pic-big.logo { height: auto; flex: 1 1 34vh; min-height: 22vh; max-height: 34vh; }
   .pic-big .pic-box { height: 100%; }
   .pic-box.edit { cursor: crosshair; touch-action: none; user-select: none; }
+  .pic-box.edit.trim-mode { cursor: default; }
+  .pic-tabs.logo-tabs { margin-bottom: 2px; }
   .pic-box.drawing .pic-cover { opacity: 0.5; }
   .pic-box.drawing .pic-cover-del { display: none; }
   .pic-cover.new { outline: 2px dashed var(--gold); }
@@ -511,7 +536,7 @@
   .modal.pics .pics-list { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }
   .pics-row { display: grid; grid-template-columns: 3.4em 1.4em minmax(0, 2fr) minmax(8em, 1fr) 7.5em auto; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
   .pics-row.lifted { background: rgba(255,209,102,0.1); border-radius: 8px; }
-  .pics-shots { display: flex; gap: 8px; height: 10.6vh; min-width: 0; }
+  .pics-shots { display: flex; gap: 8px; height: max(10.6vh, calc((90vh - 170px) / 5 - 13px)); min-width: 0; }
   .pics-shots > .pic-box { flex: 2 1 0; min-width: 0; height: 100%; border-radius: 8px; background: rgba(0,0,0,0.3); }
   .pics-shots .crop-prev .pic-box { flex: 1; height: auto; min-height: 0; border-radius: 8px; background: rgba(0,0,0,0.3); }
   .trim-row { display: grid; grid-template-columns: 3.4em 1fr; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
@@ -536,6 +561,12 @@
   .trim-h::after { content: ''; position: absolute; top: 30%; bottom: 30%; left: 3px; width: 4px; border-radius: 2px; background: var(--gold); }
   .trim-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: clamp(11px, 0.75vw, 15px); padding: 0 8px; text-align: center; }
   .trim-len { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; font-weight: 800; font-variant-numeric: tabular-nums; font-size: clamp(11px, 0.75vw, 15px); color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+  /* Long dashes with wide gaps, apart from the drafts' fine dashed border */
+  .set-new { --dash: linear-gradient(90deg, var(--gold) 60%, transparent 0); --dash-v: linear-gradient(180deg, var(--gold) 60%, transparent 0); display: flex; align-items: center; justify-content: center; gap: 0.4em; width: 100%; margin-bottom: 10px; padding: 18px 14px; border: none; border-radius: 12px; background: var(--dash) top left / 30px 2px repeat-x, var(--dash) bottom left / 30px 2px repeat-x, var(--dash-v) top left / 2px 30px repeat-y, var(--dash-v) top right / 2px 30px repeat-y, rgba(255,255,255,0.03); color: var(--gold); font: inherit; font-size: clamp(15px, 1.05vw, 21px); font-weight: 700; cursor: pointer; }
+  .set-new:hover { background-color: rgba(255,209,102,0.1); }
+  .set-new svg.icon { width: 1.3em; height: 1.3em; flex: none; fill: none; stroke-width: 2.4; stroke-linecap: round; }
+  .set-new svg.icon circle { fill: var(--gold); }
+  .set-new svg.icon path { stroke: #1d1600; }
   .set-row.draft { grid-template-columns: 1fr auto; border: 1px dashed var(--gold); margin-bottom: 10px; }
   .bt-steer { margin-bottom: 8px; }
   .bt-steer textarea { flex: 1; min-width: 0; }
@@ -910,7 +941,6 @@ const HOLD = { guess: 'cards', piggy: 'piggy', double: 'doubles' };
 let SET_CATS = [], CATS = [];
 // Categories a game can play, and a set can have
 const CAT_MIN = 3, CAT_MAX = 8, SET_CAT_MIN = 3, SET_CAT_MAX = 12;
-const clampCats = (n) => Math.max(CAT_MIN, Math.min(CAT_MAX, n));
 const firstCats = (n) => SET_CATS.map((_, i) => i).slice(0, n);
 // Whether the quiz helper (quiz-server.py) is serving the page
 let HELPER = location.protocol === 'http:';
@@ -977,14 +1007,13 @@ function freshState(keep) {
   const teams = keep ? keep.teams : ['Team 1', 'Team 2', 'Team 3'].map((name) => ({ name }));
   // A new game with the same set keeps its categories; another set starts from its first ones
   const sameSet = keep && keep.setId === (ACTIVE ? ACTIVE.id : null) && catsFit(keep.cats);
-  const catCount = sameSet && keep.catCount ? keep.catCount : clampCats(Math.min((keep && keep.catCount) || 6, SET_CATS.length || CAT_MAX));
-  const cats = sameSet ? [...keep.cats] : firstCats(catCount);
+  const cats = sameSet ? [...keep.cats] : firstCats(CAT_MAX);
   return {
     phase: 'setup',
     teams: teams.map((t) => ({ name: t.name, score: 0, cards: 0, piggy: 0, doubles: 0, teamId: t.teamId || null, players: [...(t.players || [])] })),
     log: [], gameId: null,
     picker: 0, streak: 0, played: {},
-    catCount, cats, squares: randomSquares(cats.length),
+    cats, squares: randomSquares(cats.length),
     timer: keep ? keep.timer : 30,
     history: [], current: null,
     setId: ACTIVE ? ACTIVE.id : null,
@@ -1026,14 +1055,14 @@ function noSetMessage() {
 // What stops the chosen categories from being played, or ''
 function catProblem() {
   if (!ACTIVE) return noSetMessage();
-  if (S.catCount > SET_CATS.length) return `This question set has only ${SET_CATS.length} categories.`;
-  if (S.cats.length !== S.catCount) return `Choose ${S.catCount} categories · ${S.cats.length} chosen`;
+  if (S.cats.length < CAT_MIN) return `Choose at least ${CAT_MIN} categories · ${S.cats.length} chosen`;
+  if (S.cats.length > CAT_MAX) return `Choose at most ${CAT_MAX} categories · ${S.cats.length} chosen`;
   return '';
 }
 // Points CATS at this game's categories; games saved before the choice existed play the whole set
 function useGameCats() {
-  if (!catsFit(S.cats)) { S.cats = firstCats(S.phase === 'setup' ? clampCats(S.catCount || 6) : SET_CATS.length); }
-  if (!S.catCount) S.catCount = S.cats.length;
+  if (!catsFit(S.cats)) { S.cats = firstCats(S.phase === 'setup' ? CAT_MAX : SET_CATS.length); }
+  delete S.catCount;
   CATS = S.cats.map((i) => SET_CATS[i]);
   if (!S.squares) shufflePowerups();
   const onBoard = (id) => +String(id).split('-')[0] < CATS.length;
@@ -1478,13 +1507,7 @@ function renderSetup() {
     </section>
 
     <section>
-      <h2><span class="sec-icon" aria-hidden="true">🗂️</span>Categories</h2>
-      <div class="row cat-count">
-        <button class="btn" data-act="cat-count" data-d="-1" ${!ACTIVE || S.catCount <= CAT_MIN ? 'disabled' : ''} aria-label="Fewer categories">${MINUS}</button>
-        <span class="cat-n">${S.catCount}</span>
-        <button class="btn" data-act="cat-count" data-d="1" ${!ACTIVE || S.catCount >= CAT_MAX ? 'disabled' : ''} aria-label="More categories">${PLUS}</button>
-        <span class="cat-warn">${ACTIVE && catProblem() ? `⚠️ ${esc(catProblem())}` : ''}</span>
-      </div>
+      <h2><span class="sec-icon" aria-hidden="true">🗂️</span>Categories${ACTIVE ? `<span class="cat-set">from ${esc(ACTIVE.name)}</span>` : ''}${ACTIVE && catProblem() ? `<span class="cat-warn">⚠️ ${esc(catProblem())}</span>` : ''}</h2>
       <div class="row cat-pick">${ACTIVE ? SET_CATS.map((c, i) => `<button class="btn chip ${S.cats.includes(i) ? 'on' : ''}" data-act="cat-pick" data-i="${i}">${esc(c.name)}</button>`).join('') : `<span class="cat-none">${esc(noSetMessage()).replace(/\p{Extended_Pictographic}\uFE0F?/gu, '<i>$&</i>')}</span>`}</div>
     </section>
 
@@ -1587,7 +1610,7 @@ const busyNote = (msg) => `<div class="ed-busy"><div class="ed-spinner"></div><p
 const typeBadge = (type) => type === 'choice' ? '<span class="ed-badge">🔢 multiple choice</span>' : type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie frames</span>' : type === 'logo' ? '<span class="ed-badge">🏷️ logos</span>' : type === 'zoom' ? '<span class="ed-badge">🔍 zoomed photos</span>' : type === 'figure' ? '<span class="ed-badge">👤 silhouettes</span>' : '';
 
 // A set as it would be saved, to tell whether the editor has changes
-const editedSet = (name, cats) => JSON.stringify(cleanSet({ name: String(name || '').trim(), categories: cats }));
+const editedSet = (name, cats) => JSON.stringify(cleanSet({ name: String(name || '').trim(), categories: cats }, false));
 // Whether the editor has changes to the set or its suggestions since the last save
 const edDirty = (ed) => editedSet(ed.name, ed.cats) !== ed.savedAs || (ed.suggSaved != null && JSON.stringify(suggToStore(ed)) !== ed.suggSaved);
 // Whether a saved set's questions or name differ from the saved set; new ideas alone don't count
@@ -1871,6 +1894,22 @@ async function loadAiIdeas() {
   if (ED !== ed) return;
   keepEditor(); render();
 }
+// The categories stage's AI and Jeopardy ideas, kept with a saved set so they need no new request
+function catIdeasToStore(ed) {
+  const ai = (ed.ideas || []).filter((i) => !i.own && !i.jeopardy).map((i) => ({ name: i.name, ...(i.type ? { type: i.type } : {}), ...(i.example && i.example.q ? { example: { q: i.example.q, a: i.example.a } } : {}) }));
+  const list = ((ed.jeo || {}).list || []).map((x) => ({ name: x.name, count: x.count }));
+  return ai.length || list.length ? { ...(ai.length ? { ai } : {}), ...(list.length ? { jeo: { list, shown: ed.jeo.shown || list.map((x) => x.name) } } : {}) } : null;
+}
+// Puts a saved set's kept category ideas back, leaving out those that are its categories now
+function catIdeasFromStore(ed, kept) {
+  if (!kept || typeof kept !== 'object') return;
+  const have = new Set(ed.ideas.map((i) => i.name.trim().toLowerCase()));
+  const ai = (Array.isArray(kept.ai) ? kept.ai : []).filter((i) => i && typeof i.name === 'string' && !have.has(i.name.trim().toLowerCase()));
+  ed.ideas.push(...ai.map((i) => ({ name: i.name, ...(i.type ? { type: i.type } : {}), example: i.example || { q: '', a: '' } })));
+  if (Array.isArray(kept.ai) && kept.ai.length) ed.aiTab = { loading: false, error: '', asked: true };
+  const j = kept.jeo && Array.isArray(kept.jeo.list) ? kept.jeo : null;
+  if (j && j.list.length) ed.jeo = { list: j.list, shown: Array.isArray(j.shown) ? j.shown : j.list.map((x) => x.name), loading: false, error: '', asked: true };
+}
 // Loads the open category tab when it was never asked
 function fillCatTab() {
   if (!ED || ED.step !== 'cats') return;
@@ -1954,10 +1993,10 @@ function saveSummaryHtml() {
     const got = cat.qs.filter((q) => q.a).length, done = got === cat.qs.length;
     const review = isPictures(cat) ? cat.qs.filter((q) => q.img && !q.img.checked).length : 0, none = isPictures(cat) ? cat.qs.filter((q) => q.a && !q.img).length : 0;
     return `<details class="sum-cat${done ? ' done' : ''}" data-sum="${esc(cat.name)}"${(SUM_OPEN.has(cat.name)) ? ' open' : ''}><summary class="sum-row"><span>${typeIcon(cat.type)}</span><b>${esc(cat.name)}</b>${typeBadge(cat.type)}<span class="sum-count">${done ? '✓ ' : ''}${got} of ${cat.qs.length} questions</span>${review ? `<span class="pic-check">${review} need${review === 1 ? 's' : ''} review</span>` : ''}${none ? `<span class="ed-warn-inline">${none} without an image</span>` : ''}</summary>
-      <ol class="sum-qs">${cat.qs.map((q, r) => `<li${isPictures(cat) && q.img ? ' class="sum-pic"' : ''}><span class="qa-pts">${VALUES[r]}</span><span>${isPictures(cat) && q.img ? picThumb(cat, q.img, q) : ''}${listen(cat, q, c, r)}<span class="sum-said">${said(cat, q)}</span></span></li>`).join('')}</ol></details>`;
+      <ol class="sum-qs">${cat.qs.map((q, r) => `<li><span class="qa-pts">${VALUES[r]}</span><span>${isPictures(cat) && q.img ? picThumb(cat, q.img, q) : ''}${listen(cat, q, c, r)}<span class="sum-said">${said(cat, q)}</span></span></li>`).join('')}</ol></details>`;
   }).join('');
   const missing = cats.some((cat) => cat.qs.some((q) => !q.a));
-  return `<div class="sum-box"><p class="muted">${cats.length} categories · ${n} questions${ED.language ? ` · ${esc(ED.language)}` : ''}${missing ? ' · open a category to see what is missing' : ''}</p>${rows}</div>`;
+  return `<p class="muted sum-stats">${cats.length} categories · ${n} questions${ED.language ? ` · ${esc(ED.language)}` : ''}${missing ? ' · open a category to see what is missing' : ''}</p><div class="sum-box">${rows}</div>`;
 }
 
 function editorHtml() {
@@ -1999,7 +2038,7 @@ function editorHtml() {
     actions = stepNavHtml(tools);
   } else if (e.step === 'save') {
     body = `
-      <label class="ed-field ed-short">Name of the set <input type="text" data-ed="name" value="${esc(e.name)}" maxlength="60"></label>
+      <label class="ed-field ed-short ed-inline">Question set name: <input type="text" data-ed="name" value="${esc(e.name)}" maxlength="60"></label>
       ${saveSummaryHtml()}`;
     actions = `<button class="btn" data-act="ed-step" data-to="questions">← Back</button><span class="spacer"></span><button class="btn primary" data-act="ed-save">Save question set ▶</button>`;
   } else if (e.step === 'surprise-done') {
@@ -2020,6 +2059,7 @@ function editorHtml() {
       ${errorNote(e.error)}
       ${body}
       ${actions ? `<div class="row modal-actions">${actions}</div>` : ''}
+      ${loadBarHtml()}
       ${e.busy ? busyNote(e.busy) : ''}
     </div>
     ${typeMenuHtml()}
@@ -2058,6 +2098,7 @@ function picsHtml() {
       ${errorNote(e.error)}
       ${tabs}
       <div class="pics-list">${rows}</div>
+      ${loadBarHtml()}
       ${e.panel ? panelHtml() : ''}
       ${e.busy ? busyNote(e.busy) : ''}
     </div>
@@ -2324,14 +2365,20 @@ function pickIdea(i, jeo, v) {
 function useAskHtml() {
   const u = ED.useAsk, cat = ED.cats[ED.tab || 0], o = ideaList(u.jeo, u.v)[u.i];
   if (!o) { ED.useAsk = null; return ''; }
-  const said = (q) => esc(isClips(cat) || isPictures(cat) ? q.a : q.q), empty = VALUES.filter((v, r) => !cat.qs[r].a);
+  const said = (q) => esc(isClips(cat) || isPictures(cat) ? q.a : q.q);
+  // One card per points value: its own place replaces, empty ones take the idea, the others show what they hold
+  const slot = (v, r) => {
+    const q = cat.qs[r], own = v === u.points, open = !q.a;
+    const what = own ? `<span class="use-do">Replace</span><span class="use-q">${said(q)}</span>` : open ? '<span class="use-do">Put it here</span><span class="use-q">Empty</span>' : `<span class="use-q">${said(q)}</span>`;
+    return `<button class="use-slot${own ? ' own' : open ? ' open' : ''}" data-act="ed-use-at" data-v="${v}" ${own || open ? '' : 'disabled'}><b>${v}</b>${what}</button>`;
+  };
   return `
   <div class="modal-backdrop">
-    <div class="modal fit confirm-modal">
-      <div class="qa-head"><h2>Replace the ${u.points} question?</h2>${closeX('ed-use-at')}</div>
-      <p class="ed-note">At ${u.points}: <b>${said(cat.qs[VALUES.indexOf(u.points)])}</b><br>The idea: <b>${said(o)}</b></p>
-      ${empty.length ? `<p class="ed-note">Or put the idea in an empty place:</p><div class="row">${empty.map((v) => `<button class="btn" data-act="ed-use-at" data-v="${v}">Put it at ${v}</button>`).join('')}</div>` : ''}
-      <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-use-at">Cancel</button><button class="btn primary" data-act="ed-use-at" data-v="${u.points}">Replace</button></div>
+    <div class="modal fit confirm-modal use-ask">
+      <div class="qa-head"><h2>Where should the idea go?</h2>${closeX('ed-use-at')}</div>
+      <p class="ed-note">The idea: <b>${said(o)}</b><br>Its place, ${u.points}, already has a question.</p>
+      <div class="use-slots">${VALUES.map(slot).join('')}</div>
+      <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-use-at">Cancel</button></div>
     </div>
   </div>`;
 }
@@ -2497,10 +2544,6 @@ let picBusy = false, picTimer = null;
 const STILL_SOURCES = [['msdb', 'MovieStillsDB'], ['tmdb', 'TMDB'], ['web', 'Web']];
 // The source a movie frame search uses; other picture types have none
 const picSource = (cat, source) => cat.type === 'still' ? source || 'msdb' : '';
-// Whether a picture search needs the AI helper's web search: the Web tab of movie frames
-const picNeedsWeb = (cat, source) => cat.type === 'still' && picSource(cat, source) === 'web';
-// Why the AI helper can't search the web for these pictures, or ''
-const picWebNote = (cat, source) => picNeedsWeb(cat, source) && !AI_CAN('web') ? `${aiCant('web')} Paste an image URL instead.` : '';
 // What a picture search looks for
 const picTerm = (cat, q, source) => `${cat.type}|${String(q.a || '').trim().toLowerCase()}|${String(q.h || '').trim()}${cat.type === 'still' ? `|${picSource(cat, source)}` : ''}`;
 // A question's candidates, from one source for movie frames
@@ -2518,16 +2561,13 @@ async function findPictures(cat, q, skip, wait, source) {
   const term = picTerm(cat, q, source), src = picSource(cat, source), key = skip ? `${term}|more|${skip.length}` : term;
   if (!skip && PIC_FOUND[term]) return PIC_FOUND[term];
   if (PIC_RUN[key]) return PIC_RUN[key];
-  // A search the AI helper can't do is never sent
-  const cant = picWebNote(cat, source);
-  if (cant) { if (!skip) PIC_FAIL[term] = cant; throw new Error(cant); }
   let woke = false;
   while (wait && picRunning() >= PIC_MAX) { await new Promise((r) => picWaiting.push(r)); woke = true; }
   // A woken search that needs no request of its own wakes the next one
   const ready = (!skip && PIC_FOUND[term]) || PIC_RUN[key];
   if (ready) { if (woke) picWaiting.shift()?.(); return ready; }
   // More from the web leaves out the links already listed
-  const seen = skip && (picNeedsWeb(cat, source) || cat.type !== 'still') ? { seen: skip } : {};
+  const seen = skip && (cat.type !== 'still' || src === 'web') ? { seen: skip } : {};
   PIC_RUN[key] = api('POST', 'images/find', { type: cat.type, a: q.a, ...(q.h ? { h: q.h } : {}), ...(cat.type === 'logo' && cat.name ? { cat: cat.name } : {}), ...(skip ? { skip } : {}), ...seen, ...(src ? { source: src } : {}) });
   try {
     const out = await PIC_RUN[key];
@@ -2579,7 +2619,7 @@ function checkAlpha(src) {
 // A silhouette picture known to have no transparent background
 const noAlpha = (src) => { if (src) checkAlpha(src); return !!src && PIC_ALPHA[src] === false; };
 // Why a row's picture search failed, when asking again could help
-const picRetryable = (cat, q) => HELPER && !picWebNote(cat) && PIC_FAIL[picTerm(cat, q)];
+const picRetryable = (cat, q) => HELPER && PIC_FAIL[picTerm(cat, q)];
 // A small picture for a row; q tells whether its search runs or failed
 function picThumb(cat, img, q, whole, src = edPicSrc(cat, img)) {
   if (src && cat.type === 'zoom' && !whole) return `<span class="bt-thumb">${pictureFrame(src, { crop: img.crop || FALLBACK_CROP, lazy: true })}</span>`;
@@ -2590,7 +2630,7 @@ function picThumb(cat, img, q, whole, src = edPicSrc(cat, img)) {
   return `<span class="bt-thumb">${wait ? '<span class="thumb-spin" aria-label="Finding the image"></span>' : thumbBroken}</span>`;
 }
 // The hover preview: the whole picture of the editor thumbnail or candidate under the pointer, silhouettes in colour
-const PIC_HOVER = '.modal.ed .bt-thumb, .modal.ed .sum-pic, .modal.qa .bt-thumb';
+const PIC_HOVER = '.modal.ed .bt-thumb, .modal.qa .bt-thumb';
 let picHoverFrom = null, picPointer = null;
 function picHoverHide() {
   picHoverFrom = null;
@@ -2623,7 +2663,10 @@ function picHoverCheck(target) {
   // A silhouette shows its picture and what players see, side by side
   // A cropped logo shows only its part
   const tf = t.querySelector('.pic-frame.trim'), tr = tf ? tf.dataset.trim.split(' ').map(Number) : null;
-  const pair = !!t.querySelector('.pic-frame.shape'), key = src + covers + (pair ? '|pair' : '') + (tr ? `|${tr}` : '');
+  // A zoom crop shows as its outline on the whole picture, as on the answer screen
+  const cf = t.querySelector('.pic-frame.crop'), cr = cf ? cf.dataset.crop.split(' ').map(Number) : null;
+  const outline = cr ? `<div class="pic-outline" style="left:${cr[0] * 100}%;top:${cr[1] * 100}%;width:${cr[2] * 100}%;height:${cr[3] * 100}%"></div>` : '';
+  const pair = !!t.querySelector('.pic-frame.shape'), key = src + covers + (pair ? '|pair' : '') + (tr ? `|${tr}` : '') + (cr ? `|crop${cr}` : '');
   picHoverFrom = t;
   box.classList.toggle('plate', !!t.querySelector('.pic-frame.plate'));
   box.classList.toggle('pair', pair);
@@ -2632,7 +2675,7 @@ function picHoverCheck(target) {
     box.dataset.key = key;
     box.innerHTML = pair ? `<div class="hv-pair"><img src="${esc(src)}" alt=""><img class="hv-shape" src="${esc(src)}" alt=""></div>`
       : tr ? `<div class="hv-frame hv-trim"><img src="${esc(src)}" alt="" style="width:${100 / tr[2]}%;height:${100 / tr[3]}%;left:${-tr[0] / tr[2] * 100}%;top:${-tr[1] / tr[3] * 100}%">${covers}</div>`
-      : `<div class="hv-frame"><img src="${esc(src)}" alt="">${covers}</div>`;
+      : `<div class="hv-frame"><img src="${esc(src)}" alt="">${covers}${outline}</div>`;
     box.querySelector('img').onload = picHoverPlace;
     box.querySelector('img').onerror = picHoverHide;
   }
@@ -2813,7 +2856,7 @@ function openPicTab(p, src) {
   const cat = ED.cats[p.c], q = cat.qs[p.r], s = picSource(cat, src);
   p.src = s || undefined;
   render();
-  const blocked = (s === 'tmdb' && !TMDB_OK) || !!picWebNote(cat, s);
+  const blocked = s === 'tmdb' && !TMDB_OK;
   if (q.a && !picList(cat, q, s) && !(p.searching || {})[s] && !(p.errors || {})[s] && !blocked) panelPictures(p, false);
 }
 // Whether a question's picture was looked at: a pill when it needs a review, a tick once it had one
@@ -2821,34 +2864,34 @@ const reviewMark = (img, opaque, c, r) => !img ? '' : !img.checked || opaque ? `
 // Side panel for a picture question: the chosen picture, the candidates, a pasted link, and the question's text
 function picturePanelHtml(p, cat) {
   const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), from = picSource(cat, p.src), imgs = picList(cat, q, from) || [], searching = (p.searching || {})[from], covers = (img && img.cover) || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', DETAILS_LABEL];
-  const figure = cat.type === 'figure';
+  const figure = cat.type === 'figure', logoTab = p.logoTab === 'crop' ? 'crop' : 'mask';
   if (figure && src && src in PIC_ALPHA) PIC_SEEN[src] = true;
   const tag = (u) => figure && noAlpha(proxySrc(u)) ? '<span class="pic-tag">no transparency</span>' : '';
-  const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" title="Use this image"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>`).join('')}</div>` : '';
-  const noKey = from === 'tmdb' && !TMDB_OK, noWeb = picWebNote(cat, from);
-  const tabs = cat.type === 'still' ? `<div class="pic-tabs" role="tablist">${STILL_SOURCES.map(([k, label]) => `<button role="tab" aria-selected="${k === from ? 'true' : 'false'}" class="btn ed-mini bt-ptab${k === from ? ' on' : ''}" data-act="pic-src" data-src="${k}" ${k === 'web' && !AI_CAN('web') ? `disabled title="${esc(aiCant('web'))}"` : ''}>${label}</button>`).join('')}</div>` : '';
+  const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" aria-label="Use this image"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>`).join('')}</div>` : '';
+  const noKey = from === 'tmdb' && !TMDB_OK;
+  const tabs = cat.type === 'still' ? `<div class="pic-tabs" role="tablist">${STILL_SOURCES.map(([k, label]) => `<button role="tab" aria-selected="${k === from ? 'true' : 'false'}" class="btn ed-mini bt-ptab${k === from ? ' on' : ''}" data-act="pic-src" data-src="${k}">${label}</button>`).join('')}</div>` : '';
   const local = `<button class="btn ed-mini" data-act="pic-local" title="Upload an image from this computer" ${p.localBusy ? 'disabled' : ''}>${UPLOAD_ICON}Upload</button>`;
   // The link row's note: a local picture being read, else what went wrong
   const linkNote = p.localBusy ? '<p class="ed-note">Reading the image…</p>' : p.linkBusy ? '<p class="ed-note">Checking the link…</p>' : errorNote(p.linkError);
   const linkRow = `<div class="row song-find pic-link">${HELPER || WEB ? `<input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste an image URL"><button class="btn ed-mini" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>Use link</button>` : '<span class="spacer"></span>'}${local}</div>
           ${linkNote}`;
-  const findOff = searching || !q.a || noKey || noWeb, ai = picNeedsWeb(cat, from);
+  const findOff = searching || !q.a || noKey;
   // The found pictures with their source tabs and search buttons; on the web pictures come from pasted links and this computer only
   const found = WEB ? '<p class="muted bt-wait">Paste an image URL or upload one.</p>' : !HELPER ? '<p class="ed-note">To find images, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>' : `
-          <div class="row pic-side-head">${tabs}<span class="spacer"></span><button class="btn ed-mini" data-act="pic-refresh" title="Search again for this answer" ${findOff ? 'disabled' : ''}>↻ New images</button><button class="btn ed-mini" data-act="pic-more" ${findOff ? 'disabled' : ''}>${ai ? AI_ICON : '↻ '}Load more</button></div>
-          ${searching ? `<p class="muted bt-wait">Finding images…${ai ? ' this can take a few minutes when the AI helper searches the web.' : ''}</p>` : ''}
+          <div class="row pic-side-head">${tabs}<span class="spacer"></span><button class="btn ed-mini" data-act="pic-refresh" title="Search again for this answer" ${findOff ? 'disabled' : ''}>↻ New images</button><button class="btn ed-mini" data-act="pic-more" ${findOff ? 'disabled' : ''}>↻ Load more</button></div>
+          ${searching ? '<p class="muted bt-wait">Finding images…</p>' : ''}
           ${errorNote((p.errors || {})[from])}
           ${!searching && !(p.errors || {})[from] && picList(cat, q, from) && !imgs.length ? '<p class="muted bt-wait">No images found here. Try another tab, paste an image URL or upload one.</p>' : ''}
           ${noKey ? '<p class="ed-note">Movie frames come from TMDB once you add its key in ☰ → ⚙️ Settings → 🔑 TMDB key.</p>' : ''}
-          ${noWeb ? `<p class="ed-note">${esc(noWeb)}</p>` : ''}
           <div class="pic-scroll">${grid}</div>`;
   return `
       <div class="ed-panel pic-panel">
         <h3>Edit the question <small class="muted">· ${esc(cat.name)} · ${VALUES[p.r]}</small></h3>
         <div class="pic-layout">
           <div class="pic-main">
-            ${cat.type === 'zoom' && src ? cropToolHtml(p, src, img) : cat.type === 'logo' && src ? `<div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: 'edit', del: true, inner: logoCropHtml(img) })}</div>
-            <p class="ed-note">${covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : 'Drag over any lettering that names the brand to cover it.'} Drag the dashed edges to crop the image.${logoCrop(img.crop) ? ' <button class="btn ed-mini" data-act="pic-untrim">↺ Whole image</button>' : ''}</p>`
+            ${cat.type === 'zoom' && src ? cropToolHtml(p, src, img) : cat.type === 'logo' && src ? `<div class="pic-tabs logo-tabs" role="tablist">${[['mask', 'Mask'], ['crop', 'Crop']].map(([k, label]) => `<button role="tab" aria-selected="${k === logoTab ? 'true' : 'false'}" class="btn ed-mini bt-ptab${k === logoTab ? ' on' : ''}" data-act="pic-logo-tab" data-t="${k}">${label}</button>`).join('')}</div>
+            <div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: `edit${logoTab === 'crop' ? ' trim-mode' : ''}`, del: logoTab === 'mask', inner: logoCropHtml(img, logoTab === 'crop') })}</div>
+            <p class="ed-note">${logoTab === 'crop' ? `Drag the dashed edges to crop the image.${logoCrop(img.crop) ? ' <button class="btn ed-mini" data-act="pic-untrim">↺ Whole image</button>' : ''}` : covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : 'Drag over any lettering that names the brand to cover it.'}</p>`
       : figure && src ? `<div class="pic-big figure">${pictureFrame(src, { plate: true })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { plate: true, shape: true })}</div></div>
             <p class="ed-error${noAlpha(src) ? '' : ' pic-warn-off'}">This image has no transparent background, so players would see a black rectangle. Pick another.</p>`
       : `<div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No image yet'}</div>`}
@@ -2871,7 +2914,7 @@ function picturePanelHtml(p, cat) {
 const CROP_HANDLES = ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'];
 const boxStyle = (b) => `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%`;
 function cropToolHtml(p, src, img) {
-  const crop = fitCrop(img.crop || FALLBACK_CROP), asking = AI_CAN('read') && img.cropAsk, [lo, hi] = cropScales(crop);
+  const crop = fitCrop(img.crop || FALLBACK_CROP), asking = AI_CAN('read') && img.cropAsk, [lo, hi] = cropWidths(crop);
   const box = `<div class="pic-shade"><div style="${boxStyle(crop)}"></div></div><div class="pic-crop" style="${boxStyle(crop)}">${CROP_HANDLES.map((h) => `<i data-h="${h}"></i>`).join('')}</div>`;
   return `<div class="pic-big zoom">${pictureFrame(src, { cls: 'crop-edit', inner: box })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { crop })}</div></div>
           <div class="row crop-tools"><span class="muted">Size</span><input type="range" data-panel="zoom" min="0" max="1000" value="${cropSliderAt(crop)}" ${hi > lo * 1.0001 ? '' : 'disabled'} title="Make the box smaller or larger">${AI_OK() ? `<button class="btn ed-mini" data-act="pic-autocrop" ${asking || !AI_CAN('read') ? 'disabled' : ''}>${asking ? 'The AI helper is choosing…' : '↺ Let the AI helper choose'}</button>` : ''}</div>
@@ -2879,16 +2922,15 @@ function cropToolHtml(p, src, img) {
           ${errorNote(p.cropError)}`;
 }
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
-// The smallest and largest scale around a crop's centre that keep it valid and inside the picture
-function cropScales(c) {
-  const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
-  const lo = Math.max(CROP_MIN / c.w, CROP_MIN / c.h), hi = Math.min(CROP_MAX / c.w, CROP_MAX / c.h, 2 * Math.min(cx, 1 - cx) / c.w, 2 * Math.min(cy, 1 - cy) / c.h);
-  return [Math.min(lo, 1), Math.max(hi, 1)];
+// The smallest and largest width a crop of this shape can have, wherever it is
+function cropWidths(c) {
+  const r = c.w / c.h;
+  return [Math.max(CROP_MIN, CROP_MIN * r), Math.min(CROP_MAX, CROP_MAX * r)];
 }
-// The slider's place for a crop, and the crop scaled to a slider place
-const cropSliderAt = (c) => { const [lo, hi] = cropScales(c); return hi > lo * 1.0001 ? Math.round(1000 * Math.log(1 / lo) / Math.log(hi / lo)) : 500; };
+// The slider's place for a crop's size, and the crop scaled to a slider place around its centre
+const cropSliderAt = (c) => { const [lo, hi] = cropWidths(c); return hi > lo * 1.0001 ? clamp(Math.round(1000 * Math.log(c.w / lo) / Math.log(hi / lo)), 0, 1000) : 500; };
 function cropScaled(c, v) {
-  const [lo, hi] = cropScales(c), k = hi > lo * 1.0001 ? lo * (hi / lo) ** (v / 1000) : 1, w = c.w * k, h = c.h * k;
+  const [lo, hi] = cropWidths(c), k = hi > lo * 1.0001 ? lo * (hi / lo) ** (v / 1000) / c.w : 1, w = c.w * k, h = c.h * k;
   return { x: clamp(c.x + c.w / 2 - w / 2, 0, 1 - w), y: clamp(c.y + c.h / 2 - h / 2, 0, 1 - h), w, h };
 }
 // Shows a crop on the crop tool's box and preview while it is dragged
@@ -2930,10 +2972,10 @@ function cropDragTo(e) {
   }
   cropShow(d.box);
 }
-// A logo's crop box with its dashed edges, over the whole picture
-const logoCropHtml = (img) => {
+// A logo's crop shading over the whole picture, with its dashed edges when it can be changed
+const logoCropHtml = (img, edges) => {
   const t = logoCrop(img.crop) || { x: 0, y: 0, w: 1, h: 1 };
-  return `<div class="pic-shade"><div style="${boxStyle(t)}"></div></div><div class="pic-crop pic-trim" style="${boxStyle(t)}">${CROP_HANDLES.map((h) => `<i data-h="${h}"></i>`).join('')}</div>`;
+  return `<div class="pic-shade"><div style="${boxStyle(t)}"></div></div>${edges ? `<div class="pic-crop pic-trim" style="${boxStyle(t)}">${CROP_HANDLES.map((h) => `<i data-h="${h}"></i>`).join('')}</div>` : ''}`;
 };
 function logoCropTo(e) {
   const d = picDraw, b = d.box0, dx = (e.clientX - d.px) / d.rect.width, dy = (e.clientY - d.py) / d.rect.height;
@@ -3015,7 +3057,7 @@ document.addEventListener('pointerdown', (e) => {
     box.setPointerCapture(e.pointerId);
     return;
   }
-  if ((q.img.cover || []).length >= COVER_MAX) return;
+  if (box.classList.contains('trim-mode') || (q.img.cover || []).length >= COVER_MAX) return;
   const at = picDrawAt(rect, e);
   picDraw = { q, rect, x: at.x, y: at.y, box: { x: at.x, y: at.y, w: 0, h: 0 }, el: null };
   box.setPointerCapture(e.pointerId);
@@ -3356,6 +3398,42 @@ function jeoLink(cat) {
 const suggTab = (c) => (jeoLink(ED.cats[c]) && (ED.stab || {})[c] !== 'ai' ? 'jeo' : 'ai');
 // Jeopardy questions of a category at one points level: { list, level (how many more there are, null before asking), loading, error }
 const jeoLevel = (st, points) => (st.jeo = st.jeo || {})[points] || (st.jeo[points] = { list: [], level: null, loading: false, error: '' });
+// The helper's background work still to do for the editor: ideas, Jeopardy questions, category ideas, images, crops and clips
+function loadWork() {
+  if (!HELPER || !ED) return 0;
+  const ed = ED;
+  let n = ((ed.jeo || {}).loading ? 1 : 0) + ((ed.aiTab || {}).loading ? 1 : 0);
+  if (!ed.cats) return n;
+  const asks = AI_OK() && !ed.pics && (ed.mode === 'together' || ed.editId);
+  ed.cats.forEach((cat, c) => {
+    const st = ed.sugg[c] || {};
+    if (st.loading || (asks && !st.asked && cat.name.trim())) n++;
+    n += Object.values(st.jeo || {}).filter((lv) => lv && lv.loading).length;
+    if (isPictures(cat)) {
+      const wants = (q) => !PIC_FAIL[picTerm(cat, q)];
+      n += cat.qs.filter((q) => q.a && !q.img && !picList(cat, q) && wants(q)).length;
+      n += (st.list || []).filter((o) => o.a && !o.img && !picList(cat, o) && wants(o)).length;
+      if (cat.type === 'zoom' && AI_CAN('read')) n += cat.qs.filter((q) => q.img && q.img.cropAsk).length;
+    }
+    if (isClips(cat)) n += cat.qs.filter((q) => q.a && needsClip(q) && !CLIP_FAIL[songTerm(q, cat.type)]).length;
+  });
+  return n + Object.keys((ed.panel && ed.panel.searching) || {}).length;
+}
+// The most work seen since everything was last loaded, and when it was
+let LOAD_PEAK = 0, LOAD_DONE = 0;
+const LOAD_DONE_SHOWN = 2500;
+// A long bar at the bottom of the editor while the helper still loads things in the background; its space is always kept
+function loadBarHtml() {
+  const left = loadWork();
+  if (left) LOAD_PEAK = Math.max(LOAD_PEAK, left);
+  else if (LOAD_PEAK) { LOAD_PEAK = 0; LOAD_DONE = Date.now(); }
+  const done = !left && Date.now() - LOAD_DONE < LOAD_DONE_SHOWN;
+  if (!left && !done) return '<div class="load-bar off"></div>';
+  const pct = left ? Math.max(4, Math.round(100 * (1 - left / LOAD_PEAK))) : 100;
+  return `<div class="load-bar${done ? ' done' : ''}" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="load-track"><i style="width:${pct}%"></i></div><span>${done ? '✓ Everything is loaded' : `Loading ideas, images and clips · ${left} left`}</span></div>`;
+}
+// Keeps the bar up to date between renders
+setInterval(() => { const el = ED && document.querySelector('.load-bar'); if (el) el.outerHTML = loadBarHtml(); }, 700);
 // Asks for the open category's Jeopardy questions at every level the first time they show
 function fillJeopardy() {
   if (!btView()) return;
@@ -3758,7 +3836,6 @@ function setsHtml() {
             : `<button class="btn" data-act="sets-clear" ${(HELPER && hasSets) || (WEB && setCounts().all) ? '' : 'disabled'} ${HELPER || WEB ? '' : `title="${SETS_HELPER}"`}>🗑 Delete all</button>`}
           <button class="btn" data-act="set-import" title="Make a set from a .json file exported from this game">${UPLOAD_ICON}Import</button>
           <input type="file" accept=".json,application/json" data-import hidden>
-          <button class="btn" data-act="ed-open">${PLUS}Set</button>
           ${closeX('qa-hide')}
         </div>
       </div>
@@ -3766,6 +3843,7 @@ function setsHtml() {
       ${!HELPER && !WEB && hasSets ? `<p class="ed-note">${SETS_HELPER}</p>` : ''}
       ${errorNote(SETS.error)}
       ${SETS.done ? `<p class="ed-done">${SETS.done}</p>` : ''}
+      <button class="set-new" data-act="ed-open">${PLUS}Create new Question Set</button>
       ${drafts.map(draftRow).join('')}
       <div class="set-list">${SETS.list.some((x) => !x.draft) ? SETS.list.filter((x) => !x.draft).map(row).join('') : '<p class="muted">No question sets found.</p>'}</div>
       ${SETS.busy ? busyNote(SETS.busy) : ''}
@@ -4306,16 +4384,6 @@ const handlers = {
   },
   first(b) { S.picker = +b.dataset.i; save(); render(); },
   draw() { spinWheel(); },
-  'cat-count'(b) {
-    const n = clampCats(S.catCount + +b.dataset.d);
-    S.catCount = n;
-    if (SET_CATS.length <= n) S.cats = firstCats(n);
-    else {
-      for (let i = 0; S.cats.length < n; i++) if (!S.cats.includes(i)) S.cats.push(i);
-      S.cats.sort((x, y) => x - y).splice(n);
-    }
-    useGameCats(); shufflePowerups(); save(); render();
-  },
   'cat-pick'(b) {
     const i = +b.dataset.i, k = S.cats.indexOf(i);
     if (k >= 0 && S.cats.length === 1) return;
@@ -4368,6 +4436,7 @@ const handlers = {
     ED = { ...newEditor(), step: 'questions', cats, editId: id, name: set.name, language, sugg: suggFromStore(Array.isArray(set.suggestions) && set.suggestions.length ? set.suggestions : readStore(suggKey(id)), cats),
       tab: tab < cats.length ? tab : 0, savedAs: editedSet(set.name, cats),
       ideas: cats.map((cat) => ({ name: cat.name, ...(cat.type ? { type: cat.type } : {}), ...(cat.jeopardy ? { jeopardy: cat.jeopardy } : {}), own: true, example: { q: '', a: '' } })), chosen: cats.map((_, i) => i) };
+    catIdeasFromStore(ED, set.catIdeas);
     // Each chosen question in its suggestions, as the tabs list them
     ED.cats.forEach((_, c) => listChosen(c));
     ED.suggSaved = JSON.stringify(suggToStore(ED));
@@ -4739,6 +4808,7 @@ const handlers = {
     openPicTab(ED.panel, ED.panel.src);
   },
   'pic-src'(b) { openPicTab(ED.panel, b.dataset.src); },
+  'pic-logo-tab'(b) { ED.panel.logoTab = b.dataset.t; picRender(); },
   'pic-untrim'() { const p = ED.panel, img = ED.cats[p.c].qs[p.r].img; if (img) { delete img.crop; img.checked = true; keepEditor(); } picRender(); },
   // Marks a question's image as looked at; a silhouette without transparency counts as seen too
   'pic-reviewed'(b) {
@@ -4864,7 +4934,7 @@ const handlers = {
     const songs = HELPER && ED.cats.some(isClips);
     const ed = ED;
     return edBusy(songs ? 'Saving the set and cutting the audio clips…' : 'Saving the set…', async () => {
-      const body = { name: ED.name.trim(), categories: ED.cats, suggestions: suggToStore(ed) };
+      const ideas = catIdeasToStore(ed), body = { name: ED.name.trim(), categories: ED.cats, suggestions: suggToStore(ed), ...(ideas ? { catIdeas: ideas } : {}) };
       let id = ED.editId, note = '';
       // Stop draft writes and wait for the one in flight
       FINISHING = ed; clearTimeout(keepTimer); DRAFTW.again = false; while (DRAFTW.run) await DRAFTW.run;
@@ -5460,7 +5530,13 @@ function cleanImg(img) {
   return Object.keys(out).length ? out : null;
 }
 // Keeps only the fields the game understands, like the helper does
-function cleanSet(data) {
+// The image links found for a picture question, kept with the set so they need no new search
+function cleanFound(q) {
+  const links = (v) => Array.isArray(v) ? [...new Set(v.filter((u) => typeof u === 'string' && /^https?:\/\//.test(u)))].slice(0, 60) : [];
+  const by = q.imgsBy && typeof q.imgsBy === 'object' ? Object.fromEntries(Object.entries(q.imgsBy).filter(([k, v]) => ['msdb', 'tmdb', 'web'].includes(k) && links(v).length).map(([k, v]) => [k, links(v)])) : {};
+  return { ...(links(q.imgs).length ? { imgs: links(q.imgs), ...(['msdb', 'tmdb', 'web'].includes(q.imgsFrom) ? { imgsFrom: q.imgsFrom } : {}) } : {}), ...(Object.keys(by).length ? { imgsBy: by } : {}) };
+}
+function cleanSet(data, found = true) {
   const cats = data.categories.map((cat) => ({
     name: cat.name.trim(), ...(cat.type ? { type: cat.type } : {}),
     ...(typeof cat.jeopardy === 'string' && cat.jeopardy.trim() ? { jeopardy: cat.jeopardy.trim() } : {}),
@@ -5472,9 +5548,10 @@ function cleanSet(data) {
       ...(q.closest === true && cat.type !== 'ballpark' ? { closest: true } : {}),
       ...(isClips(cat) && cleanClip(q.clip) && Object.keys(cleanClip(q.clip)).length ? { clip: cleanClip(q.clip) } : {}),
       ...(isPictures(cat) && cleanImg(q.img) ? { img: cleanImg(q.img) } : {}),
+      ...(found && isPictures(cat) ? cleanFound(q) : {}),
     })),
   }));
-  return { name: data.name.trim(), draft: false, categories: cats, ...(Array.isArray(data.suggestions) && data.suggestions.length ? { suggestions: data.suggestions } : {}) };
+  return { name: data.name.trim(), draft: false, categories: cats, ...(Array.isArray(data.suggestions) && data.suggestions.length ? { suggestions: data.suggestions } : {}), ...(data.catIdeas && typeof data.catIdeas === 'object' ? { catIdeas: data.catIdeas } : {}) };
 }
 const setFileText = (id, set) => `(window.QUIZ_SETS = window.QUIZ_SETS || {})[${JSON.stringify(id)}] = ${JSON.stringify(set, null, 2)};\n`;
 const indexFileText = (list) => `window.QUIZ_SET_INDEX = ${JSON.stringify(list, null, 2)};\n`;

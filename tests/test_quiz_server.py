@@ -2365,29 +2365,26 @@ class ImageSearchTests(unittest.TestCase):
         self.assertIn("HTTP 404", logged)
         self.assertIn("not an image", logged)
 
-    def test_web_stills_fall_back_to_moviestillsdb_then_tmdb(self):
-        self.stub_ai({"images": [], "pages": []})
-        out = self.app.find_images({"type": "still", "a": "Jaws", "h": "1975", "source": "web"})
-        self.assertEqual(out["source"], "msdb")
-        self.assertTrue(out["images"][0].startswith("https://www.moviestillsdb.com/"))
-        MSDB["search"] = b"[]"
-        qs.MSDB_FILMS.clear()
-        self.app.set_tmdb_key("eyJ.test")
-        TMDB["search"] = b'{"results": [{"id": 7}]}'
-        TMDB["images"] = json.dumps({"backdrops": [{"file_path": "/big.jpg", "width": 3840}]}).encode()
-        out = self.app.find_images({"type": "still", "a": "Jaws", "source": "web"})
-        self.assertEqual((out["source"], out["images"]), ("tmdb", ["https://image.tmdb.org/t/p/w1280/big.jpg"]))
-
-    def test_a_failed_web_search_still_tries_moviestillsdb(self):
-        with mock.patch.object(qs, "run_ai", side_effect=qs.ApiError(502, "The AI helper did not answer.")):
-            out = self.app.find_images({"type": "still", "a": "Jaws", "source": "web"})
-        self.assertEqual(out["source"], "msdb")
-        MSDB["search"] = b"[]"
-        qs.MSDB_FILMS.clear()
-        with mock.patch.object(qs, "run_ai", side_effect=qs.ApiError(502, "The AI helper did not answer.")), \
+    def test_web_stills_come_from_the_image_search_not_moviestillsdb(self):
+        found = lambda kind, links, rejected: (list(links), [False] * len(links))
+        with mock.patch.object(qs, "ddg_images", return_value=["https://a.example/shark.jpg"]) as ddg, \
+                mock.patch.object(self.app, "check_images", found), \
+                mock.patch.object(self.app, "msdb_links", side_effect=AssertionError("moviestillsdb asked")):
+            out = self.app.find_images({"type": "still", "a": "Jaws (1975)", "source": "web"})
+        self.assertEqual((out["source"], out["images"]), ("web", ["https://a.example/shark.jpg"]))
+        ddg.assert_called_once_with("Jaws 1975", "still")
+        with mock.patch.object(qs, "ddg_images", return_value=[]), mock.patch.object(qs, "find_ai", return_value=None), \
+                mock.patch.object(self.app, "msdb_links", side_effect=AssertionError("moviestillsdb asked")), \
                 self.assertRaises(qs.ApiError) as ctx:
             self.app.find_images({"type": "still", "a": "Jaws", "source": "web"})
-        self.assertEqual(str(ctx.exception), "The AI helper did not answer.")
+        self.assertEqual(ctx.exception.status, 502)
+
+    def test_movie_scene_searches_keep_large_pictures_only(self):
+        results = [{"image": "https://a.example/s.jpg", "width": 300, "height": 200}, {"image": "https://a.example/b.jpg", "width": 1600, "height": 900}]
+        asked = []
+        with mock.patch.object(qs, "fetch", DuckDuckGoTests().answer(asked, results)):
+            self.assertEqual(qs.ddg_images("Jaws 1975", "still"), ["https://a.example/b.jpg"])
+        self.assertIn("q=Jaws+1975+movie+scene", asked[1])
 
     def test_the_search_bucket_makes_extra_requests_wait(self):
         now, slept = [0.0], []
@@ -3344,6 +3341,23 @@ class FilmAnswerTests(unittest.TestCase):
         out = {e["name"]: e for e in qs.clean_suggestions(sugg, cats)}
         self.assertEqual([x.get("h") for x in (*out["Brands"]["list"], *out["Brands"]["hidden"], *out["Brands"]["jeo"]["200"]["list"])], [None] * 3)
         self.assertEqual(out["Shapes"]["list"][0]["h"], "Detail")
+
+    def test_saved_sets_keep_the_image_links_found_for_their_questions(self):
+        q = {"a": "Paris", "imgs": ["https://a.example/1.jpg", "https://a.example/1.jpg", "file:///etc/passwd", 7], "imgsFrom": "web"}
+        self.assertEqual(qs.clean_question(q, "zoom"), {"a": "Paris", "imgs": ["https://a.example/1.jpg"], "imgsFrom": "web"})
+        still = qs.clean_question({"a": "Jaws (1975)", "imgsBy": {"msdb": ["https://m.example/a.jpg"], "tmdb": [], "evil": ["https://x.example/b.jpg"]}}, "still")
+        self.assertEqual(still["imgsBy"], {"msdb": ["https://m.example/a.jpg"]})
+        self.assertNotIn("imgs", qs.clean_question({"q": "Q?", "a": "A", "imgs": ["https://a.example/1.jpg"]}, None))
+        self.assertEqual(len(qs.clean_question({"a": "X", "imgs": [f"https://a.example/{i}.jpg" for i in range(99)]}, "logo")["imgs"]), qs.MAX_FOUND)
+
+    def test_saved_sets_keep_their_category_ideas(self):
+        data = {"name": "S", "categories": [], "catIdeas": {
+            "ai": [{"name": "Rivers", "type": "zoom", "example": {"q": "Q?", "a": "A"}, "extra": 1}, {"name": "Odd", "type": "nope"}, {"name": " "}, "x"],
+            "jeo": {"list": [{"name": "POTPOURRI", "count": 40}, {"name": "X", "count": True}, {}], "shown": ["POTPOURRI", 3]}}}
+        out = qs.clean_set(data)["catIdeas"]
+        self.assertEqual(out["ai"], [{"name": "Rivers", "type": "zoom", "example": {"q": "Q?", "a": "A"}}, {"name": "Odd"}])
+        self.assertEqual(out["jeo"], {"list": [{"name": "POTPOURRI", "count": 40}, {"name": "X", "count": 0}], "shown": ["POTPOURRI"]})
+        self.assertNotIn("catIdeas", qs.clean_set({"name": "S", "categories": [], "catIdeas": {"ai": [], "jeo": {}}}))
 
     def test_film_title_splits_title_and_year(self):
         self.assertEqual(qs.film_title("Mamma Mia! (2008)"), ("Mamma Mia!", "2008"))
