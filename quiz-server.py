@@ -370,18 +370,33 @@ def song_key(q, kind=None):
     return f"{q.get('a', '')}|{q.get('h', '')}".strip().lower()
 
 
-def clip_owners(data):
-    """Which song each saved clip file belongs to, as {(category folder, file): song}; None for a new set."""
+def file_kind(cat):
+    """Where a song or picture category keeps its files: (folder field, item field, owner key), or None."""
+    if cat.get("type") in CLIP_TYPES:
+        return "clips", "clip", song_key
+    if cat.get("type") in PICTURE_TYPES:
+        return "media", "img", lambda q, kind=None: picture_key(q)
+    return None
+
+
+def saved_names(cat):
+    """Each question of a song or picture category with the file names its item gives, file then was."""
+    folder, item, _ = file_kind(cat) or (None, None, None)
+    if not folder or not cat.get(folder):
+        return []
+    return [(q, name) for q in cat["qs"] for name in ((q.get(item) or {}).get("file"), (q.get(item) or {}).get("was")) if name]
+
+
+def file_owners(data, types):
+    """Which question each saved file of these category types belongs to, as {(category folder, file): key}; None for a new set."""
     if not data:
         return None
     owners = {}
     for cat in data["categories"]:
-        if cat.get("type") in CLIP_TYPES and cat.get("clips"):
-            for q in cat["qs"]:
-                for field in ("file", "was"):
-                    name = (q.get("clip") or {}).get(field)
-                    if name:
-                        owners[(cat["clips"], name)] = song_key(q, cat.get("type"))
+        if cat.get("type") in types:
+            folder, _, key = file_kind(cat)
+            for q, name in saved_names(cat):
+                owners[(cat[folder], name)] = key(q, cat.get("type"))
     return owners
 
 
@@ -390,33 +405,25 @@ def picture_key(q):
     return str(q.get("a", "")).strip().lower()
 
 
+def clip_owners(data):
+    """Which song each saved clip file belongs to, as {(category folder, file): song}; None for a new set."""
+    return file_owners(data, CLIP_TYPES)
+
+
 def media_owners(data):
     """Which question each saved picture file belongs to, as {(category folder, file): answer}; None for a new set."""
-    if not data:
-        return None
-    owners = {}
-    for cat in data["categories"]:
-        if cat.get("type") in PICTURE_TYPES and cat.get("media"):
-            for q in cat["qs"]:
-                for field in ("file", "was"):
-                    name = (q.get("img") or {}).get(field)
-                    if name:
-                        owners[(cat["media"], name)] = picture_key(q)
-    return owners
+    return file_owners(data, PICTURE_TYPES)
 
 
 def used_files(data):
     """The category folders a set's clips and pictures are in, and their (folder, file) pairs."""
     folders, files = set(), set()
     for cat in data["categories"]:
-        sub, field = (cat.get("clips"), "clip") if cat.get("type") in CLIP_TYPES else (cat.get("media"), "img")
-        if not sub:
+        kind = file_kind(cat)
+        if not kind or not cat.get(kind[0]):
             continue
-        folders.add(sub)
-        for q in cat["qs"]:
-            for name in ((q.get(field) or {}).get("file"), (q.get(field) or {}).get("was")):
-                if name:
-                    files.add((sub, name))
+        folders.add(cat[kind[0]])
+        files.update((cat[kind[0]], name) for _, name in saved_names(cat))
     return folders, files
 
 
@@ -1851,132 +1858,93 @@ class App:
     def save_clips(self, sid, owners=None):
         """Cuts each song's clip into question-sets/<set>/<category>/<points>.wav and removes old ones.
         A song without a chosen clip gets the automatic one. Returns the songs that couldn't get a clip."""
+        def cut(cat, r, q, clip, sub):
+            kind = cat["type"]
+            if not clip.get("url"):
+                clip["url"] = find_preview(search_term(q, kind))
+            if "start" not in clip:
+                length = clip.get("len", clip_seconds(kind))
+                clip["start"] = clip_starts(preview_wav(clip["url"]), seconds=length)[0][0]
+            target = sub / f"{VALUES[r]}.wav"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            cut_clip(preview_wav(clip["url"]), clip["start"], target, clip.get("len", clip_seconds(kind)))
+            return {**clip, "file": target.name}
+        return self._save_files(sid, CLIP_TYPES, owners, cut, (OSError, ValueError, EOFError, wave.Error, IndexError))
+
+    def save_media(self, sid, owners=None):
+        """Downloads each picture into question-sets/<set>/<category>/<points>.jpg and removes old ones.
+        Returns the questions whose picture couldn't be saved."""
+        def download(cat, r, q, img, sub):
+            if not img.get("url"):
+                return None
+            target = sub / f"{VALUES[r]}{'.png' if cat['type'] in PNG_TYPES else '.jpg'}"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            # A picture kept in a browser set is kept as an upload
+            if DATA_URL.fullmatch(img["url"]):
+                img["url"] = store_upload(decode_picture(img["url"]), self.uploads)
+            save_picture(cached_image(img["url"], self.uploads), target, cat["type"])
+            return {**img, "file": target.name}
+        return self._save_files(sid, PICTURE_TYPES, owners, download, (OSError,))
+
+    def _save_files(self, sid, types, owners, make, errors):
+        """Makes the files of a set's song or picture categories with make, reusing the unchanged ones; the questions that got none."""
         data = self.store.get_set(sid)
         folder = self.store.root / sid
-        songs = [cat for cat in data["categories"] if cat.get("type") in CLIP_TYPES]
+        cats = [cat for cat in data["categories"] if cat.get("type") in types]
         # Every saved file is read before anything is written, as a renamed category may take another's folder.
-        # keep: files whose clip is unchanged; was: the file a changed clip had, used if its new cut fails
+        # keep: files whose item is unchanged; was: the file a changed item had, used if making the new one fails
         keep, was = {}, {}
-        for k, cat in enumerate(songs):
-            old = folder / cat["clips"] if cat.get("clips") else None
+        for k, cat in enumerate(cats):
+            field, item, key = file_kind(cat)
+            old = folder / cat[field] if cat.get(field) else None
             for r, q in enumerate(cat["qs"]):
-                clip = q.get("clip") or {}
-                for field, store in (("file", keep), ("was", was)):
-                    name = clip.get(field)
-                    # A file is only reused for the song it was cut from, in case the editor sent an old name
-                    if owners is not None and owners.get((cat.get("clips"), name)) != song_key(q, cat.get("type")):
+                for name_field, store in (("file", keep), ("was", was)):
+                    name = (q.get(item) or {}).get(name_field)
+                    # A file is only reused for the question it was made for, in case the editor sent an old name
+                    if owners is not None and owners.get((cat.get(field), name)) != key(q, cat.get("type")):
                         continue
                     if old and name and (old / name).is_file():
                         store[(k, r)] = (Path(name).suffix, (old / name).read_bytes())
-        used, missing = set(), []
-        for k, cat in enumerate(songs):
+        # Song categories keep their folders
+        used = set() if types == CLIP_TYPES else {cat["clips"] for cat in data["categories"] if cat.get("clips")}
+        missing = []
+        for k, cat in enumerate(cats):
+            field, item, _ = file_kind(cat)
             base = slugify(cat["name"])
             name, n = base, 2
             while name in used:
                 name, n = f"{base}-{n}", n + 1
             for r, q in enumerate(cat["qs"]):
-                kind = cat["type"]
-                clip = {key: v for key, v in (q.get("clip") or {}).items() if key in ("url", "start", "len")}
+                found = {key: v for key, v in (q.get(item) or {}).items() if key not in ("file", "was")}
                 saved = keep.get((k, r))
                 if not saved:
                     try:
-                        if not clip.get("url"):
-                            clip = {"url": find_preview(search_term(q, kind))}
-                        if "start" not in clip:
-                            length = clip.get("len", clip_seconds(kind))
-                            clip["start"] = clip_starts(preview_wav(clip["url"]), seconds=length)[0][0]
-                        target = folder / name / f"{VALUES[r]}.wav"
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        cut_clip(preview_wav(clip["url"]), clip["start"], target, clip.get("len", clip_seconds(kind)))
-                        q["clip"] = {**clip, "file": target.name}
-                        continue
-                    except (ApiError, OSError, ValueError, EOFError, wave.Error, IndexError):
+                        made = make(cat, r, q, found, folder / name)
+                        if made:
+                            q[item] = made
+                            continue
+                    except (ApiError, *errors):
                         missing.append(q["a"])
+                    # A logo or zoomed photo whose new picture failed doesn't fall back to the old one
+                    if cat["type"] not in NO_FALLBACK_TYPES:
                         saved = was.get((k, r))
                 if saved:
                     suffix, raw = saved
                     target = folder / name / f"{VALUES[r]}{suffix}"
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(raw)
-                    # A clip whose new cut failed keeps the old file as "was", so the next save tries again
-                    q["clip"] = {**clip, "file": target.name} if (k, r) in keep else {**clip, "was": target.name}
-                elif clip:
-                    q["clip"] = clip
+                    # An item whose new file failed keeps the old one as "was", so the next save tries again
+                    q[item] = {**found, "file": target.name} if (k, r) in keep else {**found, "was": target.name}
+                elif found:
+                    q[item] = found
                 else:
-                    q.pop("clip", None)
+                    q.pop(item, None)
             if (folder / name).is_dir():
-                cat["clips"] = name
+                cat[field] = name
                 used.add(name)
             else:
-                cat.pop("clips", None)
-        # Clips of songs and categories that are no longer in the set
-        remove_unused(folder, data)
-        self.store.save_set(data, sid)
-        return missing
-
-    def save_media(self, sid, owners=None):
-        """Downloads each picture into question-sets/<set>/<category>/<points>.jpg and removes old ones.
-        Returns the questions whose picture couldn't be saved."""
-        data = self.store.get_set(sid)
-        folder = self.store.root / sid
-        cats = [cat for cat in data["categories"] if cat.get("type") in PICTURE_TYPES]
-        # Every saved file is read before anything is written
-        # keep: files whose picture is unchanged; was: the file a changed picture had, used if its download fails
-        keep, was = {}, {}
-        for k, cat in enumerate(cats):
-            old = folder / cat["media"] if cat.get("media") else None
-            for r, q in enumerate(cat["qs"]):
-                img = q.get("img") or {}
-                for field, store in (("file", keep), ("was", was)):
-                    name = img.get(field)
-                    # A file is only reused for the question it was saved for
-                    if owners is not None and owners.get((cat.get("media"), name)) != picture_key(q):
-                        continue
-                    if old and name and (old / name).is_file():
-                        store[(k, r)] = (Path(name).suffix, (old / name).read_bytes())
-        # Song categories keep their folders
-        used = {cat["clips"] for cat in data["categories"] if cat.get("clips")}
-        missing = []
-        for k, cat in enumerate(cats):
-            base = slugify(cat["name"])
-            name, n = base, 2
-            while name in used:
-                name, n = f"{base}-{n}", n + 1
-            for r, q in enumerate(cat["qs"]):
-                img = {key: v for key, v in (q.get("img") or {}).items() if key not in ("file", "was")}
-                saved = keep.get((k, r))
-                if not saved and img.get("url"):
-                    try:
-                        target = folder / name / f"{VALUES[r]}{'.png' if cat['type'] in PNG_TYPES else '.jpg'}"
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        # A picture kept in a browser set is kept as an upload
-                        if DATA_URL.fullmatch(img["url"]):
-                            img["url"] = store_upload(decode_picture(img["url"]), self.uploads)
-                        save_picture(cached_image(img["url"], self.uploads), target, cat["type"])
-                        q["img"] = {**img, "file": target.name}
-                        continue
-                    except (ApiError, OSError):
-                        missing.append(q["a"])
-                # A logo or zoomed photo whose new picture failed doesn't fall back to the old one
-                if not saved and cat["type"] not in NO_FALLBACK_TYPES:
-                    saved = was.get((k, r))
-                if saved:
-                    suffix, raw = saved
-                    target = folder / name / f"{VALUES[r]}{suffix}"
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_bytes(raw)
-                    # A picture whose download failed keeps the old file as "was"
-                    q["img"] = {**img, "file": target.name} if (k, r) in keep else {**img, "was": target.name}
-                elif img:
-                    q["img"] = img
-                else:
-                    q.pop("img", None)
-            if (folder / name).is_dir():
-                cat["media"] = name
-                used.add(name)
-            else:
-                cat.pop("media", None)
-        # Pictures of questions and categories that are no longer in the set
+                cat.pop(field, None)
+        # Files of questions and categories that are no longer in the set
         remove_unused(folder, data)
         self.store.save_set(data, sid)
         return missing
