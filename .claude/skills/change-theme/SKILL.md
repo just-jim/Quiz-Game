@@ -70,13 +70,13 @@ Every field except `name` and `css` is optional; a missing one keeps the page's 
 - **Sounds:** use only public-domain melodies or simple original motifs.
 - **No network:** no web fonts, images or scripts from the internet. Use CSS, SVG and emoji.
 
-Then add the theme to `themes/index.js` (`[{ "id": "<id>", "name": "…" }]`, sorted by name). To use it, set `"theme": "<id>"` in `question-sets/settings.js`, keeping the other keys. The host can also switch from ⚙️ → 🎨 Themes….
+Then add the theme to `themes/index.js` (`[{ "id": "<id>", "name": "…" }]`, sorted by name). To use it, set `"theme": "<id>"` in `question-sets/settings.js`, keeping the other keys. The host can also switch from ☰ → 🎨 Themes….
 
 ## 4. Verify
 
 The browser preview can't load the theme file by itself. Read the file's text, run it in the page, then call `applyTheme('<id>', window.QUIZ_THEMES['<id>'])` and `render()`. Check each screen at 1920×1080:
 
-- **Setup:** the ⚙️ menu and the power-up popup, and that Start game is visible.
+- **Setup:** the ☰ menu and the power-up popup, and that Start game is visible.
 - **Board:** the decorations, and the team cards.
 - **A question with a power-up:** the celebration on the board.
 - **A question:** the timer, and the time-up flash.
@@ -93,7 +93,7 @@ Send the user screenshots of the board and a question. Clear the test game after
 
 ## From the page
 
-The host can also make a theme without Claude Code: ⚙️ → 🎨 Themes… → + New theme, with the helper (`start-quiz.command`) running. The helper runs this skill through the AI helper, whichever of Claude, ChatGPT (Codex), Copilot or Gemini is installed, and tells it to write only the new theme file. Only Claude is held to that file; the others are allowed to write anywhere in the project, so still write nothing else. The helper then adds the theme to `themes/index.js` and switches to it. A theme file that comes back incomplete is removed. When run that way there is no back-and-forth, so pick the palette, decorations, icons and sounds yourself from the theme description.
+The host can also make a theme without Claude Code: ☰ → 🎨 Themes… → + New theme, with the helper (`start-quiz.command`) running. The helper runs this skill through the AI helper, whichever of Claude, ChatGPT (Codex), Copilot or Gemini is installed, and tells it to write only the new theme file. Only Claude is held to that file; the others are allowed to write anywhere in the project, so still write nothing else. The helper then adds the theme to `themes/index.js` and switches to it. A theme file that comes back incomplete is removed. When run that way there is no back-and-forth, so pick the palette, decorations, icons and sounds yourself from the theme description.
 
 ## Don't
 

@@ -18,7 +18,7 @@ A Jeopardy-style quiz game for a group of friends, played on a TV or laptop scre
 
 1. Clone or download this repository.
 2. Open `index.html` in your browser (double-click it).
-3. The game has no built-in questions: it plays the question set in use. If none is in use the setup screen says so; choose one with **Use** in ⚙️ → 📋 Question sets.
+3. The game has no built-in questions: it plays the question set in use. If none is in use the setup screen says so; choose one with **Use** in ☰ → 📋 Question sets.
 4. Type a team name, or pick a saved team from the list that appears. Add players under each team if you like, again by typing a new name or picking a saved player. Then choose who plays first (or press **🎲 Randomize** to spin a wheel), the categories to play and the timer.
 5. Press **Start game**.
 
@@ -28,20 +28,23 @@ Everything for playing works this way, with no setup.
 
 To rename the quiz, double-click its name at the top of the setup screen (a ✎ shows on hover). The name is also used on the rules.
 
-The ⚙️ button in the top right corner of the setup screen has:
+The ☰ menu in the top right corner of the setup screen has:
 
-- **Question sets**: unfinished sets at the top, then the saved ones. Choose the set to play with **Use**, view its questions and answers, edit it, rename it with the ✎ next to its name (or by double-clicking the name), look over its pictures with **🖼 Swap pictures**, fine-tune its clips with **✂ Audio clipping**, delete it, or add a new one with **+ Set**. **🗑 Delete all** deletes every set; it needs the quiz helper, and on a website deletes only the sets kept in that browser.
-- **Themes**: switch the look of the game (Christmas, New Year's Eve, 90s Arcade Night, Generic), or describe a new one with **+ New theme**.
 - **Teams & players**: rename teams and players, add players, add or remove players from teams, delete them, or delete all teams and players with 🗑 Delete all.
-- **Statistics**: games, wins, points, best score, right answers and power-ups for every player and team, with a **PDF** download at the bottom.
+- **Question sets**: unfinished sets at the top, then the saved ones. Choose the set to play with **Use**, view its questions and answers, edit it, rename it with the ✎ next to its name (or by double-clicking the name), look over its pictures with **🖼 Swap pictures**, fine-tune its clips with **✂ Audio clipping**, delete it, or add a new one with **+ Set**. **🗑 Delete all** deletes every set; it needs the quiz helper, and on a website deletes only the sets kept in that browser.
 - **Game history**: every finished game; open one to see its score graph and every question. Each game in the list has a **PDF** download and 🗑 to delete it; 🗑 Delete all empties the history.
-- **TMDB key**: shown when the quiz helper is running; a TMDB key adds TMDB as a source of movie frames. Without a key it lists the steps to get one; with a key set, **Replace key** changes it.
-- **AI helper**: shown only when the quiz helper is running and no AI helper was found; it says which ones to install.
-- **Clear all data**: deletes every team, player, game in the history and question set, unfinished ones too; the quiz name, theme and TMDB key stay. Deleting question sets needs the quiz helper; on a website only what that browser keeps goes.
+- **Player statistics**: games, wins, points, best score, right answers and power-ups for every player and team, with a **PDF** download at the bottom.
+- **Themes**: switch the look of the game (Christmas, New Year's Eve, 90s Arcade Night, Generic), or describe a new one with **+ New theme**.
+- **Settings**: shown when the quiz helper is running, with:
+  - **TMDB key**: a TMDB key adds TMDB as a source of movie frames. Without a key it lists the steps to get one; with a key set, **Replace key** changes it.
+  - **AI helper**: shown only when no AI helper was found; it says which ones to install.
+  - **Clear all data**: deletes every team, player, game in the history and question set, unfinished ones too; the quiz name, theme and TMDB key stay. Deleting question sets needs the quiz helper; on a website only what that browser keeps goes.
+
+Without the quiz helper, **Clear all data** is in the menu itself.
 
 The **🎁 Place power-ups** button in the Power-ups section of the setup screen shows or moves the squares that hide a power-up, and **🔀 Shuffle power-ups** places them again at random. Keep the screen away from the guests when you open it.
 
-To print the rules for the players, click **Rules PDF** next to **Start game** on the setup screen. They follow the current setup: the quiz name, the teams, the chosen categories and the timer. The rules open as a one-page PDF in a new tab, where you can print or download them.
+To print the rules for the players, click **PDF** (with the rules icon) next to **Start game** on the setup screen. They follow the current setup: the quiz name, the teams, the chosen categories and the timer. The rules open as a one-page PDF in a new tab, where you can print or download them.
 
 ### The save file
 
@@ -55,7 +58,7 @@ A category can be 📝 Questions, 🔢 Multiple choice, 🎵 Song clips, 🎼 Th
 
 Song categories play a 2-second clip of each song. When you save a set with the helper running (on a Mac), it cuts each clip from the song's 30-second Apple preview and saves it in the set's folder, `question-sets/<set>/<category>/`, next to the set's questions in `set.js`. Clips are named after their points (`200.wav` to `1000.wav`). A set can have more than one song category; each gets its own folder. Theme tune categories work the same way with 5-second clips.
 
-To fine-tune them, open ⚙️ → Question sets and click **✂ Audio clipping** on the set, or click it on a song or theme tune category in the question editor. Each song shows its preview as a waveform with the clip as a highlighted window: drag the window to move it, drag its edges to make it shorter or longer (1 to 10 seconds), or click anywhere in the waveform to move it there. It plays each time you let go; **Save clips** cuts the new clips.
+To fine-tune them, open ☰ → Question sets and click **✂ Audio clipping** on the set, or click it on a song or theme tune category in the question editor. Each song shows its preview as a waveform with the clip as a highlighted window: drag the window to move it, drag its edges to make it shorter or longer (1 to 10 seconds), or click anywhere in the waveform to move it there. It plays each time you let go; **Save clips** cuts the new clips.
 
 In the question editor each song also shows its clip: ▶ plays the 2 seconds, ‹ and › move them half a second earlier or later, and ↻ jumps to another lively part of the song. A song whose clip couldn't be found has **↻ Try again**. The helper's first pick skips the opening seconds, but it can't hear the lyrics, so listen to each clip and move it if it gives the song away or sings the title. A song without a clip has no Play clip button in the game; the host can play it from a phone instead.
 
@@ -63,11 +66,11 @@ The players hear the clip once, and the timer starts when it ends. The host can 
 
 ### Pictures
 
-Movie frame, logo, zoomed photo and silhouette categories show a picture for each question. In the question editor, clicking a question's picture (or **✎ Edit**) opens the picture panel: the picture and the question's text on the left, the pictures found on the right. With the helper running it finds pictures: movie frames from MovieStillsDB, TMDB (with a key in ⚙️ → 🔑 TMDB key) or the web, the other types from the web through the AI helper. You can also paste a picture link or press **Upload**; with the helper running, pictures from this computer are kept in `question-sets/uploads/`. Hover over a picture to see it bigger, and press **↻ Try again** when a search fails. A picture found for you shows **Needs review** until you open it, then ✓.
+Movie frame, logo, zoomed photo and silhouette categories show a picture for each question. In the question editor, clicking a question's picture (or **✎ Edit**) opens the picture panel: the picture and the question's text on the left, the pictures found on the right. With the helper running it finds pictures: movie frames from MovieStillsDB, TMDB (with a key in ☰ → 🔑 TMDB key) or the web, the other types from the web through the AI helper. You can also paste a picture link or press **Upload**; with the helper running, pictures from this computer are kept in `question-sets/uploads/`. Hover over a picture to see it bigger, and press **↻ Try again** when a search fails. A picture found for you shows **Needs review** until you open it, then ✓.
 
 For a logo, drag over any lettering that names the brand to cover it. For a zoomed photo, drag the box to the part players will see. A silhouette needs a picture with a transparent background. When the set is saved, the helper keeps each picture in the set's folder, `question-sets/<set>/<category>/`.
 
-**🖼 Swap pictures** on a set in ⚙️ → Question sets shows each picture category's five pictures as the players see them; click one, or **Change**, to pick another.
+**🖼 Swap pictures** on a set in ☰ → Question sets shows each picture category's five pictures as the players see them; click one, or **Change**, to pick another.
 
 ## Make questions and themes with the AI helper
 
@@ -75,14 +78,14 @@ For a logo, drag over any lettering that names the brand to cover it. For a zoom
 2. Double-click `start-quiz.command`. The first time, macOS may ask for permission: right-click the file, choose **Open**, then confirm.
    On other systems, run `python3 quiz-server.py` from the project folder instead.
 3. The game opens in your browser. Keep the small window that started it open while you use it.
-4. In ⚙️ → **Question sets** → **+ Set**, give the set a name and choose:
+4. In ☰ → **Question sets** → **+ Set**, give the set a name and choose:
    - **Build from scratch**: works with or without the AI helper. Choose or add your own categories and write or review every question. The chosen categories fill the slots at the top: click one to take it out, or click the first empty slot to add your own. Below, **🎯 Jeopardy** suggests categories from the real Jeopardy questions in `jeopardy_real_questions.json` (with the helper running or on a website) and, when the AI helper is available, **💡 AI ideas** has its own ideas. With the AI helper, 🎯 Jeopardy picks the categories that suit the players. Up to six slots show at first, and one more each time they are all taken. On the questions step every question starts empty, and each category offers 10 **ideas** at each points level to choose from, with more whenever you like: from the AI helper, and for a Jeopardy category also from the real questions on its own 🎯 Jeopardy tab, where a **🇺🇸 US** pill marks a question mostly known in the US. You can write your own ideas too. The language is chosen from a list you can search by typing.
    - **Surprise me**: the AI helper writes the whole quiz without showing you, so you can play too.
-5. In ⚙️ → **Themes** → **+ New theme**, describe a new look and press **Make theme**.
+5. In ☰ → **Themes** → **+ New theme**, describe a new look and press **Make theme**.
 
 The AI helper can take a few minutes to make a quiz or a theme.
 
-An unfinished set is kept as you work, as its own file in `question-sets/` (marked `"draft": true`) with the helper running, or in the browser. You can have several; each is listed at the top of ⚙️ → Question sets with **▶ Continue**, a ✎ to rename it and **🗑 Delete**. While the set is unfinished, the ✎ next to its title (or double-clicking the title) also changes the name. A bar of stages at the top (Start, Categories, Questions, Review & save) shows where you are; click a stage to go back or on. The last stage sums up the set before you save it. When the browser's storage is full, the editor says so.
+An unfinished set is kept as you work, as its own file in `question-sets/` (marked `"draft": true`) with the helper running, or in the browser. You can have several; each is listed at the top of ☰ → Question sets with **▶ Continue**, a ✎ to rename it and **🗑 Delete**. While the set is unfinished, the ✎ next to its title (or double-clicking the title) also changes the name. A bar of stages at the top (Start, Categories, Questions, Review & save) shows where you are; click a stage to go back or on. The last stage sums up the set before you save it. When the browser's storage is full, the editor says so.
 
 With the helper running, **⧉ Copy to…** on a category copies it, with its clips and pictures, to another finished or unfinished set.
 

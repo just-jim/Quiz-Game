@@ -49,7 +49,7 @@
   .chip.on { background: var(--gold); color: #1d1600; border-color: var(--gold); }
 
   /* Setup */
-  .setup { max-width: min(1400px, 92vw); margin: 0 auto; min-height: 100vh; overflow: hidden; padding: 36px 24px 24px; }
+  .setup { max-width: min(1540px, 92vw); margin: 0 auto; min-height: 100vh; overflow: hidden; padding: 36px 24px 24px; }
   .setup h1 { font-size: clamp(40px, 3.8vw, 80px); margin: 0; }
   /* Quiz name: a pencil shows on hover, and double-clicking turns it into a field of the same size */
   .title-name { position: relative; cursor: text; }
@@ -58,6 +58,9 @@
   .setup h1 input.title-input { font: inherit; color: inherit; width: min(calc(100% - 1.6em), 16em); padding: 0; margin: 0; border: none; border-bottom: 2px solid var(--gold); border-radius: 0; background: transparent; outline: none; line-height: inherit; }
   .setup > p.muted { font-size: clamp(16px, 1.3vw, 28px); margin: 0.4em 0 0; }
   .setup section { background: rgba(255,255,255,0.06); border-radius: 16px; padding: 0.75em 1.2em; margin-top: 1.4vh; font-size: clamp(16px, 1.3vw, 28px); }
+  /* Each setup section with its big icon on the left */
+  .setup section.sec { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 0.9em; }
+  .sec-icon { font-size: 2.2em; line-height: 1; width: 1.3em; text-align: center; }
   .setup h2 { font-size: clamp(18px, 1.6vw, 34px); margin: 0 0 0.6em; }
   .setup input[type=text] {
     background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.25); color: var(--ink);
@@ -98,16 +101,18 @@
   .pchip button { background: none; color: var(--muted); padding: 0 0.35em; font-size: 1.1em; line-height: 1; border-radius: 50%; }
   .pchip button:hover { color: var(--ink); background: rgba(255,255,255,0.12); }
   /* Teams & players and statistics pages */
-  .modal.people, .modal.stats-modal { width: min(1500px, 94vw); }
-  .people-cols { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; }
+  .modal.people, .modal.stats-modal { width: min(1500px, 94vw); height: 86vh; display: flex; flex-direction: column; }
+  .modal.qa.people > .modal-actions, .modal.qa.stats-modal > .modal-actions { margin-top: auto; padding-top: 12px; }
+  .people-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; }
+  .people-cols > section { min-height: 0; display: flex; flex-direction: column; }
   .people-cols h3, .stats-body h3 { margin: 4px 0 8px; font-size: clamp(15px, 1.1vw, 22px); color: var(--gold); }
-  .plist { display: flex; flex-direction: column; gap: 3px; max-height: 58vh; overflow-y: auto; padding-right: 4px; }
+  .plist { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; padding-right: 4px; }
   .prow { display: grid; grid-template-columns: minmax(9em, 12em) 1fr auto; gap: 6px; align-items: center; background: rgba(255,255,255,0.05); border-radius: 8px; padding: 3px 8px; font-size: clamp(13px, 0.95vw, 19px); }
   .prow .ed-rename { height: 1.9em; padding: 0 0.5em; }
   .prow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ptools { display: flex; gap: 4px; }
   .padd { width: 100%; margin-bottom: 8px; }
-  .stats-body { max-height: 72vh; overflow-y: auto; padding-right: 4px; }
+  .stats-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
   table.stats { width: 100%; border-collapse: collapse; font-size: clamp(13px, 0.95vw, 19px); margin-bottom: 14px; }
   table.stats th { text-align: right; color: var(--muted); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,0.15); white-space: nowrap; }
   table.stats td { text-align: right; padding: 5px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
@@ -217,6 +222,11 @@
   .settings { position: fixed; top: 30px; right: 2vw; z-index: 6; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
   .settings > .btn { width: clamp(48px, 3.2vw, 72px); height: clamp(48px, 3.2vw, 72px); padding: 0; display: flex; align-items: center; justify-content: center; }
   .settings > .btn svg { width: 58%; height: 58%; fill: currentColor; }
+  .settings > .btn.burger { background: transparent; border-color: transparent; }
+  .settings > .btn.burger:hover { background: rgba(255,255,255,0.1); }
+  .settings > .btn.burger svg { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  .settings-menu .sub { margin-left: 1.2em; }
+  .settings-menu .btn svg { width: 1em; height: 1em; margin-right: 0.35em; vertical-align: -0.12em; fill: currentColor; }
   .settings-menu { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--panel); border: 1px solid rgba(255,255,255,0.2); border-radius: 14px; box-shadow: 0 16px 40px rgba(0,0,0,0.55); }
   .settings-menu .btn { text-align: left; font-size: clamp(16px, 1.2vw, 26px); white-space: nowrap; }
   .qa-head h2 small { font-size: 0.65em; }
@@ -514,6 +524,7 @@
   .topbar .menu .board-gear:hover { opacity: 1; }
   .board-gear svg { width: 1.15em; height: 1.15em; fill: currentColor; }
   .modal.game-settings { width: min(560px, 92vw); }
+  .timer-set .btn { white-space: nowrap; }
   .timer-set { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 18px 0 8px; }
   .timer-value { font-size: clamp(32px, 3vw, 64px); font-weight: 900; color: var(--gold); min-width: 3.5em; text-align: center; }
   .topbar .menu .btn { font-size: clamp(13px, 0.95vw, 20px); padding: 0.45em 0.8em; display: inline-flex; align-items: center; }
@@ -932,7 +943,7 @@ const catsFit = (cats) => Array.isArray(cats) && cats.length > 0 && cats.every((
 function noSetMessage() {
   if (ACTIVE) return '';
   if (GAME_HELD) return "The question set didn't load, so the game under way is kept. Reload the page to go back to it.";
-  return SET_INDEX.some((x) => !x.draft) ? 'No question set in use. Choose one with Use in ⚙️ → 📋 Question sets.' : 'No question set yet. Make one in ⚙️ → 📋 Question sets.';
+  return SET_INDEX.some((x) => !x.draft) ? 'No question set in use. Choose one with Use in ☰ → 📋 Question sets.' : 'No question set yet. Make one in ☰ → 📋 Question sets.';
 }
 // What stops the chosen categories from being played, or ''
 function catProblem() {
@@ -1134,6 +1145,8 @@ let puModal = false;
 let qaModal = 0;
 // Whether the settings menu on the setup screen is open
 let MENU = false;
+// Whether the menu's Settings group is open
+let MENU_SETTINGS = false;
 function stopClip() {
   if (clip.audio) clip.audio.pause();
 }
@@ -1320,9 +1333,10 @@ function renderSetup() {
   app.innerHTML = `
   <div class="setup">
     ${titleHtml()}
-    <p class="muted">Choose the teams and the timer.</p>
 
-    <section>
+    <section class="sec">
+      <span class="sec-icon" aria-hidden="true">👥</span>
+      <div class="sec-body">
       <h2>Teams</h2>
       <div class="team-inputs">
         ${S.teams.map((t, i) => `
@@ -1337,17 +1351,23 @@ function renderSetup() {
       <div class="row">
         <button class="btn" data-act="team-add" ${S.teams.length >= 5 ? 'disabled' : ''}>${PLUS}Add team</button>
       </div>
+      </div>
     </section>
 
-    <section>
+    <section class="sec">
+      <span class="sec-icon" aria-hidden="true">🏁</span>
+      <div class="sec-body">
       <h2>Who plays first?</h2>
       <div class="row">
         ${S.teams.map((t, i) => `<button class="btn chip ${i === S.picker ? 'on' : ''}" data-act="first" data-i="${i}">${esc(t.name)}</button>`).join('')}
         <button class="btn" data-act="draw">🎲 Randomize</button>
       </div>
+      </div>
     </section>
 
-    <section>
+    <section class="sec">
+      <span class="sec-icon" aria-hidden="true">🗂️</span>
+      <div class="sec-body">
       <h2>Categories</h2>
       <div class="row cat-count">
         <button class="btn" data-act="cat-count" data-d="-1" ${!ACTIVE || S.catCount <= CAT_MIN ? 'disabled' : ''} aria-label="Fewer categories">${MINUS}</button>
@@ -1356,10 +1376,13 @@ function renderSetup() {
         <span class="cat-warn">${ACTIVE && catProblem() ? `⚠️ ${esc(catProblem())}` : ''}</span>
       </div>
       <div class="row cat-pick">${ACTIVE ? SET_CATS.map((c, i) => `<button class="btn chip ${S.cats.includes(i) ? 'on' : ''}" data-act="cat-pick" data-i="${i}">${esc(c.name)}</button>`).join('') : `<span class="cat-none">${esc(noSetMessage()).replace(/\p{Extended_Pictographic}\uFE0F?/gu, '<i>$&</i>')}</span>`}</div>
+      </div>
     </section>
 
-    <section>
-      <h2>Timings</h2>
+    <section class="sec">
+      <span class="sec-icon" aria-hidden="true">⏱️</span>
+      <div class="sec-body">
+      <h2>Timing</h2>
       <div class="row cat-count">
         <span>Answer timer</span>
         <button class="btn" data-act="timer-step" data-d="-5" ${S.timer <= 5 ? 'disabled' : ''} aria-label="5 seconds less">${MINUS}</button>
@@ -1367,33 +1390,38 @@ function renderSetup() {
         <button class="btn" data-act="timer-step" data-d="5" ${S.timer >= 300 ? 'disabled' : ''} aria-label="5 seconds more">${PLUS}</button>
         <span>seconds</span>
       </div>
+      </div>
     </section>
 
-    <section>
+    <section class="sec">
+      <span class="sec-icon" aria-hidden="true">${PU_ICON}</span>
+      <div class="sec-body">
       <h2>Power-ups</h2>
       <div class="row">
         <button class="btn" data-act="pu-show" ${ACTIVE ? '' : 'disabled'}>${PU_ICON} Place power-ups</button>
         <button class="btn" data-act="pu-random" ${ACTIVE ? '' : 'disabled'}>🔀 Shuffle power-ups</button>
       </div>
+      </div>
     </section>
 
     <div class="start-row">
-      <button class="btn big rules-btn" data-act="rules-pdf" ${catProblem() ? 'disabled' : ''}>${DL_ICON}Rules PDF</button>
+      <button class="btn big rules-btn" data-act="rules-pdf" ${catProblem() ? 'disabled' : ''} title="The rules for the players">${RULES_ICON}PDF</button>
       ${catProblem() || allPlaced() ? '' : `<span class="muted">Place all ${POWERUP_COUNT} power-ups to start</span>`}
       <button class="btn primary big" data-act="start" ${catProblem() || !allPlaced() ? 'disabled' : ''}>Start game ▶</button>
     </div>
   </div>
   <div class="settings">
-    <button class="btn" data-act="menu" title="Settings" aria-label="Settings">${GEAR_ICON}</button>
+    <button class="btn burger" data-act="menu" title="Menu" aria-label="Menu">${BURGER_ICON}</button>
     ${MENU ? `<div class="settings-menu">
-      <button class="btn" data-act="sets-open">📋 Question sets</button>
-      <button class="btn" data-act="theme-open">🎨 Themes</button>
       <button class="btn" data-act="people-open">👥 Teams &amp; players</button>
-      <button class="btn" data-act="stats-open">📊 Statistics</button>
+      <button class="btn" data-act="sets-open">📋 Question sets</button>
       <button class="btn" data-act="history-open">📜 Game history</button>
-      ${HELPER ? '<button class="btn" data-act="tmdb-open">🔑 TMDB key</button>' : ''}
-      ${HELPER && !AI.tool ? '<button class="btn" data-act="ai-open">🤖 AI helper</button>' : ''}
-      <button class="btn" data-act="clear-open">🗑 Clear all data</button>
+      <button class="btn" data-act="stats-open">📊 Player statistics</button>
+      <button class="btn" data-act="theme-open">🎨 Themes</button>
+      ${HELPER ? `<button class="btn" data-act="menu-settings">${GEAR_ICON}Settings ${MENU_SETTINGS ? '▾' : '▸'}</button>
+      ${MENU_SETTINGS ? `<button class="btn sub" data-act="tmdb-open">🔑 TMDB key</button>
+      ${AI.tool ? '' : '<button class="btn sub" data-act="ai-open">🤖 AI helper</button>'}
+      <button class="btn sub" data-act="clear-open">🗑 Clear all data</button>` : ''}` : '<button class="btn" data-act="clear-open">🗑 Clear all data</button>'}
     </div>` : ''}
   </div>
   ${puModal ? `
@@ -1433,6 +1461,8 @@ const helperNote = () => WEB ? `<p class="ed-note">${WEB_NOTE}</p>` : !HELPER
   ? '<p class="ed-note">To have the AI helper write questions, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>'
   : !AI.tool ? '<p class="ed-note">No AI helper was found on this computer, so it can\'t write questions.</p>' : '';
 // Close button for the top right corner of a popup
+// Menu icon: three lines
+const BURGER_ICON = '<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
 // Gear icon for the settings buttons
 const GEAR_ICON = '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M19.82,8.94 L22.79,9.85 L22.79,14.15 L19.82,15.06 L19.70,15.37 L21.15,18.11 L18.11,21.15 L15.37,19.70 L15.06,19.82 L14.15,22.79 L9.85,22.79 L8.94,19.82 L8.63,19.70 L5.89,21.15 L2.85,18.11 L4.30,15.37 L4.18,15.06 L1.21,14.15 L1.21,9.85 L4.18,8.94 L4.30,8.63 L2.85,5.89 L5.89,2.85 L8.63,4.30 L8.94,4.18 L9.85,1.21 L14.15,1.21 L15.06,4.18 L15.37,4.30 L18.11,2.85 L21.15,5.89 L19.70,8.63Z M15.5,12 A3.5,3.5 0 1 0 8.5,12 A3.5,3.5 0 1 0 15.5,12Z"/></svg>';
 // Plus and minus icons for adding and removing
@@ -1442,6 +1472,8 @@ const PLUS = '<svg class="icon badge add" viewBox="0 0 24 24"><circle cx="12" cy
 const UPLOAD_ICON = '<svg class="icon" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>';
 // The AI sparkle for buttons that have the AI helper make more
 const AI_ICON = '<svg class="icon ai" viewBox="0 0 24 24"><path d="M10 2l2.2 6.3L18.5 10.5l-6.3 2.2L10 19l-2.2-6.3L1.5 10.5l6.3-2.2z M19 13l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z"/></svg>';
+// Rules icon: a page of text
+const RULES_ICON = '<svg class="icon" viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6z M15 2v4h4 M9 11h7M9 15h7M9 19h4"/></svg>';
 const DL_ICON = '<svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>';
 const MINUS = '<svg class="icon badge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M7 12h10"/></svg>';
 const closeX = (act) => `<button class="btn modal-x" data-act="${act}" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>`;
@@ -2679,7 +2711,7 @@ function picturePanelHtml(p, cat) {
           <div class="row pic-side-head">${tabs}<span class="spacer"></span><button class="btn ed-mini" data-act="pic-refresh" title="Search again for this answer" ${findOff ? 'disabled' : ''}>↻ New pictures</button><button class="btn ed-mini" data-act="pic-more" ${findOff ? 'disabled' : ''}>${ai ? AI_ICON : '↻ '}More pictures</button></div>
           ${searching ? `<p class="muted bt-wait">Finding pictures…${ai ? ' this can take a few minutes when the AI helper searches the web.' : ''}</p>` : ''}
           ${errorNote((p.errors || {})[from])}
-          ${noKey ? '<p class="ed-note">Movie frames come from TMDB once you add its key in ⚙️ → 🔑 TMDB key.</p>' : ''}
+          ${noKey ? '<p class="ed-note">Movie frames come from TMDB once you add its key in ☰ → ⚙️ Settings → 🔑 TMDB key.</p>' : ''}
           ${noWeb ? `<p class="ed-note">${esc(noWeb)}</p>` : ''}
           <div class="pic-scroll">${grid}</div>`;
   return `
@@ -4103,7 +4135,8 @@ const handlers = {
     }
     save(); render();
   },
-  menu() { MENU = !MENU; render(); },
+  menu() { MENU = !MENU; MENU_SETTINGS = false; render(); },
+  'menu-settings'() { MENU_SETTINGS = !MENU_SETTINGS; render(); },
   'pu-show'() { if (!ACTIVE) return; puModal = true; render(); },
   'pu-hide'() { puModal = false; render(); },
   async 'qa-hide'() { stopTrimSound(); if (ED && !await leaveEditor()) return; qaModal = 0; ED = null; VIEW = null; TRIM = null; render(); },
@@ -4947,7 +4980,7 @@ const OWN_SOUND_ACTS = new Set(['clip-play', 'clip-nudge', 'clip-next', 'bt-prev
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
-  if (MENU && (!b || b.dataset.act !== 'menu')) { MENU = false; if (!b || b.disabled) render(); }
+  if (MENU && (!b || (b.dataset.act !== 'menu' && b.dataset.act !== 'menu-settings'))) { MENU = false; MENU_SETTINGS = false; if (!b || b.disabled) render(); }
   // A click outside the type menu closes it
   const typeMenuOff = ED && ED.typeMenu && !e.target.closest('.type-menu') && !(b && b.dataset.act === 'type-menu');
   if (typeMenuOff) { ED.typeMenu = null; if (!b || b.disabled) { const m = $('.type-menu'); if (m) m.remove(); } }
@@ -5998,7 +6031,7 @@ function statsHtml() {
   return `
   <div class="modal-backdrop">
     <div class="modal qa stats-modal">
-      <div class="qa-head"><h2>📊 Statistics</h2>${closeX('stats-close')}</div>
+      <div class="qa-head"><h2>📊 Player statistics</h2>${closeX('stats-close')}</div>
       <div class="stats-body">
         <h3>Players</h3>${table(st.players, 'Player')}
         <h3>Teams</h3>${table(st.teams, 'Team')}
