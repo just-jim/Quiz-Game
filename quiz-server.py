@@ -11,6 +11,7 @@ import html
 import http.client
 import ipaddress
 import json
+import math
 import os
 import random
 import re
@@ -29,9 +30,11 @@ import zlib
 from array import array
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime
+from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlencode, urlparse
+from urllib.error import HTTPError
+from urllib.parse import parse_qs, unquote, urlencode, urljoin, urlparse
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener, urlopen
 
 ROOT = Path(__file__).resolve().parent
@@ -62,9 +65,19 @@ SET_FILE = "set.js"
 
 
 class ApiError(Exception):
-    def __init__(self, status, message):
+    def __init__(self, status, message, **extra):
         super().__init__(message)
         self.status = status
+        # More fields for the JSON answer, such as retry and after
+        self.extra = extra
+
+
+class ImageError(ApiError):
+    """An image that couldn't be loaded, with why, and whether trying again later may work."""
+
+    def __init__(self, reason, temporary=False):
+        super().__init__(502, "That image couldn't be loaded.")
+        self.reason, self.temporary = reason, temporary
 
 
 # Greek letters spelled in Latin, so Greek set names still give readable file names
@@ -344,7 +357,25 @@ def pure_answers(data):
     return data
 
 
+def film_answer(a, h=None):
+    """A movie frame's answer as "Title (year)", the year taken from an old hint; and the hint left, or None."""
+    a, h = str(a or "").strip(), str(h or "").strip()
+    year = re.search(r"\b(18|19|20)\d{2}\b", h)
+    if not year or re.search(r"\(\d{4}\)$", a):
+        return a, (None if year else h or None)
+    return f"{a} ({year.group()})", None
+
+
+def film_title(a):
+    """A movie frame answer split into its title and year ("" when it has none)."""
+    m = re.match(r"^(.*?)\s*\((\d{4})\)$", str(a or "").strip())
+    return (m.group(1).strip(), m.group(2)) if m else (str(a or "").strip(), "")
+
+
 def clean_question(q, kind=None):
+    if kind == "still" and _text(q.get("a")):
+        a, h = film_answer(q["a"], q.get("h"))
+        q = {**q, "a": a, "h": h or ""}
     if kind in CLIP_TYPES or (kind in PICTURE_TYPES and not _text(q.get("q"))):
         out = {}
     else:
@@ -488,6 +519,9 @@ class Store:
                         entry["group"] = editor["group"].strip()[:60]
                     if isinstance(editor.get("edited"), str):
                         entry["edited"] = editor["edited"]
+                    # A draft copy holding a saved set's unsaved changes
+                    if isinstance(editor.get("editId"), str) and editor["editId"] != sid:
+                        entry["editOf"] = editor["editId"]
                 else:
                     if any(c.get("type") in CLIP_TYPES for c in data["categories"]):
                         entry["songs"] = True
@@ -612,6 +646,8 @@ SUGGESTIONS, SUGGEST_SPARE = 10, 2
 CLIP_FADE = 0.1
 CLIP_CACHE = Path(tempfile.gettempdir()) / "quiz-helper" / "clips"
 HEADERS = {"User-Agent": "quiz-helper"}
+# Sent with image and web page downloads
+BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 # One decode at a time for each preview, as the helper answers requests in parallel
 CLIP_LOCKS, CLIP_LOCKS_GUARD = {}, threading.Lock()
 
@@ -641,7 +677,13 @@ def check_public(url):
         return
     for info in found:
         if not ipaddress.ip_address(info[4][0].split("%")[0]).is_global:
-            raise ApiError(502, "That picture couldn't be loaded.")
+            raise ImageError("blocked address")
+
+
+def browser_headers(url):
+    """A browser's User-Agent and a Referer of the link's own site."""
+    parts = urlparse(url)
+    return {"User-Agent": BROWSER_UA, "Referer": f"{parts.scheme}://{parts.netloc}/"}
 
 
 class PublicRedirects(HTTPRedirectHandler):
@@ -653,7 +695,7 @@ class PublicRedirects(HTTPRedirectHandler):
 
 
 def fetch(url, timeout, headers=None, limit=None, public_only=False):
-    """The bytes at an https address, through curl when Python's own download fails."""
+    """The bytes at an https address, through curl when Python's own download can't connect."""
     sent = {**HEADERS, **(headers or {})}
     try:
         if public_only:
@@ -665,17 +707,20 @@ def fetch(url, timeout, headers=None, limit=None, public_only=False):
         with res:
             raw = res.read(limit + 1) if limit else res.read()
         if limit and len(raw) > limit:
-            raise ApiError(502, "That picture couldn't be loaded.")
+            raise ImageError("too large")
         return raw
+    except HTTPError:
+        # An answer from the site is not asked again through curl
+        raise
     except OSError as err:
         curl = shutil.which("curl")
         if not curl:
             raise
-        extra = [arg for k, v in (headers or {}).items() for arg in ("-H", f"{k}: {v}")]
+        extra = [arg for k, v in (headers or {}).items() if k != "User-Agent" for arg in ("-H", f"{k}: {v}")]
         # Picture downloads follow no redirects here and stop at the size limit
         extra += ["--max-filesize", str(limit), "--max-redirs", "0"] if public_only and limit else []
         follow = "-fsS" if public_only else "-fsSL"
-        run = subprocess.run([curl, follow, "--max-time", str(timeout), "-A", HEADERS["User-Agent"], *extra, url], capture_output=True)
+        run = subprocess.run([curl, follow, "--max-time", str(timeout), "-A", sent["User-Agent"], *extra, url], capture_output=True)
         if run.returncode != 0:
             raise OSError(run.stderr.decode("utf-8", "replace").strip()[:200] or str(err))
         return run.stdout
@@ -818,6 +863,9 @@ def cut_clip(path, start, out, seconds=CLIP_SECONDS):
 IMAGE_CACHE = Path(tempfile.gettempdir()) / "quiz-helper" / "images"
 # Smallest download that counts as a picture rather than an icon
 IMAGE_MIN_BYTES = 8 * 1024
+# Smallest logo download, and the shortest longer side a logo may have
+LOGO_MIN_BYTES = 1024
+LOGO_MIN_SIDE = 200
 # Shortest longer side a zoomed photo may have
 ZOOM_MIN_SIDE = 600
 # Picture types whose old file is dropped when the new link fails
@@ -959,10 +1007,10 @@ def store_upload(raw, folder):
     """Keeps a picture from this computer in folder (question-sets/uploads) and returns its upload: link."""
     suffix = image_suffix(raw)
     if not suffix:
-        raise ApiError(400, "That file isn't a picture.")
+        raise ApiError(400, "That file isn't an image.")
     size = image_size(raw)
     if len(raw) > IMAGE_MAX_BYTES or (size and max(size) > IMAGE_MAX_SIDE):
-        raise ApiError(400, "That picture is too big.")
+        raise ApiError(400, "That image is too big.")
     key = hashlib.sha1(raw).hexdigest()[:16]
     folder.mkdir(parents=True, exist_ok=True)
     work = folder / f".part-{key}-{os.getpid()}-{threading.get_ident()}"
@@ -976,11 +1024,11 @@ def decode_picture(text):
     found = DATA_URL.fullmatch(text) if isinstance(text, str) else None
     data = found.group(1) if found else text
     if not isinstance(data, str) or not data:
-        raise ApiError(400, "That file isn't a picture.")
+        raise ApiError(400, "That file isn't an image.")
     try:
         return base64.b64decode(data, validate=True)
     except ValueError:
-        raise ApiError(400, "That file isn't a picture.")
+        raise ApiError(400, "That file isn't an image.")
 
 
 def cache_hit(url):
@@ -1004,14 +1052,14 @@ def cached_image(url, uploads=None):
     if upload:
         found = next(uploads.glob(f"{upload.group(1)}.*"), None) if uploads and uploads.is_dir() else None
         if not found:
-            raise ApiError(502, "That picture couldn't be loaded.")
+            raise ApiError(502, "That image couldn't be loaded.")
         try:
             os.utime(found)
         except OSError:
             pass
         return found
     if not isinstance(url, str) or urlparse(url).scheme not in ("http", "https"):
-        raise ApiError(502, "That picture couldn't be loaded.")
+        raise ApiError(502, "That image couldn't be loaded.")
     key = hashlib.sha1(url.encode()).hexdigest()[:16]
     found = cache_hit(url)
     if found:
@@ -1020,13 +1068,8 @@ def cached_image(url, uploads=None):
         except OSError:
             pass
         return found
-    try:
-        raw = fetch(url, 20, MSDB_HEADERS if url.startswith(MSDB + "/") else None, limit=IMAGE_MAX_BYTES, public_only=True)
-    except (ApiError, OSError, ValueError):
-        raise ApiError(502, "That picture couldn't be loaded.")
+    raw = download_image(url)
     suffix = image_suffix(raw)
-    if not suffix or not IMAGE_MIN_BYTES <= len(raw) <= IMAGE_MAX_BYTES:
-        raise ApiError(502, "That picture couldn't be loaded.")
     IMAGE_CACHE.mkdir(parents=True, exist_ok=True)
     final = IMAGE_CACHE / f"{key}{suffix}"
     work = IMAGE_CACHE / f"part-{key}-{os.getpid()}-{threading.get_ident()}"
@@ -1034,6 +1077,49 @@ def cached_image(url, uploads=None):
     os.replace(work, final)
     trim_image_cache()
     return final
+
+
+def download_image(url):
+    """The bytes of an image link, or an ImageError saying why it can't be used."""
+    try:
+        raw = fetch(url, 20, browser_headers(url), limit=IMAGE_MAX_BYTES, public_only=True)
+    except ImageError:
+        raise
+    except HTTPError as err:
+        raise ImageError(f"HTTP {err.code}", err.code == 429 or err.code >= 500)
+    except ApiError:
+        raise ImageError("didn't load")
+    except (ValueError, http.client.InvalidURL):
+        raise ImageError("bad link")
+    except OSError:
+        raise ImageError("didn't load", True)
+    if not image_suffix(raw):
+        raise ImageError("not an image")
+    size = image_size(raw)
+    big_enough = len(raw) >= IMAGE_MIN_BYTES or (len(raw) >= LOGO_MIN_BYTES and size and max(size) >= LOGO_MIN_SIDE)
+    if not big_enough:
+        raise ImageError("too small")
+    if len(raw) > IMAGE_MAX_BYTES:
+        raise ImageError("too large")
+    return raw
+
+
+def no_images_message(rejected):
+    """The "no images" error, with how many links were tried and why the most common ones failed."""
+    if not rejected:
+        return "No images found. Try again or paste an image URL."
+    counts = {}
+    for _, reason, _ in rejected:
+        word = "didn't load" if reason.startswith("HTTP") else reason
+        counts[word] = counts.get(word, 0) + 1
+    why = ", ".join(f"{n} {word}" for word, n in sorted(counts.items(), key=lambda c: -c[1])[:3])
+    return f"No images found ({len(rejected)} tried: {why}). Try again or paste an image URL."
+
+
+def log_rejected(url, reason):
+    """One line on stderr saying why an image or page link wasn't used, without its query."""
+    parts = urlparse(url if isinstance(url, str) else "")
+    print(f"quiz-helper: skipped {parts.scheme}://{parts.netloc}{parts.path[:100]} ({reason})", file=sys.stderr)
 
 
 def trim_image_cache():
@@ -1091,10 +1177,80 @@ def tmdb_stills(key, title, year=None):
 
 
 MSDB = "https://www.moviestillsdb.com"
-MSDB_HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
 # Categories of MovieStillsDB pictures that carry the title
 MSDB_SKIP = ("lobby", "poster", "wallpaper")
 MSDB_PAGE_SIZE = 25
+# Pages a still search reads at most, from the first one it needs
+MSDB_PAGES = 4
+# Retries of a busy MovieStillsDB request, and the longest wait before one
+MSDB_RETRIES = 2
+MSDB_MAX_WAIT = 5
+MSDB_BUSY = "MovieStillsDB is busy. Trying again shortly."
+MSDB_DOWN = "MovieStillsDB didn't answer. Try the TMDB or Web tab."
+
+
+class TokenBucket:
+    """Lets through at most size requests each per seconds, making the rest wait their turn."""
+
+    def __init__(self, size, per, clock=time.monotonic, sleep=time.sleep):
+        self.size, self.per, self.clock, self.sleep = size, per, clock, sleep
+        self.tokens, self.stamp = float(size), clock()
+        self.lock = threading.Lock()
+
+    def take(self, max_wait):
+        """Takes a turn, waiting for it when needed; returns 0, or the seconds it would take when over max_wait."""
+        with self.lock:
+            now = self.clock()
+            self.tokens = min(self.size, self.tokens + (now - self.stamp) * self.size / self.per)
+            self.stamp = now
+            need = max(0.0, (1 - self.tokens) * self.per / self.size)
+            if need > max_wait:
+                return need
+            self.tokens -= 1
+        if need:
+            self.sleep(need)
+        return 0
+
+
+# MovieStillsDB's search allows about 60 requests a minute
+MSDB_BUCKET = TokenBucket(40, 60)
+# MovieStillsDB pages fetched at once
+MSDB_SLOTS = threading.BoundedSemaphore(2)
+# The film page found for each (title, year)
+MSDB_FILMS, MSDB_FILMS_MAX = {}, 500
+
+
+def retry_after(err, default):
+    """The seconds a 429 or 503 answer asks to wait, or default."""
+    value = str((err.headers or {}).get("Retry-After") or "").strip()
+    try:
+        return max(0.0, float(value)) if value else default
+    except ValueError:
+        return default
+
+
+def msdb_get(path, search=False):
+    """The bytes of a MovieStillsDB page; a 503 with retry and after when it is busy or can't be reached."""
+    url = f"{MSDB}{path}"
+    for attempt in range(MSDB_RETRIES + 1):
+        late = MSDB_BUCKET.take(MSDB_MAX_WAIT) if search else 0
+        if late:
+            raise ApiError(503, MSDB_BUSY, retry=True, after=math.ceil(late))
+        with MSDB_SLOTS:
+            try:
+                return fetch(url, 20, browser_headers(url))
+            except HTTPError as err:
+                if err.code != 429 and err.code < 500:
+                    raise ApiError(502, MSDB_DOWN)
+                wait_for = retry_after(err, 2 ** attempt)
+            except (ApiError, ValueError, http.client.InvalidURL):
+                raise ApiError(502, MSDB_DOWN)
+            except OSError:
+                raise ApiError(503, "MovieStillsDB didn't answer. Trying again shortly.", retry=True, after=MSDB_MAX_WAIT)
+        log_rejected(url, f"busy, attempt {attempt + 1}")
+        if attempt == MSDB_RETRIES or wait_for > MSDB_MAX_WAIT:
+            raise ApiError(503, MSDB_BUSY, retry=True, after=max(1, math.ceil(wait_for)))
+        MSDB_BUCKET.sleep(wait_for)
 
 
 def msdb_items(page_html):
@@ -1108,25 +1264,28 @@ def msdb_items(page_html):
 
 
 def msdb_film(title, year=None):
-    """The MovieStillsDB page of a film, by year then exact name."""
+    """The MovieStillsDB page of a film, by year then exact name; each search is asked once."""
+    key = (title.strip().lower(), year or "")
+    if key in MSDB_FILMS:
+        return MSDB_FILMS[key]
     try:
-        films = json.loads(fetch(f"{MSDB}/api/search?{urlencode({'query': title})}", 20, MSDB_HEADERS))
-    except (ApiError, OSError, ValueError):
-        raise ApiError(502, "MovieStillsDB didn't answer. Try the TMDB or Web tab.")
+        films = json.loads(msdb_get(f"/api/search?{urlencode({'query': title})}", search=True))
+    except ValueError:
+        raise ApiError(502, MSDB_DOWN)
     films = [f for f in films if isinstance(f, dict) and str(f.get("url") or "").startswith("/movies/")] if isinstance(films, list) else []
     if not films:
         raise ApiError(502, "MovieStillsDB has no frames for this film. Try the TMDB or Web tab.")
     film = next((f for f in films if year and str(f.get("meta") or "").strip().startswith(year)), None)
     film = film or next((f for f in films if str(f.get("name") or "").strip().lower() == title.strip().lower()), films[0])
+    if len(MSDB_FILMS) >= MSDB_FILMS_MAX:
+        MSDB_FILMS.clear()
+    MSDB_FILMS[key] = film["url"]
     return film["url"]
 
 
 def msdb_stills(film_url, page=1):
     """Picture links from one page of a film's MovieStillsDB stills, and how many pictures the page listed."""
-    try:
-        raw = fetch(f"{MSDB}{film_url}?page={page}", 20, MSDB_HEADERS)
-    except (ApiError, OSError, ValueError, http.client.InvalidURL):
-        raise ApiError(502, "MovieStillsDB didn't answer. Try the TMDB or Web tab.")
+    raw = msdb_get(f"{film_url}?page={page}")
     items = msdb_items(raw.decode("utf-8", "replace"))
     links = []
     for item in items:
@@ -1143,10 +1302,176 @@ def msdb_stills(film_url, page=1):
 # What the AI helper is asked to find for each picture type
 IMAGE_WANTS = {
     "still": "real frames from the film \"{a}\"{context}, without titles, captions or text on them (sites such as FILMGRAB have these)",
-    "logo": "the logo of the brand \"{a}\"{context}, ideally its symbol without the brand name written on it, on a plain or transparent background",
+    "logo": "the official logo of the brand \"{a}\"{context}, or a clear photo or product shot showing it (text in the image is fine)",
     "zoom": "a large, sharp photo of \"{a}\"{context}, with the subject filling most of the picture",
     "figure": "a picture of \"{a}\"{context} on a transparent background (a PNG cut-out of the whole character or object)",
 }
+
+# Web page downloads: the biggest accepted, seconds to wait, and image links kept from each
+PAGE_MAX_BYTES = 3 * 1024 * 1024
+PAGE_TIMEOUT = 10
+PAGE_IMAGES_MAX = 8
+# Picture sides on a page that count as large, and under which one is left out
+PAGE_IMG_LARGE, PAGE_IMG_SMALL = 300, 200
+# Pages the AI helper's web search may give for each picture type
+PAGE_EXAMPLES = {"still": "FILMGRAB posts, Wikipedia, Fandom or studio pages",
+                 "logo": "Wikipedia, Wikimedia Commons or the brand's own site",
+                 "zoom": "Wikipedia, Wikimedia Commons or official pages", "figure": "Fandom, Wikipedia or official pages"}
+# Most links the AI helper's web search is asked for and gives
+WEB_ASK, WEB_LINKS_MAX = "15 to 20", 40
+META_IMAGE_KEYS = ("og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src")
+# Words in a picture's link that mark it as page decoration
+PAGE_IMG_JUNK = re.compile(r"icon|sprite|avatar|emoji|spacer|pixel|blank|placeholder|badge", re.I)
+WIKI_SVG = re.compile(r"(https://upload\.wikimedia\.org/wikipedia/[^/]+/)(?!thumb/)([0-9a-f]/[0-9a-f]{2}/)([^/?#]+\.svg)", re.I)
+WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php"
+COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+# Kinds of file a logo lookup keeps
+LOGO_FILES = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+SITE_NAME = re.compile(r"\b((?:[a-z0-9-]+\.)+[a-z]{2,})\b")
+
+
+def svg_thumb(url):
+    """A Wikimedia .svg link as its 1024-pixel PNG thumbnail; other links as they are."""
+    found = WIKI_SVG.fullmatch(url) if isinstance(url, str) else None
+    if not found:
+        return url
+    base, folder, name = found.groups()
+    return f"{base}thumb/{folder}{name}/1024px-{name}.png"
+
+
+def _srcset_side(desc):
+    """The width a srcset entry promises ("800w", "2x"), or 0."""
+    try:
+        if desc.endswith("w"):
+            return int(desc[:-1])
+        if desc.endswith("x"):
+            return int(float(desc[:-1]) * 500)
+    except ValueError:
+        pass
+    return 0
+
+
+class PageImages(HTMLParser):
+    """Collects a page's og:image and twitter:image, touch icons, and pictures with how large they say they are."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.meta, self.icons, self.large, self.unsized = [], [], [], []
+
+    def handle_starttag(self, tag, attrs):
+        a = {k.lower(): (v or "").strip() for k, v in attrs}
+        if tag == "meta" and (a.get("property") or a.get("name") or "").lower() in META_IMAGE_KEYS and a.get("content"):
+            self.meta.append(a["content"])
+        elif tag == "link" and "apple-touch-icon" in a.get("rel", "").lower() and a.get("href"):
+            self.icons.append(a["href"])
+        elif tag in ("img", "source"):
+            best, side = None, 0
+            for srcset in (a.get("srcset"), a.get("data-srcset")):
+                for part in (srcset or "").split(","):
+                    bits = part.split()
+                    if bits and (best is None or _srcset_side(bits[-1] if len(bits) > 1 else "") > side):
+                        best, side = bits[0], _srcset_side(bits[-1] if len(bits) > 1 else "")
+            src = a.get("data-src") or a.get("data-lazy-src") or a.get("src")
+            sides = [int(a[k]) for k in ("width", "height") if a.get(k, "").isdigit()]
+            if not side and src:
+                best, side = src, max(sides or [0])
+            if not best or best.startswith("data:") or (side and side < PAGE_IMG_SMALL):
+                return
+            (self.large if side >= PAGE_IMG_LARGE else self.unsized).append(best)
+
+
+def page_links(found, base, icons=False):
+    """Full image links from what a page listed, without decoration unless icons are wanted, at most PAGE_IMAGES_MAX."""
+    links = []
+    for link in found:
+        url = svg_thumb(urljoin(base, link))
+        path = urlparse(url).path
+        if urlparse(url).scheme in ("http", "https") and not path.lower().endswith(".svg") \
+                and (icons or not PAGE_IMG_JUNK.search(path)) and url not in links:
+            links.append(url)
+    return links[:PAGE_IMAGES_MAX]
+
+
+def page_image_links(text, base):
+    """The image links in a page's HTML: og:image and twitter:image, then large pictures, then unsized ones."""
+    parser = PageImages()
+    try:
+        parser.feed(text)
+        parser.close()
+    except (AssertionError, ValueError):
+        pass
+    return page_links(parser.meta + parser.large + parser.unsized, base)
+
+
+def fetch_page(url):
+    """The HTML of a public web page, size and time capped; None when it can't be loaded."""
+    try:
+        return fetch(url, PAGE_TIMEOUT, browser_headers(url), limit=PAGE_MAX_BYTES, public_only=True)
+    except HTTPError as err:
+        log_rejected(url, f"page HTTP {err.code}")
+    except ImageError as err:
+        log_rejected(url, f"page {err.reason}")
+    except (ApiError, OSError, ValueError, http.client.InvalidURL):
+        log_rejected(url, "page didn't load")
+    return None
+
+
+def page_images(url):
+    """Image links on a web page the AI helper found; the link itself when it is an image."""
+    raw = fetch_page(url)
+    if raw is None:
+        return []
+    if image_suffix(raw):
+        return [url]
+    return page_image_links(raw.decode("utf-8", "replace"), url)
+
+
+def wiki_pages(api, params):
+    """The pages a Wikipedia or Wikimedia Commons query answers, in search order."""
+    try:
+        data = json.loads(fetch(f"{api}?{urlencode({'action': 'query', 'format': 'json', **params})}", 10))
+    except (ApiError, OSError, ValueError, http.client.InvalidURL):
+        log_rejected(api, "lookup didn't answer")
+        return []
+    pages = (data.get("query") or {}).get("pages") if isinstance(data, dict) else None
+    pages = list(pages.values()) if isinstance(pages, dict) else pages if isinstance(pages, list) else []
+    pages = [p for p in pages if isinstance(p, dict)]
+    return sorted(pages, key=lambda p: p.get("index") if isinstance(p.get("index"), int) else 0)
+
+
+def brand_site(brand, hint=""):
+    """The web site named in a brand's answer or hint, such as duracell.com, or None."""
+    found = SITE_NAME.search(f"{brand} {hint}".lower())
+    return found.group(1) if found else None
+
+
+def logo_links(brand, hint=""):
+    """Logo links found without the AI helper: Wikipedia's page picture, Commons logo files, and the brand site's own."""
+    links = []
+    page_image = {"prop": "pageimages", "piprop": "original", "redirects": 1}
+    pages = wiki_pages(WIKIPEDIA_API, {**page_image, "titles": brand})
+    if not [p for p in pages if isinstance(p.get("original"), dict)]:
+        pages = wiki_pages(WIKIPEDIA_API, {**page_image, "generator": "search", "gsrsearch": f"{brand} logo", "gsrlimit": 3})
+    links += [p["original"].get("source") for p in pages if isinstance(p.get("original"), dict)]
+    files = wiki_pages(COMMONS_API, {"generator": "search", "gsrnamespace": 6, "gsrsearch": f"File:{brand} logo",
+                                     "gsrlimit": 6, "prop": "imageinfo", "iiprop": "url"})
+    links += [i.get("url") for p in files for i in p.get("imageinfo") or [] if isinstance(i, dict)]
+    out = []
+    for url in links:
+        url = svg_thumb(url) if isinstance(url, str) else None
+        path = urlparse(url or "").path.lower()
+        if url and url.startswith("https://") and path.endswith(LOGO_FILES) and url not in out:
+            out.append(url)
+    site = brand_site(brand, hint)
+    raw = fetch_page(f"https://{site}/") if site else None
+    if raw is not None:
+        parser = PageImages()
+        try:
+            parser.feed(raw.decode("utf-8", "replace"))
+        except (AssertionError, ValueError):
+            pass
+        out += [u for u in page_links(parser.meta + parser.icons, f"https://{site}/", icons=True) if u not in out]
+    return out
 
 
 def save_picture(src, out, kind):
@@ -1154,7 +1479,7 @@ def save_picture(src, out, kind):
     fmt = "png" if kind in PNG_TYPES else "jpeg"
     sips, ffmpeg = shutil.which("sips"), shutil.which("ffmpeg")
     if not sips and not ffmpeg:
-        raise ApiError(503, "Saving pictures needs a Mac (the sips tool) or ffmpeg.")
+        raise ApiError(503, "Saving images needs a Mac (the sips tool) or ffmpeg.")
     out.parent.mkdir(parents=True, exist_ok=True)
     work = out.with_name(f".{out.name}.part{out.suffix}")
     commands = []
@@ -1174,7 +1499,7 @@ def save_picture(src, out, kind):
             os.replace(work, out)
             return
         work.unlink(missing_ok=True)
-    raise ApiError(502, "That picture couldn't be saved.")
+    raise ApiError(502, "That image couldn't be saved.")
 
 
 # The AI tools the helper can use, in the order it looks for them
@@ -1183,7 +1508,7 @@ AI_NAMES = {"claude": "Claude", "codex": "ChatGPT", "copilot": "Copilot", "gemin
 # What each tool can do from the helper: search the web, read pictures and files, write files
 AI_CAN = {"claude": {"web", "read", "write"}, "codex": {"web", "read", "write"}, "copilot": {"read", "write"},
           "gemini": {"web", "read", "write"}}
-NEED_WORDS = {"web": "search the web", "read": "look at pictures", "write": "write files"}
+NEED_WORDS = {"web": "search the web", "read": "look at images", "write": "write files"}
 # The model each tool uses for a small, mid or strong request
 TIER_MODELS = {"claude": {"small": "haiku", "mid": "sonnet", "strong": "opus"},
                "copilot": {"small": "auto", "mid": "auto", "strong": "auto"},
@@ -1463,7 +1788,8 @@ TYPE_NOTES = {
     "theme": (" It is a theme tune category: give films or series whose main theme is well known, the title as the answer "
         "and what it is (film or TV series and year) as the hint, with no question text."),
     "still": (" It is a movie frame category: give films with a memorable, recognisable scene, well known at 200 and harder at 1000, "
-        "the film's title only as the answer and the release year as the hint, with no question text."),
+        "the film's title followed by its release year in brackets as the answer, for example \"Frozen (2013)\", "
+        "no hint, and no question text."),
     "logo": (" It is a logos category: give brands with a well-known logo, well known at 200 and harder at 1000. Prefer logos with a symbol "
         "or shape, since any lettering naming the brand will be covered. Give the brand name only as the answer and what the brand is "
         "as the hint (for example \"Oil company, Netherlands\"), with no question text."),
@@ -1596,19 +1922,28 @@ class App:
         return {"ok": True}
 
     def web_images(self, kind, title, context, seen=()):
-        """Picture links the AI helper finds on the web, leaving out the ones already shown."""
+        """Image links the AI helper finds on the web, directly or on pages the helper then reads, leaving out the ones already shown."""
         wants = IMAGE_WANTS[kind].format(a=title, context=context)
         seen = [u for u in seen if isinstance(u, str)][:100]
-        shown = ("\nThese pictures were already shown, so give none of them:\n" + "\n".join(seen)) if seen else ""
-        prompt = (f"TASK: images\nSearch the web for {wants}. Give direct links to image files (.jpg, .png or .webp), "
-                  f"not pages, at most 10.{shown}\nReply with JSON only, no other text, in exactly this shape:\n"
-                  '{"images": ["https://...", "https://..."]}')
-        text = run_ai(prompt, need=("web",), timeout=180, tier="small", effort="low", system=JSON_SYSTEM)
+        shown = ("\nThese images were already shown, so give none of them:\n" + "\n".join(seen)) if seen else ""
+        prompt = (f"TASK: images\nSearch the web for {wants}. Give {WEB_ASK} links in all: direct links to image files "
+                  f"(.jpg, .png or .webp) in \"images\", and links to web pages that show them (such as {PAGE_EXAMPLES[kind]}) "
+                  "in \"pages\". Copy every link exactly from a page you fetched; "
+                  f"never guess or build one.{shown}\nReply with JSON only, no other text, in exactly this shape:\n"
+                  '{"images": ["https://..."], "pages": ["https://..."]}')
+        text = run_ai(prompt, need=("web",), timeout=240, tier="mid", effort="medium", system=JSON_SYSTEM)
         try:
-            links = extract_json(text).get("images")
+            got = extract_json(text)
         except ValueError:
+            got = None
+        if not isinstance(got, dict) or not all(isinstance(got.get(k, []), list) for k in ("images", "pages")):
             raise ApiError(502, "The AI helper did not answer in the expected format. Please try again.")
-        return [u for u in links if isinstance(u, str) and u not in seen][:10] if isinstance(links, list) else []
+        web = lambda found: [u.strip() for u in found if isinstance(u, str) and urlparse(u.strip()).scheme in ("http", "https")][:20]
+        pages = web(got.get("pages") or [])
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            from_pages = list(pool.map(page_images, pages)) if pages else []
+        links = [svg_thumb(u) for u in web(got.get("images") or [])] + [u for found in from_pages for u in found]
+        return [u for u in dict.fromkeys(links) if u not in seen][:WEB_LINKS_MAX]
 
     def auto_picture(self, req):
         """Where the AI helper would crop a zoom photo, or cover the brand name on a logo; the fallback when the AI helper failed."""
@@ -1657,54 +1992,105 @@ class App:
         return {"cover": [b for b in map(_box, cover) if b][:8]}
 
     def find_images(self, req):
-        """Up to 6 working pictures for a question, from the one source asked for."""
+        """Up to 6 working images for a question, from the source asked for; web stills fall back to MovieStillsDB, then TMDB."""
         kind, title = req.get("type"), str(req.get("a") or "").strip()
-        year = re.search(r"\b\d{4}\b", str(req.get("h") or ""))
-        year = year.group() if year else ""
+        # A movie frame's year is in brackets after its title; older questions had it as the hint
+        title, year = film_title(title) if kind == "still" else (title, "")
+        if kind == "still" and not year:
+            year = re.search(r"\b\d{4}\b", str(req.get("h") or ""))
+            year = year.group() if year else ""
         hint = " ".join(str(req.get("h") or "").split())[:80]
         context = (f" ({year})" if year else "") if kind == "still" else (f" ({hint})" if hint else "")
         if kind not in PICTURE_TYPES or not title:
-            raise ApiError(400, "Say what kind of picture and what it shows.")
+            raise ApiError(400, "Say what kind of image and what it shows.")
         skip = {u for u in req.get("skip") or [] if isinstance(u, str)}
         seen = [u for u in req["seen"] if isinstance(u, str)][:100] if isinstance(req.get("seen"), list) else []
         source = req.get("source") if req.get("source") in ("msdb", "tmdb", "web") else "msdb"
-        links = []
+        rejected = []
+
+        def look(links):
+            fresh = [u for u in dict.fromkeys(links) if u not in skip and u not in seen]
+            return self.check_images(kind, fresh, rejected)
+
         if kind != "still":
             source = "web"
-            links = self.web_images(kind, title, context, seen)
+            # Logos are looked up without the AI helper first
+            images = look(logo_links(title, hint)) if kind == "logo" else ([], [])
+            if not images[0]:
+                images = look(self.web_images(kind, title, context, seen))
         elif source == "tmdb":
             key = self.tmdb_key()
             if not key:
                 raise ApiError(400, "Add a TMDB key in ⚙️ → 🔑 TMDB key to search TMDB.")
-            links = tmdb_stills(key, title, year)
+            images = look(tmdb_stills(key, title, year))
         elif source == "web":
-            links = self.web_images(kind, title, context, seen)
+            failed = None
+            try:
+                images = look(self.web_images(kind, title, context, seen))
+            except ApiError as err:
+                failed, images = err, ([], [])
+            key = self.tmdb_key()
+            fallbacks = [("msdb", lambda: self.msdb_links(title, year, skip))]
+            fallbacks += [("tmdb", lambda: tmdb_stills(key, title, year))] if key else []
+            for name, links in fallbacks:
+                if images[0]:
+                    break
+                try:
+                    images, source = look(links()), name
+                except ApiError:
+                    continue
+            if not images[0] and failed:
+                raise failed
         else:
-            # From the page the shown stills reach, past pages with nothing new, until a page lists nothing
-            film = msdb_film(title, year)
-            first = 1 + len(skip) // MSDB_PAGE_SIZE
-            for page in range(first, first + 4):
-                found, listed = msdb_stills(film, page)
-                if page == 1 and not found:
-                    raise ApiError(502, "MovieStillsDB has no frames for this film. Try the TMDB or Web tab.")
-                if not listed:
-                    break
-                links += found
-                if [u for u in found if u not in skip]:
-                    break
-        candidates = []
-        for url in links:
-            if url not in skip and url not in seen and url not in candidates:
-                candidates.append(url)
+            images = look(self.msdb_links(title, year, skip))
+            if not images[0] and rejected:
+                if any(temporary for _, _, temporary in rejected):
+                    raise ApiError(503, MSDB_BUSY, retry=True, after=MSDB_MAX_WAIT)
+                raise ApiError(502, MSDB_DOWN)
+        if not images[0]:
+            raise ApiError(502, no_images_message(rejected))
+        return {"images": images[0], "alpha": images[1], "source": source}
+
+    def msdb_links(self, title, year, skip):
+        """MovieStillsDB still links for a film, from the page the shown stills reach, past pages with nothing new."""
+        film = msdb_film(title, year)
+        first = 1 + len(skip) // MSDB_PAGE_SIZE
+        links = []
+        for page in range(first, first + MSDB_PAGES):
+            found, listed = msdb_stills(film, page)
+            if not listed:
+                break
+            links += found
+            if [u for u in found if u not in skip]:
+                break
+        if first == 1 and not links:
+            raise ApiError(502, "MovieStillsDB has no frames for this film. Try the TMDB or Web tab.")
+        return links
+
+    def check_images(self, kind, candidates, rejected):
+        """The candidates that load as usable images, in order, at most 6, and whether each is see-through.
+        Adds (link, reason, temporary) to rejected for each one left out."""
+
+        def reject(url, reason, temporary=False):
+            log_rejected(url, reason)
+            rejected.append((url, reason, temporary))
 
         def works(url):
             try:
                 path = cached_image(url)
-                if kind == "zoom" and zoom_too_small(path):
-                    return None
-                return has_alpha(path.read_bytes())
+                raw = path.read_bytes()
+            except ImageError as err:
+                return reject(url, err.reason, err.temporary)
             except (ApiError, OSError):
-                return None
+                return reject(url, "didn't load")
+            size = image_size(raw)
+            if kind == "zoom" and size and max(size) < ZOOM_MIN_SIDE:
+                return reject(url, "too small")
+            if kind == "logo" and size and max(size) < LOGO_MIN_SIDE:
+                return reject(url, "too small")
+            if kind != "logo" and len(raw) < IMAGE_MIN_BYTES:
+                return reject(url, "too small")
+            return has_alpha(raw)
 
         # At most 4 checks at a time, in order, until 6 have passed (silhouettes check them all)
         ok, running, todo = {}, {}, iter(range(len(candidates)))
@@ -1723,13 +2109,7 @@ class App:
         passed = [(c, ok[i]) for i, c in enumerate(candidates) if ok.get(i) is not None]
         if kind == "figure":
             passed = [p for p in passed if p[1]] + [p for p in passed if not p[1]]
-        images = [c for c, _ in passed][:6]
-        alpha = [a for _, a in passed][:6]
-        if not images and source == "msdb" and candidates:
-            raise ApiError(502, "MovieStillsDB didn't answer. Try the TMDB or Web tab.")
-        if not images:
-            raise ApiError(502, "No pictures found. Try again or paste a link.")
-        return {"images": images, "alpha": alpha, "source": source}
+        return [c for c, _ in passed][:6], [a for _, a in passed][:6]
 
     def save_set(self, data, sid=None):
         """Saves a set, and the clips of its song categories and the pictures of its picture categories next to it."""
@@ -1765,9 +2145,9 @@ class App:
         if missing:
             notes.append("No clip could be saved for " + ", ".join(missing) + ".")
         if no_picture:
-            notes.append("No picture could be saved for " + ", ".join(no_picture) + ".")
+            notes.append("No image could be saved for " + ", ".join(no_picture) + ".")
         if unchecked:
-            notes.append("Pictures not checked yet: " + ", ".join(unchecked) + ".")
+            notes.append("Images not checked yet: " + ", ".join(unchecked) + ".")
         if notes:
             out["note"] = " ".join(notes)
         return out
@@ -1830,7 +2210,7 @@ class App:
             if missing:
                 notes.append("No clip could be saved for " + ", ".join(missing) + ".")
             if no_picture:
-                notes.append("No picture could be saved for " + ", ".join(no_picture) + ".")
+                notes.append("No image could be saved for " + ", ".join(no_picture) + ".")
             if notes:
                 out["note"] = " ".join(notes)
         return out
@@ -2584,7 +2964,7 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ApiError(403, "missing X-Quiz header")
             path = cached_image(url, app.uploads)
             if (query.get("type") or [""])[0] == "zoom" and zoom_too_small(path):
-                raise ApiError(422, "That picture is too small to zoom into. Pick a larger one.")
+                raise ApiError(422, "That image is too small to zoom into. Pick a larger one.")
             return path
         if route == ("PUT", "tmdb-key"):
             return app.set_tmdb_key(self._body().get("key"))
@@ -2653,7 +3033,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._file(out, "audio/wav" if out.suffix == ".wav" else picture_type(out))
             self._json(200, out)
         except ApiError as err:
-            self._json(err.status, {"error": str(err)})
+            self._json(err.status, {"error": str(err), **err.extra})
         except Exception as err:  # Keep the helper running whatever happens
             self._json(500, {"error": f"Unexpected problem: {err}"})
 

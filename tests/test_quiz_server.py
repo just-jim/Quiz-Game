@@ -148,6 +148,8 @@ def fake_fetch(url, timeout, headers=None, **_):
 
 REAL_FETCH = qs.fetch
 qs.fetch = fake_fetch
+# MovieStillsDB's rate limit never makes the tests wait
+qs.MSDB_BUCKET = qs.TokenBucket(10 ** 6, 1, sleep=lambda s: None)
 
 
 def sample_set(name="Test Set"):
@@ -347,6 +349,14 @@ class DraftAppTests(unittest.TestCase):
         self.app.save_set({**draft_body("Half"), "draft": True})
         self.assertIn(qs.question_key({"q": "Q00?", "a": "A00"}), self.app.existing_keys())
         self.assertIn("Q00?", self.app.existing_note())
+
+    def test_draft_copy_of_a_saved_set_is_listed_with_its_set(self):
+        sid = self.app.save_set(sample_set("Done"))["id"]
+        body = {**draft_body("Done"), "draft": True, "editor": {"editId": sid, "step": "questions"}}
+        did = self.app.save_set(body)["id"]
+        listed = {x["id"]: x for x in self.app.store.list_sets()}
+        self.assertEqual(listed[did].get("editOf"), sid)
+        self.assertNotIn("editOf", listed[sid])
 
     def test_finish_draft_moves_it_to_its_name(self):
         sid = self.app.save_set({**draft_body(""), "draft": True})["id"]
@@ -768,6 +778,7 @@ class PictureTests(unittest.TestCase):
         MSDB["calls"].clear()
         MSDB["search"] = json.dumps(MSDB_SEARCH).encode()
         MSDB["pages"], MSDB["page_error"] = {}, None
+        qs.MSDB_FILMS.clear()
         TMDB["search"] = b'{"results": [{"id": 7}]}'
         TMDB["images"] = json.dumps({"backdrops": [
             {"file_path": "/small.jpg", "width": 1920}, {"file_path": "/big.jpg", "width": 3840}]}).encode()
@@ -809,6 +820,7 @@ class PictureTests(unittest.TestCase):
 
     def test_no_working_pictures_is_an_error(self):
         skip = [f"https://img.example/{n}.jpg" for n in "abc"]
+        MSDB["search"] = b"[]"
         with self.assertRaises(qs.ApiError) as ctx:
             self.app.find_images({"type": "still", "a": "Jaws", "skip": skip, "source": "web"})
         self.assertEqual(ctx.exception.status, 502)
@@ -829,13 +841,13 @@ class PictureTests(unittest.TestCase):
         for host in ("127.0.0.1", "10.1.2.3", "169.254.169.254", "192.168.1.1"):
             with self.assertRaises(qs.ApiError) as ctx:
                 REAL_FETCH(f"https://{host}/x.jpg", 5, limit=1000, public_only=True)
-            self.assertEqual(str(ctx.exception), "That picture couldn't be loaded.")
+            self.assertEqual(str(ctx.exception), "That image couldn't be loaded.")
         orig = qs.socket.getaddrinfo
         qs.socket.getaddrinfo = lambda host, port, *a, **k: [(2, 1, 6, "", ("127.0.0.1", 0))]
         try:
             with self.assertRaises(qs.ApiError) as ctx:
                 qs.check_public("https://sneaky.example/x.jpg")
-            self.assertEqual(str(ctx.exception), "That picture couldn't be loaded.")
+            self.assertEqual(str(ctx.exception), "That image couldn't be loaded.")
         finally:
             qs.socket.getaddrinfo = orig
 
@@ -857,7 +869,7 @@ class PictureTests(unittest.TestCase):
                 qs.cached_image("https://img.example/huge.jpg")
         finally:
             qs.fetch = orig
-        self.assertEqual(str(ctx.exception), "That picture couldn't be loaded.")
+        self.assertEqual(str(ctx.exception), "That image couldn't be loaded.")
 
     def test_the_key_file_is_private(self):
         self.app.set_tmdb_key("abc123")
@@ -889,7 +901,7 @@ class PictureTests(unittest.TestCase):
         data["categories"][1]["qs"][0]["img"] = {"url": "https://image.tmdb.org/t/p/original/dead.jpg", "was": "200.jpg", "checked": True}
         out = self.app.save_set(data, sid)
         self.assertEqual(path.read_bytes(), old)
-        self.assertIn("No picture could be saved for Film 0", out["note"])
+        self.assertIn("No image could be saved for Film 0", out["note"])
         img = self.app.store.get_set(sid)["categories"][1]["qs"][0]["img"]
         self.assertEqual((img["was"], img["url"]), ("200.jpg", "https://image.tmdb.org/t/p/original/dead.jpg"))
 
@@ -901,7 +913,7 @@ class PictureTests(unittest.TestCase):
         data = self.app.store.get_set(sid)
         data["categories"][1]["qs"][0]["img"] = {"url": "https://img.example/dead.png", "was": "200.png", "checked": True}
         out = self.app.save_set(data, sid)
-        self.assertIn("No picture could be saved for Brand 0", out["note"])
+        self.assertIn("No image could be saved for Brand 0", out["note"])
         img = self.app.store.get_set(sid)["categories"][1]["qs"][0]["img"]
         self.assertNotIn("file", img)
         self.assertNotIn("was", img)
@@ -1094,7 +1106,7 @@ class PictureTests(unittest.TestCase):
         handler.path = "/api/images/file?type=zoom&url=https%3A%2F%2Fimg.example%2Fb.jpg"
         with self.assertRaises(qs.ApiError) as ctx:
             handler._api("GET")
-        self.assertEqual((ctx.exception.status, str(ctx.exception)), (422, "That picture is too small to zoom into. Pick a larger one."))
+        self.assertEqual((ctx.exception.status, str(ctx.exception)), (422, "That image is too small to zoom into. Pick a larger one."))
         handler.path = "/api/images/file?url=https%3A%2F%2Fimg.example%2Fb.jpg"
         self.assertEqual(handler._api("GET").read_bytes(), STILL_JPEG)
 
@@ -1111,7 +1123,7 @@ class PictureTests(unittest.TestCase):
         data["categories"][1]["qs"][0]["img"] = {"url": "https://img.example/dead.jpg", "was": "200.jpg", "checked": True,
                                                  "crop": {"x": 0.1, "y": 0.1, "w": 0.5, "h": 0.4}}
         out = self.app.save_set(data, sid)
-        self.assertIn("No picture could be saved for Thing 0", out["note"])
+        self.assertIn("No image could be saved for Thing 0", out["note"])
         img = self.app.store.get_set(sid)["categories"][1]["qs"][0]["img"]
         self.assertNotIn("file", img)
         self.assertNotIn("was", img)
@@ -1128,7 +1140,7 @@ class PictureTests(unittest.TestCase):
         data = still_set()
         del data["categories"][1]["qs"][3]["img"]["checked"]
         out = self.app.save_set(data)
-        self.assertIn("Pictures not checked yet: Film 3", out["note"])
+        self.assertIn("Images not checked yet: Film 3", out["note"])
 
     def test_not_a_picture_is_refused(self):
         with self.assertRaises(qs.ApiError):
@@ -1163,7 +1175,7 @@ class PictureTests(unittest.TestCase):
         data = self.app.store.get_set(sid)
         data["categories"][1]["qs"][0] = {"a": "Other film", "img": {"url": "https://image.tmdb.org/t/p/original/dead.jpg", "file": "200.jpg", "checked": True}}
         out = self.app.save_set(data, sid)
-        self.assertIn("No picture could be saved for Other film", out["note"])
+        self.assertIn("No image could be saved for Other film", out["note"])
         q = self.app.store.get_set(sid)["categories"][1]["qs"][0]
         self.assertNotIn("file", q["img"])
         self.assertNotIn("was", q["img"])
@@ -1185,8 +1197,8 @@ class PictureTests(unittest.TestCase):
         data = still_set()
         del data["categories"][1]["qs"][2]["img"]
         out = self.app.save_set(data)
-        self.assertNotIn("No picture could be saved", out["note"])
-        self.assertIn("Pictures not checked yet: Film 2", out["note"])
+        self.assertNotIn("No image could be saved", out["note"])
+        self.assertIn("Images not checked yet: Film 2", out["note"])
 
     def test_the_key_file_is_not_served(self):
         (self.dir / "tmdb-key.txt").write_text("secret-key\n")
@@ -1251,6 +1263,7 @@ class PictureTests(unittest.TestCase):
         self.addCleanup(lambda: MSDB_ITEMS.__setitem__(slice(None), saved))
         for item in MSDB_ITEMS:
             item["category"] = {"name": "Poster"}
+        MSDB["pages"][2] = [{"preview": {"path": "https://www.moviestillsdb.com/i/500x/w/jaws-lg.jpg"}, "category": {"name": "Wallpaper"}}]
         with self.assertRaises(qs.ApiError) as e:
             self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})
         self.assertIn("MovieStillsDB has no frames for this film.", str(e.exception))
@@ -1440,11 +1453,11 @@ class PictureTests(unittest.TestCase):
         out = self.app.auto_picture({"type": "logo", "url": "https://img.example/a.jpg"})
         self.assertEqual(len(out["cover"]), 8)
 
-    def test_logo_search_sends_the_hint_and_asks_for_no_lettering(self):
+    def test_logo_search_sends_the_hint_and_allows_text(self):
         prompts = self.stub_claude()
         self.app.find_images({"type": "logo", "a": "Shell", "h": "Oil company,\n Dutch-British"})
-        self.assertIn('the logo of the brand "Shell" (Oil company, Dutch-British)', prompts[0])
-        self.assertIn("without the brand name written on it", prompts[0])
+        self.assertIn('the official logo of the brand "Shell" (Oil company, Dutch-British)', prompts[0])
+        self.assertIn("a clear photo or product shot showing it (text in the image is fine)", prompts[0])
 
     def test_still_search_still_sends_only_the_year(self):
         prompts = self.stub_claude()
@@ -1453,7 +1466,7 @@ class PictureTests(unittest.TestCase):
         self.assertNotIn("Spielberg", prompts[0])
 
     def test_link_checks_keep_the_candidates_order(self):
-        out = self.app.find_images({"type": "logo", "a": "Shell"})
+        out = self.app.find_images({"type": "figure", "a": "Shell"})
         self.assertEqual(out["images"], ["https://img.example/a.jpg", "https://img.example/b.jpg", "https://img.example/c.jpg"])
 
     def test_link_checks_stop_once_six_have_passed(self):
@@ -1537,14 +1550,14 @@ class ClaudeTests(unittest.TestCase):
         prompts = []
         self.app._ask = lambda task, body, shape, quality=None: prompts.append(body) or {"options": [{"a": "Jaws", "h": "1975", "points": 200}]}
         out = self.app.ai_suggestions({"category": {"name": "Films", "type": "still"}, "count": 1, "points": 200})["options"][0]
-        self.assertEqual((out["a"], out["h"]), ("Jaws", "1975"))
+        self.assertEqual((out["a"], out.get("h")), ("Jaws (1975)", None))
         self.assertNotIn("q", out)
         self.assertIn("movie frame", prompts[0].lower())
 
     def test_still_alternatives_need_no_q(self):
         self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Alien", "h": "1979"}]}
         out = self.app.ai_alternatives({"category": {"name": "Films", "type": "still"}, "points": 400})["options"]
-        self.assertEqual([(o["a"], o["h"]) for o in out], [("Alien", "1979")])
+        self.assertEqual([(o["a"], o.get("h")) for o in out], [("Alien (1979)", None)])
         self.assertTrue(all("q" not in o for o in out))
 
     def test_category_ideas_keep_at_most_three_typed_ideas(self):
@@ -2417,12 +2430,12 @@ class AiToolTests(unittest.TestCase):
         self.install("claude")
         self.assertEqual(self.app.status()["can"], ["read", "web", "write"])
 
-    def test_web_images_uses_the_small_tier(self):
+    def test_web_images_uses_the_mid_tier(self):
         self.install("claude")
         self.app.web_images("still", "Jaws", "")
         cmd = self.calls()[-1]
-        self.assertEqual(cmd[cmd.index("--model") + 1], "haiku")
-        self.assertEqual(cmd[cmd.index("--effort") + 1], "low")
+        self.assertEqual(cmd[cmd.index("--model") + 1], "sonnet")
+        self.assertEqual(cmd[cmd.index("--effort") + 1], "medium")
         self.assertEqual(cmd[cmd.index("--tools") + 1], "WebFetch,WebSearch")
         self.install("copilot")
         (self.bin / "claude").unlink()
@@ -2439,6 +2452,335 @@ class AiToolTests(unittest.TestCase):
         self.assertEqual(str(ctx.exception), "The AI helper did not answer in the expected format. Please try again.")
         source = (qs.ROOT / "quiz-server.py").read_text()
         self.assertNotRegex(source, r'ApiError\(\d+, f?"[^"]*Claude')
+
+
+def html_page(body):
+    return f"<html><head>{body}</head></html>".encode()
+
+
+class ImageSearchTests(unittest.TestCase):
+    """Web pages, logo lookups, MovieStillsDB limits and the reasons images are left out."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.app = qs.App(self.dir)
+        self.old_key_file = qs.TMDB_KEY_FILE
+        qs.TMDB_KEY_FILE = self.dir / "tmdb-key.txt"
+        MSDB["calls"].clear()
+        MSDB["search"] = json.dumps(MSDB_SEARCH).encode()
+        MSDB["pages"], MSDB["page_error"] = {}, None
+        qs.MSDB_FILMS.clear()
+        self.pages = {}
+        self.fetched = []
+
+        def fetch(url, timeout, headers=None, **kw):
+            self.fetched.append((url, headers or {}, kw))
+            if url in self.pages:
+                answer = self.pages[url]
+                if isinstance(answer, Exception):
+                    raise answer
+                return answer
+            return fake_fetch(url, timeout, headers, **kw)
+        patch = mock.patch.object(qs, "fetch", fetch)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def tearDown(self):
+        qs.TMDB_KEY_FILE = self.old_key_file
+        shutil.rmtree(self.dir)
+
+    def stub_ai(self, answer):
+        prompts = []
+        patch = mock.patch.object(qs, "run_ai", lambda prompt, *a, **k: prompts.append((prompt, k)) or json.dumps(answer))
+        patch.start()
+        self.addCleanup(patch.stop)
+        return prompts
+
+    def test_page_links_take_og_image_twitter_image_and_the_largest_srcset(self):
+        page = ('<meta property="og:image" content="/shots/og.jpg">'
+                '<meta name="twitter:image" content="https://cdn.example/tw.jpg">'
+                '<img src="/small.jpg" srcset="/s-400.jpg 400w, /s-1600.jpg 1600w, /s-800.jpg 800w">'
+                '<img src="/tiny.jpg" width="40" height="40">'
+                '<img src="/static/icon-share.png" width="600">'
+                '<img src="data:image/gif;base64,R0lGOD">'
+                '<img data-src="/lazy.jpg">'
+                '<img src="/big.jpg" width="1280" height="720">'
+                '<img src="/art.svg" width="900">')
+        links = qs.page_image_links(page, "https://site.example/post/1")
+        self.assertEqual(links, ["https://site.example/shots/og.jpg", "https://cdn.example/tw.jpg",
+                                 "https://site.example/s-1600.jpg", "https://site.example/big.jpg", "https://site.example/lazy.jpg"])
+
+    def test_web_images_reads_the_pages_the_ai_helper_gives(self):
+        prompts = self.stub_ai({"images": ["https://img.example/b.jpg"], "pages": ["https://film.example/frozen"]})
+        self.pages["https://film.example/frozen"] = html_page('<meta property="og:image" content="https://img.example/og.jpg">')
+        links = self.app.web_images("still", "Frozen", " (2013)")
+        self.assertEqual(links, ["https://img.example/b.jpg", "https://img.example/og.jpg"])
+        prompt, kw = prompts[0]
+        self.assertIn('"pages"', prompt)
+        self.assertIn("15 to 20", prompt)
+        self.assertIn("Copy every link exactly from a page you fetched", prompt)
+        self.assertEqual((kw["tier"], kw["effort"]), ("mid", "medium"))
+        page_fetch = next(f for f in self.fetched if f[0] == "https://film.example/frozen")
+        self.assertEqual(page_fetch[2], {"limit": qs.PAGE_MAX_BYTES, "public_only": True})
+        self.assertTrue(page_fetch[1]["User-Agent"].startswith("Mozilla/5.0"))
+
+    def test_web_images_refuses_the_wrong_shape(self):
+        for answer in ({"images": "https://img.example/a.jpg"}, {"images": [], "pages": {"a": 1}}, ["https://img.example/a.jpg"]):
+            self.stub_ai(answer)
+            with self.assertRaises(qs.ApiError) as ctx:
+                self.app.web_images("still", "Frozen", "")
+            self.assertEqual(ctx.exception.status, 502)
+
+    def test_a_page_that_fails_is_skipped(self):
+        self.stub_ai({"images": [], "pages": ["https://film.example/gone", "https://film.example/ok"]})
+        self.pages["https://film.example/gone"] = qs.ImageError("blocked address")
+        self.pages["https://film.example/ok"] = html_page('<meta property="og:image" content="https://img.example/c.jpg">')
+        with mock.patch("sys.stderr") as err:
+            self.assertEqual(self.app.web_images("zoom", "Paris", ""), ["https://img.example/c.jpg"])
+        self.assertIn("blocked address", "".join(str(c) for c in err.write.call_args_list))
+
+    def test_svg_links_become_png_thumbnails(self):
+        self.assertEqual(qs.svg_thumb("https://upload.wikimedia.org/wikipedia/commons/a/ab/Duracell_logo.svg"),
+                         "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Duracell_logo.svg/1024px-Duracell_logo.svg.png")
+        self.assertEqual(qs.svg_thumb("https://upload.wikimedia.org/wikipedia/en/3/3f/Logo.svg"),
+                         "https://upload.wikimedia.org/wikipedia/en/thumb/3/3f/Logo.svg/1024px-Logo.svg.png")
+        for url in ("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/X.svg/1024px-X.svg.png", "https://img.example/a.jpg"):
+            self.assertEqual(qs.svg_thumb(url), url)
+
+    def wiki(self, pages):
+        return json.dumps({"query": {"pages": pages}}).encode()
+
+    def test_logos_come_from_wikipedia_and_commons_before_the_ai_helper(self):
+        prompts = self.stub_ai({"images": ["https://img.example/a.jpg"]})
+        svg = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Duracell_logo.svg"
+        thumb = qs.svg_thumb(svg)
+        logo = make_png(600, 200)
+
+        def answer(url):
+            if url.startswith(qs.WIKIPEDIA_API):
+                return self.wiki({"1": {"title": "Duracell", "original": {"source": svg}}})
+            if url.startswith(qs.COMMONS_API):
+                return self.wiki({"5": {"index": 2, "imageinfo": [{"url": "https://upload.wikimedia.org/wikipedia/commons/1/12/B.pdf"}]},
+                                  "4": {"index": 1, "imageinfo": [{"url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Pack.jpg"}]}})
+            return logo
+        orig_fetch = qs.fetch
+        with mock.patch.object(qs, "fetch", lambda url, *a, **k: answer(url) if "wiki" in url else orig_fetch(url, *a, **k)):
+            self.assertEqual(qs.logo_links("Duracell"), [thumb, "https://upload.wikimedia.org/wikipedia/commons/c/cd/Pack.jpg"])
+            out = self.app.find_images({"type": "logo", "a": "Duracell"})
+        self.assertEqual(out["images"], [thumb, "https://upload.wikimedia.org/wikipedia/commons/c/cd/Pack.jpg"])
+        self.assertEqual(prompts, [])
+
+    def test_a_logo_lookup_falls_back_to_a_search_and_the_brand_site(self):
+        asked = []
+
+        def answer(url, *a, **k):
+            asked.append(url)
+            if url.startswith(qs.WIKIPEDIA_API):
+                if "titles=" in url:
+                    return self.wiki({"-1": {"title": "Acme", "missing": ""}})
+                return self.wiki([{"index": 1, "original": {"source": "https://upload.wikimedia.org/wikipedia/en/1/1a/Acme.png"}}])
+            if url.startswith(qs.COMMONS_API):
+                return b"not json"
+            if url == "https://acme.example/":
+                return html_page('<link rel="apple-touch-icon" href="/apple-touch-icon.png">'
+                                 '<meta property="og:image" content="https://acme.example/share.jpg">')
+            raise OSError("offline")
+        with mock.patch.object(qs, "fetch", answer):
+            links = qs.logo_links("Acme", "Maker of everything, acme.example")
+        self.assertTrue(any("generator=search" in u for u in asked))
+        self.assertEqual(links, ["https://upload.wikimedia.org/wikipedia/en/1/1a/Acme.png", "https://acme.example/share.jpg",
+                                 "https://acme.example/apple-touch-icon.png"])
+
+    def test_logos_may_be_small_files_but_need_a_200_pixel_side(self):
+        flat = lambda w, h: png_bytes(w, 2, [b"\x00" + b"\x00" * 3 * w] * h) + b"\x00" * 1500
+        self.pages["https://logo.example/wide.png"] = flat(400, 120)
+        self.pages["https://logo.example/small.png"] = flat(150, 150)
+        self.pages["https://logo.example/big-small.png"] = make_png(150, 120)
+        for name in ("wide", "small"):
+            self.assertLess(len(self.pages[f"https://logo.example/{name}.png"]), qs.IMAGE_MIN_BYTES)
+        rejected = []
+        with mock.patch("sys.stderr"):
+            out = self.app.check_images("logo", [f"https://logo.example/{n}.png" for n in ("wide", "small", "big-small")], rejected)
+        self.assertEqual(out[0], ["https://logo.example/wide.png"])
+        self.assertEqual(sorted(r[1] for r in rejected), ["too small", "too small"])
+        # Other kinds still need IMAGE_MIN_BYTES
+        rejected = []
+        with mock.patch("sys.stderr"):
+            self.assertEqual(self.app.check_images("still", ["https://logo.example/wide.png"], rejected)[0], [])
+        self.assertEqual(rejected[0][1], "too small")
+
+    def test_image_downloads_look_like_a_browser_with_a_referer(self):
+        qs.cached_image("https://img.example/referer-check.jpg")
+        url, headers, kw = self.fetched[-1]
+        self.assertTrue(headers["User-Agent"].startswith("Mozilla/5.0"))
+        self.assertEqual(headers["Referer"], "https://img.example/")
+
+    def test_rejected_links_are_counted_in_the_error(self):
+        from urllib.error import HTTPError
+        self.stub_ai({"images": ["https://img.example/x404.jpg", "https://img.example/page.html", "https://img.example/x403.jpg"]})
+        self.pages["https://img.example/x404.jpg"] = HTTPError("u", 404, "Not Found", {}, None)
+        self.pages["https://img.example/x403.jpg"] = HTTPError("u", 403, "Forbidden", {}, None)
+        with mock.patch("sys.stderr") as err, self.assertRaises(qs.ApiError) as ctx:
+            self.app.find_images({"type": "zoom", "a": "Paris"})
+        self.assertEqual(ctx.exception.status, 502)
+        self.assertEqual(str(ctx.exception), "No images found (3 tried: 2 didn't load, 1 not an image). Try again or paste an image URL.")
+        self.assertNotIn("retry", ctx.exception.extra)
+        logged = "".join(str(c) for c in err.write.call_args_list)
+        self.assertIn("HTTP 404", logged)
+        self.assertIn("not an image", logged)
+
+    def test_web_stills_fall_back_to_moviestillsdb_then_tmdb(self):
+        self.stub_ai({"images": [], "pages": []})
+        out = self.app.find_images({"type": "still", "a": "Jaws", "h": "1975", "source": "web"})
+        self.assertEqual(out["source"], "msdb")
+        self.assertTrue(out["images"][0].startswith("https://www.moviestillsdb.com/"))
+        MSDB["search"] = b"[]"
+        qs.MSDB_FILMS.clear()
+        self.app.set_tmdb_key("eyJ.test")
+        TMDB["search"] = b'{"results": [{"id": 7}]}'
+        TMDB["images"] = json.dumps({"backdrops": [{"file_path": "/big.jpg", "width": 3840}]}).encode()
+        out = self.app.find_images({"type": "still", "a": "Jaws", "source": "web"})
+        self.assertEqual((out["source"], out["images"]), ("tmdb", ["https://image.tmdb.org/t/p/w1280/big.jpg"]))
+
+    def test_a_failed_web_search_still_tries_moviestillsdb(self):
+        with mock.patch.object(qs, "run_ai", side_effect=qs.ApiError(502, "The AI helper did not answer.")):
+            out = self.app.find_images({"type": "still", "a": "Jaws", "source": "web"})
+        self.assertEqual(out["source"], "msdb")
+        MSDB["search"] = b"[]"
+        qs.MSDB_FILMS.clear()
+        with mock.patch.object(qs, "run_ai", side_effect=qs.ApiError(502, "The AI helper did not answer.")), \
+                self.assertRaises(qs.ApiError) as ctx:
+            self.app.find_images({"type": "still", "a": "Jaws", "source": "web"})
+        self.assertEqual(str(ctx.exception), "The AI helper did not answer.")
+
+    def test_the_search_bucket_makes_extra_requests_wait(self):
+        now, slept = [0.0], []
+        bucket = qs.TokenBucket(2, 60, clock=lambda: now[0], sleep=slept.append)
+        self.assertEqual((bucket.take(5), bucket.take(5)), (0, 0))
+        self.assertEqual(slept, [])
+        self.assertEqual(bucket.take(60), 0)
+        self.assertEqual(slept, [30.0])
+        # Too long a wait is given back instead of taken
+        self.assertEqual(bucket.take(5), 60.0)
+        now[0] = 120.0
+        self.assertEqual(bucket.take(5), 0)
+
+    def test_moviestillsdb_searches_go_through_the_bucket_and_are_kept(self):
+        taken = []
+        with mock.patch.object(qs, "MSDB_BUCKET", mock.Mock(take=lambda wait: taken.append(wait) or 0)):
+            self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})
+            self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})
+        self.assertEqual(taken, [qs.MSDB_MAX_WAIT])
+        self.assertEqual(len([u for u, _ in MSDB["calls"] if "/api/search" in u]), 1)
+
+    def test_a_full_bucket_answers_busy(self):
+        with mock.patch.object(qs, "MSDB_BUCKET", mock.Mock(take=lambda wait: 12.5)), self.assertRaises(qs.ApiError) as ctx:
+            qs.msdb_film("Jaws")
+        self.assertEqual((ctx.exception.status, ctx.exception.extra), (503, {"retry": True, "after": 13}))
+
+    def test_moviestillsdb_busy_answers_are_retried_after_a_wait(self):
+        from urllib.error import HTTPError
+        slept, answers = [], [HTTPError("u", 429, "busy", {"Retry-After": "2"}, None),
+                              HTTPError("u", 503, "down", {}, None), b"[]"]
+
+        def fetch(url, *a, **k):
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+        bucket = qs.TokenBucket(100, 60, sleep=slept.append)
+        with mock.patch.object(qs, "fetch", fetch), mock.patch.object(qs, "MSDB_BUCKET", bucket), mock.patch("sys.stderr"):
+            self.assertEqual(qs.msdb_get("/api/search?query=x", search=True), b"[]")
+        self.assertEqual(slept, [2.0, 2])
+
+    def test_moviestillsdb_gives_up_on_a_long_retry_after_or_after_two_retries(self):
+        from urllib.error import HTTPError
+        slept = []
+        bucket = qs.TokenBucket(100, 60, sleep=slept.append)
+        long_wait = HTTPError("u", 429, "busy", {"Retry-After": "90"}, None)
+        with mock.patch.object(qs, "fetch", mock.Mock(side_effect=long_wait)), mock.patch.object(qs, "MSDB_BUCKET", bucket), \
+                mock.patch("sys.stderr"), self.assertRaises(qs.ApiError) as ctx:
+            qs.msdb_get("/movies/x?page=1")
+        self.assertEqual((ctx.exception.status, str(ctx.exception), ctx.exception.extra),
+                         (503, "MovieStillsDB is busy. Trying again shortly.", {"retry": True, "after": 90}))
+        self.assertEqual(slept, [])
+        busy = mock.Mock(side_effect=HTTPError("u", 502, "bad", {}, None))
+        with mock.patch.object(qs, "fetch", busy), mock.patch.object(qs, "MSDB_BUCKET", bucket), \
+                mock.patch("sys.stderr"), self.assertRaises(qs.ApiError) as ctx:
+            qs.msdb_get("/movies/x?page=1")
+        self.assertEqual(busy.call_count, 3)
+        self.assertEqual(slept, [1, 2])
+        self.assertEqual(ctx.exception.status, 503)
+        with mock.patch.object(qs, "fetch", mock.Mock(side_effect=HTTPError("u", 404, "gone", {}, None))), \
+                self.assertRaises(qs.ApiError) as ctx:
+            qs.msdb_get("/movies/x?page=1")
+        self.assertEqual((ctx.exception.status, ctx.exception.extra), (502, {}))
+
+    def test_moviestillsdb_requests_run_two_at_a_time(self):
+        import threading
+        import time
+        live, most, lock = [0], [0], threading.Lock()
+
+        def fetch(url, *a, **k):
+            with lock:
+                live[0] += 1
+                most[0] = max(most[0], live[0])
+            time.sleep(0.02)
+            with lock:
+                live[0] -= 1
+            return msdb_page([])
+        with mock.patch.object(qs, "fetch", fetch):
+            threads = [threading.Thread(target=qs.msdb_stills, args=("/movies/x", n)) for n in range(6)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+        self.assertEqual(most[0], 2)
+
+    def test_temporary_image_failures_from_moviestillsdb_answer_503(self):
+        def busy(url):
+            raise qs.ImageError("HTTP 429", True)
+        with mock.patch.object(qs, "cached_image", busy), mock.patch("sys.stderr"), self.assertRaises(qs.ApiError) as ctx:
+            self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})
+        self.assertEqual((ctx.exception.status, ctx.exception.extra["retry"]), (503, True))
+
+    def test_moviestillsdb_keeps_paging_when_page_one_has_only_posters(self):
+        MSDB["pages"][1] = [{"preview": {"path": f"https://www.moviestillsdb.com/i/500x/p{i}/jaws-lg.jpg"},
+                             "category": {"name": "Poster"}} for i in range(3)]
+        out = self.app.find_images({"type": "still", "a": "Jaws", "h": "1975"})
+        self.assertEqual(out["images"], [f"https://www.moviestillsdb.com/i/500x/g{i}/jaws-lg.jpg" for i in range(4)])
+
+
+class NoCurlOnHttpErrorTests(unittest.TestCase):
+    """fetch only tries curl when Python couldn't reach the site."""
+
+    def test_an_http_error_is_not_asked_again_through_curl(self):
+        from urllib.error import HTTPError
+        run = mock.Mock()
+        failing = mock.Mock(open=mock.Mock(side_effect=HTTPError("u", 404, "Not Found", {}, None)))
+        with mock.patch.object(qs, "urlopen", side_effect=HTTPError("u", 429, "busy", {}, None)), \
+                mock.patch.object(qs, "build_opener", return_value=failing), \
+                mock.patch.object(qs, "check_public", lambda url: None), \
+                mock.patch.object(qs.shutil, "which", lambda name: "/usr/bin/curl"), \
+                mock.patch.object(qs.subprocess, "run", run):
+            with self.assertRaises(HTTPError) as ctx:
+                REAL_FETCH("https://img.example/a.jpg", 20, limit=1000, public_only=True)
+            self.assertEqual(ctx.exception.code, 404)
+            with self.assertRaises(HTTPError) as ctx:
+                REAL_FETCH("https://api.example/x", 20)
+            self.assertEqual(ctx.exception.code, 429)
+        run.assert_not_called()
+
+    def test_curl_sends_the_browser_agent_it_was_given(self):
+        calls = []
+        with mock.patch.object(qs, "urlopen", side_effect=OSError("ssl")), \
+                mock.patch.object(qs.shutil, "which", lambda name: "/usr/bin/curl"), \
+                mock.patch.object(qs.subprocess, "run", lambda cmd, **_: calls.append(cmd) or mock.Mock(returncode=0, stdout=b"x")):
+            REAL_FETCH("https://img.example/a.jpg", 20, qs.browser_headers("https://img.example/a.jpg"))
+        cmd = calls[0]
+        self.assertEqual(cmd[cmd.index("-A") + 1], qs.BROWSER_UA)
+        self.assertEqual(cmd[cmd.index("-H") + 1], "Referer: https://img.example/")
+        self.assertEqual(cmd.count("-H"), 1)
 
 
 if __name__ == "__main__":
@@ -2545,7 +2887,8 @@ class ContentRuleTests(unittest.TestCase):
         self.app.find_images({"type": "logo", "a": "Shell", "seen": many})
         self.assertIn("/s99.jpg", prompts[-1])
         self.assertNotIn("/s100.jpg", prompts[-1])
-        with self.assertRaises(qs.ApiError):
+        qs.MSDB_FILMS.clear()
+        with mock.patch.dict(MSDB, {"search": b"[]"}), self.assertRaises(qs.ApiError):
             self.app.find_images({"type": "still", "a": "Jaws", "source": "web", "seen": [*seen, "https://img.example/c.jpg"]})
 
     def folder_set(self, name, kind, folder):
@@ -2648,7 +2991,7 @@ class ContentRuleTests(unittest.TestCase):
             return real_cached(url, *a, **k)
         qs.cached_image = cached
         self.addCleanup(setattr, qs, "cached_image", real_cached)
-        self.assertEqual(self.app.copy_category(target, src2, 0)["note"], "No picture could be saved for B0.")
+        self.assertEqual(self.app.copy_category(target, src2, 0)["note"], "No image could be saved for B0.")
 
     def test_question_shape_keeps_alternatives_out_of_the_hint(self):
         self.assertNotIn("accepted alternatives", qs.question_shape(6))
@@ -2819,6 +3162,18 @@ class HttpTests(unittest.TestCase):
                 return res.status, json.loads(res.read())
         except urllib.error.HTTPError as err:
             return err.code, json.loads(err.read())
+
+    def test_a_busy_moviestillsdb_answers_503_with_retry(self):
+        from urllib.error import HTTPError
+        qs.MSDB_FILMS.clear()
+        busy = HTTPError(qs.MSDB + "/api/search", 429, "Too Many Requests", {"Retry-After": "60"}, None)
+        with mock.patch.dict(MSDB, {"search": busy}):
+            status, out = self.call("POST", "/api/images/find", {"type": "still", "a": "Jaws", "source": "msdb"})
+        self.assertEqual(status, 503)
+        self.assertEqual(out, {"error": "MovieStillsDB is busy. Trying again shortly.", "retry": True, "after": 60})
+        status, out = self.call("POST", "/api/images/find", {"type": "nothing", "a": "Jaws"})
+        self.assertEqual(status, 400)
+        self.assertNotIn("retry", out)
 
     def test_draft_over_http(self):
         status, out = self.call("POST", "/api/sets", {**draft_body("Http Draft"), "draft": True})
@@ -3228,3 +3583,26 @@ class HostCheckTests(unittest.TestCase):
             status, body = self.call(path)
             self.assertEqual(status, 404, path)
             self.assertNotIn(b"secret", body, path)
+
+
+class FilmAnswerTests(unittest.TestCase):
+    def test_year_from_the_hint_goes_after_the_title(self):
+        self.assertEqual(qs.film_answer("Frozen", "2013: Elsa builds her ice palace"), ("Frozen (2013)", None))
+
+    def test_answer_with_its_year_keeps_it_and_drops_the_old_year_hint(self):
+        self.assertEqual(qs.film_answer("Titanic (1997)", "1997, Jack and Rose"), ("Titanic (1997)", None))
+
+    def test_hint_without_a_year_stays(self):
+        self.assertEqual(qs.film_answer("Up", "the balloon house"), ("Up", "the balloon house"))
+
+    def test_clean_question_puts_the_year_in_the_title(self):
+        out = qs.clean_question({"a": "Psycho", "h": "1960, the shower scene"}, "still")
+        self.assertEqual(out["a"], "Psycho (1960)")
+        self.assertNotIn("h", out)
+
+    def test_other_picture_types_keep_their_hint(self):
+        self.assertEqual(qs.clean_question({"a": "Nike", "h": "1971"}, "logo").get("h"), "1971")
+
+    def test_film_title_splits_title_and_year(self):
+        self.assertEqual(qs.film_title("Mamma Mia! (2008)"), ("Mamma Mia!", "2008"))
+        self.assertEqual(qs.film_title("Mamma Mia!"), ("Mamma Mia!", ""))

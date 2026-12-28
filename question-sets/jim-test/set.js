@@ -7,8 +7,7 @@
       "media": "movie-stills",
       "qs": [
         {
-          "a": "Titanic",
-          "h": "1997, Jack and Rose at the bow",
+          "a": "Titanic (1997)",
           "img": {
             "url": "https://image.tmdb.org/t/p/w1280/wOFY2xA3D3VHi3G6DPtrXXhPrqQ.jpg",
             "file": "200.jpg",
@@ -16,8 +15,7 @@
           }
         },
         {
-          "a": "Psycho",
-          "h": "1960, the shower scene",
+          "a": "Psycho (1960)",
           "img": {
             "url": "https://www.moviestillsdb.com/i/500x/mxupyy48/psycho-lg.jpg",
             "file": "400.jpg",
@@ -25,8 +23,7 @@
           }
         },
         {
-          "a": "The Wizard of Oz",
-          "h": "1939, Dorothy on the yellow brick road",
+          "a": "The Wizard of Oz (1939)",
           "img": {
             "url": "https://www.moviestillsdb.com/i/500x/xjzddceg/the-wizard-of-oz-lg.jpg",
             "file": "600.jpg",
@@ -34,8 +31,7 @@
           }
         },
         {
-          "a": "The Shining",
-          "h": "1980, the twins in the hotel corridor",
+          "a": "The Shining (1980)",
           "img": {
             "url": "https://film-grab.com/wp-content/uploads/photo-gallery/10%20(1188).jpg",
             "file": "800.jpg",
@@ -43,8 +39,7 @@
           }
         },
         {
-          "a": "Amélie",
-          "h": "2001, accept Le Fabuleux Destin d'Amélie Poulain",
+          "a": "Amélie (2001)",
           "img": {
             "url": "https://film-grab.com/wp-content/uploads/photo-gallery/10%20(63).jpg",
             "file": "1000.jpg",
