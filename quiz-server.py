@@ -1314,7 +1314,7 @@ PAGE_EXAMPLES = {"still": "the film's page on FILMGRAB, ShotCafe, Screenmusings 
                  "logo": "Wikipedia, Wikimedia Commons or the brand's own site",
                  "zoom": "Wikipedia, Wikimedia Commons or official pages", "figure": "Fandom, Wikipedia or official pages"}
 # Most links the AI helper's web search is asked for and gives
-WEB_ASK, WEB_LINKS_MAX = "15 to 20", 40
+WEB_ASK, WEB_LINKS_MAX = "about 10", 40
 META_IMAGE_KEYS = ("og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src")
 # Words in a picture's link that mark it as page decoration
 PAGE_IMG_JUNK = re.compile(r"icon|sprite|avatar|emoji|spacer|pixel|blank|placeholder|badge", re.I)
@@ -1424,11 +1424,19 @@ def page_images(url):
 
 def wiki_pages(api, params):
     """The pages a Wikipedia or Wikimedia Commons query answers, in search order."""
-    try:
-        data = json.loads(fetch(f"{api}?{urlencode({'action': 'query', 'format': 'json', **params})}", 10))
-    except (ApiError, OSError, ValueError, http.client.InvalidURL):
-        log_rejected(api, "lookup didn't answer")
-        return []
+    url = f"{api}?{urlencode({'action': 'query', 'format': 'json', **params})}"
+    # A search that is briefly too busy is asked once more
+    for attempt in range(2):
+        try:
+            data = json.loads(fetch(url, 10))
+        except (ApiError, OSError, ValueError, http.client.InvalidURL):
+            log_rejected(api, "lookup didn't answer")
+            return []
+        busy = isinstance(data, dict) and "too-busy" in str((data.get("error") or {}).get("code", ""))
+        if not busy:
+            break
+        if attempt == 0:
+            time.sleep(1)
     pages = (data.get("query") or {}).get("pages") if isinstance(data, dict) else None
     pages = list(pages.values()) if isinstance(pages, dict) else pages if isinstance(pages, list) else []
     pages = [p for p in pages if isinstance(p, dict)]
@@ -1467,6 +1475,72 @@ def logo_links(brand, hint=""):
         except (AssertionError, ValueError):
             pass
         out += [u for u in page_links(parser.meta + parser.icons, f"https://{site}/", icons=True) if u not in out]
+    return out
+
+
+# Commons pictures are fetched at this width rather than their full size
+COMMONS_WIDTH = 1280
+
+
+# Picture files in Wikipedia articles that are page furniture, not pictures of the subject
+WIKI_FURNITURE = re.compile(r"(icon|logo|symbol|flag of|commons-|wiki|edit-|question book|ambox|padlock|portal|stub|map|locator|signature|coat of arms)", re.I)
+
+
+def photo_links(subject, kind):
+    """Zoom photo or silhouette links found without the AI helper: the pictures in the subject's Wikipedia article,
+    its main picture first, at COMMONS_WIDTH; only PNGs for silhouettes."""
+    params = {"prop": "pageimages|images", "piprop": "original", "imlimit": 40, "redirects": 1}
+    pages = [p for p in wiki_pages(WIKIPEDIA_API, {**params, "titles": subject}) if "missing" not in p]
+    if not pages:
+        pages = wiki_pages(WIKIPEDIA_API, {**params, "generator": "search", "gsrsearch": subject, "gsrlimit": 1})
+    links = [p["original"].get("source") for p in pages if isinstance(p.get("original"), dict)]
+    files = [i.get("title") for p in pages for i in p.get("images") or [] if isinstance(i, dict) and isinstance(i.get("title"), str)]
+    files = [f for f in files if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp")) and not WIKI_FURNITURE.search(f)][:20]
+    if files:
+        info = wiki_pages(WIKIPEDIA_API, {"titles": "|".join(files), "prop": "imageinfo", "iiprop": "url|size", "iiurlwidth": COMMONS_WIDTH})
+        links += [i.get("thumburl") or i.get("url") for p in info for i in p.get("imageinfo") or []
+                  if isinstance(i, dict) and (i.get("width") or 0) >= 400]
+    out = []
+    for url in links:
+        url = url.split("?")[0] if isinstance(url, str) else None
+        if url and url.startswith("https://") and urlparse(url).path.lower().endswith(LOGO_FILES) and url not in out:
+            out.append(url)
+    # A silhouette needs a see-through picture, so only PNGs are kept for it
+    return [u for u in out if urlparse(u).path.lower().endswith(".png")] if kind == "figure" else out
+
+DDG_URL = "https://duckduckgo.com/"
+# New DuckDuckGo results checked per search, and the shortest side kept for zoom photos
+DDG_KEEP, DDG_MIN_SIDE = 20, 400
+DDG_TERMS = {"logo": "{a} logo", "zoom": "{a}", "figure": "{a} transparent png"}
+
+
+def ddg_images(subject, kind, hint=""):
+    """Image links from DuckDuckGo's image search, best first; PNGs first for silhouettes."""
+    term = DDG_TERMS[kind].format(a=f"{subject} {hint}".strip() if kind == "logo" else subject)
+    # A browser name gets a robot check, so the helper's own name is sent
+    headers = {"Referer": DDG_URL}
+    try:
+        page = fetch(DDG_URL + "?" + urlencode({"q": term, "iax": "images", "ia": "images"}), 10, headers).decode("utf-8", "replace")
+        token = re.search(r"vqd=[\"']?([\d-]+)", page)
+        if not token:
+            log_rejected(DDG_URL, "no search token")
+            return []
+        query = {"l": "wt-wt", "o": "json", "q": term, "vqd": token.group(1), "f": ",,,,,", "p": "1"}
+        data = json.loads(fetch(DDG_URL + "i.js?" + urlencode(query), 10, headers))
+    except (ApiError, OSError, ValueError, http.client.InvalidURL):
+        log_rejected(DDG_URL, "image search didn't answer")
+        return []
+    results = data.get("results") if isinstance(data, dict) else None
+    if not isinstance(results, list):
+        log_rejected(DDG_URL, "image search asked for a robot check" if isinstance(data, dict) and "challenge" in data else "no results")
+    out = []
+    for r in results if isinstance(results, list) else []:
+        url = r.get("image") if isinstance(r, dict) else None
+        small = min(r.get("width") or 0, r.get("height") or 0) < DDG_MIN_SIDE if kind == "zoom" else False
+        if isinstance(url, str) and url.startswith("https://") and not small and url not in out:
+            out.append(url)
+    if kind == "figure":
+        out.sort(key=lambda u: ".png" not in u.lower())
     return out
 
 
@@ -1924,10 +1998,10 @@ class App:
         shown = ("\nThese images were already shown, so give none of them:\n" + "\n".join(seen)) if seen else ""
         prompt = (f"TASK: images\nSearch the web for {wants}. Give {WEB_ASK} links in all: direct links to image files "
                   f"(.jpg, .png or .webp) in \"images\", and links to web pages that show them (such as {PAGE_EXAMPLES[kind]}) "
-                  "in \"pages\". Copy every link exactly from a page you fetched; "
-                  f"never guess or build one.{shown}\nReply with JSON only, no other text, in exactly this shape:\n"
+                  "in \"pages\". Be quick: pages you already know may be given without opening them, since every link is checked "
+                  f"afterwards; copy image links exactly as you saw them.{shown}\nReply with JSON only, no other text, in exactly this shape:\n"
                   '{"images": ["https://..."], "pages": ["https://..."]}')
-        text = run_ai(prompt, need=("web",), timeout=240, tier="mid", effort="medium", system=JSON_SYSTEM)
+        text = run_ai(prompt, need=("web",), timeout=150, tier="small", effort="low", system=JSON_SYSTEM)
         try:
             got = extract_json(text)
         except ValueError:
@@ -2010,8 +2084,10 @@ class App:
 
         if kind != "still":
             source = "web"
-            # Logos are looked up without the AI helper first
-            images = look(logo_links(title, hint)) if kind == "logo" else ([], [])
+            # Logos, zoom photos and silhouettes are looked up without the AI helper first
+            images = look(ddg_images(title, kind, hint)[:len(seen) + len(skip) + DDG_KEEP])
+            if not images[0]:
+                images = look(logo_links(title, hint) if kind == "logo" else photo_links(title, kind))
             if not images[0]:
                 images = look(self.web_images(kind, title, context, seen))
         elif source == "tmdb":

@@ -2639,20 +2639,21 @@ function fillPictures() {
     .finally(() => { picBusy = false; if (ED === ed) { keepEditor(); picRender(); } pumpPictures(); });
   return changed;
 }
-// Searches for the open difficulty tab's suggestions that have no candidates yet, newest first.
-// Returns whether some got them at once.
+// Searches in the background for every image idea that has no candidates yet: the open tab's first,
+// then the open category's other points, then the other image categories. Returns whether some got them at once.
 function fillSuggestionPictures() {
   if (!HELPER || !btView()) return false;
-  const c = ED.tab || 0, cat = ED.cats[c], pt = ED.ptab || VALUES[0], ed = ED;
-  if (!isPictures(cat)) return false;
+  const open = ED.tab || 0, pt = ED.ptab || VALUES[0], ed = ED;
+  const order = [open, ...ED.cats.map((_, c) => c).filter((c) => c !== open)].filter((c) => isPictures(ED.cats[c]));
+  const ideas = order.flatMap((c) => [...suggState(c).list].sort((x, y) => (c === open && y.points === pt) - (c === open && x.points === pt)).map((o) => [ED.cats[c], o]));
   let changed = false;
-  for (const o of suggState(c).list) {
-    if (o.points !== pt || !o.a || picList(cat, o) || o.img) continue;
+  for (const [cat, o] of ideas) {
+    if (!o.a || picList(cat, o) || o.img) continue;
     const term = picTerm(cat, o);
     if (PIC_FOUND[term]) { setPicList(cat, o, '', PIC_FOUND[term].images); if (cat.type !== 'still') o.imgsFrom = PIC_FOUND[term].source; changed = true; continue; }
     if (PIC_FAIL[term] || PIC_RUN[term] || PIC_LATER[term]) continue;
     if (picFull()) break;
-    findPictures(cat, o).then((out) => { if (picTerm(cat, o) === term) { setPicList(cat, o, '', out.images); if (cat.type !== 'still') o.imgsFrom = out.source; } }).catch(() => { /* The row shows No picture */ })
+    findPictures(cat, o).then((out) => { if (picTerm(cat, o) === term) { setPicList(cat, o, '', out.images); if (cat.type !== 'still') o.imgsFrom = out.source; } }).catch(() => { /* The row shows No image */ })
       .finally(() => { if (ED === ed) { keepEditor(); picRender(); } pumpPictures(); });
   }
   return changed;

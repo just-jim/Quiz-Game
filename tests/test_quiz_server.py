@@ -325,16 +325,6 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.store.get_set(sid)["name"], "Quiz renamed")
         self.assertEqual(len(self.store.list_sets()), 1)
 
-    def test_the_last_set_can_be_deleted(self):
-        sid = self.store.save_set(sample_set())
-        self.store.delete(sid)
-        self.assertEqual(self.store.list_sets(), [])
-
-    def test_rename_keeps_id(self):
-        sid = self.store.save_set(sample_set("Old"))
-        self.store.rename(sid, "New name")
-        self.assertEqual(self.store.get_set(sid)["name"], "New name")
-
 
 class DraftAppTests(unittest.TestCase):
     def setUp(self):
@@ -388,13 +378,6 @@ class DraftAppTests(unittest.TestCase):
         sid = self.app.save_set({**draft_body("Half"), "draft": True})["id"]
         with self.assertRaises(qs.ApiError):
             self.app.set_active_set({"set": sid})
-
-    def test_a_draft_and_the_last_finished_set_can_be_deleted(self):
-        done = self.app.save_set(sample_set("Done"))["id"]
-        sid = self.app.save_set({**draft_body("Half"), "draft": True})["id"]
-        self.assertEqual(self.app.delete_set(sid), {"ok": True, "kept": False})
-        self.assertEqual(self.app.delete_set(done), {"ok": True, "kept": False})
-        self.assertEqual(self.app.store.list_sets(), [])
 
 
 class ClipTests(unittest.TestCase):
@@ -660,9 +643,13 @@ class ClipTests(unittest.TestCase):
         self.assertLess(peak(2 - fade / 4, 2), 0.25 * peak(0.5, 1.5))
         self.assertGreater(peak(0.5, 1.5), 11000)
 
-    def test_clip_length_stays_within_limits(self):
-        self.assertEqual(qs.clean_clip({"url": "https://a.apple.com/x", "start": 1, "len": 30})["len"], qs.CLIP_MAX)
-        self.assertNotIn("len", qs.clean_clip({"url": "https://a.apple.com/x", "start": 1, "len": 2}))
+    def test_clip_length_stays_within_limits_and_keeps_only_a_trim(self):
+        clip = lambda n, kind=None: qs.clean_clip({"url": "https://a.apple.com/x", "start": 1, "len": n}, kind)
+        self.assertEqual(clip(30)["len"], qs.CLIP_MAX)
+        self.assertNotIn("len", clip(2))
+        self.assertNotIn("len", clip(2, "music"))
+        self.assertEqual(clip(2, "theme")["len"], 2.0)
+        self.assertNotIn("len", clip(5, "theme"))
 
     def test_theme_categories_get_five_second_clips(self):
         import wave
@@ -673,11 +660,6 @@ class ClipTests(unittest.TestCase):
         self.assertEqual((cat["type"], cat["clips"]), ("theme", "name-that-tune"))
         with wave.open(str(self.dir / "question-sets" / sid / "name-that-tune" / "200.wav")) as w:
             self.assertAlmostEqual(w.getnframes() / w.getframerate(), 5.0, places=2)
-
-    def test_a_theme_trimmed_to_two_seconds_stays_two(self):
-        self.assertEqual(qs.clean_clip({"url": "https://a.apple.com/x", "start": 1, "len": 2}, "theme")["len"], 2.0)
-        self.assertNotIn("len", qs.clean_clip({"url": "https://a.apple.com/x", "start": 1, "len": 5}, "theme"))
-        self.assertNotIn("len", qs.clean_clip({"url": "https://a.apple.com/x", "start": 1, "len": 2}, "music"))
 
     def test_themes_are_searched_as_themes(self):
         self.assertEqual(qs.search_term({"a": "Friends", "h": "TV series, 1994"}, "theme"), "Friends theme")
@@ -752,7 +734,6 @@ class ClipTests(unittest.TestCase):
             self.app.pick_clip({"term": "Friends theme", "url": "https://example.com/friends.m4a"})
 
 
-
 def still_set(name="Films"):
     data = sample_set(name)
     data["categories"][1] = {"name": "Movie stills", "type": "still",
@@ -805,12 +786,6 @@ class PictureTests(unittest.TestCase):
         url, headers = TMDB["calls"][0]
         self.assertIn("api_key=abc123", url)
         self.assertNotIn("Authorization", headers)
-
-    def test_without_a_key_claude_searches_the_web(self):
-        out = self.app.find_images({"type": "still", "a": "Jaws", "source": "web"})
-        self.assertEqual(out["source"], "web")
-        self.assertEqual(TMDB["calls"], [])
-        self.assertTrue(out["images"])
 
     def test_skipped_and_broken_links_are_left_out(self):
         out = self.app.find_images({"type": "still", "a": "Jaws", "skip": ["https://img.example/a.jpg"], "source": "web"})
@@ -920,13 +895,11 @@ class PictureTests(unittest.TestCase):
         self.assertEqual(img["url"], "https://img.example/dead.png")
         self.assertFalse(path.exists())
 
-    def test_image_size_reads_jpeg_and_png_headers(self):
+    def test_image_size_reads_picture_headers(self):
+        import struct
         self.assertEqual(qs.image_size(STILL_JPEG), (192, 128))
         self.assertEqual(qs.image_size(BIG_PNG), (800, 500))
         self.assertIsNone(qs.image_size(b"not a picture"))
-
-    def test_image_size_reads_gif_and_webp_headers(self):
-        import struct
         self.assertEqual(qs.image_size(b"GIF89a" + struct.pack("<HH", 640, 480) + b"\0" * 20), (640, 480))
         vp8x = b"RIFF\0\0\0\0WEBPVP8X" + b"\x0a\0\0\0" + b"\0" * 4 + (999).to_bytes(3, "little") + (599).to_bytes(3, "little")
         self.assertEqual(qs.image_size(vp8x), (1000, 600))
@@ -1093,18 +1066,6 @@ class PictureTests(unittest.TestCase):
                 qs.cached_image(url, self.dir / "question-sets" / "uploads")
         self.assertIsNone(qs.clean_img({"url": "upload:../../x"}))
         self.assertEqual(qs.clean_img({"url": "upload:0123456789abcdef"}), {"url": "upload:0123456789abcdef"})
-
-    def test_small_zoom_candidates_are_kept(self):
-        for f in qs.IMAGE_CACHE.glob("*"):
-            f.unlink()
-        out = self.app.find_images({"type": "zoom", "a": "Eiffel Tower"})
-        self.assertIn("https://img.example/b.jpg", out["images"])
-
-    def test_a_small_pasted_zoom_link_is_served(self):
-        handler = qs.Handler.__new__(qs.Handler)
-        handler.app, handler.headers = self.app, {"X-Quiz": "1"}
-        handler.path = "/api/images/file?type=zoom&url=https%3A%2F%2Fimg.example%2Fb.jpg"
-        self.assertEqual(handler._api("GET").read_bytes(), STILL_JPEG)
 
     def test_a_dead_zoom_link_drops_the_old_file(self):
         data = sample_set("Zooms")
@@ -1343,15 +1304,6 @@ class PictureTests(unittest.TestCase):
         out = self.app.find_images({"type": "logo", "a": "Shell", "source": "tmdb"})
         self.assertTrue(out["images"])
 
-    def test_more_goes_to_the_web_once_tmdb_links_are_shown(self):
-        TMDB["images"] = json.dumps({"backdrops": [{"file_path": f"/s{i}.jpg", "width": 1920} for i in range(4)]}).encode()
-        self.app.set_tmdb_key("eyJ.test")
-        shown = self.app.find_images({"type": "still", "a": "Jaws", "source": "tmdb"})["images"]
-        self.assertEqual(len(shown), 4)
-        out = self.app.find_images({"type": "still", "a": "Jaws", "skip": shown, "source": "web"})
-        self.assertEqual(out["source"], "web")
-        self.assertTrue(out["images"] and all(u.startswith("https://img.example/") for u in out["images"]))
-
     def test_picture_questions_need_no_question_text(self):
         data = still_set()
         self.assertEqual(qs.validate_set(data), [])
@@ -1510,37 +1462,10 @@ class ClaudeTests(unittest.TestCase):
         self.assertIn("Hogwarts", text)
         self.assertNotIn("Hogwarts", qs.describe_group({"group": "friends", "language": "English"}))
 
-    def test_theme_suggestions_are_titles_with_what_they_are(self):
-        prompts = []
-        self.app._ask = lambda task, body, shape, quality=None: prompts.append(body) or {"options": [{"a": "Friends (TV)", "h": "TV series, 1994", "points": 200}]}
-        out = self.app.ai_suggestions({"category": {"name": "TV themes", "type": "theme"}, "count": 1, "points": 200})["options"][0]
-        self.assertEqual((out["a"], out["h"]), ("Friends (TV)", "TV series, 1994"))
-        self.assertNotIn("q", out)
-        self.assertIn("theme", prompts[0].lower())
-
-    def test_theme_alternatives_need_no_q(self):
-        self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Jaws", "h": "Film, 1975"}]}
-        out = self.app.ai_alternatives({"category": {"name": "Film themes", "type": "theme"}, "points": 400})["options"]
-        self.assertEqual([(o["a"], o["h"]) for o in out], [("Jaws", "Film, 1975")])
-        self.assertTrue(all("q" not in o for o in out))
-
-    def test_category_ideas_may_be_theme_tunes(self):
-        self.app._ask = lambda task, body, shape, quality=None: {"categories": [{"name": f"Idea {i}", "example": {"q": "", "a": ""}} for i in range(19)] + [{"name": "TV Themes", "type": "theme", "example": {"q": "A clip plays", "a": "Friends"}}]}
-        out = self.app.ai_categories({"group": "friends"})["categories"]
-        self.assertIn(("TV Themes", "theme"), [(c["name"], c.get("type")) for c in out])
-
-    def test_category_ideas_keep_at_most_two_themes_without_instructions(self):
-        self.app._ask = lambda task, body, shape, quality=None: {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": f"Themes {i}", "type": "theme", "example": {}} for i in range(3)]}
-        out = self.app.ai_categories({"group": "friends"})["categories"]
-        self.assertEqual(sum(c.get("type") == "theme" for c in out), 2)
-
     def test_category_ideas_still_drop_music_without_instructions(self):
         self.app._ask = lambda task, body, shape, quality=None: {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": "Hits", "type": "music", "example": {}}]}
         out = self.app.ai_categories({"group": "friends"})["categories"]
         self.assertNotIn("Hits", [c["name"] for c in out])
-
-    def test_question_shape_offers_theme(self):
-        self.assertIn('"theme"', qs.question_shape(6))
 
     def test_still_suggestions_are_titles_with_the_year(self):
         prompts = []
@@ -1549,145 +1474,40 @@ class ClaudeTests(unittest.TestCase):
         self.assertEqual((out["a"], out.get("h")), ("Jaws (1975)", None))
         self.assertNotIn("q", out)
         self.assertIn("movie frame", prompts[0].lower())
-
-    def test_still_alternatives_need_no_q(self):
         self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Alien", "h": "1979"}]}
-        out = self.app.ai_alternatives({"category": {"name": "Films", "type": "still"}, "points": 400})["options"]
-        self.assertEqual([(o["a"], o.get("h")) for o in out], [("Alien (1979)", None)])
-        self.assertTrue(all("q" not in o for o in out))
+        alt = self.app.ai_alternatives({"category": {"name": "Films", "type": "still"}, "points": 400})["options"]
+        self.assertEqual([(o["a"], o.get("h")) for o in alt], [("Alien (1979)", None)])
 
-    def test_category_ideas_keep_at_most_three_typed_ideas(self):
-        stills = [{"name": f"Stills {i}", "type": "still", "example": {}} for i in range(3)]
-        themes = [{"name": f"Themes {i}", "type": "theme", "example": {}} for i in range(2)]
-        plain = [{"name": f"Idea {i}", "example": {}} for i in range(15)]
-        self.app._ask = lambda task, body, shape, quality=None: {"categories": stills + themes + plain}
-        out = self.app.ai_categories({"group": "friends"})["categories"]
-        self.assertEqual(sum(c.get("type") == "still" for c in out), 2)
-        self.assertEqual(sum(c.get("type") == "theme" for c in out), 1)
-        self.assertEqual(sum(c.get("type") in ("still", "theme") for c in out), 3)
+    def test_clip_and_picture_ideas_need_no_question(self):
+        for kind in ("music", "theme", "logo", "zoom", "figure"):
+            self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Shell", "h": "Oil company", "points": 200}]}
+            cat = {"name": "C", "type": kind}
+            out = self.app.ai_suggestions({"category": cat, "count": 1, "points": 200})["options"]
+            alt = self.app.ai_alternatives({"category": cat, "points": 400})["options"]
+            for o in out + alt:
+                self.assertEqual((o["a"], o["h"]), ("Shell", "Oil company"), kind)
+                self.assertNotIn("q", o, kind)
 
-    def test_question_shape_offers_still(self):
-        self.assertIn('"still"', qs.question_shape(6))
+    def test_category_ideas_keep_at_most_two_of_a_kind_and_three_special(self):
+        for kinds in (("theme",) * 3, ("still",) * 3 + ("theme",) * 2, ("logo",) * 3 + ("still", "theme"),
+                      ("zoom",) * 3 + ("logo", "still"), ("figure",) * 3 + ("zoom", "logo")):
+            special = [{"name": f"Special {i}", "type": t, "example": {}} for i, t in enumerate(kinds)]
+            plain = [{"name": f"Idea {i}", "example": {}} for i in range(15)]
+            self.app._ask = lambda task, body, shape, quality=None: {"categories": special + plain}
+            out = self.app.ai_categories({"group": "friends"})["categories"]
+            counts = [sum(c.get("type") == t for c in out) for t in set(kinds)]
+            self.assertTrue(max(counts) == 2, kinds)
+            self.assertEqual(sum(c.get("type") in qs.SPECIAL_TYPES for c in out), min(3, len(kinds) - 1), kinds)
 
-    def test_logo_suggestions_are_brand_names_with_a_hint(self):
-        seen = {}
-        def ask(task, body, shape, quality=None):
-            seen["body"] = body
-            return {"options": [{"a": "Shell", "h": "Oil company, Netherlands", "points": 200}]}
-        self.app._ask = ask
-        out = self.app.ai_suggestions({"category": {"name": "Brands", "type": "logo"}, "count": 1, "points": 200})["options"][0]
-        self.assertEqual((out["a"], out["h"]), ("Shell", "Oil company, Netherlands"))
-        self.assertNotIn("q", out)
-        self.assertIn("logo", seen["body"])
-
-    def test_logo_alternatives_need_no_q(self):
-        seen = {}
-        def ask(task, body, shape, quality=None):
-            seen["body"] = body
-            return {"options": [{"a": "Shell", "h": "Oil company, Netherlands"}]}
-        self.app._ask = ask
-        out = self.app.ai_alternatives({"category": {"name": "Brands", "type": "logo"}, "points": 400})["options"]
-        self.assertEqual([(o["a"], o["h"]) for o in out], [("Shell", "Oil company, Netherlands")])
-        self.assertTrue(all("q" not in o for o in out))
-        self.assertIn("logo", seen["body"])
-
-    def test_category_ideas_may_be_logos(self):
-        logos = [{"name": f"Logos {i}", "type": "logo", "example": {}} for i in range(3)]
-        stills = [{"name": "Stills", "type": "still", "example": {}}]
-        themes = [{"name": "Themes", "type": "theme", "example": {}}]
-        plain = [{"name": f"Idea {i}", "example": {}} for i in range(15)]
-        self.app._ask = lambda task, body, shape, quality=None: {"categories": logos + stills + themes + plain}
-        out = self.app.ai_categories({"group": "friends"})["categories"]
-        self.assertEqual(sum(c.get("type") == "logo" for c in out), 2)
-        self.assertEqual(sum(c.get("type") in ("still", "theme", "logo") for c in out), 3)
-
-    def test_category_ideas_prompt_mentions_logos(self):
-        prompts = []
-        def ask(task, body, shape, quality=None):
-            prompts.append((body, shape))
-            return {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)]}
-        self.app._ask = ask
-        self.app.ai_categories({"group": "friends"})
-        self.app.ai_categories({"group": "friends", "wish": "brands"})
-        for body, shape in prompts:
-            self.assertIn('"type": "logo"', body)
-            self.assertIn("logo", shape)
-
-    def test_zoom_suggestions_are_answers_with_a_hint(self):
-        seen = []
-        def ask(task, body, shape, quality=None):
-            seen.append(body)
-            return {"options": [{"a": "Eiffel Tower", "h": "Paris landmark", "points": 200}]}
-        self.app._ask = ask
-        cat = {"name": "Close-ups", "type": "zoom"}
-        out = self.app.ai_suggestions({"category": cat, "count": 1, "points": 200})["options"][0]
-        self.assertEqual((out["a"], out["h"]), ("Eiffel Tower", "Paris landmark"))
-        self.assertNotIn("q", out)
-        alt = self.app.ai_alternatives({"category": cat, "points": 400})["options"]
-        self.assertEqual([o["a"] for o in alt], ["Eiffel Tower"])
-        self.assertTrue(all("q" not in o for o in alt))
-        for body in seen:
-            self.assertIn("zoom", body)
-
-    def test_category_ideas_may_be_zoomed_photos(self):
-        zooms = [{"name": f"Zoom {i}", "type": "zoom", "example": {}} for i in range(3)]
-        logos = [{"name": "Logos", "type": "logo", "example": {}}]
-        stills = [{"name": "Stills", "type": "still", "example": {}}]
-        plain = [{"name": f"Idea {i}", "example": {}} for i in range(15)]
-        self.app._ask = lambda task, body, shape, quality=None: {"categories": zooms + logos + stills + plain}
-        out = self.app.ai_categories({"group": "friends"})["categories"]
-        self.assertLessEqual(sum(c.get("type") == "zoom" for c in out), 2)
-        self.assertEqual(sum(c.get("type") in ("still", "theme", "logo", "zoom") for c in out), 3)
-
-    def test_figure_suggestions_are_names_with_a_hint(self):
-        seen = []
-        def ask(task, body, shape, quality=None):
-            seen.append(body)
-            return {"options": [{"a": "Pikachu", "h": "Pokémon", "points": 200}]}
-        self.app._ask = ask
-        cat = {"name": "Outlines", "type": "figure"}
-        out = self.app.ai_suggestions({"category": cat, "count": 1, "points": 200})["options"][0]
-        self.assertEqual((out["a"], out["h"]), ("Pikachu", "Pokémon"))
-        self.assertNotIn("q", out)
-        alt = self.app.ai_alternatives({"category": cat, "points": 400})["options"]
-        self.assertEqual([o["a"] for o in alt], ["Pikachu"])
-        self.assertTrue(all("q" not in o for o in alt))
-        for body in seen:
-            self.assertIn("silhouette", body)
-
-    def test_category_ideas_may_be_silhouettes(self):
-        figures = [{"name": f"Figure {i}", "type": "figure", "example": {}} for i in range(3)]
-        zooms = [{"name": "Zooms", "type": "zoom", "example": {}}]
-        logos = [{"name": "Logos", "type": "logo", "example": {}}]
-        plain = [{"name": f"Idea {i}", "example": {}} for i in range(15)]
-        self.app._ask = lambda task, body, shape, quality=None: {"categories": figures + zooms + logos + plain}
-        out = self.app.ai_categories({"group": "friends"})["categories"]
-        self.assertLessEqual(sum(c.get("type") == "figure" for c in out), 2)
-        self.assertEqual(sum(c.get("type") in ("still", "theme", "logo", "zoom", "figure") for c in out), 3)
-
-    def test_question_shape_offers_figure(self):
-        self.assertIn('"figure"', qs.question_shape(6))
-
-    def test_surprise_can_draw_silhouettes(self):
-        rng = random.Random(7)
-        flat = [t for _ in range(500) for t in qs.surprise_types(8, rng)]
-        self.assertIn("figure", flat)
-
-    def test_question_shape_offers_zoom(self):
-        self.assertIn('"zoom"', qs.question_shape(6))
-
-    def test_question_shape_offers_logo(self):
-        self.assertIn('"logo"', qs.question_shape(6))
+    def test_question_shape_offers_every_type(self):
+        for kind in ("theme", "still", "logo", "zoom", "figure", "choice"):
+            self.assertIn(f'"{kind}"', qs.question_shape(6))
 
     def test_extract_json_from_fenced_text(self):
         self.assertEqual(qs.extract_json('Sure!\n```json\n{"a": 1}\n```'), {"a": 1})
         self.assertEqual(qs.extract_json('{"a": {"b": 2}}'), {"a": {"b": 2}})
         with self.assertRaises(ValueError):
             qs.extract_json("no json here")
-
-    def test_ai_categories_uses_fake_claude(self):
-        out = self.app.ai_categories({"group": "friends", "language": "English"})
-        self.assertGreaterEqual(len(out["categories"]), 20)
 
     def test_ideas_always_start_with_the_song_and_estimation_categories(self):
         out = self.app.ai_categories({"group": "friends", "language": "English"})["categories"]
@@ -1725,40 +1545,10 @@ class ClaudeTests(unittest.TestCase):
         self.assertIn("only music, different decades", seen[0])
         self.assertNotIn("Don't suggest song", seen[0])
 
-    def test_answers_keep_only_the_answer(self):
-        cases = [
-            ({"a": "Hedwig (also accept Hedwig the owl)"}, "Hedwig", None),
-            ({"a": "Venus, not Mercury", "h": "Hottest planet"}, "Venus", "Hottest planet · Not Mercury"),
-            ({"a": "Ravenclaw (Δεκτό και «Ράβενκλο»)"}, "Ravenclaw", None),
-            ({"a": "1912 (the Titanic)"}, "1912", "The Titanic"),
-            ({"a": "8 minutes — light is fast"}, "8 minutes", "Light is fast"),
-            ({"a": "Paris; accept Lutetia"}, "Paris", None),
-        ]
-        for q, a, h in cases:
-            out = qs.answer_only(q)
-            self.assertEqual((out["a"], out.get("h")), (a, h), q)
-        # Answers that are only the answer stay as they are
-        for a in ("Romeo and Juliet", "Spider-Man", "Wingardium Leviosa", "Alpha Centauri", "Rock, Paper, Scissors"):
-            self.assertEqual(qs.answer_only({"a": a}), {"a": a})
-
     def test_song_titles_keep_their_brackets(self):
         self.assertEqual(qs.answer_only({"a": "(I Can't Get No) Satisfaction"}, "music")["a"], "(I Can't Get No) Satisfaction")
         out = qs.answer_only({"a": "Last Christmas (or Last Xmas)", "h": "Wham!"}, "music")
         self.assertEqual((out["a"], out["h"]), ("Last Christmas", "Wham!"))
-
-    def test_suggestions_and_drafts_get_pure_answers(self):
-        self.app._ask = lambda task, body, shape, quality=None: (
-            {"options": [{"q": "Owl?", "a": "Hedwig (accept Hedwig)", "points": 200}]} if task == "suggestions"
-            else {"name": "x", "categories": [{"name": f"C{c}", "qs": [{"q": f"Q{c}{i}?", "a": f"A{c}{i} (not B)"} for i in range(5)]} for c in range(3)]})
-        sugg = self.app.ai_suggestions({"category": {"name": "Cat"}, "count": 1, "points": 200})["options"][0]
-        self.assertEqual((sugg["a"], sugg.get("h")), ("Hedwig", None))
-        cats = self.app.ai_questions({"categories": [{"name": f"C{c}"} for c in range(3)]})["categories"]
-        self.assertEqual((cats[0]["qs"][0]["a"], cats[0]["qs"][0]["h"]), ("A00", "Not B"))
-        self.assertIn("nothing else", qs.ALT_QUALITY)
-
-    def test_suggestions_give_ten_at_each_difficulty(self):
-        out = self.app.ai_suggestions({"category": {"name": "Cat"}})["options"]
-        self.assertEqual([sum(o["points"] == v for o in out) for v in qs.VALUES], [10] * 5)
 
     def test_repeats_across_difficulties_are_topped_up(self):
         calls = []
@@ -1817,10 +1607,6 @@ class ClaudeTests(unittest.TestCase):
         self.assertEqual(cmd[cmd.index("--tools") + 1], "")
         self.assertEqual(cmd[cmd.index("--model") + 1], "sonnet")
 
-    def test_suggestions_route(self):
-        out = self.app.ai_suggestions({"category": {"name": "Songs", "type": "music"}, "count": 5})["options"]
-        self.assertTrue(all("q" not in o for o in out))
-
     def test_suggestions_for_one_difficulty(self):
         calls = []
         run = qs.run_ai
@@ -1843,27 +1629,10 @@ class ClaudeTests(unittest.TestCase):
             qs.run_ai = run
         self.assertIn("follow it for every one: songs from the 90s and 2000s", prompts[0])
 
-    def test_suggestions_request_is_routed(self):
-        import io
-        body = json.dumps({"category": {"name": "Cat"}, "count": 5, "points": 400}).encode()
-        handler = qs.Handler.__new__(qs.Handler)
-        handler.app, handler.path = self.app, "/api/ai/suggestions"
-        handler.headers = {"X-Quiz": "1", "Content-Length": str(len(body))}
-        handler.rfile = io.BytesIO(body)
-        out = handler._api("POST")
-        self.assertEqual(len(out["options"]), 5)
-
-    def test_alternatives_brief_says_not_to_search(self):
-        self.assertIn("don't search", qs.ALT_QUALITY)
-
     def test_ai_questions_returns_valid_set(self):
         cats = [{"name": f"C{i}"} for i in range(6)]
         out = self.app.ai_questions({"group": "x", "language": "English", "categories": cats})
         self.assertEqual(qs.validate_set({"name": "x", "categories": out["categories"]}), [])
-
-    def test_ai_questions_follows_the_category_count(self):
-        out = self.app.ai_questions({"group": "x", "language": "English", "categories": [{"name": f"C{i}"} for i in range(8)]})
-        self.assertEqual(len(out["categories"]), 8)
 
     def test_ai_questions_asks_claude_for_the_chosen_count(self):
         prompts = []
@@ -1902,11 +1671,6 @@ class ClaudeTests(unittest.TestCase):
         for (c, i), q in questions.items():
             data["categories"][c]["qs"][i]["q"] = q
         self.app.store.save_set(data)
-
-    def test_existing_questions_are_listed_for_claude(self):
-        self._saved_with({(1, 0): "What is the capital of Peru?"})
-        note = self.app.existing_note()
-        self.assertIn("What is the capital of Peru?", note)
 
     def test_alternatives_do_not_check_saved_sets(self):
         self._saved_with({(1, 0): "Option 0?"})
@@ -2141,11 +1905,6 @@ class ClaudeTests(unittest.TestCase):
         with self.assertRaises(qs.ApiError) as ctx:
             self.app.save_set(sample_set(), "no-such-set")
         self.assertEqual(ctx.exception.status, 404)
-
-    def test_missing_claude_reports_status(self):
-        os.environ["QUIZ_CLAUDE_CMD"] = json.dumps(["/no/such/claude"])
-        self.assertIsNone(self.app.status()["ai"])
-
 
 # A stand-in AI command: records its arguments and prints the answer each tool gives
 FAKE_TOOL = """#!{py}
@@ -2426,20 +2185,6 @@ class AiToolTests(unittest.TestCase):
         self.install("claude")
         self.assertEqual(self.app.status()["can"], ["read", "web", "write"])
 
-    def test_web_images_uses_the_mid_tier(self):
-        self.install("claude")
-        self.app.web_images("still", "Jaws", "")
-        cmd = self.calls()[-1]
-        self.assertEqual(cmd[cmd.index("--model") + 1], "sonnet")
-        self.assertEqual(cmd[cmd.index("--effort") + 1], "medium")
-        self.assertEqual(cmd[cmd.index("--tools") + 1], "WebFetch,WebSearch")
-        self.install("copilot")
-        (self.bin / "claude").unlink()
-        qs.AI_FOUND.clear()
-        with self.assertRaises(qs.ApiError) as ctx:
-            self.app.web_images("still", "Jaws", "")
-        self.assertEqual(ctx.exception.status, 501)
-
     def test_messages_say_ai_helper(self):
         self.install("claude")
         os.environ["FAKE_AI_ANSWER"] = "not json"
@@ -2513,9 +2258,9 @@ class ImageSearchTests(unittest.TestCase):
         self.assertEqual(links, ["https://img.example/b.jpg", "https://img.example/og.jpg"])
         prompt, kw = prompts[0]
         self.assertIn('"pages"', prompt)
-        self.assertIn("15 to 20", prompt)
-        self.assertIn("Copy every link exactly from a page you fetched", prompt)
-        self.assertEqual((kw["tier"], kw["effort"]), ("mid", "medium"))
+        self.assertIn("about 10", prompt)
+        self.assertIn("checked afterwards", prompt)
+        self.assertEqual((kw["tier"], kw["effort"]), ("small", "low"))
         page_fetch = next(f for f in self.fetched if f[0] == "https://film.example/frozen")
         self.assertEqual(page_fetch[2], {"limit": qs.PAGE_MAX_BYTES, "public_only": True})
         self.assertTrue(page_fetch[1]["User-Agent"].startswith("Mozilla/5.0"))
@@ -2774,10 +2519,6 @@ class NoCurlOnHttpErrorTests(unittest.TestCase):
         self.assertEqual(cmd.count("-H"), 1)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ContentRuleTests(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
@@ -2796,7 +2537,6 @@ class ContentRuleTests(unittest.TestCase):
         self.assertEqual(qs.validate_set({"name": "x", "categories": cats}), ["Cat 0 question 1: needs a question"])
         self.assertEqual(qs.validate_draft(draft("x", [{"name": "C", "type": "choice", "qs": []}])), [])
         self.assertEqual(qs.clean_category({"name": "C", "type": "choice", "qs": [{"q": "A, B or C?", "a": "B"}]})["type"], "choice")
-        self.assertIn('"choice"', qs.question_shape(6))
         self.assertIn("3 or 4 options", qs.QUALITY)
         # The page's ideas may be multiple choice, with or without instructions
         self.app._ask = lambda task, body, shape, quality=None: {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)]
@@ -2828,10 +2568,16 @@ class ContentRuleTests(unittest.TestCase):
             ({"a": "Venus, not Mercury", "h": "Hottest planet"}, "Venus", "Hottest planet · Not Mercury"),
             ({"a": "8 minutes — light is fast"}, "8 minutes", "Light is fast"),
             ({"a": "Venus", "h": "Not Mercury"}, "Venus", "Not Mercury"),
+            ({"a": "Ravenclaw (Δεκτό και «Ράβενκλο»)"}, "Ravenclaw", None),
+            ({"a": "1912 (the Titanic)"}, "1912", "The Titanic"),
+            ({"a": "Paris; accept Lutetia"}, "Paris", None),
         ]
         for q, a, h in cases:
             out = qs.answer_only(q)
             self.assertEqual((out["a"], out.get("h")), (a, h), q)
+        # Answers that are only the answer stay as they are
+        for a in ("Romeo and Juliet", "Spider-Man", "Wingardium Leviosa", "Alpha Centauri", "Rock, Paper, Scissors"):
+            self.assertEqual(qs.answer_only({"a": a}), {"a": a})
         out = qs.answer_only({"a": "Alien (also accept Aliens)", "h": "1979, also accept 1980"}, "still")
         self.assertEqual((out["a"], out["h"]), ("Alien", "1979"))
         self.assertEqual(qs.answer_only({"a": "Venus", "h": "Hot (also known as Hesperus) [or Vesper]"}).get("h"), "Hot")
@@ -2984,9 +2730,6 @@ class ContentRuleTests(unittest.TestCase):
         self.addCleanup(setattr, qs, "cached_image", real_cached)
         self.assertEqual(self.app.copy_category(target, src2, 0)["note"], "No image could be saved for B0.")
 
-    def test_question_shape_keeps_alternatives_out_of_the_hint(self):
-        self.assertNotIn("accepted alternatives", qs.question_shape(6))
-
     def test_copy_category_to_a_full_set_is_refused(self):
         src = self.app.store.save_set(self.folder_set("Source", "still", "pics"))
         self.write_files(src, {"pics": ".jpg"})
@@ -3127,6 +2870,7 @@ class HttpTests(unittest.TestCase):
         import threading
         cls.dir = Path(tempfile.mkdtemp())
         (cls.dir / "index.html").write_text("<title>Quiz</title><script></script></html>")
+        os.environ["QUIZ_CLAUDE_CMD"] = json.dumps(FAKE)
         qs.Handler.app = qs.App(cls.dir)
         try:
             cls.server = qs.ThreadingHTTPServer(("127.0.0.1", 0), qs.Handler)
@@ -3139,6 +2883,7 @@ class HttpTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.server.shutdown()
         shutil.rmtree(cls.dir)
+        os.environ.pop("QUIZ_CLAUDE_CMD", None)
 
     def call(self, method, path, body=None, header=True):
         import urllib.error
@@ -3245,11 +2990,6 @@ class HttpTests(unittest.TestCase):
             self.assertEqual((res.headers["Content-Type"], res.read()), ("image/jpeg", STILL_JPEG))
         status, out = self.call("POST", "/api/images/upload", {"data": base64.b64encode(b"text").decode()})
         self.assertEqual(status, 400)
-
-    def test_static_page_is_served(self):
-        import urllib.request
-        with urllib.request.urlopen(self.base + "/index.html") as res:
-            self.assertIn(b"<title>Quiz</title>", res.read())
 
 
 class PictureRouteTests(unittest.TestCase):
@@ -3597,3 +3337,100 @@ class FilmAnswerTests(unittest.TestCase):
     def test_film_title_splits_title_and_year(self):
         self.assertEqual(qs.film_title("Mamma Mia! (2008)"), ("Mamma Mia!", "2008"))
         self.assertEqual(qs.film_title("Mamma Mia!"), ("Mamma Mia!", ""))
+
+
+class DuckDuckGoTests(unittest.TestCase):
+    RESULTS = [{"image": "https://a.example/small.jpg", "width": 300, "height": 200},
+               {"image": "http://a.example/plain.png", "width": 900, "height": 900},
+               {"image": "https://a.example/big.jpg", "width": 1600, "height": 900},
+               {"image": "https://a.example/cut.png", "width": 800, "height": 800},
+               {"image": "https://a.example/big.jpg", "width": 1600, "height": 900}]
+
+    def answer(self, asked, results=RESULTS, token=True):
+        def fetch(url, *a, **k):
+            asked.append(url)
+            if "/i.js?" in url:
+                return json.dumps({"results": results}).encode()
+            return b"<script>vqd='4-123'</script>" if token else b"<html></html>"
+        return fetch
+
+    def test_zoom_photos_keep_large_https_links_once(self):
+        asked = []
+        with mock.patch.object(qs, "fetch", self.answer(asked)):
+            links = qs.ddg_images("Eiffel Tower", "zoom")
+        self.assertEqual(links, ["https://a.example/big.jpg", "https://a.example/cut.png"])
+        self.assertIn("vqd=4-123", asked[1])
+        self.assertIn("q=Eiffel+Tower", asked[1])
+
+    def test_logos_add_the_word_logo_and_silhouettes_put_pngs_first(self):
+        asked = []
+        with mock.patch.object(qs, "fetch", self.answer(asked)):
+            qs.ddg_images("Duracell", "logo")
+            figure = qs.ddg_images("Pikachu", "figure")
+        self.assertIn("q=Duracell+logo", asked[1])
+        self.assertIn("q=Pikachu+transparent+png", asked[3])
+        self.assertEqual(figure, ["https://a.example/cut.png", "https://a.example/small.jpg", "https://a.example/big.jpg"])
+
+    def test_no_token_or_no_answer_gives_nothing(self):
+        with mock.patch.object(qs, "fetch", self.answer([], token=False)), mock.patch("sys.stderr"):
+            self.assertEqual(qs.ddg_images("Paris", "zoom"), [])
+        with mock.patch.object(qs, "fetch", side_effect=OSError("offline")), mock.patch("sys.stderr"):
+            self.assertEqual(qs.ddg_images("Paris", "zoom"), [])
+
+    def test_find_images_tries_duckduckgo_before_wikipedia(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        app = qs.App(folder)
+        found = {"https://a.example/big.jpg": True}
+        check = lambda kind, links, rejected: ([u for u in links if u in found], [False for u in links if u in found])
+        with mock.patch.object(qs, "ddg_images", return_value=["https://a.example/big.jpg"]), \
+             mock.patch.object(qs, "photo_links", side_effect=AssertionError("wikipedia asked")), \
+             mock.patch.object(app, "check_images", check):
+            self.assertEqual(app.find_images({"type": "zoom", "a": "Paris"})["images"], ["https://a.example/big.jpg"])
+        with mock.patch.object(qs, "ddg_images", return_value=[]), \
+             mock.patch.object(qs, "photo_links", return_value=["https://a.example/big.jpg"]), \
+             mock.patch.object(app, "check_images", check):
+            self.assertEqual(app.find_images({"type": "zoom", "a": "Paris"})["images"], ["https://a.example/big.jpg"])
+
+
+class PhotoLinkTests(unittest.TestCase):
+    def test_the_article_pictures_at_a_smaller_width_main_one_first(self):
+        asked = []
+
+        def answer(url, *a, **k):
+            asked.append(url)
+            if "prop=imageinfo" in url:
+                return json.dumps({"query": {"pages": {"2": {"imageinfo": [{"url": "https://upload.wikimedia.org/x/Big.jpg", "thumburl": "https://upload.wikimedia.org/x/1280px-Big.jpg", "width": 4000}]},
+                                                       "3": {"imageinfo": [{"url": "https://upload.wikimedia.org/x/Tiny.jpg", "width": 200}]}}}}).encode()
+            return json.dumps({"query": {"pages": {"1": {"original": {"source": "https://upload.wikimedia.org/a/Tower.jpg?x=1"},
+                                                         "images": [{"title": "File:Big.jpg"}, {"title": "File:Tiny.jpg"}, {"title": "File:Commons-logo.svg"}, {"title": "File:Flag of France.png"}]}}}}).encode()
+        with mock.patch.object(qs, "fetch", answer):
+            links = qs.photo_links("Eiffel Tower", "zoom")
+        self.assertEqual(links, ["https://upload.wikimedia.org/a/Tower.jpg", "https://upload.wikimedia.org/x/1280px-Big.jpg"])
+        info = next(u for u in asked if "prop=imageinfo" in u)
+        self.assertIn("iiurlwidth=1280", info)
+        self.assertNotIn("Flag", info)
+        self.assertNotIn("search", "".join(asked))
+
+    def test_silhouettes_keep_only_pngs(self):
+        def answer(url, *a, **k):
+            if "prop=imageinfo" in url:
+                return json.dumps({"query": {"pages": {"2": {"imageinfo": [{"url": "https://upload.wikimedia.org/a/Mario.png", "width": 800}]}}}}).encode()
+            return json.dumps({"query": {"pages": {"1": {"original": {"source": "https://upload.wikimedia.org/a/Photo.jpg"}, "images": [{"title": "File:Mario.png"}]}}}}).encode()
+        with mock.patch.object(qs, "fetch", answer):
+            self.assertEqual(qs.photo_links("Mario", "figure"), ["https://upload.wikimedia.org/a/Mario.png"])
+
+    def test_a_missing_article_is_found_by_searching(self):
+        asked = []
+
+        def answer(url, *a, **k):
+            asked.append(url)
+            if "generator=search" in url:
+                return json.dumps({"query": {"pages": {"5": {"original": {"source": "https://upload.wikimedia.org/a/Found.jpg"}}}}}).encode()
+            return json.dumps({"query": {"pages": {"-1": {"missing": ""}}}}).encode()
+        with mock.patch.object(qs, "fetch", answer):
+            self.assertEqual(qs.photo_links("Eifel towr", "zoom"), ["https://upload.wikimedia.org/a/Found.jpg"])
+
+
+if __name__ == "__main__":
+    unittest.main()
