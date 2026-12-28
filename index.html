@@ -585,7 +585,6 @@
   .ov-body { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; }
   .ov-fit { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3vh; }
   .ov-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .ov-actions .spacer { flex: 1; }
   /* Picture questions: the picture fills the room between the prompt and the timer */
   .ov-fit.pic { height: 100%; gap: 2vh; }
   .question.pic-q { font-size: clamp(24px, 3.2vw, 70px); max-width: none; }
@@ -850,7 +849,7 @@ function freshState(keep) {
     log: [], gameId: null,
     picker: 0, streak: 0, played: {},
     catCount, cats, squares: randomSquares(cats.length),
-    timer: keep ? keep.timer : 30, timerDefault: 30,
+    timer: keep ? keep.timer : 30,
     history: [], current: null,
     setId: ACTIVE ? ACTIVE.id : null,
   };
@@ -900,27 +899,19 @@ function useGameCats() {
   if (!catsFit(S.cats)) { S.cats = firstCats(S.phase === 'setup' ? clampCats(S.catCount || 6) : SET_CATS.length); }
   if (!S.catCount) S.catCount = S.cats.length;
   CATS = S.cats.map((i) => SET_CATS[i]);
-  // Games saved with the older power-ups keep their squares; setups get the new ones
-  if (!S.squares) {
-    S.squares = {};
-    if (S.phase !== 'setup') { (S.powerups || []).forEach((id) => { S.squares[id] = 'guess'; }); if (S.piggyback) S.squares[S.piggyback] = 'piggy'; }
-    else shufflePowerups();
-    delete S.powerups; delete S.piggyback;
-  }
+  if (!S.squares) shufflePowerups();
   const onBoard = (id) => +String(id).split('-')[0] < CATS.length;
   if (S.phase === 'setup' && !Object.keys(S.squares).every(onBoard)) shufflePowerups();
 }
 function shufflePowerups() { S.squares = randomSquares(); }
 
 let S = load() || freshState();
-// Move saves on the old 45-second default to 30
-if (S.timerDefault !== 30) { if (S.timer === 45) S.timer = 30; S.timerDefault = 30; }
 
-// Piggy-backs on a question as [{ by, from }]; games saved before allowed one, as copy
-const copiesOf = (q) => q.copies || (q.copy ? [q.copy] : []);
+// Piggy-backs on a question as [{ by, from }]
+const copiesOf = (q) => q.copies || [];
 const copyBy = (q, i) => copiesOf(q).find((x) => x.by === i);
-// Which power-up a square held: older questions say so with powerup and piggyFound
-const foundOf = (q) => q.found || (q.powerup ? 'guess' : q.piggyFound ? 'piggy' : null);
+// Which power-up a square held: older saved games say so with powerup
+const foundOf = (q) => q.found || (q.powerup ? 'guess' : null);
 // Better results rank higher, for a team that both copies and has a second guess
 const RESULT_RANK = { wrong: 0, blank: 1, only: 2, right: 3, artist: 4, exact: 5 };
 // A team on a Piggy-back gets the result of the team it copies, which may itself be copying;
@@ -946,13 +937,13 @@ const isRight = (res) => res === 'right' || res === 'artist' || res === 'exact';
 // The choosing bonus, except for a team copying with the Piggy-back
 const getsBonus = (q, i) => i === q.picker && !copyBy(q, i);
 // What a team scores on a question: Double points doubles the answer's points or loss, not the choosing bonus
-const teamPoints = (q, i, res, v, closest) => pointsFor(res, v, closest, false) * ((q.doubled || []).includes(i) ? 2 : 1) + (getsBonus(q, i) && isRight(res) ? BONUS : 0);
+const teamPoints = (q, i, res, v, closest) => pointsFor(res, v, closest) * ((q.doubled || []).includes(i) ? 2 : 1) + (getsBonus(q, i) && isRight(res) ? BONUS : 0);
 // Points a team gets for one result
-function pointsFor(res, v, closest, picked) {
+function pointsFor(res, v, closest) {
   if (res === 'only') return ARTIST_BONUS;
   if (res === 'wrong') return closest ? 0 : -penalty(v);
   if (!isRight(res)) return 0;
-  return v + (res === 'artist' ? ARTIST_BONUS : 0) + (res === 'exact' ? EXACT_BONUS : 0) + (picked ? BONUS : 0);
+  return v + (res === 'artist' ? ARTIST_BONUS : 0) + (res === 'exact' ? EXACT_BONUS : 0);
 }
 const snapshot = () => JSON.stringify({ ...S, history: [], current: null });
 const allPlayed = () => allIds().every((id) => S.played[id]);
@@ -989,7 +980,6 @@ const sound = {
     [784, 988, 1175, 1568].forEach((f, i) => bell(f, i * 0.1, i === 3 ? 1.4 : 0.5));
   },
   open() { tone(660, 0, 0.12, 'triangle', 0.15); tone(990, 0.08, 0.18, 'triangle', 0.15); },
-  tick() { tone(1200, 0, 0.06, 'square', 0.07); },
   // A tick every second: soft at first, stronger for the last 10, a double beep for the last 5
   countdown(n) {
     if (n <= 5) { tone(1568, 0, 0.09, 'square', 0.1); tone(1568, 0.14, 0.07, 'square', 0.07); tone(784, 0, 0.12, 'triangle', 0.06); }
@@ -1447,12 +1437,12 @@ async function autosave() {
         const out = await api('PUT', `sets/${ed.editId}`, body);
         note = out.note || '';
         // The saved clip files, so unchanged clips aren't cut again next time
-        if (out.set) { mergeSavedClips(ed, out.set); mergeSavedMedia(ed, out.set); }
+        if (out.set) mergeSaved(ed, out.set, body.categories);
       } else {
         const out = await saveSetLocally(ed.editId, body);
         if (out.downloaded) throw new Error('This browser can only download the set. Use Save to keep the changes.');
       }
-      keepStore(suggKey(ed.editId), suggToStore());
+      keepStore(suggKey(ed.editId), suggToStore(ed));
       // Changes made while saving are saved next
       ed.savedAs = editedSet(ed.name, ed.cats) === sent || mergedOnly(ed, sent) ? editedSet(ed.name, ed.cats) : sent;
       ed.suggSaved = suggSent;
@@ -1464,41 +1454,30 @@ async function autosave() {
   })();
   return AUTO.run;
 }
-// Copies the files the helper cut onto the editor's songs, matched by song since songs may have moved meanwhile.
-// A song whose file isn't confirmed loses the name, so the next save cuts it again.
-function mergeSavedClips(ed, saved) {
+// Which song a clip file belongs to and which question a picture file belongs to, as the helper keys them
+const songKey = (q, type) => (type === 'theme' ? `${q.a} theme` : `${q.a}|${q.h || ''}`).trim().toLowerCase();
+const picKey = (q) => String(q.a || '').trim().toLowerCase();
+// Copies the files the helper saved onto the editor's songs or pictures, matched by question since they may have moved meanwhile.
+// An item whose file isn't confirmed keeps the name only as was, so the next save makes it again.
+function mergeSaved(ed, saved, sentCats) {
   const names = new Set((saved.categories || []).map((cat) => cat.name));
+  const sentPics = new Set((sentCats || []).flatMap((cat) => (cat.qs || []).map((q) => q.img && q.img.url)).filter((url) => url && isDataPic(url)));
   (saved.categories || []).forEach((cat, c) => {
     // Matched by name, or by place when it was renamed meanwhile
     const mine = ed.cats.find((k) => k.name.trim() === cat.name) || (ed.cats[c] && !names.has(ed.cats[c].name.trim()) ? ed.cats[c] : null);
-    if (!mine || !isClips(cat) || mine.type !== cat.type) return;
-    if (cat.clips) mine.clips = cat.clips;
-    const files = new Map(cat.qs.filter((q) => q.clip && q.clip.file).map((q) => [songTerm(q, cat.type), q.clip]));
+    const clips = isClips(cat), field = clips ? 'clips' : 'media', item = clips ? 'clip' : 'img', key = clips ? (q) => songKey(q, cat.type) : picKey;
+    if (!mine || !(clips || isPictures(cat)) || mine.type !== cat.type) return;
+    if (cat[field]) mine[field] = cat[field]; else delete mine[field];
+    const files = new Map(cat.qs.filter((q) => q[item]).map((q) => [key(q), q[item]]));
     mine.qs.forEach((m) => {
-      if (!m.clip) return;
-      const a = files.get(songTerm(m, cat.type)), b = m.clip;
-      if (a && (a.url || '') === (b.url || '') && (b.start == null || (a.start || 0) === (b.start || 0)) && (a.len || 0) === (b.len || 0)) {
-        m.clip = { ...b, ...(a.start != null ? { start: a.start } : {}), file: a.file }; delete m.clip.was;
-      } else if (b.file || b.was) {
-        m.clip = { ...b }; delete m.clip.file; delete m.clip.was;
-      }
-    });
-  });
-}
-// Copies the pictures the helper saved onto the editor's questions, matched by answer like the helper does
-function mergeSavedMedia(ed, saved) {
-  const names = new Set((saved.categories || []).map((cat) => cat.name));
-  const key = (q) => String(q.a || '').trim().toLowerCase();
-  (saved.categories || []).forEach((cat, c) => {
-    const mine = ed.cats.find((k) => k.name.trim() === cat.name) || (ed.cats[c] && !names.has(ed.cats[c].name.trim()) ? ed.cats[c] : null);
-    if (!mine || !isPictures(cat) || mine.type !== cat.type) return;
-    if (cat.media) mine.media = cat.media; else delete mine.media;
-    const files = new Map(cat.qs.filter((q) => q.img).map((q) => [key(q), q.img]));
-    mine.qs.forEach((m) => {
-      const a = files.get(key(m)), b = m.img;
-      if (!a || !b || (a.url || '') !== (b.url || '')) return;
-      m.img = { ...b }; delete m.img.file; delete m.img.was;
-      if (a.file) m.img.file = a.file; else if (a.was) m.img.was = a.was;
+      const a = files.get(key(m)), b = m[item];
+      if (!b) return;
+      // A picture from this computer comes back as the upload the helper made of it
+      const upload = !clips && a && isUploadPic(a.url || '') && sentPics.has(b.url);
+      const same = a && ((a.url || '') === (b.url || '') || upload) && (!clips || ((b.start == null || (a.start || 0) === (b.start || 0)) && (a.len || 0) === (b.len || 0)));
+      if (!same) { if (b.file) { m[item] = { ...b, was: b.file }; delete m[item].file; } return; }
+      m[item] = { ...b, ...(clips && a.start != null ? { start: a.start } : {}), ...(upload ? { url: a.url } : {}) }; delete m[item].file; delete m[item].was;
+      if (a.file) m[item].file = a.file; else if (a.was) m[item].was = a.was;
     });
   });
 }
@@ -3926,7 +3905,7 @@ function finishQuestion() {
     S.streak++;
     if (S.streak >= MAX_STREAK) {
       S.picker = nextTeam(prevPicker); S.streak = 0;
-      msg = `3 in a row! ${S.teams[S.picker].name} choosing next`;
+      msg = `${MAX_STREAK} in a row! ${S.teams[S.picker].name} choosing next`;
     } else {
       msg = `${S.teams[prevPicker].name} choosing again`;
     }
@@ -4058,16 +4037,7 @@ const handlers = {
   async 'ed-trim'() {
     if (!ED.editId) { openDraftTrim(); return; }
     const id = ED.editId, tab = ED.tab || 0;
-    if (ED.auto) { if (!await leaveEditor()) return; }
-    else if (edDirty(ED)) {
-      let ok = false;
-      await edBusy('Saving the set and cutting the audio clips…', async () => {
-        await api('PUT', `sets/${id}`, { name: ED.name.trim(), categories: ED.cats, suggestions: suggToStore() });
-        keepStore(suggKey(id), suggToStore());
-        ok = true;
-      });
-      if (!ok) return;
-    }
+    if (!await leaveEditor()) return;
     // The open category's tab among the clip categories
     const clips = ED.cats.map((cat, c) => isClips(cat) ? c : -1).filter((c) => c >= 0);
     await openTrim(id, { tab: Math.max(0, clips.indexOf(tab)), back: { tab } });
@@ -4273,8 +4243,8 @@ const handlers = {
     } else {
       await edBusy('Saving the set…', async () => {
         const body = { name: e.name.trim(), categories: e.cats, suggestions: suggToStore(e) };
-        if (HELPER) { const out = await api('PUT', `sets/${e.editId}`, body); if (out.set) { mergeSavedClips(e, out.set); mergeSavedMedia(e, out.set); } w.done = out.note || '✓ Saved'; }
-        else { const out = await saveSetLocally(e.editId, body); w.done = out.downloaded ? 'The set was downloaded. Move set.js into its folder in question-sets.' : '✓ Saved'; }
+        const out = await saveSetLocally(e.editId, body);
+        w.done = out.downloaded ? 'The set was downloaded. Move set.js into its folder in question-sets.' : '✓ Saved';
         keepStore(suggKey(e.editId), suggToStore(e));
         e.savedAs = editedSet(e.name, e.cats); e.suggSaved = JSON.stringify(suggToStore(e)); AUTO.saved = true;
       });
@@ -4393,7 +4363,7 @@ const handlers = {
     const kept = picList(cat, q);
     if (!q.img && kept && kept.length) q.img = firstImg(cat, kept[0]);
     if (q.img) q.img.checked = true;
-    ED.panel = { kind: 'picture', c, r, a: q.a || '', h: q.h || '', q: q.q || '', link: '', ...(cat.type === 'still' ? { src: 'msdb' } : {}), errors: {}, searching: {} }; ED.error = '';
+    ED.panel = { kind: 'picture', c, r, a: q.a || '', h: q.h || '', q: q.q || '', link: '', img0: JSON.stringify(q.img || null), ...(cat.type === 'still' ? { src: 'msdb' } : {}), errors: {}, searching: {} }; ED.error = '';
     openPicTab(ED.panel, ED.panel.src);
   },
   'pic-src'(b) { openPicTab(ED.panel, b.dataset.src); },
@@ -4442,13 +4412,14 @@ const handlers = {
     else { choosePicture(cat, q, url); setPicList(cat, q, p.src, [url, ...(picList(cat, q, p.src) || []).filter((u) => u !== url)]); p.link = ''; }
     keepEditor(); picRender();
   },
-  // The question's text; the same answer keeps its picture
+  // The question's text; the same answer keeps its pictures, a new one the picture chosen or edited here
   'pic-apply'() {
     const p = ED.panel, cat = ED.cats[p.c], old = cat.qs[p.r], a = (p.a || '').replace(/\s*\n\s*/g, ' ').trim(), h = (p.h || '').trim(), text = (p.q || '').trim();
     if (!a) { ED.error = `A picture question needs its ${(PICTURE_FIELDS[cat.type] || ['answer'])[0].toLowerCase()}.`; render(); return; }
     const q = { ...(text ? { q: text } : {}), a, ...(h ? { h } : {}) };
     const same = a.toLowerCase() === String(old.a || '').trim().toLowerCase();
     if (same) Object.assign(q, { ...(old.img ? { img: old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}), ...(old.imgsBy ? { imgsBy: old.imgsBy } : {}) });
+    else if (old.img && old.img.checked && JSON.stringify(old.img) !== p.img0) q.img = old.img;
     cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
   },
   // Asks again for the pictures of a question or suggestion that got none
@@ -4502,7 +4473,7 @@ const handlers = {
     const songs = HELPER && ED.cats.some(isClips);
     const ed = ED;
     return edBusy(songs ? 'Saving the set and cutting the audio clips…' : 'Saving the set…', async () => {
-      const body = { name: ED.name.trim(), categories: ED.cats, suggestions: suggToStore() };
+      const body = { name: ED.name.trim(), categories: ED.cats, suggestions: suggToStore(ed) };
       let id = ED.editId, note = '';
       // Stop draft writes and wait for the one in flight
       if (!id) { FINISHING = ed; clearTimeout(keepTimer); DRAFTW.again = false; while (DRAFTW.run) await DRAFTW.run; }
@@ -4518,15 +4489,14 @@ const handlers = {
         ({ id, note } = saved);
       } else {
         let out;
-        if (id) out = await api('PUT', `sets/${id}`, body);
-        else if (ED.draftId) {
+        if (ED.draftId) {
           // A draft whose file is gone is saved as a new set
           try { out = await api('PUT', `sets/${ED.draftId}`, body); } catch (err) { if (err.status !== 404) throw err; ED.draftId = null; out = await api('POST', 'sets', body); }
         } else out = await api('POST', 'sets', body);
         id = out.id; note = out.note || '';
       }
       // The suggestions stay with the saved set, and a new set is no longer a draft
-      keepStore(suggKey(id), suggToStore());
+      keepStore(suggKey(id), suggToStore(ed));
       if (!ED.editId) { clearTimeout(keepTimer); localStorage.removeItem(PENDING_PREFIX + ED.draftKey); }
       await loadIndex();
       if (ACTIVE && ACTIVE.id === id) {
@@ -4845,7 +4815,7 @@ const handlers = {
   copy(b) { PIGGY = +b.dataset.i; renderOverlay(); },
   'piggy-pick'(b) {
     const cur = S.current;
-    cur.copies = copiesOf(cur).filter((x) => x.by !== PIGGY); delete cur.copy;
+    cur.copies = copiesOf(cur).filter((x) => x.by !== PIGGY);
     if (b.dataset.j !== undefined) cur.copies.push({ by: PIGGY, from: +b.dataset.j });
     PIGGY = null; save(); renderOverlay();
   },
@@ -6233,7 +6203,7 @@ async function settleInterrupted() {
     const saved = index.find((x) => !x.draft && x.name.trim().toLowerCase() === name);
     if (saved) {
       localStorage.removeItem(PENDING_PREFIX + ED.draftKey);
-      keepStore(suggKey(saved.id), suggToStore());
+      keepStore(suggKey(saved.id), suggToStore(ED));
       openSets(`“${esc(saved.name)}” was saved.`); loadSets();
       return;
     }
@@ -6247,22 +6217,24 @@ async function boot() {
   if (HELPER) {
     try { const st = await api('GET', 'status'); AI = { tool: st.ai || null, name: st.ai_name || '', can: new Set(st.can || []) }; TMDB_OK = !!st.tmdb; JEO_OK = !!st.jeopardy; } catch (e) { HELPER = false; WEB = webMode(); }
   }
-  try { await loadScript('question-sets/settings.js'); } catch (e) { /* No settings file: the page title is used */ }
-  // On the web this browser's choices go over the repo's settings
-  if (WEB) window.QUIZ_SETTINGS = { ...(window.QUIZ_SETTINGS || {}), ...(readStore(WEB_SETTINGS_KEY) || {}) };
-  const name = window.QUIZ_SETTINGS && window.QUIZ_SETTINGS.name;
-  if (typeof name === 'string' && name.trim()) { QUIZ_NAME = name.trim(); document.title = QUIZ_NAME; }
-  const chosen = (window.QUIZ_SETTINGS && window.QUIZ_SETTINGS.theme) || 'christmas';
-  for (const id of [...new Set([chosen, 'christmas'])]) {
-    try { applyTheme(id, await loadTheme(id)); break; } catch (e) { /* Try the next one, else keep the plain look */ }
-  }
-  await loadSave();
+  // The settings and theme, the save and the sets list load together
+  const look = (async () => {
+    try { await loadScript('question-sets/settings.js'); } catch (e) { /* No settings file: the page title is used */ }
+    // On the web this browser's choices go over the repo's settings
+    if (WEB) window.QUIZ_SETTINGS = { ...(window.QUIZ_SETTINGS || {}), ...(readStore(WEB_SETTINGS_KEY) || {}) };
+    const name = window.QUIZ_SETTINGS && window.QUIZ_SETTINGS.name;
+    if (typeof name === 'string' && name.trim()) { QUIZ_NAME = name.trim(); document.title = QUIZ_NAME; }
+    const chosen = (window.QUIZ_SETTINGS && window.QUIZ_SETTINGS.theme) || 'christmas';
+    for (const id of [...new Set([chosen, 'christmas'])]) {
+      try { applyTheme(id, await loadTheme(id)); break; } catch (e) { /* Try the next one, else keep the plain look */ }
+    }
+  })();
+  const [, , index] = await Promise.all([look, loadSave(), loadIndex()]);
   // Forget teams and players this setup points to that the save file no longer has
   S.teams.forEach((t) => {
     t.players = (t.players || []).filter((id) => SAVE.players.some((p) => p.id === id));
     if (t.teamId && !SAVE.teams.some((x) => x.id === t.teamId)) t.teamId = null;
   });
-  const index = await loadIndex();
   const finished = index.filter((x) => !x.draft), known = (id) => id && finished.some((x) => x.id === id);
   const pick = [(window.QUIZ_SETTINGS || {}).set, localStorage.getItem(SET_KEY)].find(known);
   let setFailed = INDEX_FAILED && !pick;
@@ -6272,7 +6244,6 @@ async function boot() {
       SET_CATS = set.categories; ACTIVE = { id: pick, name: set.name };
     } catch (e) { setFailed = true; }
   }
-  if (HELPER && JEO_OK) { try { JEO_NAMES = (await api('POST', 'jeopardy/categories', { all: true })).names || []; } catch (e) { /* Names not known */ } }
   // A game under way whose set didn't load stays saved; the setup screen says so
   GAME_HELD = setFailed && !ACTIVE && S.phase !== 'setup';
   // A game saved with another set, or with no set in use, starts fresh
@@ -6280,14 +6251,16 @@ async function boot() {
   useGameCats(); save();
   render();
   if (S.current && S.current.step === 'question') timerDraw();
+  // The helper's Jeopardy names load after the first screen
+  const jeoNames = HELPER && JEO_OK ? api('POST', 'jeopardy/categories', { all: true }).catch(() => null) : null;
   moveOldDraft();
   try { await restoreUi(); } catch (e) { /* Start from the screen the game is on */ }
   uiReady = true; writeUi();
-  // On the web the Jeopardy file loads after the first screen; an open editor shows its tabs then
-  if (WEB) pageJeopardy().then((data) => {
-    JEO_NAMES = Object.keys(data); JEO_OK = JEO_NAMES.length > 0;
-    if (JEO_OK && ED && !ED.panel && (ED.step === 'cats' || ED.step === 'questions')) { render(); fillCatTab(); fillSuggestions(); }
-  }).catch(() => { /* No Jeopardy file */ });
+  // An open editor shows its Jeopardy tabs and links once the names are there
+  const jeoDrawn = () => { if (JEO_OK && ED && !ED.panel && (ED.step === 'cats' || ED.step === 'questions')) { render(); fillCatTab(); fillSuggestions(); } };
+  if (jeoNames) jeoNames.then((out) => { if (out) { JEO_NAMES = out.names || []; jeoDrawn(); } });
+  // On the web the Jeopardy file loads after the first screen
+  if (WEB) pageJeopardy().then((data) => { JEO_NAMES = Object.keys(data); JEO_OK = JEO_NAMES.length > 0; jeoDrawn(); }).catch(() => { /* No Jeopardy file */ });
   // An open sets list shows the draft files the browser copies became
   if (HELPER) flushDrafts().then(() => { if (qaModal === 4 && !ED && !VIEW) loadSets(); });
 }
