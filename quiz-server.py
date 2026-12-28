@@ -1298,7 +1298,7 @@ IMAGE_WANTS = {
               "behind or far away, and supporting characters are fine. No titles, captions, logos, posters or text on them. Look first on film "
               "frame sites such as FILMGRAB (film-grab.com), ShotCafe (shot.cafe), Screenmusings (screenmusings.org), Movie-Screencaps.com, "
               "FrameRated (framerated.co.uk) and the film's Fandom wiki gallery, then the subreddit r/CineShots"),
-    "logo": "the official logo of the brand \"{a}\"{context}, or a clear photo or product shot showing it (text in the image is fine)",
+    "logo": "the official logo of the brand \"{a}\"{context}, as it looks today unless a period is named, or a clear photo or product shot showing it (text in the image is fine)",
     "zoom": "a large, sharp photo of \"{a}\"{context}, with the subject filling most of the picture",
     "figure": "a picture of \"{a}\"{context} on a transparent background (a PNG cut-out of the whole character or object)",
 }
@@ -1514,9 +1514,22 @@ DDG_KEEP, DDG_MIN_SIDE = 20, 400
 DDG_TERMS = {"logo": "{a} logo", "zoom": "{a}", "figure": "{a} transparent png"}
 
 
-def ddg_images(subject, kind, hint=""):
-    """Image links from DuckDuckGo's image search, best first; PNGs first for silhouettes."""
-    term = DDG_TERMS[kind].format(a=f"{subject} {hint}".strip() if kind == "logo" else subject)
+# A period named by a logo category, such as 80s, 1990s or retro
+LOGO_PERIOD = re.compile(r"\b(?:(?:19|20)?\d0'?s|(?:19|20)\d\d|retro|vintage|classic|old|historic|original)\b", re.I)
+# Logo links that look like an old or past version
+OLD_LOGO = re.compile(r"(?:19|20)\d\d\s*[-_–]\s*(?:(?:19|20)\d\d|present)|\b(?:19[0-9]\d|200\d|201[0-5])\b|old|vintage|retro|history|evolution|timeline|classic|former|previous", re.I)
+
+
+def logo_period(category):
+    """The period a logo category names, such as '80s', or ''."""
+    found = LOGO_PERIOD.search(category or "")
+    return found.group(0) if found else ""
+
+
+def ddg_images(subject, kind, period=""):
+    """Image links from DuckDuckGo's image search, best first; PNGs first for silhouettes.
+    Logos ask for the period named, else put old versions last."""
+    term = f"{DDG_TERMS[kind].format(a=subject)} {period if kind == 'logo' else ''}".strip()
     # A browser name gets a robot check, so the helper's own name is sent
     headers = {"Referer": DDG_URL}
     try:
@@ -1541,6 +1554,8 @@ def ddg_images(subject, kind, hint=""):
             out.append(url)
     if kind == "figure":
         out.sort(key=lambda u: ".png" not in u.lower())
+    if kind == "logo" and not period:
+        out.sort(key=lambda u: bool(OLD_LOGO.search(urlparse(u).path)))
     return out
 
 
@@ -2085,11 +2100,19 @@ class App:
         if kind != "still":
             source = "web"
             # Logos, zoom photos and silhouettes are looked up without the AI helper first
-            images = look(ddg_images(title, kind, hint)[:len(seen) + len(skip) + DDG_KEEP])
+            period = logo_period(str(req.get("cat") or "")) if kind == "logo" else ""
+            images = look(ddg_images(title, kind, period)[:len(seen) + len(skip) + DDG_KEEP])
             if not images[0]:
                 images = look(logo_links(title, hint) if kind == "logo" else photo_links(title, kind))
             if not images[0]:
-                images = look(self.web_images(kind, title, context, seen))
+                # Without an AI helper the search ends with what was found
+                try:
+                    images = look(self.web_images(kind, title, context + (f" from the {period}" if period else ""), seen))
+                except ApiError:
+                    if not find_ai():
+                        images = ([], [])
+                    else:
+                        raise
         elif source == "tmdb":
             key = self.tmdb_key()
             if not key:

@@ -3371,6 +3371,18 @@ class DuckDuckGoTests(unittest.TestCase):
         self.assertIn("q=Pikachu+transparent+png", asked[3])
         self.assertEqual(figure, ["https://a.example/cut.png", "https://a.example/small.jpg", "https://a.example/big.jpg"])
 
+    def test_logos_put_old_versions_last_unless_the_category_names_a_period(self):
+        logos = [{"image": f"https://a.example/{n}", "width": 800, "height": 400}
+                 for n in ("Shell-Logo-1971-1995.png", "shell-old-logo.png", "Shell_logo.svg.png")]
+        asked = []
+        with mock.patch.object(qs, "fetch", self.answer(asked, logos)):
+            now = qs.ddg_images("Shell", "logo")
+            then = qs.ddg_images("Shell", "logo", qs.logo_period("80s Logos"))
+        self.assertEqual(now[0], "https://a.example/Shell_logo.svg.png")
+        self.assertEqual(then[0], "https://a.example/Shell-Logo-1971-1995.png")
+        self.assertIn("q=Shell+logo+80s", asked[3])
+        self.assertEqual([qs.logo_period(n) for n in ("Famous Logos", "Retro brands", "1990s logos", "Brands")], ["", "Retro", "1990s", ""])
+
     def test_no_token_or_no_answer_gives_nothing(self):
         with mock.patch.object(qs, "fetch", self.answer([], token=False)), mock.patch("sys.stderr"):
             self.assertEqual(qs.ddg_images("Paris", "zoom"), [])
