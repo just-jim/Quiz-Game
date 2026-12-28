@@ -2142,24 +2142,6 @@ let clipBusy = false, clipRetry = null;
 const isClips = (cat) => !!cat && (cat.type === 'music' || cat.type === 'theme');
 // Picture types and the prompt shown when a picture question has none
 const PICTURE_PROMPTS = { still: 'Which film is this?', logo: 'Which brand is this?', zoom: 'What is this?', figure: 'Who is this?' };
-// Answers that differ only by case, accents, punctuation or a small typo
-function nearAnswer(x, y) {
-  const norm = (t) => String(t || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-  const a = norm(x), b = norm(y);
-  if (a === b) return true;
-  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 2) return false;
-  // A different number is a different answer, like a sequel
-  if (a.replace(/\D/g, '') !== b.replace(/\D/g, '')) return false;
-  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    row = next;
-  }
-  return row[b.length] <= Math.max(1, Math.min(2, Math.floor(Math.min(a.length, b.length) / 5)));
-}
-// A picture the host worked on: cropped, covered, or from this computer
-const hostPicture = (img) => !!(img && (img.crop || (img.cover && img.cover.length) || /^(upload:|data:)/.test(img.url || '')));
 // Labels of a picture question's answer and hint in the editor
 const PICTURE_FIELDS = { still: ['Film', 'Year (optional)'], logo: ['Brand', 'Host hint (optional)'], zoom: ['Answer', 'Host hint (optional)'], figure: ['Name', 'Host hint (optional)'] };
 // Picture types' icons in lists
@@ -2600,15 +2582,15 @@ function picturePanelHtml(p, cat) {
   const tabs = cat.type === 'still' ? `<div class="pic-tabs">${STILL_SOURCES.map(([k, label]) => `<button class="btn ed-mini bt-ptab${k === from ? ' on' : ''}" data-act="pic-src" data-src="${k}" ${k === 'web' && !AI_CAN('web') ? `disabled title="${esc(aiCant('web'))}"` : ''}>${label}</button>`).join('')}</div>` : '';
   const local = `<button class="btn" data-act="pic-local" ${p.localBusy ? 'disabled' : ''}>📁 From this computer</button>`;
   // The link row's note: a local picture being read, else what went wrong
-  const linkNote = p.localBusy ? '<p class="ed-note">Reading the picture…</p>' : errorNote(p.linkError);
-  const linkRow = (more) => `<div class="row song-find"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>${p.linkBusy ? 'Checking…' : 'Use link'}</button>${more}${local}</div>
+  const linkNote = p.localBusy ? '<p class="ed-note">Reading the picture…</p>' : p.linkBusy ? '<p class="ed-note">Checking the link…</p>' : errorNote(p.linkError);
+  const linkRow = (more) => `<div class="row song-find"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>Use link</button>${more}${local}</div>
           ${linkNote}`;
   // On the web pictures come from pasted links and this computer only
   const tools = WEB ? linkRow('') : !HELPER ? `<p class="ed-note">To find pictures, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>
           <div class="row song-find">${local}</div>
           ${linkNote}` : `
           ${tabs}
-          ${linkRow(`<button class="btn" data-act="pic-more" ${searching || !q.a || noKey || noWeb ? 'disabled' : ''}>↻ More</button>`)}
+          ${linkRow(`<button class="btn" data-act="pic-refresh" title="Search again for this answer" ${searching || !q.a || noKey || noWeb ? 'disabled' : ''}>↻ New pictures</button><button class="btn" data-act="pic-more" ${searching || !q.a || noKey || noWeb ? 'disabled' : ''}>↻ More</button>`)}
           ${searching ? `<p class="muted bt-wait">Finding pictures…${from === 'msdb' || from === 'tmdb' ? '' : ' this can take a few minutes when the AI helper searches the web.'}</p>` : ''}
           ${errorNote((p.errors || {})[from])}
           ${noKey ? '<p class="ed-note">Movie frames come from TMDB once you add its key in ⚙️ → 🔑 TMDB key.</p>' : ''}
@@ -4381,7 +4363,7 @@ const handlers = {
     const kept = picList(cat, q);
     if (!q.img && kept && kept.length) q.img = firstImg(cat, kept[0]);
     if (q.img) q.img.checked = true;
-    ED.panel = { kind: 'picture', c, r, a: q.a || '', h: q.h || '', q: q.q || '', link: '', img0: JSON.stringify(q.img || null), ...(cat.type === 'still' ? { src: 'msdb' } : {}), errors: {}, searching: {} }; ED.error = '';
+    ED.panel = { kind: 'picture', c, r, a: q.a || '', h: q.h || '', q: q.q || '', link: '', ...(cat.type === 'still' ? { src: 'msdb' } : {}), errors: {}, searching: {} }; ED.error = '';
     openPicTab(ED.panel, ED.panel.src);
   },
   'pic-src'(b) { openPicTab(ED.panel, b.dataset.src); },
@@ -4405,6 +4387,7 @@ const handlers = {
     keepEditor(); picRender();
   },
   'pic-local'() { picFileInput().click(); },
+  'pic-refresh'() { panelPictures(ED.panel, false); },
   'pic-more'() { const p = ED.panel, cat = ED.cats[p.c]; panelPictures(p, !!(picList(cat, cat.qs[p.r], p.src) || []).length); },
   // A pasted link is used once the helper, or on the web this browser, could load it as a picture
   async 'pic-link'() {
@@ -4430,14 +4413,13 @@ const handlers = {
     else { choosePicture(cat, q, url); setPicList(cat, q, p.src, [url, ...(picList(cat, q, p.src) || []).filter((u) => u !== url)]); p.link = ''; }
     keepEditor(); picRender();
   },
-  // The question's text; the same answer or a typo fix keeps its pictures, a new one keeps the host's own picture
+  // The question's text; the pictures stay, and a changed answer marks the chosen one to check
   'pic-apply'() {
     const p = ED.panel, cat = ED.cats[p.c], old = cat.qs[p.r], a = (p.a || '').replace(/\s*\n\s*/g, ' ').trim(), h = (p.h || '').trim(), text = (p.q || '').trim();
     if (!a) { ED.error = `A picture question needs its ${(PICTURE_FIELDS[cat.type] || ['answer'])[0].toLowerCase()}.`; render(); return; }
     const q = { ...(text ? { q: text } : {}), a, ...(h ? { h } : {}) };
-    const same = nearAnswer(a, old.a);
-    if (same) Object.assign(q, { ...(old.img ? { img: old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}), ...(old.imgsBy ? { imgsBy: old.imgsBy } : {}) });
-    else if (old.img && (JSON.stringify(old.img) !== p.img0 || hostPicture(old.img))) q.img = old.img;
+    const changed = a.toLowerCase() !== String(old.a || '').trim().toLowerCase();
+    Object.assign(q, { ...(old.img ? { img: changed ? { ...old.img, checked: false } : old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}), ...(old.imgsBy ? { imgsBy: old.imgsBy } : {}) });
     cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
   },
   // Asks again for the pictures of a question or suggestion that got none
