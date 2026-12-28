@@ -976,6 +976,19 @@ def decode_picture(text):
         raise ApiError(400, "That file isn't a picture.")
 
 
+def cache_hit(url):
+    """The cached file of a downloaded picture link, or None."""
+    key = hashlib.sha1(url.encode()).hexdigest()[:16]
+    return next(IMAGE_CACHE.glob(f"{key}.*"), None) if IMAGE_CACHE.is_dir() else None
+
+
+def served_as_is(url):
+    """Whether a picture link is served without downloading or saving anything."""
+    if not isinstance(url, str):
+        return False
+    return bool(UPLOAD_URL.fullmatch(url)) or (urlparse(url).scheme in ("http", "https") and cache_hit(url) is not None)
+
+
 def cached_image(url, uploads=None):
     """Downloads a picture once and returns its cached file; an upload: or data:image link gives its file in uploads."""
     if isinstance(url, str) and DATA_URL.fullmatch(url) and uploads:
@@ -993,7 +1006,7 @@ def cached_image(url, uploads=None):
     if not isinstance(url, str) or urlparse(url).scheme not in ("http", "https"):
         raise ApiError(502, "That picture couldn't be loaded.")
     key = hashlib.sha1(url.encode()).hexdigest()[:16]
-    found = next(IMAGE_CACHE.glob(f"{key}.*"), None) if IMAGE_CACHE.is_dir() else None
+    found = cache_hit(url)
     if found:
         try:
             os.utime(found)
@@ -1385,6 +1398,8 @@ def skill_rules():
         return ""
     parts = re.split(r"(?m)^## ", text)
     keep = [p for p in parts if p.startswith(("2. Suggest categories", "3. Draft the questions"))]
+    # Without the step's repeat check
+    keep = ["\n".join(line for line in p.splitlines() if not line.startswith("- **No repeats:**")) for p in keep]
     return "\n".join("## " + p.strip() for p in keep)
 
 
@@ -1433,26 +1448,28 @@ ALT_QUALITY = (
 )
 
 
-CHOICE_NOTE = (" It is a multiple choice category: put the 3 or 4 options in the question text, for example \"Which of "
-               "these is the largest: A, B or C?\", and give the right option as the answer. Never use only two options.")
+# What each special category type adds to a question prompt
+TYPE_NOTES = {
+    "music": " It is a music category: give songs as answers and the artist as the hint, with no question text.",
+    "choice": (" It is a multiple choice category: put the 3 or 4 options in the question text, for example \"Which of "
+        "these is the largest: A, B or C?\", and give the right option as the answer. Never use only two options."),
+    "theme": (" It is a theme tune category: give films or series whose main theme is well known, the title as the answer "
+        "and what it is (film or TV series and year) as the hint, with no question text."),
+    "still": (" It is a movie frame category: give films with a memorable, recognisable scene, well known at 200 and harder at 1000, "
+        "the film's title only as the answer and the release year as the hint, with no question text."),
+    "logo": (" It is a logos category: give brands with a well-known logo, well known at 200 and harder at 1000. Prefer logos with a symbol "
+        "or shape, since any lettering naming the brand will be covered. Give the brand name only as the answer and what the brand is "
+        "as the hint (for example \"Oil company, Netherlands\"), with no question text."),
+    "zoom": (" It is a zoomed photos category: give subjects recognisable from a close-up of a photo (everyday objects, foods, animals, "
+        "landmarks, famous artworks, textures), easy at 200 and harder at 1000. Give only what the photo shows as the answer and the "
+        "context as the hint (for example \"Paris landmark\"), with no question text."),
+    "figure": (" It is a silhouettes category: give characters or objects with a distinctive shape that can be recognised from their outline "
+        "alone (cartoon and game characters such as Pokémon, famous animals, landmarks, everyday objects), easy at 200 and harder at 1000. "
+        "Give the name only as the answer and the franchise or kind as the hint (for example \"Pokémon\"), with no question text."),
+}
 
-THEME_NOTE = (" It is a theme tune category: give films or series whose main theme is well known, the title as the answer "
-              "and what it is (film or TV series and year) as the hint, with no question text.")
-
-STILL_NOTE = (" It is a movie frame category: give films with a memorable, recognisable scene, well known at 200 and harder at 1000, "
-              "the film's title only as the answer and the release year as the hint, with no question text.")
-
-LOGO_NOTE = (" It is a logos category: give brands with a well-known logo, well known at 200 and harder at 1000. Prefer logos with a symbol "
-             "or shape, since any lettering naming the brand will be covered. Give the brand name only as the answer and what the brand is "
-             "as the hint (for example \"Oil company, Netherlands\"), with no question text.")
-
-ZOOM_NOTE = (" It is a zoomed photos category: give subjects recognisable from a close-up of a photo (everyday objects, foods, animals, "
-             "landmarks, famous artworks, textures), easy at 200 and harder at 1000. Give only what the photo shows as the answer and the "
-             "context as the hint (for example \"Paris landmark\"), with no question text.")
-
-FIGURE_NOTE = (" It is a silhouettes category: give characters or objects with a distinctive shape that can be recognised from their outline "
-               "alone (cartoon and game characters such as Pokémon, famous animals, landmarks, everyday objects), easy at 200 and harder at 1000. "
-               "Give the name only as the answer and the franchise or kind as the hint (for example \"Pokémon\"), with no question text.")
+# Category types the AI helper may suggest a few of without a wish
+SPECIAL_TYPES = ("theme", "still", "logo", "zoom", "figure")
 
 
 def question_shape(n):
@@ -1502,6 +1519,11 @@ def describe_group(req):
 TMDB_KEY_FILE = ROOT / "tmdb-key.txt"
 # Files in the project folder the helper never serves
 PRIVATE_FILES = ("tmdb-key.txt",)
+# Files and folders the page loads, the only ones served
+SERVED_FILES = ("index.html", "save_file.js", "jeopardy_real_questions.json")
+SERVED_FOLDERS = ("themes", "question-sets")
+# Host names the page reaches the helper by
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]")
 # The real Jeopardy categories and questions
 JEOPARDY_FILE = ROOT / "jeopardy_real_questions.json"
 # Category names offered at a time, and questions offered at a points level
@@ -1721,9 +1743,8 @@ class App:
             if new_id in RESERVED:
                 new_id = f"{new_id}-set"
             if new_id != sid and not (self.store.root / new_id).exists() and self.store._path(new_id):
-                self.store.save_set(data, new_id)
-                shutil.rmtree(self.store.root / sid, ignore_errors=True)
-                self.store.write_index()
+                # The draft's folder moves, with the clips and pictures copied into it
+                (self.store.root / sid).rename(self.store.root / new_id)
                 sid = new_id
         sid = self.store.save_set(data, sid)
         missing = self.save_clips(sid, clip_owners(before))
@@ -2048,11 +2069,11 @@ class App:
         for c in out.get("categories") or []:
             if not isinstance(c, dict) or not _text(c.get("name")) or c["name"].strip().lower() in taken:
                 continue
-            kind = c.get("type") if c.get("type") in (IDEA_TYPES if wish else ("theme", "still", "logo", "zoom", "figure", "choice")) else None
+            kind = c.get("type") if c.get("type") in (IDEA_TYPES if wish else (*SPECIAL_TYPES, "choice")) else None
             if c.get("type") and not kind:
                 continue
             if kind and not wish and (sum(i.get("type") == kind for i in ideas) >= 2
-                                      or sum(i.get("type") in ("theme", "still", "logo", "zoom", "figure") for i in ideas) >= 3):
+                                      or sum(i.get("type") in SPECIAL_TYPES for i in ideas) >= 3):
                 continue
             ex = c.get("example") if isinstance(c.get("example"), dict) else {}
             ex = answer_only({"q": str(ex.get("q", "")), "a": str(ex.get("a", ""))}, kind)
@@ -2094,13 +2115,7 @@ class App:
             f"The current one is: {json.dumps(current, ensure_ascii=False)}. "
             "Make 3 of them fit the players described above; make the other 7 anything that suits the category and "
             "would be a great question at this party, beyond what the description mentions."
-            + (" It is a music category: give songs as answers and the artist as the hint, with no question text." if kind == "music" else "")
-            + (CHOICE_NOTE if kind == "choice" else "")
-            + (THEME_NOTE if kind == "theme" else "")
-            + (STILL_NOTE if kind == "still" else "")
-            + (LOGO_NOTE if kind == "logo" else "")
-            + (ZOOM_NOTE if kind == "zoom" else "")
-            + (FIGURE_NOTE if kind == "figure" else "")
+            + TYPE_NOTES.get(str(kind), "")
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
         )
         out = self._ask("alternatives", body, '{"options": [10 x {"q": "...", "a": "...", "h": "optional", "closest": true (optional)}]}',
@@ -2134,13 +2149,7 @@ class App:
             "where 200 is one most of the table knows and 1000 only the sharpest can guess. Make about a third of them "
             "fit the players described above; make the rest anything that suits the category and would be a great "
             "question at this party, beyond what the description mentions."
-            + (" It is a music category: give songs as answers and the artist as the hint, with no question text." if kind == "music" else "")
-            + (CHOICE_NOTE if kind == "choice" else "")
-            + (THEME_NOTE if kind == "theme" else "")
-            + (STILL_NOTE if kind == "still" else "")
-            + (LOGO_NOTE if kind == "logo" else "")
-            + (ZOOM_NOTE if kind == "zoom" else "")
-            + (FIGURE_NOTE if kind == "figure" else "")
+            + TYPE_NOTES.get(str(kind), "")
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
             + (f"\nThe host wants the questions to go in this direction, so follow it for every one: {steer}" if steer else "")
         )
@@ -2453,9 +2462,29 @@ class App:
         games = data.get("games") if isinstance(data, dict) else None
         return {g["set"]["id"] for g in games or [] if isinstance(g, dict) and isinstance(g.get("set"), dict) and g["set"].get("id")}
 
+    def upload_keys(self, sid):
+        """The pictures from this computer a set file links to, finished, draft or kept for the history."""
+        path = self.store._path(sid)
+        try:
+            return set(UPLOAD_URL.findall(path.read_text(encoding="utf-8"))) if path else set()
+        except OSError:
+            return set()
+
+    def remove_uploads(self, keys=None):
+        """Deletes pictures from this computer that no set links to; only those in keys when given."""
+        if not self.uploads.is_dir():
+            return
+        used = set().union(*(self.upload_keys(sid) for sid in self.store.ids()))
+        for f in self.uploads.iterdir():
+            found = re.fullmatch(r"([0-9a-f]{16})\.[a-z]+", f.name)
+            if found and f.is_file() and found.group(1) not in used and (keys is None or found.group(1) in keys):
+                f.unlink()
+
     def delete_set(self, sid):
         keep = sid in self.played_sets() and not self.store.get_draft(sid)
+        keys = self.upload_keys(sid)
         self.store.delete(sid, keep=keep)
+        self.remove_uploads(keys)
         return {"ok": True, "kept": keep}
 
     def delete_all_sets(self):
@@ -2474,6 +2503,7 @@ class App:
             if data and data.get("deleted") and sid not in played:
                 shutil.rmtree(self.store.root / sid, ignore_errors=True)
         self.store.write_index()
+        self.remove_uploads()
         return {"deleted": deleted, "kept": kept}
 
     def write_save(self, data):
@@ -2498,11 +2528,37 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
+    def _local_host(self):
+        """Whether the request is addressed to this computer and port."""
+        port = self.server.server_address[1]
+        return (self.headers.get("Host") or "").strip().lower() in {f"{h}:{port}" for h in LOCAL_HOSTS}
+
+    def _served(self):
+        """Whether a static path is one of the game's files."""
+        root = Path(os.path.abspath(self.directory))
+        path = Path(os.path.abspath(self.translate_path(self.path)))
+        try:
+            parts = path.relative_to(root).parts
+        except ValueError:
+            return False
+        if not parts:
+            return True
+        if any(p.startswith(".") for p in parts) or path.name.lower() in PRIVATE_FILES:
+            return False
+        if len(parts) == 1:
+            return parts[0] in SERVED_FILES
+        return parts[0] in SERVED_FOLDERS and path.is_file()
+
     def send_head(self):
-        if Path(self.translate_path(self.path)).name.lower() in PRIVATE_FILES:
+        if not self._served():
             self.send_error(404)
             return None
         return super().send_head()
+
+    def do_HEAD(self):
+        if not self._local_host():
+            return self.send_error(403)
+        super().do_HEAD()
 
     def _json(self, status, body):
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
@@ -2545,7 +2601,11 @@ class Handler(SimpleHTTPRequestHandler):
             return app.upload_image(self._body())
         if route == ("GET", "images") and parts[1:] == ["file"]:
             query = parse_qs(urlparse(self.path).query)
-            path = cached_image((query.get("url") or [""])[0], app.uploads)
+            url = (query.get("url") or [""])[0]
+            # Downloading a new link or keeping a data: picture needs the page's header
+            if self.headers.get("X-Quiz") != "1" and not served_as_is(url):
+                raise ApiError(403, "missing X-Quiz header")
+            path = cached_image(url, app.uploads)
             if (query.get("type") or [""])[0] == "zoom" and zoom_too_small(path):
                 raise ApiError(422, "That picture is too small to zoom into. Pick a larger one.")
             return path
@@ -2602,6 +2662,10 @@ class Handler(SimpleHTTPRequestHandler):
         raise ApiError(404, "Unknown helper request.")
 
     def _handle(self, method):
+        if not self._local_host():
+            if self.path.startswith("/api/"):
+                return self._json(403, {"error": "That address isn't this computer."})
+            return self.send_error(403)
         if not self.path.startswith("/api/"):
             return super().do_GET() if method == "GET" else self.send_error(405)
         try:

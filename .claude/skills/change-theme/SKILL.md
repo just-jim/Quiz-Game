@@ -93,7 +93,7 @@ Send the user screenshots of the board and a question. Clear the test game after
 
 ## From the page
 
-The host can also make a theme without Claude Code: ⚙️ → 🎨 Themes… → New theme, with the helper (`start-quiz.command`) running. The helper runs this skill through `claude -p`, allowed to read files and to write only the new theme file, then adds it to `themes/index.js` and switches to it. A theme file that comes back incomplete is removed. When run that way there is no back-and-forth, so pick the palette, decorations, icons and sounds yourself from the theme description.
+The host can also make a theme without Claude Code: ⚙️ → 🎨 Themes… → New theme, with the helper (`start-quiz.command`) running. The helper runs this skill through the AI helper, whichever of Claude, ChatGPT (Codex), Copilot or Gemini is installed, and tells it to write only the new theme file. Only Claude is held to that file; the others are allowed to write anywhere in the project, so still write nothing else. The helper then adds the theme to `themes/index.js` and switches to it. A theme file that comes back incomplete is removed. When run that way there is no back-and-forth, so pick the palette, decorations, icons and sounds yourself from the theme description.
 
 ## Don't
 

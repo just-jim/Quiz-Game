@@ -856,7 +856,7 @@ class PictureTests(unittest.TestCase):
 
     def test_the_picture_route_serves_the_cached_file(self):
         handler = qs.Handler.__new__(qs.Handler)
-        handler.app, handler.headers = self.app, {}
+        handler.app, handler.headers = self.app, {"X-Quiz": "1"}
         handler.path = "/api/images/file?url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw1280%2Fbig.jpg"
         out = handler._api("GET")
         self.assertEqual(out.read_bytes(), STILL_JPEG)
@@ -1081,7 +1081,7 @@ class PictureTests(unittest.TestCase):
 
     def test_a_small_pasted_zoom_link_is_refused(self):
         handler = qs.Handler.__new__(qs.Handler)
-        handler.app, handler.headers = self.app, {}
+        handler.app, handler.headers = self.app, {"X-Quiz": "1"}
         handler.path = "/api/images/file?type=zoom&url=https%3A%2F%2Fimg.example%2Fb.jpg"
         with self.assertRaises(qs.ApiError) as ctx:
             handler._api("GET")
@@ -2873,3 +2873,316 @@ class HttpTests(unittest.TestCase):
         import urllib.request
         with urllib.request.urlopen(self.base + "/index.html") as res:
             self.assertIn(b"<title>Quiz</title>", res.read())
+
+
+class PictureRouteTests(unittest.TestCase):
+    """GET /api/images/file serves pictures it already has without the header, and downloads or saves only with it."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.app = qs.App(self.dir)
+        self.addCleanup(shutil.rmtree, self.dir)
+        self.url = "https://img.example/side-effect.jpg"
+        key = qs.hashlib.sha1(self.url.encode()).hexdigest()[:16]
+        clear = lambda: [f.unlink() for f in qs.IMAGE_CACHE.glob(f"{key}.*")]
+        clear()
+        self.addCleanup(clear)
+
+    def get(self, url, header):
+        from urllib.parse import quote
+        handler = qs.Handler.__new__(qs.Handler)
+        handler.app, handler.headers = self.app, {"X-Quiz": "1"} if header else {}
+        handler.path = "/api/images/file?url=" + quote(url, safe="")
+        return handler._api("GET")
+
+    def test_a_new_link_is_downloaded_only_with_the_header(self):
+        fetched = []
+        with mock.patch.object(qs, "fetch", lambda url, *a, **k: fetched.append(url) or fake_fetch(url, *a, **k)):
+            with self.assertRaises(qs.ApiError) as ctx:
+                self.get(self.url, header=False)
+            self.assertEqual(ctx.exception.status, 403)
+            self.assertEqual(fetched, [])
+            self.assertEqual(self.get(self.url, header=True).read_bytes(), STILL_JPEG)
+            # Once cached it is served to an <img> without the header
+            self.assertEqual(self.get(self.url, header=False).read_bytes(), STILL_JPEG)
+        self.assertEqual(fetched, [self.url])
+
+    def test_a_data_link_is_saved_only_with_the_header(self):
+        import base64
+        data = "data:image/jpeg;base64," + base64.b64encode(STILL_JPEG).decode()
+        with self.assertRaises(qs.ApiError) as ctx:
+            self.get(data, header=False)
+        self.assertEqual(ctx.exception.status, 403)
+        self.assertFalse(self.app.uploads.exists())
+        self.assertEqual(self.get(data, header=True).read_bytes(), STILL_JPEG)
+        self.assertEqual(len(list(self.app.uploads.iterdir())), 1)
+
+    def test_an_upload_is_served_without_the_header(self):
+        link = qs.store_upload(STILL_JPEG, self.app.uploads)
+        self.assertEqual(self.get(link, header=False).read_bytes(), STILL_JPEG)
+        with self.assertRaises(qs.ApiError) as ctx:
+            self.get("upload:0123456789abcdef", header=False)
+        self.assertEqual(ctx.exception.status, 502)
+
+
+class UploadCleanupTests(unittest.TestCase):
+    """Pictures from this computer are removed once no set, draft or kept set uses them."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.app = qs.App(self.dir)
+        self.addCleanup(shutil.rmtree, self.dir)
+        self.app.uploads.mkdir()
+        self.keys = {n: f"{n:016x}" for n in range(1, 6)}
+        for key in self.keys.values():
+            (self.app.uploads / f"{key}.jpg").write_bytes(b"jpg")
+        (self.app.uploads / ".part-x").write_bytes(b"part")
+
+    def pics(self, *ns):
+        return {"name": "Pics", "type": "still", "qs": [{"a": f"Film {i}", "img": {"url": f"upload:{self.keys[ns[i % len(ns)]]}"}} for i in range(5)]}
+
+    def finished(self, name, *ns):
+        data = sample_set(name)
+        data["categories"][1] = self.pics(*ns)
+        return self.app.store.save_set(data)
+
+    def left(self):
+        return {n for n, key in self.keys.items() if (self.app.uploads / f"{key}.jpg").exists()}
+
+    def played(self, *sids):
+        self.app.write_save({"players": [], "teams": [], "games": [{"set": {"id": s}} for s in sids]})
+
+    def test_deleting_a_set_removes_only_its_unused_uploads(self):
+        a = self.finished("A", 1, 2)
+        self.app.store.save_draft(draft("B", [self.pics(2)]))
+        kept = self.finished("C", 3)
+        self.played(kept)
+        self.app.delete_set(a)
+        self.assertEqual(self.left(), {2, 3, 4, 5})
+        self.assertEqual(self.app.delete_set(kept), {"ok": True, "kept": True})
+        self.assertEqual(self.left(), {2, 3, 4, 5})
+        self.assertTrue((self.app.uploads / ".part-x").exists())
+
+    def test_deleting_a_draft_removes_its_uploads(self):
+        sid = self.app.store.save_draft(draft("B", [self.pics(4)]))
+        self.finished("A", 1)
+        self.app.delete_set(sid)
+        self.assertEqual(self.left(), {1, 2, 3, 5})
+
+    def test_delete_all_keeps_only_the_uploads_of_kept_sets(self):
+        self.finished("A", 1)
+        self.app.store.save_draft(draft("B", [self.pics(2)]))
+        kept = self.finished("C", 3)
+        self.played(kept)
+        self.app.delete_all_sets()
+        self.assertEqual(self.left(), {3})
+        # Clear all data: the history is emptied first, then every set goes
+        self.played()
+        self.app.delete_all_sets()
+        self.assertEqual(self.left(), set())
+
+    def test_delete_all_over_http_cleans_uploads(self):
+        import io
+        self.finished("A", 1)
+        handler = qs.Handler.__new__(qs.Handler)
+        handler.app, handler.path, handler.headers = self.app, "/api/sets", {"X-Quiz": "1"}
+        handler._api("DELETE")
+        self.assertEqual(self.left(), set())
+
+
+class RenamedDraftTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.app = qs.App(self.dir)
+        self.addCleanup(shutil.rmtree, self.dir)
+
+    def test_finishing_a_renamed_draft_keeps_its_copied_pictures(self):
+        root = self.app.store.root
+        src_data = sample_set("Source")
+        src_data["categories"][1] = {"name": "Pics", "type": "still", "media": "pics",
+                                     "qs": [{"a": f"Film {i}", "h": "1999", "img": {"url": f"https://img.example/{i}.jpg", "file": f"{v}.jpg", "checked": True}}
+                                            for i, v in enumerate(qs.VALUES)]}
+        src = self.app.store.save_set(src_data)
+        (root / src / "pics").mkdir()
+        for v in qs.VALUES:
+            (root / src / "pics" / f"{v}.jpg").write_bytes(f"copied-{v}".encode())
+        cats = [{"name": f"Cat {c}", "qs": [{"q": f"Q{c}{i}?", "a": f"A{c}{i}"} for i in range(5)]} for c in range(5)]
+        sid = self.app.store.save_draft(draft("Half", cats))
+        self.app.copy_category(sid, src, 1)
+        data = self.app.store.get_draft(sid)
+        downloads = []
+        with mock.patch.object(qs, "cached_image", lambda url, *a, **k: downloads.append(url) or (_ for _ in ()).throw(qs.ApiError(502, "no"))):
+            out = self.app.save_set({"name": "Office Party", "categories": data["categories"]}, sid)
+        self.assertEqual(out["id"], "office-party")
+        self.assertFalse((root / sid).exists())
+        self.assertEqual(downloads, [])
+        cat = self.app.store.get_set("office-party")["categories"][-1]
+        self.assertEqual([q["img"]["file"] for q in cat["qs"]], [f"{v}.jpg" for v in qs.VALUES])
+        self.assertEqual((root / "office-party" / cat["media"] / "200.jpg").read_bytes(), b"copied-200")
+
+
+class PromptPieceTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.app = qs.App(self.dir)
+        self.addCleanup(shutil.rmtree, self.dir)
+
+    def test_type_notes_are_shared_by_both_prompts(self):
+        self.assertEqual(set(qs.TYPE_NOTES), {"music", "choice", *qs.SPECIAL_TYPES})
+        for kind, note in qs.TYPE_NOTES.items():
+            bodies = []
+            def ask(task, body, shape, quality=None):
+                bodies.append(body)
+                return {"options": [{"q": "Q?", "a": "A", "points": 200}]}
+            self.app._ask = ask
+            self.app.ai_alternatives({"category": {"name": "C", "type": kind}, "points": 200})
+            self.app._suggest({"category": {"name": "C", "type": kind}}, 1, 200)
+            self.assertEqual(len(bodies), 2)
+            for body in bodies:
+                self.assertIn(note, body)
+                self.assertEqual(sum(n in body for n in qs.TYPE_NOTES.values()), 1, kind)
+        self.app._ask = lambda task, body, shape, quality=None: {"options": [{"q": "Q?", "a": "A"}]}
+        self.app.ai_alternatives({"category": {"name": "C", "type": ["odd"]}, "points": 200})
+
+    def test_skill_rules_leave_out_reading_the_sets(self):
+        rules = qs.skill_rules()
+        self.assertIn("## 3. Draft the questions", rules)
+        self.assertNotIn("read every set", rules)
+        self.assertNotIn("No repeats", rules)
+
+
+class ThemeScopeTests(unittest.TestCase):
+    """What each AI tool may write during a theme run, as it is now."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.app = qs.App(self.dir)
+        self.addCleanup(shutil.rmtree, self.dir)
+
+    def test_theme_write_scope_per_tool(self):
+        seen = {}
+        def run_ai(prompt, **kw):
+            seen.update(kw)
+            raise qs.ApiError(502, "stop")
+        with mock.patch.object(qs, "run_ai", run_ai):
+            with self.assertRaises(qs.ApiError):
+                self.app.theme({"description": "Halloween night"})
+        self.assertEqual((seen["need"], seen["files"], seen["cwd"]), (("read", "write"), ("themes/halloween-night.js",), self.dir))
+        cmd = lambda tool: qs.ai_command(tool, "P", seen["need"], seen["cwd"], (), (), None, None, None, seen["files"], self.dir / "out")
+        with mock.patch.object(qs, "ai_cmd", lambda tool: [tool]):
+            claude, codex, copilot, gemini = (cmd(t) for t in ("claude", "codex", "copilot", "gemini"))
+        # Claude may write only the theme file
+        self.assertEqual(claude[claude.index("--allowedTools") + 1:], ["Read", "Write(themes/halloween-night.js)", "Edit(themes/halloween-night.js)"])
+        self.assertNotIn("--permission-mode", claude)
+        # The others may write anywhere in the project
+        self.assertEqual(codex[codex.index("--sandbox") + 1], "workspace-write")
+        self.assertIn("--allow-tool=write", copilot)
+        self.assertEqual(copilot[copilot.index("--allow-tool=write") + 2], str(self.dir))
+        self.assertEqual(gemini[gemini.index("--approval-mode") + 1], "auto_edit")
+
+
+class CurlFallbackTests(unittest.TestCase):
+    """fetch uses curl when Python's own download fails."""
+
+    def fetch(self, run_result=0, **kw):
+        calls = []
+        def run(cmd, **_):
+            calls.append(cmd)
+            return mock.Mock(returncode=run_result, stdout=b"bytes", stderr=b"curl: (22) failed")
+        failing = mock.Mock(open=mock.Mock(side_effect=OSError("ssl")))
+        with mock.patch.object(qs, "urlopen", side_effect=OSError("ssl")), \
+                mock.patch.object(qs, "build_opener", return_value=failing), \
+                mock.patch.object(qs, "check_public", lambda url: None), \
+                mock.patch.object(qs.shutil, "which", lambda name: "/usr/bin/curl"), \
+                mock.patch.object(qs.subprocess, "run", run):
+            out = REAL_FETCH("https://img.example/a.jpg", 20, {"Referer": "x"}, **kw)
+        return out, calls[0]
+
+    def test_picture_downloads_follow_no_redirects_and_stop_at_the_limit(self):
+        out, cmd = self.fetch(limit=1000, public_only=True)
+        self.assertEqual(out, b"bytes")
+        self.assertIn("-fsS", cmd)
+        self.assertNotIn("-fsSL", cmd)
+        self.assertEqual(cmd[cmd.index("--max-filesize") + 1], "1000")
+        self.assertEqual(cmd[cmd.index("--max-redirs") + 1], "0")
+        self.assertEqual(cmd[cmd.index("-H") + 1], "Referer: x")
+        self.assertEqual(cmd[-1], "https://img.example/a.jpg")
+
+    def test_other_downloads_follow_redirects(self):
+        _, cmd = self.fetch()
+        self.assertIn("-fsSL", cmd)
+        self.assertNotIn("--max-redirs", cmd)
+
+    def test_a_failed_curl_raises(self):
+        with self.assertRaises(OSError) as ctx:
+            self.fetch(run_result=22, limit=1000, public_only=True)
+        self.assertIn("curl: (22)", str(ctx.exception))
+
+
+class HostCheckTests(unittest.TestCase):
+    """The helper answers only requests for this computer, and serves only the game's files."""
+
+    @classmethod
+    def setUpClass(cls):
+        import threading
+        cls.dir = Path(tempfile.mkdtemp())
+        cls.addClassCleanup(shutil.rmtree, cls.dir)
+        files = {"index.html": "<title>Quiz</title>", "save_file.js": "window.QUIZ_SAVE = {};",
+                 "jeopardy_real_questions.json": "[]", "themes/christmas.js": "x", "themes/index.js": "x",
+                 "question-sets/index.js": "x", "question-sets/a/set.js": "x", "question-sets/a/pics/200.jpg": "x",
+                 ".git/config": "secret", ".claude/settings.local.json": "secret", "quiz-server.py": "secret",
+                 "README.md": "secret", "backups/old.js": "secret", "docs/plan.md": "secret", "tmdb-key.txt": "secret",
+                 "question-sets/.hidden": "secret", "question-sets/tmdb-key.txt": "secret", "themes/.env": "secret"}
+        for name, text in files.items():
+            (cls.dir / name).parent.mkdir(parents=True, exist_ok=True)
+            (cls.dir / name).write_text(text)
+        app = qs.App(cls.dir)
+        handler = type("TestHandler", (qs.Handler,), {"app": app})
+        try:
+            cls.server = qs.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        except OSError as err:
+            raise unittest.SkipTest(f"local ports are not available here: {err}")
+        cls.port = cls.server.server_address[1]
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.addClassCleanup(cls.server.shutdown)
+
+    def call(self, path, host=None, method="GET", headers=None):
+        import http.client
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            conn.putrequest(method, path, skip_host=True)
+            if host is not False:
+                conn.putheader("Host", host or f"127.0.0.1:{self.port}")
+            for k, v in (headers or {}).items():
+                conn.putheader(k, v)
+            conn.endheaders()
+            res = conn.getresponse()
+            return res.status, res.read()
+        finally:
+            conn.close()
+
+    def test_local_hosts_are_answered(self):
+        for host in (f"127.0.0.1:{self.port}", f"localhost:{self.port}", f"LOCALHOST:{self.port}", f"[::1]:{self.port}"):
+            self.assertEqual(self.call("/api/status", host)[0], 200, host)
+            self.assertEqual(self.call("/index.html", host)[0], 200, host)
+
+    def test_other_hosts_are_refused(self):
+        for host in ("attacker.example", f"attacker.example:{self.port}", "127.0.0.1", "localhost:1", f"127.0.0.1.attacker.example:{self.port}", False):
+            self.assertEqual(self.call("/api/status", host)[0], 403, host)
+            self.assertEqual(self.call("/index.html", host)[0], 403, host)
+            self.assertEqual(self.call("/index.html", host, method="HEAD")[0], 403, host)
+            self.assertEqual(self.call("/api/settings/name", host, method="PUT", headers={"X-Quiz": "1"})[0], 403, host)
+            self.assertEqual(self.call("/api/sets", host, method="DELETE", headers={"X-Quiz": "1"})[0], 403, host)
+        self.assertTrue((self.dir / "question-sets" / "a" / "set.js").exists())
+
+    def test_only_the_game_files_are_served(self):
+        for path in ("/", "/index.html", "/save_file.js?v=1", "/jeopardy_real_questions.json", "/themes/christmas.js",
+                     "/themes/index.js?v=2", "/question-sets/index.js", "/question-sets/a/set.js", "/question-sets/a/pics/200.jpg"):
+            self.assertEqual(self.call(path)[0], 200, path)
+        for path in ("/.git/config", "/.claude/settings.local.json", "/quiz-server.py", "/README.md", "/backups/old.js",
+                     "/docs/plan.md", "/tmdb-key.txt", "/question-sets/.hidden", "/question-sets/tmdb-key.txt", "/themes/.env",
+                     "/themes/../quiz-server.py", "/themes/%2e%2e/README.md", "/themes/", "/question-sets/", "/question-sets/a/",
+                     "/.git/", "/nothing.js"):
+            status, body = self.call(path)
+            self.assertEqual(status, 404, path)
+            self.assertNotIn(b"secret", body, path)
