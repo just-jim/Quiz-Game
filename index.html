@@ -289,7 +289,11 @@
   .ed-slot.add svg.badge { width: 1.6em; height: 1.6em; }
   .ed-slot.add svg.badge circle { fill: var(--gold); stroke: none; }
   .ed-slot.add svg.badge path { stroke: #1d1600; stroke-width: 2.6; fill: none; stroke-linecap: round; }
-  .ed-slot.add:hover, .ed-slot.on:hover { background: rgba(255,209,102,0.22); }
+  .ed-slot.add:hover { background: rgba(255,209,102,0.22); }
+  .ed-slot.on { cursor: default; }
+  .ed-slot.on b { flex: 1; }
+  .ed-slot-x { flex: none; margin-left: auto; }
+  .ed-slot-x:hover { color: var(--ink); background: rgba(255,255,255,0.12); }
   .ed-slot.edit { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; padding: 4px 6px; border-style: solid; border-color: var(--gold); }
   .ed-slot.edit input { min-width: 0; font-size: 1em; padding: 0.2em 0.4em; }
   .ed-slot.edit .row { gap: 4px; flex-wrap: nowrap; }
@@ -330,7 +334,20 @@
   .sum-box { display: flex; flex-direction: column; gap: 4px; }
   .sum-box > p { margin: 0 0 6px; }
   .sum-row .muted { margin: 0; }
-  .sum-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); font-size: clamp(13px, 0.9vw, 18px); }
+  .sum-box { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+  .sum-cat { border-top: 1px solid rgba(255,255,255,0.08); border-left: 4px solid transparent; padding-left: 8px; }
+  .sum-cat.done { border-left-color: var(--ok); background: rgba(76,217,138,0.07); }
+  .sum-cat.done .sum-count { color: var(--ok); font-weight: 700; }
+  .sum-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: clamp(13px, 0.9vw, 18px); cursor: pointer; list-style: none; }
+  .sum-row::-webkit-details-marker { display: none; }
+  .sum-row::before { content: '▸'; color: var(--muted); }
+  .sum-cat[open] > .sum-row::before { content: '▾'; }
+  .sum-count { color: var(--muted); }
+  .sum-qs { list-style: none; margin: 0 0 8px; padding: 0 0 0 1.6em; display: grid; gap: 3px; font-size: clamp(12px, 0.85vw, 17px); }
+  .sum-qs li { display: grid; grid-template-columns: 3em 1fr; gap: 6px; align-items: center; }
+  .sum-qs li > span:last-child { display: flex; align-items: center; gap: 8px; }
+  .sum-qs .bt-thumb { width: 3.2em; }
+  .sum-pic { cursor: zoom-in; }
   .btn.pencil { font-size: 0.8em; padding: 0 0.35em; margin-left: 0.25em; background: transparent; border-color: transparent; color: var(--muted); vertical-align: 0.05em; }
   .btn.pencil:hover:not(:disabled) { background: rgba(255,255,255,0.12); color: var(--ink); }
   [data-dbl] { cursor: text; }
@@ -451,17 +468,17 @@
   .bt-thumb .pic-none { font-size: 0.65em; font-style: normal; text-align: center; line-height: 1.1; }
   .pic-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .pic-cand { position: relative; aspect-ratio: 16 / 9; padding: 0; border: 3px solid transparent; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.3); cursor: pointer; }
-  .pic-cand img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pic-cand img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   .pic-cand:hover { border-color: rgba(255,209,102,0.5); }
   .pic-cand.on { border-color: var(--gold); }
-  /* The magnifier on a candidate the grid cuts: hovering it shows the whole picture */
-  .pic-mag { position: absolute; right: 4px; top: 4px; display: none; padding: 0.1em 0.3em; border-radius: 6px; background: rgba(0,0,0,0.65); font-size: 0.85em; line-height: 1.2; cursor: zoom-in; }
-  .pic-cand.cropped .pic-mag { display: block; }
   /* The bigger picture next to the pointer over an editor thumbnail or candidate */
   #pic-hover { position: fixed; left: 0; top: 0; z-index: 200; pointer-events: none; box-sizing: border-box; border: 2px solid var(--gold); border-radius: 10px; overflow: hidden; background: rgba(0,0,0,0.85); box-shadow: 0 16px 40px rgba(0,0,0,0.6); }
   #pic-hover.plate { background: #fff; padding: 8px; }
   #pic-hover img { display: block; width: 100%; height: 100%; object-fit: contain; }
   #pic-hover .hv-frame { position: relative; width: 100%; height: 100%; }
+  #pic-hover .hv-pair { display: flex; gap: 3%; width: 100%; height: 100%; }
+  #pic-hover .hv-pair img { flex: 1; min-width: 0; }
+  #pic-hover .hv-shape { filter: brightness(0); }
   /* The picture panel covers the editor: the picture and its text on the left, the pictures to choose from on the right */
   .ed-panel.pic-panel { top: 14px; left: 14px; right: 14px; bottom: 14px; width: auto; }
   .pic-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px; }
@@ -478,6 +495,7 @@
   .pic-fields { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
   .pic-panel .ed-note, .pic-panel .ed-error { margin: 0; }
   .modal a { color: var(--gold); }
+  .modal.trim.single { width: min(1100px, 94vw); }
   .modal.trim .trim-list { max-height: 64vh; overflow-y: auto; padding-right: 6px; }
   /* The pictures window: a category's five pictures, each row with Change */
   .modal.pics .pics-list { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }
@@ -528,6 +546,9 @@
   .btn.bt-good.on { color: var(--gold); }
   .bt-sugg-row[draggable="true"] { cursor: grab; }
   .bt-q-row.drop-on .bt-q { outline: 2px dashed var(--gold); background: rgba(255,209,102,0.12); }
+  /* The last place of an idea row, the same width whether it holds ✓ or ✕, so the stars line up */
+  .bt-end { flex: none; width: 2.6em; display: flex; justify-content: center; }
+  .btn.bt-good { flex: none; width: 2em; }
   .bt-chosen-mark { flex: none; width: 2.1em; text-align: center; color: var(--gold); font-weight: 900; }
   .ed-option b { color: var(--gold); }
   .modal.sets { width: min(1100px, 94vw); }
@@ -700,7 +721,9 @@
   .pic-none { color: var(--muted); font-size: clamp(18px, 2.1vw, 44px); font-style: italic; }
 
 
-  .question { font-size: clamp(28px, 4.6vw, 100px); font-weight: 800; line-height: 1.18; max-width: 24ch; margin: 0; }
+  .question { font-size: clamp(28px, 4.6vw, 100px); font-weight: 800; line-height: 1.18; max-width: 24ch; margin: 0; max-height: 34vh; overflow: hidden; flex: none; }
+  .question.small { max-height: 16vh; }
+  .question.pic-q { max-height: 14vh; }
   .question.long { font-size: clamp(26px, 3.7vw, 80px); max-width: 30ch; }
   .question.small { font-size: clamp(18px, 2.3vw, 48px); font-weight: 600; color: var(--muted); max-width: 46ch; }
   .q-sub { font-size: clamp(18px, 2.1vw, 44px); color: var(--muted); margin: 0; }
@@ -807,19 +830,15 @@
     font-weight: 800; font-size: clamp(20px, 2.4vw, 50px); padding: 0.5em 1.1em; border-radius: 14px; z-index: 20;
     box-shadow: 0 10px 30px rgba(0,0,0,0.4); animation: toastIn .3s ease-out;
   }
-  /* Things that appear: popups rise in, side panels slide in, a new stage or screen fades in */
+  /* Things that appear outside the set windows: popups rise in, the menu drops down, a new screen fades in */
   @keyframes fadeIn { from { opacity: 0; } }
   @keyframes popIn { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
-  @keyframes panelIn { from { opacity: 0; transform: translateX(28px); } }
-  @keyframes stepIn { from { opacity: 0; transform: translateX(18px); } }
   @keyframes dropIn { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
   .modal-backdrop.pop-in { animation: fadeIn 0.18s ease-out; }
   .modal-backdrop.pop-in > .modal { animation: popIn 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); }
-  .ed-panel.panel-in { animation: panelIn 0.22s ease-out; }
-  .modal.step-in > :not(.qa-head):not(.stepper):not(.ed-busy) { animation: stepIn 0.26s ease-out; }
   .settings-menu.drop-in { animation: dropIn 0.16s ease-out; transform-origin: top right; }
   .screen-in { animation: fadeIn 0.4s ease-out; }
-  @media (prefers-reduced-motion: reduce) { .pop-in, .pop-in > .modal, .panel-in, .step-in > *, .drop-in, .screen-in { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .pop-in, .pop-in > .modal, .drop-in, .screen-in { animation: none !important; } }
   @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 20px); } }
   .save-note {
     position: fixed; left: 50%; top: 4px; transform: translateX(-50%); max-width: 90vw; z-index: 30; pointer-events: none;
@@ -1079,7 +1098,7 @@ function bell(freq, start, dur) {
 }
 // Recorded effects from sounds/ui-sounds.js, decoded the first time they are needed; the synth sounds play until then
 const SFX_BUF = {}, SFX_LOADING = {};
-const SFX_VOL = { click: 0.3, select: 0.32, toggle: 0.28, open: 0.2, close: 0.18, confirm: 0.32, right: 0.38, wrong: 0.42, remove: 0.3, dice: 0.95, shuffle: 0.8, tile: 0.75, chips: 0.8, peg: 0.22, win: 0.4, reveal: 0.4, tick: 0.16, tock: 0.32, timeup: 0.5 };
+const SFX_VOL = { click: 0.3, select: 0.32, toggle: 0.28, open: 0.2, close: 0.18, confirm: 0.32, right: 0.38, wrong: 0.42, remove: 0.3, dice: 0.95, shuffle: 0.8, tile: 0.75, chips: 0.8, peg: 0.22, win: 0.4, tada: 0.45, tick: 0.35, tock: 0.35, timeup: 0.5 };
 function sfxLoad(name) {
   const data = window.QUIZ_SFX && window.QUIZ_SFX[name];
   if (!data || SFX_BUF[name] || SFX_LOADING[name]) return;
@@ -1088,13 +1107,13 @@ function sfxLoad(name) {
 }
 // Decodes every effect after the first click, so the next ones play at once
 const sfxWarm = () => Object.keys(window.QUIZ_SFX || {}).forEach(sfxLoad);
-// Plays a recorded effect, k times its usual volume, or the fallback while it isn't ready
-function sfx(name, fallback, k = 1) {
+// Plays a recorded effect, k times its usual volume and at the given speed (higher sounds higher), after a delay, or the fallback while it isn't ready
+function sfx(name, fallback, k = 1, rate = 1, delay = 0) {
   const buf = SFX_BUF[name];
   if (!buf) { sfxLoad(name); if (fallback) fallback(); return; }
   const a = ac(), src = a.createBufferSource(), g = a.createGain();
   g.gain.value = (SFX_VOL[name] || 0.3) * k;
-  src.buffer = buf; src.connect(g).connect(a.destination); src.start();
+  src.buffer = buf; src.playbackRate.value = rate; src.connect(g).connect(a.destination); src.start(a.currentTime + delay);
 }
 const sound = {
   powerup() {
@@ -1103,13 +1122,14 @@ const sound = {
   },
   open() { sfx('tile', () => { tone(660, 0, 0.12, 'triangle', 0.15); tone(990, 0.08, 0.18, 'triangle', 0.15); }); },
   // A tick every second: soft at first, stronger for the last 10, a double beep for the last 5
+  // A clock: a soft tick each second, tick and tock louder for the last 10, a quicker, higher double tock for the last 5
   countdown(n) {
-    if (n <= 5) sfx('tock', () => { tone(1568, 0, 0.09, 'square', 0.1); tone(1568, 0.14, 0.07, 'square', 0.07); tone(784, 0, 0.12, 'triangle', 0.06); });
-    else if (n <= 10) sfx('tick', () => tone(1175, 0, 0.06, 'square', 0.07), 1.6);
-    else sfx('tick', () => tone(880, 0, 0.03, 'sine', 0.035), 0.7);
+    if (n <= 5) { sfx('tock', () => tone(1568, 0, 0.09, 'square', 0.1), 1.5, 1.3); sfx('tock', null, 1.1, 1.3, 0.16); }
+    else if (n <= 10) sfx(n % 2 ? 'tock' : 'tick', () => tone(1175, 0, 0.06, 'square', 0.07), 1.3);
+    else sfx('tick', () => tone(880, 0, 0.03, 'sine', 0.035), 0.75);
   },
   timeUp() { sfx('timeup', () => [[784, 0, 1.2], [659, 0.32, 1.2], [523, 0.64, 2.4]].forEach(([f, t, d]) => bell(f, t, d))); },
-  reveal() { sfx('reveal', () => { tone(784, 0, 0.15, 'triangle', 0.2); tone(1175, 0.1, 0.35, 'triangle', 0.2); }); },
+  reveal() { sfx('tada', () => { tone(784, 0, 0.15, 'triangle', 0.2); tone(1175, 0.1, 0.35, 'triangle', 0.2); }); },
   done() { sfx('chips', () => { tone(523, 0, 0.12, 'sine', 0.18); tone(784, 0.09, 0.25, 'sine', 0.18); }); },
   // Soft tap for buttons
   click() { sfx('click', () => { tone(1400, 0, 0.03, 'sine', 0.07); tone(700, 0, 0.04, 'triangle', 0.04); }); },
@@ -1368,22 +1388,17 @@ function applyTheme(id, theme) {
 // Lists whose scroll a render keeps while they show the same thing: the picture panel and a difficulty's suggestions
 const KEPT_SCROLLS = [['.pic-scroll', () => ED && ED.panel], ['.pic-main', () => ED && ED.panel], ['.bt-list', () => ED && `${ED.tab || 0}|${ED.ptab || ''}|${btView() ? suggTab(ED.tab || 0) : ''}`]];
 // What showed after the last render, so only what is new animates in
-const SEEN = { popups: new Set(), step: '', panel: false, menu: false, phase: '' };
+const SEEN = { popups: new Set(), menu: false, phase: '' };
 function enterAnimations() {
   const popups = new Set();
   document.querySelectorAll('.modal-backdrop').forEach((bd) => {
     const m = bd.querySelector('.modal'); if (!m) return;
-    const key = m.className.replace(/\b(has-panel|step-in)\b/g, '').replace(/\s+/g, ' ').trim();
+    const key = m.className.replace(/\bhas-panel\b/g, '').replace(/\s+/g, ' ').trim();
     popups.add(key);
-    if (!SEEN.popups.has(key)) bd.classList.add('pop-in');
+    if (!SEEN.popups.has(key) && !bd.closest('.host-ui')) bd.classList.add('pop-in');
   });
   SEEN.popups = popups;
-  const ed = document.querySelector('.modal.ed[data-step]'), step = ed ? ed.dataset.step : '';
-  if (ed && SEEN.step && step !== SEEN.step && !ed.closest('.pop-in')) ed.classList.add('step-in');
-  SEEN.step = step;
-  const panel = document.querySelector('.ed-panel');
-  if (panel && !SEEN.panel) panel.classList.add('panel-in');
-  SEEN.panel = !!panel;
+
   const menu = document.querySelector('.settings-menu');
   if (menu && !SEEN.menu) menu.classList.add('drop-in');
   SEEN.menu = !!menu;
@@ -1731,7 +1746,7 @@ function slotsHtml() {
   const e = ED, n = e.chosen.length;
   // Six slots at first, then one more each time they are all taken
   const slots = Array.from({ length: Math.min(SET_CAT_MAX, Math.max(6, n + 1)) }, (_, k) => {
-    if (k < n) { const idea = e.ideas[e.chosen[k]]; return `<button class="ed-slot on" data-act="ed-slot-del" data-k="${k}" title="Remove ${esc(idea.name)}">${typeIcon(idea.type)} <b>${esc(idea.name)}</b></button>`; }
+    if (k < n) { const idea = e.ideas[e.chosen[k]]; return `<div class="ed-slot on">${typeIcon(idea.type)} <b>${esc(idea.name)}</b><button class="slot-x ed-slot-x" data-act="ed-slot-del" data-k="${k}" title="Remove ${esc(idea.name)}" aria-label="Remove ${esc(idea.name)}">×</button></div>`; }
     if (k > n) return '<div class="ed-slot"></div>';
     if (e.slotEdit) return `<div class="ed-slot edit"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40"><div class="row">${typePill('own', e.ownType)}<button class="btn ed-mini" data-act="ed-own-add" title="Add category" aria-label="Add category">✓</button></div></div>`;
     return `<button class="ed-slot add" data-act="ed-slot-new" title="Your own category" aria-label="Your own category">${PLUS}</button>`;
@@ -1904,13 +1919,22 @@ function stepperHtml() {
   }).join('')}</div>`;
 }
 // What the new set holds, shown before it is saved
+// The summary's categories the host opened, kept open when it is drawn again
+const SUM_OPEN = new Set();
+document.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset && d.dataset.sum !== undefined) { if (d.open) SUM_OPEN.add(d.dataset.sum); else SUM_OPEN.delete(d.dataset.sum); } }, true);
 function saveSummaryHtml() {
   const cats = ED.cats || [], n = cats.reduce((t, cat) => t + cat.qs.filter((q) => q.a).length, 0);
+  const said = (cat, q) => !q.a ? '<span class="qa-empty">Not selected yet</span>'
+    : isClips(cat) || isPictures(cat) ? `${esc(q.a)}${q.h ? ` <small class="muted">${esc(q.h)}</small>` : ''}` : `${esc(q.q)} <span class="gv-a">${esc(q.a)}</span>`;
+  // Each category opens to its five questions; complete ones are marked
   const rows = cats.map((cat) => {
-    const review = isPictures(cat) ? cat.qs.filter((q) => q.img && !q.img.checked).length : 0, none = isPictures(cat) ? cat.qs.filter((q) => !q.img).length : 0;
-    return `<div class="sum-row"><span>${typeIcon(cat.type)}</span><b>${esc(cat.name)}</b>${typeBadge(cat.type)}<span class="muted">${cat.qs.filter((q) => q.a).length} of ${cat.qs.length} questions</span>${review ? `<span class="pic-check">${review} need${review === 1 ? 's' : ''} review</span>` : ''}${none ? `<span class="ed-warn-inline">${none} without an image</span>` : ''}</div>`;
+    const got = cat.qs.filter((q) => q.a).length, done = got === cat.qs.length;
+    const review = isPictures(cat) ? cat.qs.filter((q) => q.img && !q.img.checked).length : 0, none = isPictures(cat) ? cat.qs.filter((q) => q.a && !q.img).length : 0;
+    return `<details class="sum-cat${done ? ' done' : ''}" data-sum="${esc(cat.name)}"${(SUM_OPEN.has(cat.name)) ? ' open' : ''}><summary class="sum-row"><span>${typeIcon(cat.type)}</span><b>${esc(cat.name)}</b>${typeBadge(cat.type)}<span class="sum-count">${done ? '✓ ' : ''}${got} of ${cat.qs.length} questions</span>${review ? `<span class="pic-check">${review} need${review === 1 ? 's' : ''} review</span>` : ''}${none ? `<span class="ed-warn-inline">${none} without an image</span>` : ''}</summary>
+      <ol class="sum-qs">${cat.qs.map((q, r) => `<li${isPictures(cat) && q.img ? ' class="sum-pic"' : ''}><span class="qa-pts">${VALUES[r]}</span><span>${isPictures(cat) && q.img ? picThumb(cat, q.img, q) : ''}${said(cat, q)}</span></li>`).join('')}</ol></details>`;
   }).join('');
-  return `<div class="sum-box"><p class="muted">${cats.length} categories · ${n} questions${ED.language ? ` · ${esc(ED.language)}` : ''}</p>${rows}</div>`;
+  const missing = cats.some((cat) => cat.qs.some((q) => !q.a));
+  return `<div class="sum-box"><p class="muted">${cats.length} categories · ${n} questions${ED.language ? ` · ${esc(ED.language)}` : ''}${missing ? ' · open a category to see what is missing' : ''}</p>${rows}</div>`;
 }
 
 function editorHtml() {
@@ -1943,7 +1967,8 @@ function editorHtml() {
       ${tabs.length ? `<div class="bt-ptabs" role="tablist">${tabs.map((t) => `<button role="tab" aria-selected="${t === tab ? 'true' : 'false'}" class="btn ed-mini bt-ptab${t === tab ? ' on' : ''}" data-act="ed-ctab" data-t="${t}">${t === 'jeo' ? '🎯 Jeopardy' : '💡 AI ideas'}${loadMark(catTabState(t))}</button>`).join('')}</div>
       ${AI_OK() ? `<div class="row bt-steer"><textarea class="ed-grow" data-ed="wish" rows="2" placeholder="Extra Instructions. ${esc(WISH_EXAMPLE)}" title="Extra Instructions" maxlength="500">${esc(e.wish || '')}</textarea><button class="btn" data-act="ed-suggest" ${st.loading ? 'disabled' : ''}>${AI_ICON}${suggestLabel()}</button></div>` : ''}
       <div class="ed-sugg-list">${errorNote(st.error)}${tab === 'jeo' ? jeoIdeasHtml() : aiIdeasHtml()}</div>` : ''}`;
-    actions = stepNavHtml(!AI_OK() && tabs.length ? `<button class="btn" data-act="ed-more" ${st.loading ? 'disabled' : ''}>↻ More</button>` : '');
+    const auto = AI_OK() ? `<button class="btn" data-act="ed-draft-ai" ${stepBlock('questions') ? `disabled title="${esc(stepBlock('questions'))}"` : 'title="The AI helper chooses every question of the categories that have none yet"'}>${AI_ICON}Choose the questions for me</button>` : '';
+    actions = stepNavHtml((!AI_OK() && tabs.length ? `<button class="btn" data-act="ed-more" ${st.loading ? 'disabled' : ''}>↻ More</button>` : '') + auto);
   } else if (e.step === 'questions') {
     body = btHtml() + (e.panel ? panelHtml() : '');
     // The set's audio clipping and images pages, beside Back
@@ -2010,7 +2035,6 @@ function picsHtml() {
       ${errorNote(e.error)}
       ${tabs}
       <div class="pics-list">${rows}</div>
-      <div class="row modal-actions"><span class="muted">Changes are kept as you make them.</span><span class="spacer"></span><button class="btn" data-act="pics-close">Done</button></div>
       ${e.panel ? panelHtml() : ''}
       ${e.busy ? busyNote(e.busy) : ''}
     </div>
@@ -2106,6 +2130,7 @@ function btHtml() {
       <button class="btn ed-mini" data-act="clip-nudge" data-r="${r}" data-d="-0.5" title="Half a second earlier" ${cl.url ? '' : 'disabled'}>‹</button>
       <button class="btn ed-mini" data-act="clip-nudge" data-r="${r}" data-d="0.5" title="Half a second later" ${cl.url ? '' : 'disabled'}>›</button>
       <button class="btn ed-mini" data-act="clip-next" data-r="${r}" title="Another part of the song">↻</button>
+      <button class="btn ed-mini" data-act="clip-trim" data-r="${r}" title="Choose the part on the waveform" aria-label="Choose the part on the waveform">✂</button>
     </span>`;
   };
   return `
@@ -2147,7 +2172,7 @@ function btHtml() {
             </button>
             <span class="us-pill${o.us ? '' : ' off'}" title="Mostly known in the US: check it suits the players">🇺🇸 US</span>
             ${goodStar(o, i, true)}
-            ${sameQuestion(o, chosen) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : ''}
+            <span class="bt-end">${sameQuestion(o, chosen) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : ''}</span>
           </div>`).join('')}
           ${errorNote(lv.error)}` : `${st.loading ? '<p class="muted bt-wait">The AI helper is thinking of ideas…</p>' : ''}
           ${st.list.map((o, i) => o.points !== pt ? '' : `
@@ -2159,7 +2184,7 @@ function btHtml() {
             ${listen(o)}
             ${pics && o.a && !o.img && !picList(cat, o) && picRetryable(cat, o) ? `<button class="btn ed-mini" data-act="pic-retry" data-i="${i}" title="${esc(PIC_FAIL[picTerm(cat, o)])}">↻ Try again</button>` : ''}
             ${goodStar(o, i, false)}
-            ${sameQuestion(o, chosen) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : `<button class="btn ed-mini bt-hide" data-act="bt-hide" data-i="${i}" title="Not wanted" aria-label="Not wanted">✕</button>`}
+            <span class="bt-end">${sameQuestion(o, chosen) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : `<button class="btn ed-mini bt-hide" data-act="bt-hide" data-i="${i}" title="Not wanted" aria-label="Not wanted">✕</button>`}</span>
           </div>`).join('')}
           ${errorNote(st.error)}`}
         </div>
@@ -2524,9 +2549,7 @@ function picThumb(cat, img, q, whole) {
   return `<span class="bt-thumb">${wait ? '<span class="thumb-spin" aria-label="Finding the image"></span>' : thumbBroken}</span>`;
 }
 // The hover preview: the whole picture of the editor thumbnail or candidate under the pointer, silhouettes in colour
-const PIC_HOVER = '.modal.ed .bt-thumb, .modal.ed .pic-cand.cropped .pic-mag';
-// Marks a candidate whose picture the grid cuts, so its magnifier shows the whole one
-function picCropped(img) { const r = img.naturalWidth / img.naturalHeight; img.parentElement.classList.toggle('cropped', r > 0 && Math.abs(r - 16 / 9) > 0.04); }
+const PIC_HOVER = '.modal.ed .bt-thumb, .modal.ed .sum-pic';
 let picHoverFrom = null, picPointer = null;
 function picHoverHide() {
   picHoverFrom = null;
@@ -2537,8 +2560,10 @@ function picHoverHide() {
 function picHoverPlace() {
   const box = document.getElementById('pic-hover'), pic = box && box.querySelector('img');
   if (!pic || !picPointer) return;
-  const pad = box.classList.contains('plate') ? 20 : 4, r = pic.naturalWidth / pic.naturalHeight > 0 ? pic.naturalWidth / pic.naturalHeight : PIC_AR[pic.getAttribute('src')] || 16 / 9;
-  const mw = innerWidth * 0.4 - pad, mh = innerHeight * 0.4 - pad, w = Math.min(mw, mh * r) + pad, h = Math.min(mh, mw / r) + pad, gap = 18;
+  const pad = box.classList.contains('plate') ? 20 : 4, one = pic.naturalWidth / pic.naturalHeight > 0 ? pic.naturalWidth / pic.naturalHeight : PIC_AR[pic.getAttribute('src')] || 16 / 9;
+  // A silhouette shows twice, side by side
+  const pair = box.classList.contains('pair'), r = pair ? one * 2 + 0.06 : one;
+  const mw = innerWidth * (pair ? 0.6 : 0.4) - pad, mh = innerHeight * 0.4 - pad, w = Math.min(mw, mh * r) + pad, h = Math.min(mh, mw / r) + pad, gap = 18;
   let x = picPointer.x + gap, y = picPointer.y + gap;
   if (x + w > innerWidth - 8) x = picPointer.x - gap - w;
   if (y + h > innerHeight - 8) y = picPointer.y - gap - h;
@@ -2548,17 +2573,21 @@ function picHoverPlace() {
 // Shows the preview of the thumbnail at the pointer, or hides it
 function picHoverCheck(target) {
   const under = target || (picPointer && document.elementFromPoint(picPointer.x, picPointer.y));
-  const t = under && under.closest && !edRowDrag && !picDraw ? under.closest(PIC_HOVER) : null, pic = t && (t.querySelector('img') || t.closest('.pic-cand').querySelector('img')), src = pic && pic.getAttribute('src');
+  const t = under && under.closest && !edRowDrag && !picDraw ? under.closest(PIC_HOVER) : null, pic = t && t.querySelector('img'), src = pic && pic.getAttribute('src');
   if (!src) { if (picHoverFrom) picHoverHide(); return; }
   let box = document.getElementById('pic-hover');
   if (!box) { box = document.createElement('div'); box.id = 'pic-hover'; box.className = 'hidden'; document.body.appendChild(box); }
   // A logo's covers show on the preview too
-  const covers = [...t.querySelectorAll('.pic-cover')].map((c) => `<div class="pic-cover" style="${esc(c.getAttribute('style') || '')}"></div>`).join(''), key = src + covers;
+  const covers = [...t.querySelectorAll('.pic-cover')].map((c) => `<div class="pic-cover" style="${esc(c.getAttribute('style') || '')}"></div>`).join('');
+  // A silhouette shows its picture and what players see, side by side
+  const pair = !!t.querySelector('.pic-frame.shape'), key = src + covers + (pair ? '|pair' : '');
   picHoverFrom = t;
   box.classList.toggle('plate', !!t.querySelector('.pic-frame.plate'));
+  box.classList.toggle('pair', pair);
   if (box.dataset.key !== key) {
     box.dataset.key = key;
-    box.innerHTML = `<div class="hv-frame"><img src="${esc(src)}" alt="">${covers}</div>`;
+    box.innerHTML = pair ? `<div class="hv-pair"><img src="${esc(src)}" alt=""><img class="hv-shape" src="${esc(src)}" alt=""></div>`
+      : `<div class="hv-frame"><img src="${esc(src)}" alt="">${covers}</div>`;
     box.querySelector('img').onload = picHoverPlace;
     box.querySelector('img').onerror = picHoverHide;
   }
@@ -2749,7 +2778,7 @@ function picturePanelHtml(p, cat) {
   const figure = cat.type === 'figure';
   if (figure && src && src in PIC_ALPHA) PIC_SEEN[src] = true;
   const tag = (u) => figure && noAlpha(proxySrc(u)) ? '<span class="pic-tag">no transparency</span>' : '';
-  const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" title="Use this image"><img src="${proxySrc(u)}" alt="" loading="lazy" onload="picCropped(this)" onerror="this.remove()">${tag(u)}<span class="pic-mag" aria-hidden="true">🔍</span></button>`).join('')}</div>` : '';
+  const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" title="Use this image"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>`).join('')}</div>` : '';
   const noKey = from === 'tmdb' && !TMDB_OK, noWeb = picWebNote(cat, from);
   const tabs = cat.type === 'still' ? `<div class="pic-tabs" role="tablist">${STILL_SOURCES.map(([k, label]) => `<button role="tab" aria-selected="${k === from ? 'true' : 'false'}" class="btn ed-mini bt-ptab${k === from ? ' on' : ''}" data-act="pic-src" data-src="${k}" ${k === 'web' && !AI_CAN('web') ? `disabled title="${esc(aiCant('web'))}"` : ''}>${label}</button>`).join('')}</div>` : '';
   const local = `<button class="btn ed-mini" data-act="pic-local" title="Upload an image from this computer" ${p.localBusy ? 'disabled' : ''}>${UPLOAD_ICON}Upload</button>`;
@@ -3158,6 +3187,8 @@ const sortSuggestions = (st) => st.list.sort((x, y) => x.points - y.points);
 // Suggestions for each category: { list, hidden (not wanted), steer (the host's direction), loading, asked, error }
 const suggState = (c) => ED.sugg[c] || (ED.sugg[c] = { list: [], hidden: [], loading: false, asked: false, error: '' });
 const SUGGESTIONS_FIRST = 10;
+// Ideas asked at a time for a category: fewer for images, whose searches take long
+const ideaCount = (c) => isPictures(ED.cats[c]) ? 5 : SUGGESTIONS_FIRST;
 // Fixed-size mark for a tab: run (spinner), wait (dot), fail (warning) or empty
 const loadMark = (state) => `<span class="ld-mark ld-${state}"${state === 'fail' ? ' title="Ideas failed"' : ''}>${state === 'fail' ? '⚠' : ''}</span>`;
 // Mark state of a category tab
@@ -3191,7 +3222,7 @@ function fillSuggestions() {
   const order = [ED.tab || 0, ...ED.cats.map((_, c) => c).filter((c) => c !== (ED.tab || 0))];
   const next = order.find((c) => !suggState(c).asked && ED.cats[c].name.trim());
   if (next === undefined) return;
-  askSuggestions(next, SUGGESTIONS_FIRST);
+  askSuggestions(next, ideaCount(next));
   fillSuggestions();
 }
 async function askSuggestions(c, count, points) {
@@ -3334,7 +3365,7 @@ function openDraftTrim(kept) {
   stopTrimSound(); stopPreview();
   const ed = ED, tab = ed.tab || 0, clips = ed.cats.map((cat, c) => isClips(cat) ? c : -1).filter((c) => c >= 0);
   TRIM = { id: null, ed, set: { name: (ed.name || '').trim() || 'New question set', categories: JSON.parse(JSON.stringify(ed.cats)) }, audio: {},
-    tab: kept && kept.tab != null ? kept.tab : Math.max(0, clips.indexOf(tab)), back: (kept && kept.back) || { tab }, busy: '', error: '', done: '' };
+    tab: kept && kept.only ? Math.max(0, clips.indexOf(+kept.only.split(':')[0])) : kept && kept.tab != null ? kept.tab : Math.max(0, clips.indexOf(tab)), back: (kept && kept.back) || { tab }, busy: '', error: '', done: '', only: (kept && kept.only) || null };
   VIEW = null; ED = null; qaModal = 5; render();
   loadTrimAudio();
 }
@@ -3354,7 +3385,7 @@ async function loadTrimAudio() {
   for (;;) {
     if (TRIM !== t) return;
     // The open tab's songs first
-    const songs = trimSongs().filter(([k, , q]) => !t.audio[k] && q.a), next = songs.find(([k]) => +k.split(':')[0] === trimTabCat()) || songs[0];
+    const songs = trimSongs().filter(([k, , q]) => !t.audio[k] && q.a && (!t.only || k === t.only)), next = songs.find(([k]) => +k.split(':')[0] === trimTabCat()) || songs[0];
     if (!next) return;
     const [k, cat, q] = next;
     const a = t.audio[k] = { status: 'loading' };
@@ -3394,8 +3425,8 @@ const trimCats = () => !TRIM || !TRIM.set ? [] : TRIM.set.categories.map((cat, c
 const trimTabCat = () => { const cats = trimCats(); return cats[Math.min(TRIM.tab, cats.length - 1)]; };
 function trimHtml() {
   const t = TRIM, cats = trimCats(), open = trimTabCat();
-  const tabs = cats.length > 1 ? `<div class="bt-tabs" role="tablist">${cats.map((c, i) => `<button role="tab" aria-selected="${c === open ? 'true' : 'false'}" class="btn bt-tab${c === open ? ' on' : ''}" data-act="trim-tab" data-i="${i}">${esc(t.set.categories[c].name)}</button>`).join('')}</div>` : '';
-  const rows = trimSongs().filter(([k]) => +k.split(':')[0] === open).map(([k, cat, q]) => {
+  const tabs = cats.length > 1 && !t.only ? `<div class="bt-tabs" role="tablist">${cats.map((c, i) => `<button role="tab" aria-selected="${c === open ? 'true' : 'false'}" class="btn bt-tab${c === open ? ' on' : ''}" data-act="trim-tab" data-i="${i}">${esc(t.set.categories[c].name)}</button>`).join('')}</div>` : '';
+  const rows = trimSongs().filter(([k]) => t.only ? k === t.only : +k.split(':')[0] === open).map(([k, cat, q]) => {
     const a = t.audio[k] || {}, w = a.status === 'ready' ? trimWindow(k, cat, q) : null;
     const sel = w ? `<div class="trim-sel" style="left:${(w.start / a.duration) * 100}%;width:${(w.len / a.duration) * 100}%"><span class="trim-len">${fmtLen(w.len)}</span><i class="trim-h l"></i><i class="trim-h r"></i></div>` : '';
     const state = !q.a ? '<span class="trim-note">Not selected yet</span>' : a.status === 'error' ? `<span class="trim-note">${esc(a.msg)}</span>` : a.status === 'ready' ? '' : '<span class="trim-note">Loading the preview…</span>';
@@ -3414,9 +3445,9 @@ function trimHtml() {
   }).join('');
   return `
   <div class="modal-backdrop">
-    <div class="modal qa trim">
+    <div class="modal qa trim${t.only ? ' single' : ''}">
       <div class="qa-head">
-        <h2>✂ Audio clipping${t.set ? ` · ${esc(t.set.name)}` : ''}</h2>
+        <h2>✂ Audio clipping${t.only && t.set ? ` · ${esc((trimSongs().find(([k]) => k === t.only) || [])[2]?.a || '')}` : t.set ? ` · ${esc(t.set.name)}` : ''}</h2>
         <div class="row">${closeX('trim-back')}</div>
       </div>
       ${errorNote(t.error)}
@@ -3605,6 +3636,7 @@ function setsHtml() {
            <button class="btn ed-mini${editDraftOf(id) ? ' primary' : ''}" data-act="set-edit" data-id="${id}">${editDraftOf(id) ? '▶ Continue editing' : '✎ Edit'}</button>
            ${songs && HELPER ? `<button class="btn ed-mini" data-act="set-trim" data-id="${id}">✂ Audio clipping</button>` : ''}
            ${pictures ? `<button class="btn ed-mini" data-act="set-pics" data-id="${id}">🖼 Choose images</button>` : ''}
+           <button class="btn ed-mini" data-act="set-export" data-id="${id}" title="Download the set as a .json file">${DL_ICON}Export</button>
            ${!WEB || (web && !copyOf) ? `<button class="btn ed-mini" data-act="set-delete" data-id="${id}">🗑 Delete</button>` : ''}
            ${WEB && copyOf ? `<button class="btn ed-mini" data-act="set-original" data-id="${id}" title="Drop this browser's changes">↺ Original</button>` : ''}`;
     const saved = updated ? `Saved ${esc(updated.replace('T', ' ').slice(0, 16))}` : '';
@@ -3624,6 +3656,8 @@ function setsHtml() {
           ${SETS.clearing
             ? `<span class="ed-warn-inline">${WEB ? 'Delete all sets kept in this browser?' : 'Delete all question sets?'}</span><button class="btn danger" data-act="sets-clear-yes">🗑 Delete</button><button class="btn" data-act="sets-clear">Keep</button>`
             : `<button class="btn" data-act="sets-clear" ${(HELPER && hasSets) || (WEB && setCounts().all) ? '' : 'disabled'} ${HELPER || WEB ? '' : `title="${SETS_HELPER}"`}>🗑 Delete all</button>`}
+          <button class="btn" data-act="set-import" title="Make a set from a .json file exported from this game">${UPLOAD_ICON}Import</button>
+          <input type="file" accept=".json,application/json" data-import hidden>
           <button class="btn" data-act="ed-open">${PLUS}Set</button>
           ${closeX('qa-hide')}
         </div>
@@ -3904,6 +3938,13 @@ function fitOverlay() {
   if (need > room) fit.style.zoom = (Math.floor((room / need) * 1000) / 1000).toFixed(3);
 }
 
+// A question gets a fixed part of the screen; a longer one gets a smaller font until it fits there
+function fitQuestion() {
+  const el = $('#overlay .question'); if (!el) return;
+  el.style.fontSize = '';
+  let size = parseFloat(getComputedStyle(el).fontSize);
+  for (let k = 0; k < 30 && el.scrollHeight > el.clientHeight + 1 && size > 14; k++) { size *= 0.93; el.style.fontSize = `${size}px`; }
+}
 function renderOverlay() {
   keepUi();
   const ov = $('#overlay');
@@ -4009,6 +4050,7 @@ function renderOverlay() {
     <div class="ov-actions">${actions}</div>
     ${PIGGY !== null && (cur.step === 'cards' || cur.step === 'answer') ? piggyHtml(cur) : ''}`;
 
+  fitQuestion();
   if (cur.step === 'answer') { animatedAnswer = cur.id; fitOverlay(); }
   if (cur.step === 'cards') animatedCards = cur.id;
   if (cur.step === 'question') {
@@ -4233,6 +4275,8 @@ const handlers = {
   },
   // From the editor to audio clipping, which works on the editor's songs
   'ed-trim'() { openDraftTrim(); },
+  // Audio clipping for one song only
+  'clip-trim'(b) { const c = ED.tab || 0; openDraftTrim({ only: `${c}:${+b.dataset.r}`, back: { tab: c } }); },
   // Question editor
   'ed-open'() { ED = { ...newEditor(), draftKey: newDraftKey() }; qaModal = 3; render(); },
   'draft-continue'(b) { continueDraft(b.dataset.id || null, b.dataset.key || null); },
@@ -4430,6 +4474,18 @@ const handlers = {
     render();
     fillSuggestions();
   },
+  // Like Next, then the AI helper fills every category that has no questions yet
+  async 'ed-draft-ai'() {
+    if (stepBlock('questions') || ED.busy) return;
+    handlers['ed-draft']();
+    const ed = ED, empty = ed.cats.map((cat, c) => (cat.qs.every((q) => !q.a) ? c : -1)).filter((c) => c >= 0);
+    if (ed.step !== 'questions' || !empty.length) return;
+    await edBusy(`The AI helper is choosing ${empty.length * VALUES.length} questions… this can take a minute or two`, async () => {
+      const made = (await api('POST', 'ai/questions', { ...edRequest(), categories: ed.cats.map((cat) => ({ name: cat.name, ...(cat.type ? { type: cat.type } : {}) })) })).categories || [];
+      empty.forEach((c) => { const m = made[c]; if (m && Array.isArray(m.qs) && m.qs.length === VALUES.length) ed.cats[c].qs = m.qs.map((q) => ({ ...q })); });
+    });
+    if (ED === ed) { keepEditor(); render(); fillSuggestions(); }
+  },
   'bt-tab'(b) { ED.tab = +b.dataset.c; ED.delCat = null; render(); fillSuggestions(); },
   'bt-use'(b) { pickIdea(+b.dataset.i, false); },
   'bt-good'(b) { const o = ideaList(!!b.dataset.jeo)[+b.dataset.i]; if (o) { o.good = !o.good; if (!o.good) delete o.good; render(); } },
@@ -4442,6 +4498,12 @@ const handlers = {
   'bt-jeo-more'() { askJeopardy(ED.tab || 0, ED.ptab || VALUES[0]); },
   'bt-ptab'(b) { ED.ptab = +b.dataset.v; render(); fillJeopardy(); },
   'bt-preview'(b) { playPreview(b.dataset.song); },
+  async 'set-export'(b) {
+    SETS.busy = 'Preparing the file…'; SETS.error = ''; render();
+    try { await exportSet(b.dataset.id); } catch (err) { SETS.error = err.message; }
+    SETS.busy = ''; render();
+  },
+  'set-import'() { const f = document.querySelector('[data-import]'); if (f) f.click(); },
   'set-trim'(b) { return handlers['set-edit']({ dataset: { id: b.dataset.id, trim: '1' } }); },
   // The pictures window, from the set list or the editor's category heading
   'set-pics'(b) { return handlers['set-edit']({ dataset: { id: b.dataset.id, pics: '1' } }); },
@@ -4502,7 +4564,8 @@ const handlers = {
     const st = suggState(ED.tab || 0), input = document.querySelector('[data-steer]');
     if (input) st.steer = input.value;
     if (st.loading) return;
-    if (steerLabel(st) === 'Suggest more') askSuggestions(ED.tab || 0, 10, ED.ptab || VALUES[0]); else askSuggestions(ED.tab || 0, 10);
+    const c = ED.tab || 0;
+    if (steerLabel(st) === 'Suggest more') askSuggestions(c, ideaCount(c), ED.ptab || VALUES[0]); else askSuggestions(c, ideaCount(c));
   },
   // Takes a suggestion off the list; the AI helper is told not to suggest it again
   'bt-hide'(b) { const st = suggState(ED.tab); st.hidden.push(...st.list.splice(+b.dataset.i, 1)); render(); },
@@ -4654,11 +4717,11 @@ const handlers = {
     ED.panel = null; ED.error = ''; render();
   },
   'ed-to-save'() {
-    if (!validCats(cleanSet({ name: 'x', categories: ED.cats }).categories)) { ED.error = 'Every question needs a question and an answer. Use ✎ Edit to fill in the empty ones.'; render(); return; }
     ED.step = 'save'; ED.error = ''; if (!ED.name) ED.name = 'My quiz'; render();
   },
   'ed-save'() {
     if (!ED.name.trim()) { ED.error = 'Give the set a name.'; render(); return; }
+    if (!validCats(cleanSet({ name: 'x', categories: ED.cats }).categories)) { ED.error = 'Some questions are not selected yet. Open the categories without ✓ to see which, then go back to Questions to fill them in.'; render(); return; }
     const songs = HELPER && ED.cats.some(isClips);
     const ed = ED;
     return edBusy(songs ? 'Saving the set and cutting the audio clips…' : 'Saving the set…', async () => {
@@ -4692,7 +4755,7 @@ const handlers = {
       else if (ed.draftId || ed.draftKey) { try { await deleteDraft(ed.draftId, ed.draftKey); } catch (e) { /* An old copy is dropped later */ } }
       await loadIndex();
       if (ACTIVE && ACTIVE.id === id) {
-        await useSet(id); ED = null; VIEW = null; qaModal = 0; toast(`Now playing: ${ACTIVE.name}${note ? `. ${note}` : ''}`);
+        await useSet(id); ED = null; VIEW = null; qaModal = 0; toast(`Now playing: ${ACTIVE.name}`);
       } else {
         openSets(esc(note));
       }
@@ -5148,6 +5211,13 @@ document.addEventListener('change', (e) => {
   }
 });
 
+// A chosen .json file becomes a new set in the editor
+document.addEventListener('change', async (e) => {
+  const t = e.target;
+  if (!t.dataset || t.dataset.import === undefined || !t.files || !t.files[0]) return;
+  try { importSet(await t.files[0].text()); } catch (err) { SETS.error = err.message; render(); }
+  t.value = '';
+});
 document.addEventListener('input', (e) => {
   const t = e.target;
   if (t.dataset && t.dataset.panel === 'zoom') { cropSlide(t); return; }
@@ -5342,6 +5412,41 @@ function download(name, text) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+// A set as a .json file anyone can import: links stay, and pictures that only this project has go inside the file
+async function exportSet(id) {
+  const set = await loadSet(id), out = cleanSet(set);
+  const inline = async (src) => { try { const blob = await (await fetch(src, { headers: { 'X-Quiz': '1' } })).blob(); return await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); }); } catch (e) { return null; } };
+  for (const [c, cat] of out.categories.entries()) {
+    for (const [r, q] of cat.qs.entries()) {
+      const img = q.img, clip = q.clip;
+      if (img) {
+        const local = !/^https?:/.test(img.url || '') && !isDataPic(img.url || '');
+        if (local) { const data = await inline(pictureSrc(set.categories[c], set.categories[c].qs[r], id)); if (data && isDataPic(data)) img.url = data; else delete q.img; }
+        if (q.img) { delete q.img.file; delete q.img.was; }
+      }
+      if (clip) { delete clip.file; delete clip.was; }
+    }
+    delete cat.clips; delete cat.media;
+  }
+  const { draft, ...body } = out;
+  const name = (out.name || 'question-set').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'question-set';
+  download(`${name}.json`, JSON.stringify({ quizSet: 1, ...body }, null, 2));
+}
+// Opens an imported set in the editor at its last stage, as a new set to look over and save
+function importSet(text) {
+  let data;
+  try { data = JSON.parse(text); } catch (e) { throw new Error("That file isn't a question set."); }
+  if (!data || typeof data.name !== 'string' || !Array.isArray(data.categories) || !data.categories.every((cat) => cat && typeof cat.name === 'string' && Array.isArray(cat.qs) && cat.qs.length === 5 && cat.qs.every((q) => q && typeof q === 'object')))
+    throw new Error("That file isn't a question set.");
+  if (data.categories.length < SET_CAT_MIN || data.categories.length > SET_CAT_MAX) throw new Error(`A question set has ${SET_CAT_MIN} to ${SET_CAT_MAX} categories.`);
+  const cats = data.categories.map((cat) => ({ name: cat.name.trim(), ...(cat.type && CAT_TYPES.some(([v]) => v === cat.type) ? { type: cat.type } : {}), ...(typeof cat.jeopardy === 'string' ? { jeopardy: cat.jeopardy } : {}),
+    qs: cat.qs.map((q) => ({ q: String(q.q || ''), a: String(q.a || ''), ...(q.h ? { h: String(q.h) } : {}), ...(q.closest === true ? { closest: true } : {}),
+      ...(q.clip && typeof q.clip.url === 'string' ? { clip: { url: q.clip.url, ...(typeof q.clip.start === 'number' ? { start: q.clip.start } : {}), ...(typeof q.clip.len === 'number' ? { len: q.clip.len } : {}) } } : {}),
+      ...(q.img && typeof q.img.url === 'string' ? { img: { ...q.img, checked: true } } : {}) })) }));
+  ED = { ...newEditor(), mode: 'together', step: 'save', name: data.name.trim().slice(0, 60), cats, sugg: suggFromStore(Array.isArray(data.suggestions) ? data.suggestions : [], cats),
+    ideas: cats.map((cat) => ({ name: cat.name, ...(cat.type ? { type: cat.type } : {}), own: true, example: { q: '', a: '' } })), chosen: cats.map((_, i) => i) };
+  qaModal = 3; keepDraft(ED); render();
+}
 // Whether finished games in the history were played with the set
 const setPlayed = (id) => SAVE.games.some((g) => g.set && g.set.id === id);
 // Deletes a set without the helper: from the folder where the browser allows it, else by downloading the new list.
@@ -6343,7 +6448,7 @@ function uiSnapshot() {
   if (qaModal === 4) ui.sets = { renaming: SETS.renaming, deleting: SETS.deleting, clearing: SETS.clearing, ...(SETS.busy && !SETS.busy.startsWith('Loading') ? { error: RELOADED_BUSY } : {}) };
   // A new set's clipping page comes back over its editor
   if (qaModal === 5 && TRIM && TRIM.ed) { const { busy, ...ed } = TRIM.ed; ui.ed = ed; }
-  if (qaModal === 5 && TRIM && TRIM.ed) ui.trim = { draft: true, tab: TRIM.tab, back: TRIM.back };
+  if (qaModal === 5 && TRIM && TRIM.ed) ui.trim = { draft: true, tab: TRIM.tab, back: TRIM.back, ...(TRIM.only ? { only: TRIM.only } : {}) };
   if (THEME) {
     const making = THEME.busy.startsWith('The AI helper'), other = THEME.busy && !making && !THEME.busy.startsWith('Loading');
     ui.theme = { description: THEME.description, deleting: THEME.deleting, making: !!THEME.making,
@@ -6520,7 +6625,7 @@ async function boot() {
 // Resume a question that was open when the page was reloaded
 if (S.current && S.current.step === 'question') timerReset(S.timer);
 let resizeTimer = null;
-window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (DECOR.resize) DECOR.resize(); fitSetup(); fitQaModal(); fitOverlay(); }, 200); });
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (DECOR.resize) DECOR.resize(); fitSetup(); fitQaModal(); fitQuestion(); fitOverlay(); }, 200); });
 boot();
 </script>
 </body>
