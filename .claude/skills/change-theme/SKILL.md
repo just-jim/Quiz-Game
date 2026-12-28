@@ -14,7 +14,7 @@ Each theme is its own file, `themes/<id>.js`, listed in `themes/index.js`. The p
 Ask one question at a time:
 
 1. Which theme they want: an occasion (birthday, Halloween, New Year's Eve, summer, a sports night…) or a clean, modern look.
-2. Whether the quiz name should change too. It is stored in `question-sets/settings.js` as `"name"`. The host changes it from ⚙️ → 🏷️ Quiz name…, and the rules PDF uses it. Don't put the name in the theme file.
+2. Whether the quiz name should change too. It is stored in `question-sets/settings.js` as `"name"`. The host changes it by double-clicking the name on the setup screen, and the rules PDF uses it. Don't put the name in the theme file.
 
 Then propose the look in a few lines: the palette with its background, squares, accent and power-up colours, the decorations, and the icons. Wait for a yes before writing. If the user leaves it to you, say what you picked.
 
@@ -93,7 +93,7 @@ Send the user screenshots of the board and a question. Clear the test game after
 
 ## From the page
 
-The host can also make a theme without Claude Code: ⚙️ → 🎨 Themes… → New theme, with the helper (`start-quiz.command`) running. The helper runs this skill through the AI helper, whichever of Claude, ChatGPT (Codex), Copilot or Gemini is installed, and tells it to write only the new theme file. Only Claude is held to that file; the others are allowed to write anywhere in the project, so still write nothing else. The helper then adds the theme to `themes/index.js` and switches to it. A theme file that comes back incomplete is removed. When run that way there is no back-and-forth, so pick the palette, decorations, icons and sounds yourself from the theme description.
+The host can also make a theme without Claude Code: ⚙️ → 🎨 Themes… → + New theme, with the helper (`start-quiz.command`) running. The helper runs this skill through the AI helper, whichever of Claude, ChatGPT (Codex), Copilot or Gemini is installed, and tells it to write only the new theme file. Only Claude is held to that file; the others are allowed to write anywhere in the project, so still write nothing else. The helper then adds the theme to `themes/index.js` and switches to it. A theme file that comes back incomplete is removed. When run that way there is no back-and-forth, so pick the palette, decorations, icons and sounds yourself from the theme description.
 
 ## Don't
 

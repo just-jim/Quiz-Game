@@ -12,7 +12,7 @@
   @font-face { font-family: "Quiz Tilde"; src: local("AvenirNext-Heavy"), local("Avenir Next Heavy"); font-weight: 751 1000; unicode-range: U+007E; }
   html { font-size: 16px; }
   :root {
-    --k: 1;
+    --k: 1; --vw: 1vw;
     --bg1: #0d131a; --bg2: #1c2734;
     --cell1: #34506b; --cell2: #233547;
     --pine1: #2c5a7a; --pine2: #1d3b52;
@@ -51,6 +51,11 @@
   /* Setup */
   .setup { max-width: min(1400px, 92vw); margin: 0 auto; min-height: 100vh; overflow: hidden; padding: 36px 24px 24px; }
   .setup h1 { font-size: clamp(40px, 3.8vw, 80px); margin: 0; }
+  /* Quiz name: a pencil shows on hover, and double-clicking turns it into a field of the same size */
+  .title-name { position: relative; cursor: text; }
+  .title-name::after { content: '✎'; position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 0.3em; font-size: 0.5em; color: var(--muted); visibility: hidden; }
+  .title-name:hover::after { visibility: visible; }
+  .setup h1 input.title-input { font: inherit; color: inherit; width: min(calc(100% - 1.6em), 16em); padding: 0; margin: 0; border: none; border-bottom: 2px solid var(--gold); border-radius: 0; background: transparent; outline: none; line-height: inherit; }
   .setup > p.muted { font-size: clamp(16px, 1.3vw, 28px); margin: 0.4em 0 0; }
   .setup section { background: rgba(255,255,255,0.06); border-radius: 16px; padding: 0.75em 1.2em; margin-top: 1.4vh; font-size: clamp(16px, 1.3vw, 28px); }
   .setup h2 { font-size: clamp(18px, 1.6vw, 34px); margin: 0 0 0.6em; }
@@ -73,6 +78,9 @@
   ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--ink) 45%, transparent); }
   /* Search-as-you-type pickers for teams and players */
   .picker { position: relative; display: inline-block; min-width: 0; }
+  .lang-picker { display: block; }
+  .lang-picker input { width: 100%; box-sizing: border-box; }
+  .sg.on { color: var(--gold); }
   /* The dropdown floats on the page, above lists and popups */
   .suggest { display: none; position: fixed; z-index: 100; min-width: 14em; max-width: 26em; max-height: 16em; overflow-y: auto;
     background: var(--panel); border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,0.5); padding: 4px; }
@@ -180,6 +188,8 @@
   }
   .tmeta .held { white-space: nowrap; }
   .tmeta .x2, .team .cards .x2 { color: #573400; }
+  /* Question set windows are used on the host's computer, at normal desktop sizes */
+  .host-ui { --vw: 0px; }
   .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; z-index: 30; }
   .modal { width: min(860px, 92vw); background: var(--panel); border: 1px solid rgba(255,255,255,0.15); border-radius: 18px; padding: 22px 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
   .modal h2 { margin: 0 0 6px; font-size: 22px; }
@@ -232,12 +242,12 @@
   .ed-autosave { color: var(--muted); font-size: clamp(12px, 0.8vw, 16px); }
   .ed-autosave.bad { color: #ff9b9b; }
   .ed-mode-opts .ed-field.ed-short { flex: 1; }
-  .ed-field textarea, .ed-field input, .ed-field select, .ed-rename, .ed-slot input, .bt-steer input, .song-find input {
+  .ed-field textarea, .ed-field input, .ed-field select, .ed-rename, .ed-slot input, .bt-steer textarea, .song-find input {
     background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.25); color: var(--ink);
     border-radius: 8px; padding: 0.45em 0.7em; font: inherit; resize: none;
   }
   /* Boxes that grow with their text, up to 8 lines */
-  .ed-field textarea.ed-grow { field-sizing: content; min-height: 2.4em; max-height: calc(8lh + 0.9em); line-height: 1.35; overflow-y: auto; }
+  .ed-field textarea.ed-grow, .bt-steer textarea.ed-grow { field-sizing: content; min-height: 2.4em; max-height: calc(8lh + 0.9em); line-height: 1.35; overflow-y: auto; }
   /* The AI helper's status line with the round help button and its popup */
   .ed-ai { position: relative; display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
   .ed-ai .ed-note { margin: 0; }
@@ -256,7 +266,7 @@
   .ed-idea { text-align: left; background: rgba(255,255,255,0.06); border: 2px solid transparent; border-radius: 10px; padding: 8px 10px; font-size: clamp(12px, 0.85vw, 17px); display: flex; flex-direction: column; gap: 3px; }
   .ed-idea small { color: var(--muted); font-size: 0.85em; }
   .ed-idea:disabled { opacity: 0.45; cursor: default; }
-  /* The chosen categories in fixed slots, two rows of six */
+  /* The chosen categories in slots, two rows of six that keep their height */
   .ed-slots-box { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.15); }
   .ed-slots-box .muted { margin: 0 0 6px; }
   .ed-slots { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(2, 4.4em); gap: 8px; font-size: clamp(12px, 0.85vw, 17px); }
@@ -288,13 +298,35 @@
   .type-menu .tm-note { margin: 4px 0.4em 2px; font-size: 0.85em; color: var(--muted); }
   .tm-check { display: inline-block; width: 1.4em; text-align: center; }
   .ed-badge { display: inline-block; font-size: 0.75em; font-weight: 600; color: var(--gold); background: rgba(255,209,102,0.12); border-radius: 20px; padding: 0.1em 0.6em; white-space: nowrap; }
-  .btn.ed-mini { font-size: clamp(11px, 0.7vw, 14px); padding: 0 0.6em; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; height: 2.1em; line-height: 1; white-space: nowrap; }
+  .btn.ed-mini { font-size: clamp(12px, 0.7vw, 14px); padding: 0 0.6em; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; height: 2.1em; line-height: 1; white-space: nowrap; }
+  /* The stages of a new set: numbered dots joined by a line */
+  .stepper { display: flex; align-items: center; margin: 0 0 14px; }
+  .stepper .step { display: flex; align-items: center; gap: 8px; background: none; padding: 4px 6px; border-radius: 8px; color: var(--muted); font-size: clamp(13px, 0.9vw, 18px); white-space: nowrap; }
+  .stepper .step:disabled { opacity: 1; }
+  .stepper .step:not(:disabled):hover { background: rgba(255,255,255,0.08); color: var(--ink); }
+  .stepper .step[title]:disabled { opacity: 0.5; }
+  .stepper .step i { font-style: normal; font-weight: 800; width: 1.9em; height: 1.9em; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; border: 2px solid rgba(255,255,255,0.3); }
+  .stepper .step.done i { background: var(--gold); border-color: var(--gold); color: #1d1600; }
+  .stepper .step.on { color: var(--ink); font-weight: 700; }
+  .stepper .step.on i { border-color: var(--gold); color: var(--gold); }
+  .stepper .step-line { flex: 1; min-width: 24px; height: 2px; background: rgba(255,255,255,0.2); margin: 0 4px; }
+  .stepper .step-line.done { background: var(--gold); }
+  /* The summary before a new set is saved */
+  .sum-box { display: flex; flex-direction: column; gap: 4px; }
+  .sum-box > p { margin: 0 0 6px; }
+  .sum-row .muted { margin: 0; }
+  .sum-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); font-size: clamp(13px, 0.9vw, 18px); }
+  .btn.pencil { font-size: 0.8em; padding: 0 0.35em; margin-left: 0.25em; background: transparent; border-color: transparent; color: var(--muted); vertical-align: 0.05em; }
+  .btn.pencil:hover:not(:disabled) { background: rgba(255,255,255,0.12); color: var(--ink); }
+  [data-dbl] { cursor: text; }
   .btn.danger { background: rgba(255,107,107,0.25); border-color: var(--bad); }
   .ed-panel {
     position: absolute; top: 70px; right: 22px; bottom: 76px; width: min(560px, 44%); z-index: 2; overflow: hidden;
     background: var(--panel-2); border: 2px solid var(--gold); border-radius: 14px; padding: 14px 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
     display: flex; flex-direction: column; gap: 6px;
   }
+  /* The popup's own close button hides behind an open side panel */
+  .has-panel > .qa-head .modal-x { visibility: hidden; }
   .ed-panel h3 { margin: 0 0 6px; font-size: clamp(14px, 1vw, 20px); }
   .ed-option { text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 10px; background: rgba(255,255,255,0.06); border-radius: 8px; padding: 6px 10px; font-size: clamp(12px, 0.8vw, 16px); }
   .ed-option:hover { background: rgba(255,209,102,0.16); }
@@ -307,6 +339,7 @@
   .btn.bt-tab { font-size: clamp(12px, 0.85vw, 17px); padding: 0.4em 0.9em; }
   .btn.bt-tab.on { border-color: var(--gold); background: rgba(255,209,102,0.16); color: var(--gold); }
   .bt-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; height: 58vh; }
+  .tmdb-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 4px; }
   .bt-col { display: flex; flex-direction: column; min-height: 0; background: rgba(255,255,255,0.05); border-radius: 12px; padding: 10px 12px; }
   .bt-col h3 { margin: 0 0 6px; font-size: clamp(14px, 1vw, 20px); color: var(--gold); }
   .bt-col h3 .btn { text-transform: none; }
@@ -346,8 +379,11 @@
   .bt-thumb { flex: none; width: 4.6em; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: clamp(12px, 0.8vw, 17px); }
   .bt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .bt-thumb small { font-size: 0.65em; text-align: center; line-height: 1.1; }
-  .pic-check { flex: none; font-size: clamp(10px, 0.65vw, 13px); font-weight: 800; color: var(--panel-2); background: var(--gold); border-radius: 20px; padding: 0.15em 0.6em; }
-  .pic-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+  .pics-shots[data-act], .bt-thumb-open { cursor: pointer; }
+  .bt-thumb-open { display: contents; }
+  .pic-ok { flex: none; color: var(--ok); font-weight: 900; }
+  .pic-check { white-space: nowrap; flex: none; font-size: clamp(10px, 0.65vw, 13px); font-weight: 800; color: var(--panel-2); background: var(--gold); border-radius: 20px; padding: 0.15em 0.6em; }
+  .pic-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
   .pic-big { flex: none; position: relative; width: 100%; height: 18vh; border-radius: 10px; overflow: hidden; background: rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: var(--muted); font-style: italic; }
   .pic-big > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   /* Logos in the editor: a taller picture to draw covers on, and plated thumbnails */
@@ -394,10 +430,15 @@
   #pic-hover { position: fixed; left: 0; top: 0; z-index: 200; pointer-events: none; box-sizing: border-box; border: 2px solid var(--gold); border-radius: 10px; overflow: hidden; background: rgba(0,0,0,0.85); box-shadow: 0 16px 40px rgba(0,0,0,0.6); }
   #pic-hover.plate { background: #fff; padding: 8px; }
   #pic-hover img { display: block; width: 100%; height: 100%; object-fit: contain; }
-  /* The picture panel: wide, with five candidates a row */
-  .ed-panel.pic-panel { width: min(1400px, calc(100% - 44px)); }
-  .pic-panel .pic-grid { grid-template-columns: repeat(5, 1fr); }
-  .pic-panel .pic-big:not(.logo):not(.zoom):not(.figure) { height: 26vh; }
+  /* The picture panel covers the editor: the picture and its text on the left, the pictures to choose from on the right */
+  .ed-panel.pic-panel { top: 14px; left: 14px; right: 14px; bottom: 14px; width: auto; }
+  .pic-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px; }
+  .pic-main, .pic-side { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .pic-main { overflow-y: auto; padding-right: 4px; }
+  .pic-panel .pic-big { flex: 1 1 auto; height: auto; min-height: 22vh; max-height: none; }
+  .pic-panel .pic-grid { grid-template-columns: repeat(3, 1fr); }
+  .pic-side-head { gap: 6px; }
+  .pic-link { gap: 6px; flex-wrap: nowrap; }
   /* Silhouettes in the editor: the tag on a candidate without transparency and the warning under the picture */
   .pic-tag { position: absolute; left: 4px; bottom: 4px; padding: 0.1em 0.45em; border-radius: 4px; background: rgba(0,0,0,0.75); color: #ffd0d0; font-size: clamp(10px, 0.6vw, 12px); line-height: 1.3; pointer-events: none; }
   .pic-panel .ed-error.pic-warn-off { visibility: hidden; }
@@ -408,7 +449,7 @@
   .modal.trim .trim-list { max-height: 64vh; overflow-y: auto; padding-right: 6px; }
   /* The pictures window: a category's five pictures, each row with Change */
   .modal.pics .pics-list { height: 64vh; overflow-y: auto; padding-right: 6px; }
-  .pics-row { display: grid; grid-template-columns: 3.4em minmax(0, 2fr) minmax(8em, 1fr) 4.2em auto; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+  .pics-row { display: grid; grid-template-columns: 3.4em minmax(0, 2fr) minmax(8em, 1fr) 7.5em auto; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
   .pics-shots { display: flex; gap: 8px; height: 10.6vh; min-width: 0; }
   .pics-shots > .pic-box { flex: 2 1 0; min-width: 0; height: 100%; border-radius: 8px; background: rgba(0,0,0,0.3); }
   .pics-shots .crop-prev .pic-box { flex: 1; height: auto; min-height: 0; border-radius: 8px; background: rgba(0,0,0,0.3); }
@@ -436,17 +477,20 @@
   .trim-len { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; font-weight: 800; font-variant-numeric: tabular-nums; font-size: clamp(11px, 0.75vw, 15px); color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; }
   .set-row.draft { grid-template-columns: 1fr auto; border: 1px dashed var(--gold); margin-bottom: 10px; }
   .bt-steer { margin-bottom: 8px; }
-  .bt-steer input { flex: 1; min-width: 0; }
+  .bt-steer textarea { flex: 1; min-width: 0; }
+  .bt-steer { align-items: flex-end; flex-wrap: nowrap; }
   .bt-ptabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
   .pic-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
   .btn.bt-ptab small { opacity: 0.6; margin-left: 0.3em; font-weight: 400; }
   .btn.bt-ptab.on { border-color: var(--gold); background: rgba(255,209,102,0.16); color: var(--gold); }
   .bt-sugg.chosen { border: 2px solid var(--gold); background: rgba(255,209,102,0.16); cursor: default; }
+  /* Marks a Jeopardy question mostly known in the US; hidden ones keep the rows lined up */
+  .us-pill { flex: none; font-size: 0.72em; font-weight: 700; white-space: nowrap; padding: 0.15em 0.6em; border-radius: 999px; background: rgba(127,180,255,0.18); border: 1px solid rgba(127,180,255,0.5); color: var(--ink); }
+  .us-pill.off { visibility: hidden; }
   .bt-chosen-mark { flex: none; width: 2.1em; text-align: center; color: var(--gold); font-weight: 900; }
   .ed-option b { color: var(--gold); }
   .modal.sets { width: min(1100px, 94vw); }
   .modal.theme { width: min(1000px, 94vw); }
-  .theme-new { margin: 16px 0 8px; font-size: clamp(15px, 1.1vw, 22px); }
   .modal.name { width: min(760px, 94vw); }
   .set-list { display: flex; flex-direction: column; gap: 8px; }
   .set-row { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; background: rgba(255,255,255,0.05); border: 2px solid transparent; border-radius: 12px; padding: 10px 14px; font-size: clamp(14px, 1vw, 20px); }
@@ -473,6 +517,7 @@
   .timer-set { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 18px 0 8px; }
   .timer-value { font-size: clamp(32px, 3vw, 64px); font-weight: 900; color: var(--gold); min-width: 3.5em; text-align: center; }
   .topbar .menu .btn { font-size: clamp(13px, 0.95vw, 20px); padding: 0.45em 0.8em; display: inline-flex; align-items: center; }
+  .btn svg.icon.ai { fill: currentColor; stroke: none; }
   .btn svg.icon { width: 1.1em; height: 1.1em; margin-right: 0.4em; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .btn svg.badge { width: 1.25em; height: 1.25em; vertical-align: -0.28em; }
   .btn svg.badge circle { fill: rgba(255,255,255,0.22); stroke: none; }
@@ -746,10 +791,12 @@
 <script>
 // Pixel sizes grow with screens larger than 1920 × 1080
 const scalePx = (css) => css.replace(/(-?\d*\.?\d+)px/g, 'calc($1px * var(--k))');
+// Sizes that grow with the screen's width use --vw, which the question set windows set to 0 to keep their smallest size
+const flexVw = (css) => css.replace(/clamp\(([^,()]+), (\d*\.?\d+)vw,/g, 'clamp($1, calc($2 * var(--vw)),');
 const scaleK = () => parseFloat(document.documentElement.style.getPropertyValue('--k')) || 1;
 function setScale() { document.documentElement.style.setProperty('--k', Math.max(1, Math.min(innerWidth / 1920, innerHeight / 1080)).toFixed(3)); }
 setScale();
-document.getElementById('base-css').textContent = scalePx(document.getElementById('base-css').textContent);
+document.getElementById('base-css').textContent = scalePx(flexVw(document.getElementById('base-css').textContent));
 window.addEventListener('resize', setScale);
 
 // Quiz content
@@ -1241,7 +1288,7 @@ function applyTheme(id, theme) {
 }
 
 // Lists whose scroll a render keeps while they show the same thing: the picture panel and a difficulty's suggestions
-const KEPT_SCROLLS = [['.pic-scroll', () => ED && ED.panel], ['.bt-list', () => ED && `${ED.tab || 0}|${ED.ptab || ''}|${btView() ? suggTab(ED.tab || 0) : ''}`]];
+const KEPT_SCROLLS = [['.pic-scroll', () => ED && ED.panel], ['.pic-main', () => ED && ED.panel], ['.bt-list', () => ED && `${ED.tab || 0}|${ED.ptab || ''}|${btView() ? suggTab(ED.tab || 0) : ''}`]];
 function render() {
   if (SUGGEST) SUGGEST.classList.remove('open');
   const trimList = document.querySelector('.trim-list'), trimTop = trimList ? trimList.scrollTop : 0;
@@ -1272,7 +1319,7 @@ function fitSetup() {
 function renderSetup() {
   app.innerHTML = `
   <div class="setup">
-    <h1>${titleText()}</h1>
+    ${titleHtml()}
     <p class="muted">Choose the teams and the timer.</p>
 
     <section>
@@ -1331,7 +1378,7 @@ function renderSetup() {
     </section>
 
     <div class="start-row">
-      <button class="btn big rules-btn" data-act="rules-pdf" ${catProblem() ? 'disabled' : ''}>📄 Rules</button>
+      <button class="btn big rules-btn" data-act="rules-pdf" ${catProblem() ? 'disabled' : ''}>${DL_ICON}Rules PDF</button>
       ${catProblem() || allPlaced() ? '' : `<span class="muted">Place all ${POWERUP_COUNT} power-ups to start</span>`}
       <button class="btn primary big" data-act="start" ${catProblem() || !allPlaced() ? 'disabled' : ''}>Start game ▶</button>
     </div>
@@ -1339,7 +1386,6 @@ function renderSetup() {
   <div class="settings">
     <button class="btn" data-act="menu" title="Settings" aria-label="Settings">${GEAR_ICON}</button>
     ${MENU ? `<div class="settings-menu">
-      <button class="btn" data-act="name-open">🏷️ Quiz name</button>
       <button class="btn" data-act="sets-open">📋 Question sets</button>
       <button class="btn" data-act="theme-open">🎨 Themes</button>
       <button class="btn" data-act="people-open">👥 Teams &amp; players</button>
@@ -1370,9 +1416,8 @@ function renderSetup() {
       </div>
     </div>
   </div>` : ''}
-  ${qaModal ? qaModalHtml() : ''}
+  ${qaModal ? `<div class="host-ui">${qaModalHtml()}</div>` : ''}
   ${THEME ? themeHtml() : ''}
-  ${NAME ? nameHtml() : ''}
   ${TMDB ? tmdbHtml() : ''}
   ${AI_POP ? aiPopHtml() : ''}
   ${PEOPLE ? peopleHtml() : ''}
@@ -1392,8 +1437,16 @@ const helperNote = () => WEB ? `<p class="ed-note">${WEB_NOTE}</p>` : !HELPER
 const GEAR_ICON = '<svg viewBox="0 0 24 24" fill-rule="evenodd"><path d="M19.82,8.94 L22.79,9.85 L22.79,14.15 L19.82,15.06 L19.70,15.37 L21.15,18.11 L18.11,21.15 L15.37,19.70 L15.06,19.82 L14.15,22.79 L9.85,22.79 L8.94,19.82 L8.63,19.70 L5.89,21.15 L2.85,18.11 L4.30,15.37 L4.18,15.06 L1.21,14.15 L1.21,9.85 L4.18,8.94 L4.30,8.63 L2.85,5.89 L5.89,2.85 L8.63,4.30 L8.94,4.18 L9.85,1.21 L14.15,1.21 L15.06,4.18 L15.37,4.30 L18.11,2.85 L21.15,5.89 L19.70,8.63Z M15.5,12 A3.5,3.5 0 1 0 8.5,12 A3.5,3.5 0 1 0 15.5,12Z"/></svg>';
 // Plus and minus icons for adding and removing
 const PLUS = '<svg class="icon badge add" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M12 7v10M7 12h10"/></svg>';
+// Download icon for buttons that give a PDF
+// Upload icon for picking a file from this computer
+const UPLOAD_ICON = '<svg class="icon" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>';
+// The AI sparkle for buttons that have the AI helper make more
+const AI_ICON = '<svg class="icon ai" viewBox="0 0 24 24"><path d="M10 2l2.2 6.3L18.5 10.5l-6.3 2.2L10 19l-2.2-6.3L1.5 10.5l6.3-2.2z M19 13l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z"/></svg>';
+const DL_ICON = '<svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>';
 const MINUS = '<svg class="icon badge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M7 12h10"/></svg>';
 const closeX = (act) => `<button class="btn modal-x" data-act="${act}" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>`;
+// The pencil next to a name that renames it; double-clicking the name does the same
+const pencil = (act, attrs = '') => `<button class="btn pencil" data-act="${act}" ${attrs} title="Rename" aria-label="Rename">✎</button>`;
 const errorNote = (msg) => msg ? `<p class="ed-error">${esc(msg)}</p>` : '';
 const busyNote = (msg) => `<div class="ed-busy"><div class="ed-spinner"></div><p>${esc(msg)}</p></div>`;
 const typeBadge = (type) => type === 'choice' ? '<span class="ed-badge">🔢 multiple choice</span>' : type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie frames</span>' : type === 'logo' ? '<span class="ed-badge">🏷️ logos</span>' : type === 'zoom' ? '<span class="ed-badge">🔍 zoomed photos</span>' : type === 'figure' ? '<span class="ed-badge">👤 silhouettes</span>' : '';
@@ -1679,7 +1732,8 @@ const typeIcon = (type) => (CAT_TYPES.find(([v]) => v === (type || '')) || CAT_T
 // The chosen categories in order, then empty slots; the first empty one adds the host's own category
 function slotsHtml() {
   const e = ED, n = e.chosen.length;
-  const slots = Array.from({ length: SET_CAT_MAX }, (_, k) => {
+  // Six slots at first, then one more each time they are all taken
+  const slots = Array.from({ length: Math.min(SET_CAT_MAX, Math.max(6, n + 1)) }, (_, k) => {
     if (k < n) { const idea = e.ideas[e.chosen[k]]; return `<button class="ed-slot on" data-act="ed-slot-del" data-k="${k}" title="Remove ${esc(idea.name)}">${typeIcon(idea.type)} <b>${esc(idea.name)}</b></button>`; }
     if (k > n) return '<div class="ed-slot"></div>';
     if (e.slotEdit) return `<div class="ed-slot edit"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40"><div class="row">${typePill('own', e.ownType)}<button class="btn ed-mini" data-act="ed-own-add" title="Add category" aria-label="Add category">✓</button></div></div>`;
@@ -1807,6 +1861,36 @@ function jeoIdeaFor(name) {
   return i;
 }
 
+// The stages of making a new set, shown as dots on a line; each reachable one can be clicked
+const ED_STEPS = [['mode', 'Start'], ['cats', 'Categories'], ['questions', 'Questions'], ['save', 'Review & save']];
+const stepAt = (k) => ED_STEPS.findIndex(([s]) => s === k);
+// Why a stage can't be opened from where the editor is, or ''
+function stepBlock(k) {
+  const e = ED, at = stepAt(e.step), to = stepAt(k);
+  if (to <= at) return '';
+  if (e.mode === 'surprise') return 'Surprise me makes the whole set';
+  if (k === 'cats') return '';
+  if (at === 0 && !e.chosen.length) return 'Choose the categories first';
+  if (at < 2 && (e.chosen.length < SET_CAT_MIN || e.chosen.length > SET_CAT_MAX)) return `Choose ${SET_CAT_MIN} to ${SET_CAT_MAX} categories`;
+  return '';
+}
+function stepperHtml() {
+  const at = stepAt(ED.step);
+  return `<div class="stepper">${ED_STEPS.map(([k, label], i) => {
+    const why = i === at ? '' : stepBlock(k);
+    return `${i ? `<span class="step-line${i <= at ? ' done' : ''}"></span>` : ''}<button class="step${i < at ? ' done' : i === at ? ' on' : ''}" data-act="ed-step" data-to="${k}" ${i === at || why || ED.busy ? 'disabled' : ''}${why ? ` title="${esc(why)}"` : ''}><i>${i < at ? '✓' : i + 1}</i><span>${label}</span></button>`;
+  }).join('')}</div>`;
+}
+// What the new set holds, shown before it is saved
+function saveSummaryHtml() {
+  const cats = ED.cats || [], n = cats.reduce((t, cat) => t + cat.qs.filter((q) => q.a).length, 0);
+  const rows = cats.map((cat) => {
+    const review = isPictures(cat) ? cat.qs.filter((q) => q.img && !q.img.checked).length : 0, none = isPictures(cat) ? cat.qs.filter((q) => !q.img).length : 0;
+    return `<div class="sum-row"><span>${typeIcon(cat.type)}</span><b>${esc(cat.name)}</b>${typeBadge(cat.type)}<span class="muted">${cat.qs.filter((q) => q.a).length} of ${cat.qs.length} questions</span>${review ? `<span class="pic-check">${review} need${review === 1 ? 's' : ''} review</span>` : ''}${none ? `<span class="ed-warn-inline">${none} without a picture</span>` : ''}</div>`;
+  }).join('');
+  return `<div class="sum-box"><p class="muted">${cats.length} categories · ${n} questions${ED.language ? ` · ${esc(ED.language)}` : ''}</p>${rows}</div>`;
+}
+
 function editorHtml() {
   const e = ED;
   if (e.pics && e.cats) return picsHtml();
@@ -1826,7 +1910,7 @@ function editorHtml() {
         <textarea data-ed="wish" rows="2" placeholder="${esc(WISH_EXAMPLE)}">${esc(e.wish || '')}</textarea>
       </label>
       <div class="row ed-mode-opts">
-        <label class="ed-field ed-short">Language <input type="text" data-ed="language" value="${esc(e.language)}"></label>
+        <label class="ed-field ed-short">Language <span class="picker lang-picker"><input type="text" data-lang value="${esc(e.language)}" autocomplete="off" spellcheck="false"></span></label>
         ${e.mode === 'surprise' ? `<label class="ed-field">Categories <select data-ed="catCount">${Array.from({ length: SET_CAT_MAX - SET_CAT_MIN + 1 }, (_, i) => SET_CAT_MIN + i).map((n) => `<option value="${n}"${n === +(e.catCount || 6) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
       </div>`}`;
     actions = `<span class="spacer"></span><button class="btn primary" data-act="ed-start">${e.mode === 'surprise' ? 'Make my surprise quiz ▶' : AI_OK() ? 'Suggest categories ▶' : 'Choose categories ▶'}</button>`;
@@ -1835,19 +1919,19 @@ function editorHtml() {
     body = `
       ${slotsHtml()}
       ${tabs.length ? `<div class="bt-ptabs">${tabs.map((t) => `<button class="btn ed-mini bt-ptab${t === tab ? ' on' : ''}" data-act="ed-ctab" data-t="${t}">${t === 'jeo' ? '🎯 Jeopardy' : '💡 AI ideas'}${loadMark(catTabState(t))}</button>`).join('')}</div>
-      ${AI_OK() ? `<div class="row bt-steer"><input type="text" data-ed="wish" value="${esc(e.wish || '')}" placeholder="Extra Instructions. ${esc(WISH_EXAMPLE)}" title="Extra Instructions" maxlength="500"><button class="btn" data-act="ed-wish" ${st.loading ? 'disabled' : ''}>↻ Suggest</button></div>` : ''}
+      ${AI_OK() ? `<div class="row bt-steer"><textarea class="ed-grow" data-ed="wish" rows="2" placeholder="Extra Instructions. ${esc(WISH_EXAMPLE)}" title="Extra Instructions" maxlength="500">${esc(e.wish || '')}</textarea><button class="btn" data-act="ed-wish" ${st.loading ? 'disabled' : ''}>${AI_ICON}Suggest</button></div>` : ''}
       <div class="ed-sugg-list">${errorNote(st.error)}${tab === 'jeo' ? jeoIdeasHtml() : aiIdeasHtml()}</div>` : ''}`;
-    actions = `<button class="btn" data-act="ed-back" data-to="mode">← Back</button>${tabs.length ? `<button class="btn" data-act="ed-more" ${st.loading ? 'disabled' : ''}>↻ More</button>` : ''}<span class="spacer"></span>
-      <button class="btn primary" data-act="ed-draft" ${e.chosen.length >= SET_CAT_MIN && e.chosen.length <= SET_CAT_MAX ? '' : 'disabled'}>${AI_OK() ? 'Draft the questions ▶' : 'Write the questions ▶'}</button>`;
+    actions = tabs.length ? `<button class="btn" data-act="ed-more" ${st.loading ? 'disabled' : ''}>${tab === 'jeo' ? '↻ More' : `${AI_ICON}Generate ideas`}</button>` : '';
   } else if (e.step === 'questions') {
     body = btHtml() + (e.panel ? panelHtml() : '');
     actions = e.editId && e.auto
       ? `<span class="spacer"></span><span class="row ed-autosave-box">${autosaveHtml()}</span>`
-      : `${e.editId ? '' : `<button class="btn" data-act="ed-back" data-to="cats">← Back to categories</button>`}<span class="spacer"></span><button class="btn primary" data-act="ed-to-save">Save this set ▶</button>`;
+      : e.editId ? `<span class="spacer"></span><button class="btn primary" data-act="ed-to-save">Save this set ▶</button>` : '';
   } else if (e.step === 'save') {
     body = `
-      <label class="ed-field ed-short">Name of the set <input type="text" data-ed="name" value="${esc(e.name)}" maxlength="60"></label>`;
-    actions = `<button class="btn" data-act="ed-back" data-to="questions">← Back</button><span class="spacer"></span><button class="btn primary" data-act="ed-save">Save ▶</button>`;
+      <label class="ed-field ed-short">Name of the set <input type="text" data-ed="name" value="${esc(e.name)}" maxlength="60"></label>
+      ${saveSummaryHtml()}`;
+    actions = `${e.editId ? '<button class="btn" data-act="ed-back" data-to="questions">← Back</button>' : ''}<span class="spacer"></span><button class="btn primary" data-act="ed-save">Save question set ▶</button>`;
   } else if (e.step === 'surprise-done') {
     body = `
       <p class="ed-done">Your surprise quiz <b>“${esc(e.result.name)}”</b> is ready and saved. Its categories:</p>
@@ -1857,14 +1941,15 @@ function editorHtml() {
   }
   return `
   <div class="modal-backdrop">
-    <div class="modal qa ed">
+    <div class="modal qa ed${e.panel ? ' has-panel' : ''}">
       <div class="qa-head">
         <h2>${e.editId ? `✎ Edit “${esc(e.name)}”` : draftTitleHtml()}</h2>
         ${closeX('ed-close')}
       </div>
+      ${e.editId || e.step === 'surprise-done' ? '' : stepperHtml()}
       ${errorNote(e.error)}
       ${body}
-      <div class="row modal-actions">${actions}</div>
+      ${actions ? `<div class="row modal-actions">${actions}</div>` : ''}
       ${e.busy ? busyNote(e.busy) : ''}
     </div>
     ${typeMenuHtml()}
@@ -1884,16 +1969,16 @@ function picsHtml() {
     return `
       <div class="pics-row">
         <span class="qa-pts">${VALUES[r]}</span>
-        <div class="pics-shots">${pictureFrame(src, { cover: logo && Array.isArray(img.cover) ? img.cover : [], plate: logo || figure, outline: crop })}${seen ? `<div class="crop-prev"><small class="muted">Players see</small>${seen}</div>` : ''}</div>
+        <div class="pics-shots" data-act="pic-open" data-c="${c}" data-r="${r}" title="Change the picture">${pictureFrame(src, { cover: logo && Array.isArray(img.cover) ? img.cover : [], plate: logo || figure, outline: crop })}${seen ? `<div class="crop-prev"><small class="muted">Players see</small>${seen}</div>` : ''}</div>
         <span class="trim-song"><b>${q.a ? esc(q.a) : '<span class="qa-empty">Not written yet</span>'}</b><small>${esc(q.h || '')}</small></span>
-        <span>${q.img && !q.img.checked ? '<span class="pic-check">check</span>' : ''}</span>
+        <span>${reviewMark(q.img)}</span>
         <button class="btn ed-mini" data-act="pic-open" data-c="${c}" data-r="${r}">Change</button>
       </div>`;
   }).join('');
   const done = w.done && w.savedAs === editedSet(e.name, e.cats) ? `<p class="ed-done">${esc(w.done)}</p>` : '';
   return `
   <div class="modal-backdrop">
-    <div class="modal qa ed pics">
+    <div class="modal qa ed pics${e.panel ? ' has-panel' : ''}">
       <div class="qa-head">
         <h2>🖼 Pictures · ${esc(e.name || 'New question set')}</h2>
         ${closeX('pics-close')}
@@ -1913,7 +1998,7 @@ function draftTitleHtml() {
   const e = ED, name = (e.name || '').trim();
   if (e.step === 'mode' || e.step === 'save' || e.step === 'surprise-done') return '✏️ New question set';
   if (e.naming) return `✏️ <input type="text" class="ed-rename" data-ed-name value="${esc(e.name || '')}" maxlength="60" placeholder="My quiz"> <button class="btn ed-mini" data-act="ed-name-save">✓ Save</button> <button class="btn ed-mini" data-act="ed-name">Cancel</button>`;
-  return `✏️ ${name ? `“${esc(name)}”` : 'New question set'} <button class="btn ed-mini" data-act="ed-name">✎ Rename</button>`;
+  return `✏️ <span data-dbl="ed-name">${name ? `“${esc(name)}”` : 'New question set'}</span>${pencil('ed-name')}`;
 }
 
 // Copy to…: the other question sets with files, finished first; full ones are disabled
@@ -1985,7 +2070,7 @@ function btHtml() {
     const fail = !q.img && picRetryable(cat, q);
     const shown = e.panel && e.panel.kind === 'picture' && e.panel.c === c && e.panel.r === r;
     const opaque = cat.type === 'figure' && q.img && !shown && noAlpha(edPicSrc(cat, q.img)) && !PIC_SEEN[edPicSrc(cat, q.img)];
-    return `${q.img && (!q.img.checked || opaque) ? '<span class="pic-check" title="Open ✎ Edit to check the picture">check</span>' : ''}${fail ? `<button class="btn ed-mini" data-act="pic-retry" data-r="${r}" title="${esc(fail)}">↻ Try again</button>` : ''}`;
+    return `${q.img ? reviewMark(q.img, opaque) : ''}${fail ? `<button class="btn ed-mini" data-act="pic-retry" data-r="${r}" title="${esc(fail)}">↻ Try again</button>` : ''}`;
   };
   // Songs get a button that plays a 30-second preview
   const listen = (q) => {
@@ -2011,14 +2096,14 @@ function btHtml() {
     <div class="bt-tabs">${e.cats.map((k, i) => `<button class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${k.name ? esc(k.name) : `<span class="qa-empty">Category ${i + 1}</span>`}${loadMark(catLoadState(i))}</button>`).join('')}${e.editId && e.cats.length < SET_CAT_MAX ? '<button class="btn bt-tab bt-tab-add" data-act="ed-cat-newpanel" title="Add a category" aria-label="Add a category">+</button>' : ''}</div>
     <div class="bt-cols">
       <div class="bt-col">
-        <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)} <button class="btn ed-mini" data-act="ed-cat" data-c="${c}">✎ Rename</button>${removeHtml(c)}${clips && HELPER ? ` <button class="btn ed-mini" data-act="ed-trim" title="Trim this set's audio clips">✂ Audio clipping</button>` : ''}${pics ? ` <button class="btn ed-mini" data-act="ed-pics" title="See this category's pictures">🖼 Pictures</button>` : ''}${HELPER ? ` <button class="btn ed-mini${e.copy && e.copy.c === c ? ' on' : ''}" data-act="ed-copy" data-c="${c}" title="Copy this category to another question set">⧉ Copy to…</button>` : ''}</h3>
+        <h3><span data-dbl="ed-cat" data-c="${c}">${esc(caps(cat.name))}</span>${pencil('ed-cat', `data-c="${c}"`)} ${typeBadge(cat.type)}${removeHtml(c)}${clips && HELPER ? ` <button class="btn ed-mini" data-act="ed-trim" title="Trim this set's audio clips">✂ Audio clipping</button>` : ''}${pics ? ` <button class="btn ed-mini" data-act="ed-pics" title="Swap this category's pictures">🖼 Swap pictures</button>` : ''}${HELPER ? ` <button class="btn ed-mini${e.copy && e.copy.c === c ? ' on' : ''}" data-act="ed-copy" data-c="${c}" title="Copy this category to another question set">⧉ Copy to…</button>` : ''}</h3>
         ${copyHtml(c)}
         ${cat.qs.map((q, r) => `
         <div class="bt-q-row" data-qrow="${r}">
         <span class="qa-pts">${VALUES[r]}</span>
         <div class="bt-q${VALUES[r] === pt ? ' on' : ''}${edRowDrag && edRowDrag.c === c && edRowDrag.r === r ? ' lifted' : ''}">
           <span class="trim-grip bt-grip${e.panel || e.busy ? '' : ' ready'}" data-bt-grip="${r}" title="Drag to change its points">${GRIP_ICON}</span>
-          ${pics && q.a ? picThumb(cat, q.img, q) : ''}
+          ${pics && q.a ? `<span class="bt-thumb-open" data-act="pic-open" data-c="${c}" data-r="${r}" title="Change the picture">${picThumb(cat, q.img, q)}</span>` : ''}
           <button class="bt-pick" data-act="bt-ptab" data-v="${VALUES[r]}">
             <span class="qa-q">${q.a ? qText(q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
             <span class="qa-a">${q.a ? aText(q) : ''}${!clips && !pics && q.h ? `<small>${esc(q.h)}</small>` : ''}</span>
@@ -2029,7 +2114,7 @@ function btHtml() {
         </div>`).join('')}
       </div>
       <div class="bt-col">
-        <h3>Suggestions</h3>
+        <h3>Ideas</h3>
         ${linked ? `<div class="bt-ptabs">${[['jeo', '🎯 Jeopardy', VALUES.some((v) => jl(v).loading) ? 'run' : jl(pt).error ? 'fail' : ''], ['ai', '💡 AI ideas', st.loading ? 'run' : st.error ? 'fail' : '']]
           .map(([t, label, mark]) => `<button class="btn ed-mini bt-ptab${(t === 'jeo') === jeo ? ' on' : ''}" data-act="bt-stab" data-t="${t}">${label}${loadMark(mark)}</button>`).join('')}</div>` : ''}
         <div class="bt-ptabs">${VALUES.map((v) => `<button class="btn ed-mini bt-ptab${pt === v ? ' on' : ''}" data-act="bt-ptab" data-v="${v}">${v} <small>${jeo ? jl(v).list.length : st.list.filter((o) => o.points === v).length}</small>${loadMark(jeo ? (jl(v).loading ? 'run' : jl(v).error ? 'fail' : '') : st.loading && (!st.pending || !st.pending.points || st.pending.points === v) ? 'run' : '')}</button>`).join('')}</div>
@@ -2039,11 +2124,12 @@ function btHtml() {
           ${lv.list.map((o, i) => `
           <div class="bt-sugg-row">
             <button class="ed-option bt-sugg${sameQuestion(o, chosen) ? ' chosen' : ''}" data-act="bt-jeo-use" data-i="${i}">
-              <span class="qa-pts">${o.points}</span><span>${qText(o)}${o.us ? ' <span title="US-specific: check it suits the players">🇺🇸</span>' : ''}</span><b>${aText(o)}</b>
+              <span class="qa-pts">${o.points}</span><span>${qText(o)}</span><b>${aText(o)}</b>
             </button>
+            <span class="us-pill${o.us ? '' : ' off'}" title="Mostly known in the US: check it suits the players">🇺🇸 US</span>
             ${sameQuestion(o, chosen) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : ''}
           </div>`).join('')}
-          ${errorNote(lv.error)}` : `${st.loading ? '<p class="muted bt-wait">The AI helper is thinking of suggestions…</p>' : ''}
+          ${errorNote(lv.error)}` : `${st.loading ? '<p class="muted bt-wait">The AI helper is thinking of ideas…</p>' : ''}
           ${st.list.map((o, i) => o.points !== pt ? '' : `
           <div class="bt-sugg-row">
             ${pics ? picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o, true) : ''}
@@ -2056,8 +2142,8 @@ function btHtml() {
           </div>`).join('')}
           ${errorNote(st.error)}`}
         </div>
-        ${AI_OK() && !jeo ? `<div class="row bt-steer"><input type="text" data-steer value="${esc(st.steer || '')}" maxlength="300" placeholder="Steer the suggestions, for example: ${esc(steerExample(c))}"><button class="btn" data-act="bt-steer" ${st.loading ? 'disabled' : ''}>↻ Suggest</button></div>` : ''}
-        <div class="row">${jeo ? `<button class="btn" data-act="bt-jeo-more" ${lv.loading || lv.level === 0 ? 'disabled' : ''}>↻ More</button>` : AI_OK() ? `<button class="btn" data-act="bt-more" ${st.loading ? 'disabled' : ''}>↻ ${st.asked ? 'More suggestions' : 'Suggestions from the AI helper'}</button>` : ''}${clips ? `<button class="btn" data-act="song-open">🔎 ${cat.type === 'theme' ? 'Add a theme' : 'Add a song'}</button>` : '<button class="btn" data-act="bt-write">✎ Write one</button>'}</div>
+        ${AI_OK() && !jeo ? `<div class="row bt-steer"><textarea class="ed-grow" data-steer rows="2" maxlength="300" placeholder="Steer the ideas, for example: ${esc(steerExample(c))}">${esc(st.steer || '')}</textarea><button class="btn" data-act="bt-steer" ${st.loading ? 'disabled' : ''}>${AI_ICON}Suggest</button></div>` : ''}
+        <div class="row">${jeo ? `<button class="btn" data-act="bt-jeo-more" ${lv.loading || lv.level === 0 ? 'disabled' : ''}>↻ More</button>` : AI_OK() ? `<button class="btn" data-act="bt-more" ${st.loading ? 'disabled' : ''}>${AI_ICON}Generate ideas</button>` : ''}${clips ? `<button class="btn" data-act="song-open">🔎 ${cat.type === 'theme' ? 'Add a theme' : 'Add a song'}</button>` : `<button class="btn" data-act="bt-write">${PLUS}Add idea</button>`}</div>
       </div>
     </div>`;
 }
@@ -2571,6 +2657,8 @@ function openPicTab(p, src) {
   const blocked = (s === 'tmdb' && !TMDB_OK) || !!picWebNote(cat, s);
   if (q.a && !picList(cat, q, s) && !(p.searching || {})[s] && !(p.errors || {})[s] && !blocked) panelPictures(p, false);
 }
+// Whether a question's picture was looked at: a pill when it needs a review, a tick once it had one
+const reviewMark = (img, opaque) => !img ? '' : !img.checked || opaque ? '<span class="pic-check" title="Click the picture to review it">Needs review</span>' : '<span class="pic-ok" title="Reviewed">✓</span>';
 // Side panel for a picture question: the chosen picture, the candidates, a pasted link, and the question's text
 function picturePanelHtml(p, cat) {
   const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), from = picSource(cat, p.src), imgs = picList(cat, q, from) || [], searching = (p.searching || {})[from], covers = (img && img.cover) || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', 'Host hint (optional)'];
@@ -2580,37 +2668,40 @@ function picturePanelHtml(p, cat) {
   const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" title="Use this picture"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>`).join('')}</div>` : '';
   const noKey = from === 'tmdb' && !TMDB_OK, noWeb = picWebNote(cat, from);
   const tabs = cat.type === 'still' ? `<div class="pic-tabs">${STILL_SOURCES.map(([k, label]) => `<button class="btn ed-mini bt-ptab${k === from ? ' on' : ''}" data-act="pic-src" data-src="${k}" ${k === 'web' && !AI_CAN('web') ? `disabled title="${esc(aiCant('web'))}"` : ''}>${label}</button>`).join('')}</div>` : '';
-  const local = `<button class="btn" data-act="pic-local" ${p.localBusy ? 'disabled' : ''}>📁 From this computer</button>`;
+  const local = `<button class="btn ed-mini" data-act="pic-local" title="Upload a picture from this computer" ${p.localBusy ? 'disabled' : ''}>${UPLOAD_ICON}Upload</button>`;
   // The link row's note: a local picture being read, else what went wrong
   const linkNote = p.localBusy ? '<p class="ed-note">Reading the picture…</p>' : p.linkBusy ? '<p class="ed-note">Checking the link…</p>' : errorNote(p.linkError);
-  const linkRow = (more) => `<div class="row song-find"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>Use link</button>${more}${local}</div>
+  const linkRow = `<div class="row song-find pic-link">${HELPER || WEB ? `<input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste a picture link"><button class="btn ed-mini" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>Use link</button>` : '<span class="spacer"></span>'}${local}</div>
           ${linkNote}`;
-  // On the web pictures come from pasted links and this computer only
-  const tools = WEB ? linkRow('') : !HELPER ? `<p class="ed-note">To find pictures, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>
-          <div class="row song-find">${local}</div>
-          ${linkNote}` : `
-          ${tabs}
-          ${linkRow(`<button class="btn" data-act="pic-refresh" title="Search again for this answer" ${searching || !q.a || noKey || noWeb ? 'disabled' : ''}>↻ New pictures</button><button class="btn" data-act="pic-more" ${searching || !q.a || noKey || noWeb ? 'disabled' : ''}>↻ More</button>`)}
-          ${searching ? `<p class="muted bt-wait">Finding pictures…${from === 'msdb' || from === 'tmdb' ? '' : ' this can take a few minutes when the AI helper searches the web.'}</p>` : ''}
+  const findOff = searching || !q.a || noKey || noWeb, ai = picNeedsWeb(cat, from);
+  // The found pictures with their source tabs and search buttons; on the web pictures come from pasted links and this computer only
+  const found = WEB ? '<p class="muted bt-wait">Paste a picture link or upload one.</p>' : !HELPER ? '<p class="ed-note">To find pictures, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>' : `
+          <div class="row pic-side-head">${tabs}<span class="spacer"></span><button class="btn ed-mini" data-act="pic-refresh" title="Search again for this answer" ${findOff ? 'disabled' : ''}>↻ New pictures</button><button class="btn ed-mini" data-act="pic-more" ${findOff ? 'disabled' : ''}>${ai ? AI_ICON : '↻ '}More pictures</button></div>
+          ${searching ? `<p class="muted bt-wait">Finding pictures…${ai ? ' this can take a few minutes when the AI helper searches the web.' : ''}</p>` : ''}
           ${errorNote((p.errors || {})[from])}
           ${noKey ? '<p class="ed-note">Movie frames come from TMDB once you add its key in ⚙️ → 🔑 TMDB key.</p>' : ''}
           ${noWeb ? `<p class="ed-note">${esc(noWeb)}</p>` : ''}
-          ${grid}`;
+          <div class="pic-scroll">${grid}</div>`;
   return `
       <div class="ed-panel pic-panel">
         <h3>Edit the question <small class="muted">· ${esc(cat.name)} · ${VALUES[p.r]}</small></h3>
-        <div class="pic-scroll">
-          <div class="pic-fields">
-            <label class="ed-field">${aLabel} <input type="text" data-panel="a" value="${esc(p.a)}"></label>
-            <label class="ed-field">${hLabel} <input type="text" data-panel="h" value="${esc(p.h)}"></label>
+        <div class="pic-layout">
+          <div class="pic-main">
+            ${cat.type === 'zoom' && src ? cropToolHtml(p, src, img) : cat.type === 'logo' && src ? `<div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: 'edit', del: true })}</div>
+            <p class="ed-note">${covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : 'Drag over any lettering that names the brand to cover it.'}</p>`
+      : figure && src ? `<div class="pic-big figure">${pictureFrame(src, { plate: true })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { plate: true, shape: true })}</div></div>
+            <p class="ed-error${noAlpha(src) ? '' : ' pic-warn-off'}">This picture has no transparent background, so players would see a black rectangle. Pick another.</p>`
+      : `<div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No picture yet'}</div>`}
+            <div class="pic-fields">
+              <label class="ed-field">${aLabel} <input type="text" data-panel="a" value="${esc(p.a)}"></label>
+              <label class="ed-field">${hLabel} <textarea class="ed-grow" data-panel="h" rows="1">${esc(p.h)}</textarea></label>
+            </div>
+            <label class="ed-field">Question (optional) <textarea class="ed-grow" data-panel="q" rows="1" placeholder="${esc(PICTURE_PROMPTS[cat.type])}">${esc(p.q)}</textarea></label>
           </div>
-          <label class="ed-field">Question (optional) <input type="text" data-panel="q" value="${esc(p.q)}" placeholder="${esc(PICTURE_PROMPTS[cat.type])}"></label>
-          ${cat.type === 'zoom' && src ? cropToolHtml(p, src, img) : cat.type === 'logo' && src ? `<div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: 'edit', del: true })}</div>
-          <p class="ed-note">${covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : 'Drag over any lettering that names the brand to cover it.'}</p>`
-    : figure && src ? `<div class="pic-big figure">${pictureFrame(src, { plate: true })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { plate: true, shape: true })}</div></div>
-          <p class="ed-error${noAlpha(src) ? '' : ' pic-warn-off'}">This picture has no transparent background, so players would see a black rectangle. Pick another.</p>`
-    : `<div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No picture yet'}</div>`}
-          ${tools}
+          <div class="pic-side">
+            ${found}
+            ${linkRow}
+          </div>
         </div>
         <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Close</button><button class="btn primary" data-act="pic-apply">Save question</button></div>
       </div>`;
@@ -2984,7 +3075,7 @@ const sortSuggestions = (st) => st.list.sort((x, y) => x.points - y.points);
 const suggState = (c) => ED.sugg[c] || (ED.sugg[c] = { list: [], hidden: [], loading: false, asked: false, error: '' });
 const SUGGESTIONS_FIRST = 10;
 // Fixed-size mark for a tab: run (spinner), wait (dot), fail (warning) or empty
-const loadMark = (state) => `<span class="ld-mark ld-${state}"${state === 'fail' ? ' title="Suggestions failed"' : ''}>${state === 'fail' ? '⚠' : ''}</span>`;
+const loadMark = (state) => `<span class="ld-mark ld-${state}"${state === 'fail' ? ' title="Ideas failed"' : ''}>${state === 'fail' ? '⚠' : ''}</span>`;
 // Mark state of a category tab
 function catLoadState(c) {
   const st = suggState(c);
@@ -3116,13 +3207,13 @@ function panelHtml() {
   const where = write ? esc(cat.name) : `${esc(cat.name)} · ${VALUES[p.r]}`;
   return `
       <div class="ed-panel">
-        <h3>${write ? 'Write a suggestion' : 'Edit the question'} <small class="muted">· ${where}</small></h3>
+        <h3>${write ? 'Write an idea' : 'Edit the question'} <small class="muted">· ${where}</small></h3>
         ${clips ? '' : `<label class="ed-field">${pics ? 'Question (optional)' : 'Question'} <textarea class="ed-grow" data-panel="q" rows="${pics ? 1 : 2}"${pics ? ` placeholder="${esc(PICTURE_PROMPTS[cat.type])}"` : ''}>${esc(q.q || '')}</textarea></label>`}
         <label class="ed-field">${music ? 'Song' : pics ? PICTURE_FIELDS[cat.type][0] : 'Answer'} <input type="text" data-panel="a" value="${esc(q.a)}"></label>
         <label class="ed-field">${music ? 'Artist' : pics ? PICTURE_FIELDS[cat.type][1] : 'Host hint (optional)'} ${music ? `<input type="text" data-panel="h" value="${esc(q.h || '')}">` : `<textarea class="ed-grow" data-panel="h" rows="1">${esc(q.h || '')}</textarea>`}</label>
         ${write ? `<label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === (ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
         ${clips || pics || cat.type === 'ballpark' ? '' : `<label class="ed-check"><input type="checkbox" data-panel="closest" ${q.closest ? 'checked' : ''}> Closest answer wins (for years and big numbers)</label>`}
-        <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="${write ? 'bt-write-apply' : 'ed-apply'}">${write ? 'Add suggestion' : 'Save question'}</button></div>
+        <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="${write ? 'bt-write-apply' : 'ed-apply'}">${write ? 'Add idea' : 'Save question'}</button></div>
       </div>`;
 }
 
@@ -3407,10 +3498,10 @@ function draftRow(d) {
     ? `<input type="text" class="ed-rename" data-rename value="${esc(name)}" maxlength="60"><button class="btn ed-mini" data-act="draft-rename-save" ${attrs}>✓ Save</button><button class="btn ed-mini" data-act="set-rename" data-id="">Cancel</button>`
     : SETS.deleting === `draft:${draftToken(d)}`
       ? `<span class="ed-warn-inline">Delete for good?</span><button class="btn ed-mini danger" data-act="draft-delete" ${attrs}>🗑 Delete</button><button class="btn ed-mini" data-act="set-delete" data-id="">Keep</button>`
-      : `<button class="btn ed-mini primary" data-act="draft-continue" ${attrs}>▶ Continue</button><button class="btn ed-mini" data-act="set-rename" data-id="${esc(draftToken(d))}">✎ Rename</button><button class="btn ed-mini" data-act="set-delete" data-id="draft:${esc(draftToken(d))}">🗑 Delete</button>`;
+      : `<button class="btn ed-mini primary" data-act="draft-continue" ${attrs}>▶ Continue</button><button class="btn ed-mini" data-act="set-delete" data-id="draft:${esc(draftToken(d))}">🗑 Delete</button>`;
   return `
       <div class="set-row draft">
-        <span class="set-name"><b>📝 ${esc(name || (group ? `“${group.length > 40 ? group.slice(0, 39) + '…' : group}”` : 'Unfinished question set'))}</b><small>${where ? `Left while ${where} · ` : ''}${esc(String(d.saved || '').replace('T', ' ').slice(0, 16))}</small></span>
+        <span class="set-name"><b>📝 <span data-dbl="set-rename" data-id="${esc(draftToken(d))}">${esc(name || (group ? `“${group.length > 40 ? group.slice(0, 39) + '…' : group}”` : 'Unfinished question set'))}</span>${pencil('set-rename', `data-id="${esc(draftToken(d))}"`)}</b><small>${where ? `Left while ${where} · ` : ''}${esc(String(d.saved || '').replace('T', ' ').slice(0, 16))}</small></span>
         <span class="set-tools">${tools}</span>
       </div>`;
 }
@@ -3427,14 +3518,13 @@ function setsHtml() {
         : `<button class="btn ed-mini" data-act="set-view" data-id="${id}">👁 View</button>
            <button class="btn ed-mini" data-act="set-edit" data-id="${id}">✎ Edit</button>
            ${songs && HELPER ? `<button class="btn ed-mini" data-act="set-trim" data-id="${id}">✂ Audio clipping</button>` : ''}
-           ${pictures ? `<button class="btn ed-mini" data-act="set-pics" data-id="${id}">🖼 Pictures</button>` : ''}
-           <button class="btn ed-mini" data-act="set-rename" data-id="${id}">✎ Rename</button>
+           ${pictures ? `<button class="btn ed-mini" data-act="set-pics" data-id="${id}">🖼 Swap pictures</button>` : ''}
            ${!WEB || (web && !copyOf) ? `<button class="btn ed-mini" data-act="set-delete" data-id="${id}">🗑 Delete</button>` : ''}
            ${WEB && copyOf ? `<button class="btn ed-mini" data-act="set-original" data-id="${id}" title="Drop this browser's changes">↺ Original</button>` : ''}`;
     const saved = updated ? `Saved ${esc(updated.replace('T', ' ').slice(0, 16))}` : '';
     return `
       <div class="set-row ${playing ? 'playing' : ''}">
-        <span class="set-name"><b>${esc(name)}</b>${web || saved ? `<small>${web ? `💻 in this browser${saved ? ' · ' : ''}` : ''}${saved}</small>` : ''}</span>
+        <span class="set-name"><b><span data-dbl="set-rename" data-id="${id}">${esc(name)}</span>${pencil('set-rename', `data-id="${id}"`)}</b>${web || saved ? `<small>${web ? `💻 in this browser${saved ? ' · ' : ''}` : ''}${saved}</small>` : ''}</span>
         ${playing ? '<span class="ed-badge">▶ playing now</span>' : `<button class="btn ed-mini primary" data-act="ed-play" data-id="${id}">Use</button>`}
         <span class="set-tools">${tools}</span>
       </div>`;
@@ -3482,6 +3572,10 @@ async function edBusy(message, work) {
   if (ED) ED.busy = '';
   render();
 }
+// Languages a set can be written in
+const LANGUAGES = ['Afrikaans', 'Albanian', 'Arabic', 'Armenian', 'Basque', 'Belarusian', 'Bengali', 'Bosnian', 'Bulgarian', 'Catalan', 'Chinese', 'Croatian', 'Czech', 'Danish', 'Dutch', 'English', 'Estonian', 'Filipino', 'Finnish', 'French', 'Galician', 'Georgian', 'German', 'Greek', 'Hebrew', 'Hindi', 'Hungarian', 'Icelandic', 'Indonesian', 'Irish', 'Italian', 'Japanese', 'Kazakh', 'Korean', 'Latvian', 'Lithuanian', 'Luxembourgish', 'Macedonian', 'Malay', 'Maltese', 'Norwegian', 'Persian', 'Polish', 'Portuguese', 'Punjabi', 'Romanian', 'Russian', 'Serbian', 'Slovak', 'Slovenian', 'Spanish', 'Swahili', 'Swedish', 'Tamil', 'Thai', 'Turkish', 'Ukrainian', 'Urdu', 'Vietnamese', 'Welsh'];
+// The language matching a typed name, or null
+const langOf = (text) => LANGUAGES.find((l) => l.toLowerCase() === String(text).trim().toLowerCase()) || null;
 const edRequest = () => ({ group: ED.group, language: ED.language, ...(ED.wish && ED.wish.trim() ? { wish: ED.wish.trim() } : {}) });
 const WISH_EXAMPLE = 'For example: only music categories, each with songs from a different decade';
 
@@ -3511,20 +3605,29 @@ function themeHtml() {
   return `
   <div class="modal-backdrop">
     <div class="modal fit theme">
-      <div class="qa-head"><h2>🎨 Themes</h2>${closeX('theme-close')}</div>
-      ${errorNote(t.error)}
+      <div class="qa-head"><h2>🎨 Themes</h2><div class="row"><button class="btn" data-act="theme-new" title="Describe it in a few words and the AI helper designs it" ${themeCan() ? '' : 'disabled'}>${PLUS}New theme</button>${closeX('theme-close')}</div></div>
+      ${t.making ? '' : errorNote(t.error)}
       ${t.done ? `<p class="ed-done">${t.done}</p>` : ''}
       <div class="set-list">${t.list.length ? t.list.map(row).join('') : '<p class="muted">No themes found.</p>'}</div>
-      <h3 class="theme-new">New theme</h3>
-      ${themeNote() || '<p class="warn">The AI helper takes a few minutes to make it.</p>'}
+      ${themeNote()}
+      ${t.busy && !t.making ? busyNote(t.busy) : ''}
+    </div>
+  </div>
+  ${t.making ? `
+  <div class="modal-backdrop">
+    <div class="modal fit theme-make">
+      <div class="qa-head"><h2>🎨 New theme</h2>${closeX('theme-new-close')}</div>
+      ${errorNote(t.error)}
+      <p class="warn">The AI helper takes a few minutes to make it.</p>
       <label class="ed-field">Describe the theme <textarea data-theme="description" rows="2" placeholder="For example: a 90s video game night with neon colours">${esc(t.description)}</textarea></label>
       <div class="row modal-actions">
         <span class="spacer"></span>
+        <button class="btn" data-act="theme-new-close">Cancel</button>
         <button class="btn primary" data-act="theme-apply" ${themeCan() ? '' : 'disabled'}>Make theme ▶</button>
       </div>
       ${t.busy ? busyNote(t.busy) : ''}
     </div>
-  </div>`;
+  </div>` : ''}`;
 }
 
 // Switches to a saved theme without reloading the page
@@ -3534,22 +3637,13 @@ async function switchTheme(id) {
   return theme;
 }
 
-// Quiz name popup state
+// Quiz name being edited in place: { value, busy }
 let NAME = null;
 
-function nameHtml() {
-  const n = NAME;
-  return `
-  <div class="modal-backdrop">
-    <div class="modal fit name">
-      <div class="qa-head"><h2>🏷️ Quiz name</h2>${closeX('name-close')}</div>
-      ${errorNote(n.error)}
-      ${n.done ? `<p class="ed-done">${n.done}</p>` : ''}
-      <label class="ed-field">Name of the quiz <input type="text" data-quiz-name value="${esc(n.value)}" maxlength="60"></label>
-      <div class="row modal-actions"><span class="spacer"></span><button class="btn primary" data-act="name-save">Save ▶</button></div>
-      ${n.busy ? busyNote(n.busy) : ''}
-    </div>
-  </div>`;
+// The quiz name on the setup screen, renamed by double-clicking it
+function titleHtml() {
+  if (NAME) return `<h1>${ICONS.title ? `${ICONS.title} ` : ''}<input type="text" class="title-input" data-quiz-name value="${esc(NAME.value)}" maxlength="60" ${NAME.busy ? 'disabled' : ''} aria-label="Quiz name"></h1>`;
+  return `<h1><span class="title-name" data-dbl="name-open">${titleText()}</span></h1>`;
 }
 
 // TMDB key popup state
@@ -3575,11 +3669,19 @@ function tmdbHtml() {
       <div class="qa-head"><h2>🔑 TMDB key</h2>${closeX('tmdb-close')}</div>
       ${errorNote(t.error)}
       ${t.done ? `<p class="ed-done">${esc(t.done)}</p>` : ''}
-      <p class="ed-note">${TMDB_OK ? '✓ A key is set. Paste a new one to replace it.' : 'No key is set yet. Movie frames come from MovieStillsDB and the web; a key adds the TMDB tab.'}
-        Copy the “API Read Access Token” from <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org’s API settings</a>.</p>
+      ${TMDB_OK && !t.replacing ? `
+      <p class="ed-done">✓ A key is set.</p>
+      <p class="ed-note">It is kept in tmdb-key.txt on this computer.</p>
+      <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="tmdb-replace">Replace key</button></div>` : `
+      ${TMDB_OK ? '' : `<p class="ed-note">No key is set yet. Movie frames come from MovieStillsDB and the web; a key adds the TMDB tab. To get one, free:</p>
+      <ol class="ed-note tmdb-steps">
+        <li>Make an account on <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a> and confirm your email.</li>
+        <li>Open <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings → API</a> and ask for an API key: choose <b>Developer</b>, accept the terms and fill in the short form (for personal use, any website address will do).</li>
+        <li>On the same page, copy the long <b>API Read Access Token</b> and paste it below.</li>
+      </ol>`}
       <label class="ed-field">API Read Access Token <input type="password" data-tmdb-key value="${esc(t.value)}" autocomplete="off"></label>
       <p class="ed-note">The key is kept in tmdb-key.txt on this computer.</p>
-      <div class="row modal-actions"><span class="spacer"></span><button class="btn primary" data-act="tmdb-save">Save key</button></div>
+      <div class="row modal-actions"><span class="spacer"></span>${TMDB_OK ? '<button class="btn" data-act="tmdb-replace-no">Cancel</button>' : ''}<button class="btn primary" data-act="tmdb-save">Save key</button></div>`}
       ${t.busy ? busyNote(t.busy) : ''}
     </div>
   </div>`;
@@ -4190,27 +4292,23 @@ const handlers = {
     setTimeout(() => { const f = document.querySelector('[data-ed="own"]'); if (f) f.focus(); });
   },
   'ed-ctab'(b) { ED.ctab = b.dataset.t; render(); fillCatTab(); },
-  async 'ed-draft'() {
+  // A stage of the new set: back to any earlier one, or on to a later one through the ones between
+  'ed-step'(b) {
+    const to = b.dataset.to, at = stepAt(ED.step);
+    if (stepBlock(to) || ED.busy) return;
+    if (stepAt(to) < at) return handlers['ed-back']({ dataset: { to } });
+    if (to === 'cats') return ED.ideas.length || ED.chosen.length ? handlers['ed-back']({ dataset: { to } }) : handlers['ed-start']();
+    if (at < 2) handlers['ed-draft']();
+    if (to === 'save' && ED.step === 'questions') handlers['ed-to-save']();
+  },
+  // The new categories start blank, and the AI helper fills in their ideas
+  'ed-draft'() {
     if (ED.chosen.filter((i) => ED.ideas[i].type === 'ballpark').length > 1) { toast('Only one closest-wins category can be chosen'); return; }
     const kept = keptCats();
-    const fresh = ED.chosen.map((i, k) => (kept.cats[k] ? null : { name: ED.ideas[i].name, ...(ED.ideas[i].type ? { type: ED.ideas[i].type } : {}) })).filter(Boolean);
-    const links = ED.chosen.filter((_, k) => !kept.cats[k]).map((i) => ED.ideas[i].jeopardy);
-    const done = (made) => {
-      let n = 0;
-      ED.cats = kept.cats.map((cat) => { if (cat) return cat; const k = n++; return { ...(made[k] || { ...blankCat(), ...fresh[k] }), ...(links[k] ? { jeopardy: links[k] } : {}) }; });
-      ED.sugg = kept.sugg; ED.stab = {}; ED.panel = null; ED.step = 'questions'; ED.tab = 0; ED.error = '';
-    };
-    // Without the AI helper the new categories start blank
-    if (!AI_OK() || !fresh.length) {
-      done([]);
-      render();
-      fillSuggestions();
-      return;
-    }
-    await edBusy(`The AI helper is writing ${fresh.length * VALUES.length} questions… this can take a minute or two`, async () => {
-      done((await api('POST', 'ai/questions', { ...edRequest(), categories: fresh })).categories || []);
-    });
-    if (ED && ED.step === 'questions') fillSuggestions();
+    ED.cats = ED.chosen.map((i, k) => kept.cats[k] || { ...blankCat(), name: ED.ideas[i].name, ...(ED.ideas[i].type ? { type: ED.ideas[i].type } : {}), ...(ED.ideas[i].jeopardy ? { jeopardy: ED.ideas[i].jeopardy } : {}) });
+    ED.sugg = kept.sugg; ED.stab = {}; ED.panel = null; ED.step = 'questions'; ED.tab = 0; ED.error = '';
+    render();
+    fillSuggestions();
   },
   'bt-tab'(b) { ED.tab = +b.dataset.c; ED.delCat = null; render(); fillSuggestions(); },
   'bt-use'(b) { useSuggestion(+b.dataset.i); render(); },
@@ -4520,6 +4618,11 @@ const handlers = {
   // Question sets
   'sets-open'() { openSets(); },
   // Team and player pickers
+  'pick-lang'(b) {
+    ED.language = b.dataset.langName; keepEditor();
+    const f = document.querySelector('[data-lang]');
+    if (f) { f.value = ED.language; hideSuggest(f); }
+  },
   'pick-team'(b) {
     const slot = S.teams[+b.dataset.i], team = SAVE.teams.find((t) => t.id === b.dataset.id);
     if (!team) return;
@@ -4610,7 +4713,7 @@ const handlers = {
     render();
   },
   'rules-pdf'() { if (!catProblem()) openRules(); },
-  'set-rename'(b) { SETS.renaming = b.dataset.id || null; SETS.deleting = null; render(); },
+  'set-rename'(b) { SETS.renaming = b.dataset.id || null; SETS.deleting = null; render(); setTimeout(() => { const f = document.querySelector('[data-rename]'); if (f) { f.focus(); f.select(); } }); },
   'sets-clear'() { SETS.clearing = !SETS.clearing; SETS.renaming = null; SETS.deleting = null; render(); },
   async 'sets-clear-yes'() {
     if (!HELPER && !WEB) return;
@@ -4673,9 +4776,13 @@ const handlers = {
     THEME.list = await loadThemeIndex(); THEME.busy = ''; render();
   },
   'theme-close'() { THEME = null; render(); },
+  'theme-new'() { if (!themeCan()) return; THEME.making = true; THEME.error = ''; THEME.done = ''; render(); setTimeout(() => { const f = document.querySelector('[data-theme="description"]'); if (f) f.focus(); }); },
+  'theme-new-close'() { if (THEME.busy) return; THEME.making = false; THEME.error = ''; render(); },
   // TMDB key
-  'tmdb-open'() { TMDB = { value: '', busy: '', error: '', done: '' }; render(); const f = document.querySelector('[data-tmdb-key]'); if (f) f.focus(); },
+  'tmdb-open'() { TMDB = { value: '', busy: '', error: '', done: '' }; render(); setTimeout(() => { const f = document.querySelector('[data-tmdb-key]'); if (f) f.focus(); }); },
   'tmdb-close'() { TMDB = null; render(); },
+  'tmdb-replace'() { TMDB.replacing = true; TMDB.done = ''; render(); setTimeout(() => { const f = document.querySelector('[data-tmdb-key]'); if (f) f.focus(); }); },
+  'tmdb-replace-no'() { TMDB.replacing = false; TMDB.value = ''; TMDB.error = ''; render(); },
   'ai-open'() { AI_POP = true; render(); },
   'ai-close'() { AI_POP = false; render(); },
   async 'tmdb-save'() {
@@ -4688,24 +4795,28 @@ const handlers = {
       // Searches made without the key are made again with it
       Object.keys(PIC_FOUND).forEach((k) => delete PIC_FOUND[k]);
       Object.keys(PIC_FAIL).forEach((k) => delete PIC_FAIL[k]);
-      if (TMDB) { TMDB.value = ''; TMDB.done = 'The key is saved.'; }
+      if (TMDB) { TMDB.value = ''; TMDB.replacing = false; TMDB.done = 'The key is saved.'; }
     } catch (err) { if (TMDB) TMDB.error = err.message; }
     if (TMDB) TMDB.busy = '';
     render();
   },
   // Quiz name
-  'name-open'() { NAME = { value: QUIZ_NAME, busy: '', error: '', done: '' }; render(); },
+  'name-open'() {
+    NAME = { value: QUIZ_NAME, busy: false }; render();
+    const f = document.querySelector('[data-quiz-name]');
+    if (f) { f.focus(); f.select(); }
+  },
   'name-close'() { NAME = null; render(); },
   async 'name-save'() {
+    if (!NAME || NAME.busy) return;
     const name = NAME.value.trim();
-    if (!name) { NAME.error = 'Give the quiz a name.'; render(); return; }
-    NAME.busy = 'Saving the name…'; NAME.error = ''; NAME.done = ''; render();
+    if (!name || name === QUIZ_NAME) { NAME = null; render(); return; }
+    NAME.busy = true; render();
     try {
       const saved = await saveName(name);
       QUIZ_NAME = name; document.title = name;
-      if (saved.downloaded) { NAME.done = saved.note; NAME.value = name; } else { NAME = null; toast(saved.note); }
-    } catch (err) { NAME.error = err.message; }
-    if (NAME) NAME.busy = '';
+      NAME = null; toast(saved.note.replace(/<[^>]+>/g, ''));
+    } catch (err) { NAME.busy = false; toast(err.message); }
     render();
   },
   async 'theme-use'(b) {
@@ -4734,7 +4845,7 @@ const handlers = {
       const { id, name } = await api('POST', 'theme', { description: THEME.description });
       window.QUIZ_SETTINGS = { ...(window.QUIZ_SETTINGS || {}), theme: id };
       await switchTheme(id);
-      THEME.list = await loadThemeIndex(); THEME.description = '';
+      THEME.list = await loadThemeIndex(); THEME.description = ''; THEME.making = false;
       toast(`Theme: ${name}`);
     } catch (err) { THEME.error = err.message; }
     THEME.busy = ''; render();
@@ -4855,7 +4966,13 @@ document.addEventListener('click', (e) => {
 });
 
 // Pickers: suggestions open on focus, close on blur, Enter takes the first one
-document.addEventListener('focusin', (e) => { const t = e.target; if (t.dataset && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined)) showSuggest(t); });
+document.addEventListener('focusin', (e) => { const t = e.target; if (t.dataset && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined || t.dataset.lang !== undefined)) showSuggest(t); });
+// Leaving the language box keeps the language typed when it is one, else the one chosen before
+document.addEventListener('focusout', (e) => { const t = e.target; if (t.dataset && t.dataset.lang !== undefined && ED) { const l = langOf(t.value); if (l && l !== ED.language) { ED.language = l; keepEditor(); } t.value = ED.language; hideSuggest(t); } });
+// Double-clicking an element with data-dbl runs its handler
+document.addEventListener('dblclick', (e) => { const d = e.target.closest('[data-dbl]'); if (d && handlers[d.dataset.dbl]) handlers[d.dataset.dbl](d); });
+// Leaving the quiz name field saves it
+document.addEventListener('focusout', (e) => { if (e.target.dataset && e.target.dataset.quizName !== undefined && NAME && !NAME.busy) handlers['name-save'](); });
 document.addEventListener('focusout', (e) => { const t = e.target; if (t.dataset && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined)) hideSuggest(t); });
 document.addEventListener('mousedown', (e) => { if (e.target.closest('.suggest')) e.preventDefault(); });
 document.addEventListener('keydown', (e) => {
@@ -4865,15 +4982,22 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && ED && ED.copy) { e.preventDefault(); ED.copy = null; render(); return; }
   if (!t.dataset) return;
   if (t.dataset.edName !== undefined && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); handlers[e.key === 'Enter' ? 'ed-name-save' : 'ed-name'](); return; }
-  if (e.key === 'Escape' && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined)) hideSuggest(t);
+  if (e.key === 'Escape' && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined || t.dataset.lang !== undefined)) hideSuggest(t);
   if (e.key === 'Escape' && t.dataset.ed === 'own') { e.preventDefault(); ED.slotEdit = false; ED.own = ''; ED.ownType = ''; render(); return; }
+  if (e.key === 'Escape' && t.dataset.quizName !== undefined) { e.preventDefault(); handlers['name-close'](); return; }
+  if (e.key === 'Escape' && t.dataset.rename !== undefined) { e.preventDefault(); handlers['set-rename']({ dataset: { id: '' } }); return; }
   if (e.key !== 'Enter') return;
+  if (t.dataset.quizName !== undefined) { e.preventDefault(); handlers['name-save'](); return; }
   if (t.dataset.ed === 'own') { e.preventDefault(); handlers['ed-own-add'](); return; }
   if (t.dataset.ed === 'wish' && t.tagName === 'INPUT') { e.preventDefault(); handlers['ed-wish'](); return; }
-  if (t.dataset.steer !== undefined) { e.preventDefault(); handlers['bt-steer'](); return; }
   if (t.dataset.panel === 'find') { e.preventDefault(); handlers['song-find'](); return; }
   if (t.dataset.panel === 'link') { e.preventDefault(); handlers['pic-link'](); return; }
   if (t.dataset.tmdbKey !== undefined) { e.preventDefault(); handlers['tmdb-save'](); return; }
+  if (t.dataset.lang !== undefined) {
+    const first = SUGGEST && SUGGEST.owner === t && SUGGEST.classList.contains('open') && SUGGEST.querySelector('.sg');
+    e.preventDefault(); if (first && langOf(t.value) !== ED.language) first.click(); t.blur();
+    return;
+  }
   if (t.dataset.playerFor !== undefined || t.dataset.team !== undefined) {
     const first = SUGGEST && SUGGEST.owner === t && SUGGEST.classList.contains('open') && SUGGEST.querySelector('.sg');
     if (first) { e.preventDefault(); first.click(); } else if (t.dataset.team !== undefined) t.blur();
@@ -4917,7 +5041,7 @@ document.addEventListener('input', (e) => {
     const chip = document.querySelector(`[data-act="first"][data-i="${t.dataset.team}"]`);
     if (chip) chip.textContent = t.value || `Team ${+t.dataset.team + 1}`;
     save();
-  } else if (t.dataset.playerFor !== undefined) {
+  } else if (t.dataset.playerFor !== undefined || t.dataset.lang !== undefined) {
     showSuggest(t);
   } else if (t.dataset.steer !== undefined && ED) {
     suggState(ED.tab || 0).steer = t.value;
@@ -5734,7 +5858,12 @@ function showSuggest(input) {
   box.owner = input;
   const q = input.value.trim().toLowerCase();
   let items = [];
-  if (input.dataset.team !== undefined) {
+  if (input.dataset.lang !== undefined) {
+    // The whole list while the box shows the chosen language, else the ones matching what is typed, those starting with it first
+    const all = !q || langOf(q) === ED.language, starts = LANGUAGES.filter((l) => l.toLowerCase().startsWith(q));
+    const list = all ? LANGUAGES : [...starts, ...LANGUAGES.filter((l) => !starts.includes(l) && l.toLowerCase().includes(q))];
+    items = list.map((l) => `<button class="sg${l === ED.language ? ' on' : ''}" data-act="pick-lang" data-lang-name="${esc(l)}"><b>${esc(l)}</b></button>`);
+  } else if (input.dataset.team !== undefined) {
     const i = +input.dataset.team, taken = S.teams.map((t, k) => k !== i && t.teamId).filter(Boolean);
     items = SAVE.teams.filter((t) => !taken.includes(t.id) && t.name.toLowerCase().includes(q)).slice(0, 8).map((t) =>
       `<button class="sg" data-act="pick-team" data-i="${i}" data-id="${esc(t.id)}"><b>${esc(t.name)}</b>${t.players.length ? `<small>${esc(t.players.map(playerName).join(', '))}</small>` : ''}</button>`);
@@ -5749,6 +5878,8 @@ function showSuggest(input) {
   box.innerHTML = items.join('');
   box.classList.toggle('open', items.length > 0);
   placeSuggest();
+  const on = box.querySelector('.sg.on');
+  if (on) on.scrollIntoView({ block: 'nearest' });
 }
 const hideSuggest = (input) => { if (SUGGEST && SUGGEST.owner === input) SUGGEST.classList.remove('open'); };
 
@@ -5867,11 +5998,12 @@ function statsHtml() {
   return `
   <div class="modal-backdrop">
     <div class="modal qa stats-modal">
-      <div class="qa-head"><h2>📊 Statistics</h2><span class="row">${SAVE.games.length ? '<button class="btn ed-mini" data-act="stats-pdf">📄 PDF</button>' : ''}${closeX('stats-close')}</span></div>
+      <div class="qa-head"><h2>📊 Statistics</h2>${closeX('stats-close')}</div>
       <div class="stats-body">
         <h3>Players</h3>${table(st.players, 'Player')}
         <h3>Teams</h3>${table(st.teams, 'Team')}
       </div>
+      <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="stats-pdf" ${SAVE.games.length ? '' : 'disabled'}>${DL_ICON}PDF</button></div>
     </div>
   </div>`;
 }
@@ -5882,6 +6014,7 @@ function historyHtml() {
     const top = Math.max(...g.teams.map((t) => t.score));
     return `<div class="game-line"><button class="game-row" data-act="game-open" data-id="${esc(g.id)}"><span class="muted">${esc(gameDate(g))}</span><span>${esc(g.set ? g.set.name : '')}</span>
       <span>${g.teams.map((t) => `<span class="${t.score === top ? 'winner' : ''}">${esc(t.name)} ${t.score}</span>`).join(' · ')}</span></button>
+      <button class="btn ed-mini" data-act="game-pdf" data-id="${esc(g.id)}" title="Download the PDF" aria-label="Download the PDF">${DL_ICON}PDF</button>
       <button class="btn ed-mini" data-act="game-delete" data-id="${esc(g.id)}" title="Delete game" aria-label="Delete game">🗑</button></div>`;
   }).join('');
   return `
@@ -6004,7 +6137,7 @@ function gameHtml() {
   return `
   <div class="modal-backdrop">
     <div class="modal qa stats-modal">
-      <div class="qa-head gv-head"><h2>${esc(gameDate(g))}${g.set ? ` · ${esc(g.set.name)}` : ''}</h2><span class="row gv-tools"><button class="btn ed-mini" data-act="game-pdf" data-id="${esc(g.id)}">📄 PDF</button><button class="btn ed-mini" data-act="game-delete" data-id="${esc(g.id)}" title="Delete game" aria-label="Delete game">🗑</button>${closeX('game-back')}</span></div>
+      <div class="qa-head gv-head"><h2>${esc(gameDate(g))}${g.set ? ` · ${esc(g.set.name)}` : ''}</h2><span class="row gv-tools">${closeX('game-back')}</span></div>
       <div class="stats-body">
         <div class="gv-legend">${legend}</div>
         ${steps.length ? scoreChart(g, steps) : ''}
@@ -6089,10 +6222,9 @@ function uiSnapshot() {
   if (qaModal === 5 && TRIM) ui.trim = { id: TRIM.id, ...(TRIM.ed ? { draft: true } : {}), tab: TRIM.tab, back: TRIM.back, ...(TRIM.dirty && TRIM.set ? { set: TRIM.set } : {}), ...(TRIM.busy && TRIM.set ? { error: RELOADED_BUSY } : {}) };
   if (THEME) {
     const making = THEME.busy.startsWith('The AI helper'), other = THEME.busy && !making && !THEME.busy.startsWith('Loading');
-    ui.theme = { description: THEME.description, deleting: THEME.deleting,
+    ui.theme = { description: THEME.description, deleting: THEME.deleting, making: !!THEME.making,
       ...(making ? { error: 'The page was reloaded while the AI helper was making the theme. It may still finish: look for it in the list in a few minutes before making it again.' } : other ? { error: RELOADED_BUSY } : {}) };
   }
-  if (NAME) ui.name = { value: NAME.value, ...(NAME.busy ? { error: RELOADED_BUSY } : {}) };
   if (TMDB) ui.tmdb = TMDB.busy ? { error: RELOADED_BUSY } : {};
   if (AI_POP) ui.aiPop = true;
   if (PEOPLE) ui.people = PEOPLE;
@@ -6164,7 +6296,6 @@ async function restoreUi() {
     await openTrim(ui.trim.id, ui.trim);
   }
   if (ui.theme) { await handlers['theme-open'](); Object.assign(THEME, ui.theme); }
-  if (ui.name) NAME = { value: ui.name.value, busy: '', error: '', done: '' };
   if (ui.tmdb) TMDB = { value: '', busy: '', error: ui.tmdb.error || '', done: '' };
   AI_POP = !!ui.aiPop && HELPER && !AI.tool;
   if (ui.people) PEOPLE = ui.people;
