@@ -610,9 +610,18 @@ class ClipTests(unittest.TestCase):
 
     def test_preview_audio_route_gives_the_wav(self):
         handler = qs.Handler.__new__(qs.Handler)
-        handler.app, handler.headers = self.app, {}
+        handler.app, handler.headers = self.app, {"X-Quiz": "1"}
         handler.path = "/api/clips/audio?url=https%3A%2F%2Faudio-ssl.itunes.apple.com%2Fx.m4a"
         self.assertEqual(handler._api("GET"), PREVIEW_WAV)
+        handler.headers = {"Sec-Fetch-Site": "same-origin"}
+        self.assertEqual(handler._api("GET"), PREVIEW_WAV)
+        # Other websites and requests without the header get nothing
+        for headers in ({}, {"Sec-Fetch-Site": "cross-site"}, {"Sec-Fetch-Site": "same-site"}):
+            handler.headers = headers
+            with mock.patch.object(qs.App, "preview_audio", side_effect=AssertionError("fetched")):
+                with self.assertRaises(qs.ApiError) as ctx:
+                    handler._api("GET")
+            self.assertEqual(ctx.exception.status, 403, headers)
 
     def test_a_trimmed_clip_keeps_its_length(self):
         import wave
@@ -2655,6 +2664,23 @@ class ContentRuleTests(unittest.TestCase):
         self.assertFalse((self.app.store.root / full / "pics").exists())
         self.assertEqual(len(self.app.store.get_draft(full)["categories"]), qs.MAX_CATS)
 
+    def test_a_category_copied_into_a_draft_is_one_of_its_chosen_categories(self):
+        src = self.app.store.save_set(self.folder_set("Source", "still", "pics"))
+        self.write_files(src, {"pics": ".jpg"})
+        body = draft("Half", [{"name": "Cat", "qs": []}, {"name": "Pics", "qs": []}])
+        body["editor"].update({"ideas": [{"name": "Cat", "own": True, "example": {"q": "", "a": ""}}, {"name": "Unused", "example": {"q": "", "a": ""}}], "chosen": [0]})
+        dest = self.app.store.save_draft(body)
+        self.assertEqual(self.app.copy_category(dest, src, 1)["name"], "Pics (2)")
+        self.assertEqual(self.app.copy_category(dest, src, 2)["name"], "Cat 1")
+        editor = self.app.store.get_draft(dest)["editor"]
+        self.assertEqual(editor["ideas"][2:], [{"name": "Pics (2)", "type": "still", "own": True, "example": {"q": "", "a": ""}},
+                                               {"name": "Cat 1", "own": True, "example": {"q": "", "a": ""}}])
+        self.assertEqual(editor["chosen"], [0, 2, 3])
+        # A draft without chosen ideas gets them from its categories when opened
+        plain = self.app.store.save_draft(draft("Plain", [{"name": "Cat", "qs": []}]))
+        self.app.copy_category(plain, src, 1)
+        self.assertNotIn("ideas", self.app.store.get_draft(plain)["editor"])
+
 
 class JeopardyTests(unittest.TestCase):
     FILE = {
@@ -2820,8 +2846,13 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(len(out["options"]), 3)
 
     def test_preview_audio_is_served_as_wav(self):
+        import urllib.error
         import urllib.request
-        with urllib.request.urlopen(self.base + "/api/clips/audio?url=https%3A%2F%2Faudio-ssl.itunes.apple.com%2Fx.m4a") as res:
+        url = self.base + "/api/clips/audio?url=https%3A%2F%2Faudio-ssl.itunes.apple.com%2Fx.m4a"
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(url)
+        self.assertEqual(ctx.exception.code, 403)
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"X-Quiz": "1"})) as res:
             self.assertEqual(res.headers["Content-Type"], "audio/wav")
             self.assertTrue(res.read(4) == b"RIFF")
 
@@ -2888,10 +2919,10 @@ class PictureRouteTests(unittest.TestCase):
         clear()
         self.addCleanup(clear)
 
-    def get(self, url, header):
+    def get(self, url, header, headers=None):
         from urllib.parse import quote
         handler = qs.Handler.__new__(qs.Handler)
-        handler.app, handler.headers = self.app, {"X-Quiz": "1"} if header else {}
+        handler.app, handler.headers = self.app, headers if headers is not None else {"X-Quiz": "1"} if header else {}
         handler.path = "/api/images/file?url=" + quote(url, safe="")
         return handler._api("GET")
 
@@ -2905,6 +2936,17 @@ class PictureRouteTests(unittest.TestCase):
             self.assertEqual(self.get(self.url, header=True).read_bytes(), STILL_JPEG)
             # Once cached it is served to an <img> without the header
             self.assertEqual(self.get(self.url, header=False).read_bytes(), STILL_JPEG)
+        self.assertEqual(fetched, [self.url])
+
+    def test_a_same_origin_img_may_download_a_new_link(self):
+        fetched = []
+        with mock.patch.object(qs, "fetch", lambda url, *a, **k: fetched.append(url) or fake_fetch(url, *a, **k)):
+            for site in ("cross-site", "same-site", "none"):
+                with self.assertRaises(qs.ApiError) as ctx:
+                    self.get(self.url, False, {"Sec-Fetch-Site": site})
+                self.assertEqual(ctx.exception.status, 403, site)
+            self.assertEqual(fetched, [])
+            self.assertEqual(self.get(self.url, False, {"Sec-Fetch-Site": "same-origin"}).read_bytes(), STILL_JPEG)
         self.assertEqual(fetched, [self.url])
 
     def test_a_data_link_is_saved_only_with_the_header(self):

@@ -3219,7 +3219,7 @@ async function loadTrimAudio() {
         const out = await api('POST', 'clips/pick', { term: songTerm(q, cat.type), len: trimLen(q.clip, cat.type), ...(url ? { url } : {}) });
         url = out.url; a.found = { url, start: out.start };
       }
-      const res = await fetch(`/api/clips/audio?url=${encodeURIComponent(url)}`);
+      const res = await fetch(`/api/clips/audio?url=${encodeURIComponent(url)}`, { headers: { 'X-Quiz': '1' } });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "The song's preview couldn't be loaded.");
       const buffer = await ac().decodeAudioData(await res.arrayBuffer());
       Object.assign(a, { status: 'ready', buffer, url, duration: buffer.duration, peaks: wavePeaks(buffer, 400) });
@@ -4429,7 +4429,7 @@ const handlers = {
       try {
         if (WEB) ok = await new Promise((done) => { const pic = new Image(); pic.onload = () => done(pic.naturalWidth > 0); pic.onerror = () => done(false); pic.src = url; });
         else {
-          const res = await fetch(`/api/images/file?url=${encodeURIComponent(url)}${cat.type === 'zoom' ? '&type=zoom' : ''}`);
+          const res = await fetch(`/api/images/file?url=${encodeURIComponent(url)}${cat.type === 'zoom' ? '&type=zoom' : ''}`, { headers: { 'X-Quiz': '1' } });
           ok = res.ok && /^image\//.test(res.headers.get('Content-Type') || '');
           // A zoom picture that is too small says so
           if (res.status === 422) why = (await res.json().catch(() => ({}))).error || '';

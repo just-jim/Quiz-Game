@@ -1799,6 +1799,11 @@ class App:
         elif field:
             cat.pop(field, None)
         target["categories"].append(cat)
+        # A draft's editor counts the copy as one of its chosen categories
+        editor = target.get("editor") if not finished else None
+        if isinstance(editor, dict) and isinstance(editor.get("ideas"), list) and isinstance(editor.get("chosen"), list):
+            editor["ideas"].append({"name": name, **({"type": cat["type"]} if cat.get("type") else {}), "own": True, "example": {"q": "", "a": ""}})
+            editor["chosen"].append(len(editor["ideas"]) - 1)
         try:
             if finished:
                 self.store.save_set(target, to_sid)
@@ -2585,6 +2590,10 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError:
             raise ApiError(400, "The request was not valid JSON.")
 
+    def _from_page(self):
+        """Whether the quiz page sent this: its header, or the browser saying it came from this page's own address."""
+        return self.headers.get("X-Quiz") == "1" or self.headers.get("Sec-Fetch-Site") == "same-origin"
+
     def _api(self, method):
         # Only accept changes sent by the quiz page
         if method != "GET" and self.headers.get("X-Quiz") != "1":
@@ -2602,8 +2611,8 @@ class Handler(SimpleHTTPRequestHandler):
         if route == ("GET", "images") and parts[1:] == ["file"]:
             query = parse_qs(urlparse(self.path).query)
             url = (query.get("url") or [""])[0]
-            # Downloading a new link or keeping a data: picture needs the page's header
-            if self.headers.get("X-Quiz") != "1" and not served_as_is(url):
+            # Downloading a new link or keeping a data: picture needs the page
+            if not self._from_page() and not served_as_is(url):
                 raise ApiError(403, "missing X-Quiz header")
             path = cached_image(url, app.uploads)
             if (query.get("type") or [""])[0] == "zoom" and zoom_too_small(path):
@@ -2643,6 +2652,8 @@ class Handler(SimpleHTTPRequestHandler):
         if method == "POST" and parts == ["jeopardy", "questions"]:
             return app.jeopardy_questions(self._body())
         if method == "GET" and parts == ["clips", "audio"]:
+            if not self._from_page():
+                raise ApiError(403, "missing X-Quiz header")
             url = (parse_qs(urlparse(self.path).query).get("url") or [""])[0]
             return self.app.preview_audio(url)
         if method == "POST" and parts == ["clips", "pick"]:
