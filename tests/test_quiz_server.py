@@ -1094,20 +1094,16 @@ class PictureTests(unittest.TestCase):
         self.assertIsNone(qs.clean_img({"url": "upload:../../x"}))
         self.assertEqual(qs.clean_img({"url": "upload:0123456789abcdef"}), {"url": "upload:0123456789abcdef"})
 
-    def test_zoom_candidates_smaller_than_600px_are_skipped(self):
+    def test_small_zoom_candidates_are_kept(self):
         for f in qs.IMAGE_CACHE.glob("*"):
             f.unlink()
         out = self.app.find_images({"type": "zoom", "a": "Eiffel Tower"})
-        self.assertEqual(out["images"], ["https://img.example/a.jpg"])
+        self.assertIn("https://img.example/b.jpg", out["images"])
 
-    def test_a_small_pasted_zoom_link_is_refused(self):
+    def test_a_small_pasted_zoom_link_is_served(self):
         handler = qs.Handler.__new__(qs.Handler)
         handler.app, handler.headers = self.app, {"X-Quiz": "1"}
         handler.path = "/api/images/file?type=zoom&url=https%3A%2F%2Fimg.example%2Fb.jpg"
-        with self.assertRaises(qs.ApiError) as ctx:
-            handler._api("GET")
-        self.assertEqual((ctx.exception.status, str(ctx.exception)), (422, "That image is too small to zoom into. Pick a larger one."))
-        handler.path = "/api/images/file?url=https%3A%2F%2Fimg.example%2Fb.jpg"
         self.assertEqual(handler._api("GET").read_bytes(), STILL_JPEG)
 
     def test_a_dead_zoom_link_drops_the_old_file(self):
@@ -2591,23 +2587,18 @@ class ImageSearchTests(unittest.TestCase):
         self.assertEqual(links, ["https://upload.wikimedia.org/wikipedia/en/1/1a/Acme.png", "https://acme.example/share.jpg",
                                  "https://acme.example/apple-touch-icon.png"])
 
-    def test_logos_may_be_small_files_but_need_a_200_pixel_side(self):
+    def test_only_icon_sized_pictures_are_too_small(self):
         flat = lambda w, h: png_bytes(w, 2, [b"\x00" + b"\x00" * 3 * w] * h) + b"\x00" * 1500
         self.pages["https://logo.example/wide.png"] = flat(400, 120)
         self.pages["https://logo.example/small.png"] = flat(150, 150)
-        self.pages["https://logo.example/big-small.png"] = make_png(150, 120)
-        for name in ("wide", "small"):
-            self.assertLess(len(self.pages[f"https://logo.example/{name}.png"]), qs.IMAGE_MIN_BYTES)
-        rejected = []
-        with mock.patch("sys.stderr"):
-            out = self.app.check_images("logo", [f"https://logo.example/{n}.png" for n in ("wide", "small", "big-small")], rejected)
-        self.assertEqual(out[0], ["https://logo.example/wide.png"])
-        self.assertEqual(sorted(r[1] for r in rejected), ["too small", "too small"])
-        # Other kinds still need IMAGE_MIN_BYTES
-        rejected = []
-        with mock.patch("sys.stderr"):
-            self.assertEqual(self.app.check_images("still", ["https://logo.example/wide.png"], rejected)[0], [])
-        self.assertEqual(rejected[0][1], "too small")
+        self.pages["https://logo.example/icon.png"] = flat(80, 60)
+        names = ("wide", "small", "icon")
+        for kind in ("logo", "still", "zoom"):
+            rejected = []
+            with mock.patch("sys.stderr"):
+                out = self.app.check_images(kind, [f"https://logo.example/{n}.png" for n in names], rejected)
+            self.assertEqual(sorted(out[0]), ["https://logo.example/small.png", "https://logo.example/wide.png"], kind)
+            self.assertEqual([r[1] for r in rejected], ["too small"], kind)
 
     def test_image_downloads_look_like_a_browser_with_a_referer(self):
         qs.cached_image("https://img.example/referer-check.jpg")

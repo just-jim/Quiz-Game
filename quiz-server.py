@@ -861,13 +861,10 @@ def cut_clip(path, start, out, seconds=CLIP_SECONDS):
 
 # Pictures downloaded for the editor and for saving, kept once per link
 IMAGE_CACHE = Path(tempfile.gettempdir()) / "quiz-helper" / "images"
-# Smallest download that counts as a picture rather than an icon
-IMAGE_MIN_BYTES = 8 * 1024
-# Smallest logo download, and the shortest longer side a logo may have
-LOGO_MIN_BYTES = 1024
-LOGO_MIN_SIDE = 200
-# Shortest longer side a zoomed photo may have
-ZOOM_MIN_SIDE = 600
+# The shortest longer side a picture may have, so icons and tracking pixels are left out; any bigger one is fine, blurry or not
+IMAGE_MIN_SIDE = 100
+# The smallest file that counts as a picture when its size can't be read
+IMAGE_MIN_BYTES = 1024
 # Picture types whose old file is dropped when the new link fails
 NO_FALLBACK_TYPES = ("logo", "zoom")
 # Longest side of a saved picture
@@ -987,14 +984,10 @@ def has_alpha(raw):
     return False
 
 
-def zoom_too_small(path):
-    """True when a cached picture's known longer side is under ZOOM_MIN_SIDE."""
-    try:
-        with open(path, "rb") as f:
-            size = image_size(f.read())
-    except OSError:
-        return False
-    return bool(size) and max(size) < ZOOM_MIN_SIDE
+def too_small(raw):
+    """True for a picture too small to be anything but an icon."""
+    size = image_size(raw)
+    return max(size) < IMAGE_MIN_SIDE if size else len(raw) < IMAGE_MIN_BYTES
 
 
 # A picture from this computer, kept in question-sets/uploads/ by its contents
@@ -1095,9 +1088,7 @@ def download_image(url):
         raise ImageError("didn't load", True)
     if not image_suffix(raw):
         raise ImageError("not an image")
-    size = image_size(raw)
-    big_enough = len(raw) >= IMAGE_MIN_BYTES or (len(raw) >= LOGO_MIN_BYTES and size and max(size) >= LOGO_MIN_SIDE)
-    if not big_enough:
+    if too_small(raw):
         raise ImageError("too small")
     if len(raw) > IMAGE_MAX_BYTES:
         raise ImageError("too large")
@@ -1301,7 +1292,12 @@ def msdb_stills(film_url, page=1):
 
 # What the AI helper is asked to find for each picture type
 IMAGE_WANTS = {
-    "still": "real frames from the film \"{a}\"{context}, without titles, captions or text on them (sites such as FILMGRAB have these)",
+    "still": ("real frames from the film \"{a}\"{context} for a guess-the-film quiz. Choose frames that show something iconic from the film "
+              "that fans would recognise, such as a famous place, prop, vehicle, costume detail, creature, set piece or the look of a memorable scene, "
+              "but not the main characters' faces in close-up, since a famous face gives the answer away at once; wide shots, people seen from "
+              "behind or far away, and supporting characters are fine. No titles, captions, logos, posters or text on them. Look first on film "
+              "frame sites such as FILMGRAB (film-grab.com), ShotCafe (shot.cafe), Screenmusings (screenmusings.org), Movie-Screencaps.com, "
+              "FrameRated (framerated.co.uk) and the film's Fandom wiki gallery, then the subreddit r/CineShots"),
     "logo": "the official logo of the brand \"{a}\"{context}, or a clear photo or product shot showing it (text in the image is fine)",
     "zoom": "a large, sharp photo of \"{a}\"{context}, with the subject filling most of the picture",
     "figure": "a picture of \"{a}\"{context} on a transparent background (a PNG cut-out of the whole character or object)",
@@ -1312,9 +1308,9 @@ PAGE_MAX_BYTES = 3 * 1024 * 1024
 PAGE_TIMEOUT = 10
 PAGE_IMAGES_MAX = 8
 # Picture sides on a page that count as large, and under which one is left out
-PAGE_IMG_LARGE, PAGE_IMG_SMALL = 300, 200
+PAGE_IMG_LARGE, PAGE_IMG_SMALL = 300, 100
 # Pages the AI helper's web search may give for each picture type
-PAGE_EXAMPLES = {"still": "FILMGRAB posts, Wikipedia, Fandom or studio pages",
+PAGE_EXAMPLES = {"still": "the film's page on FILMGRAB, ShotCafe, Screenmusings or Movie-Screencaps.com, or its Fandom wiki gallery",
                  "logo": "Wikipedia, Wikimedia Commons or the brand's own site",
                  "zoom": "Wikipedia, Wikimedia Commons or official pages", "figure": "Fandom, Wikipedia or official pages"}
 # Most links the AI helper's web search is asked for and gives
@@ -1787,7 +1783,7 @@ TYPE_NOTES = {
         "these is the largest: A, B or C?\", and give the right option as the answer. Never use only two options."),
     "theme": (" It is a theme tune category: give films or series whose main theme is well known, the title as the answer "
         "and what it is (film or TV series and year) as the hint, with no question text."),
-    "still": (" It is a movie frame category: give films with a memorable, recognisable scene, well known at 200 and harder at 1000, "
+    "still": (" It is a movie frame category: give films with a memorable scene, place or object that can be recognised without seeing the stars' faces, well known at 200 and harder at 1000, "
         "the film's title followed by its release year in brackets as the answer, for example \"Frozen (2013)\", "
         "no hint, and no question text."),
     "logo": (" It is a logos category: give brands with a well-known logo, well known at 200 and harder at 1000. Prefer logos with a symbol "
@@ -2083,12 +2079,7 @@ class App:
                 return reject(url, err.reason, err.temporary)
             except (ApiError, OSError):
                 return reject(url, "didn't load")
-            size = image_size(raw)
-            if kind == "zoom" and size and max(size) < ZOOM_MIN_SIDE:
-                return reject(url, "too small")
-            if kind == "logo" and size and max(size) < LOGO_MIN_SIDE:
-                return reject(url, "too small")
-            if kind != "logo" and len(raw) < IMAGE_MIN_BYTES:
+            if too_small(raw):
                 return reject(url, "too small")
             return has_alpha(raw)
 
@@ -2962,10 +2953,7 @@ class Handler(SimpleHTTPRequestHandler):
             # Downloading a new link or keeping a data: picture needs the page
             if not self._from_page() and not served_as_is(url):
                 raise ApiError(403, "missing X-Quiz header")
-            path = cached_image(url, app.uploads)
-            if (query.get("type") or [""])[0] == "zoom" and zoom_too_small(path):
-                raise ApiError(422, "That image is too small to zoom into. Pick a larger one.")
-            return path
+            return cached_image(url, app.uploads)
         if route == ("PUT", "tmdb-key"):
             return app.set_tmdb_key(self._body().get("key"))
         if parts[:1] == ["sets"]:
