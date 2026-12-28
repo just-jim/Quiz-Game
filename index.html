@@ -349,6 +349,8 @@
   .sum-qs li { display: grid; grid-template-columns: 3em 1fr; gap: 6px; align-items: center; }
   .sum-qs li > span:last-child { display: flex; align-items: center; gap: 8px; }
   .sum-qs .bt-thumb { width: 3.2em; }
+  .sum-said { min-width: 0; line-height: 1.3; }
+  .sum-said small { margin-left: 0.3em; }
   .sum-pic { cursor: zoom-in; }
   .btn.pencil { font-size: 0.8em; padding: 0 0.35em; margin-left: 0.25em; background: transparent; border-color: transparent; color: var(--muted); vertical-align: 0.05em; }
   .btn.pencil:hover:not(:disabled) { background: rgba(255,255,255,0.12); color: var(--ink); }
@@ -412,6 +414,7 @@
   .btn.bt-preview { flex: none; min-width: 6.2em; }
   .bt-clip { display: inline-flex; gap: 3px; flex: none; }
   .bt-clip .bt-preview { min-width: 2.4em; }
+  .sum-qs .btn.bt-preview, .qa-row .btn.bt-preview, .sum-clip-gap { flex: none; width: 2.4em; min-width: 0; padding-left: 0; padding-right: 0; }
   .bt-clip-none { flex: none; font-size: clamp(11px, 0.7vw, 14px); color: var(--muted); }
   .btn.bt-preview.on { border-color: var(--gold); color: var(--gold); }
   .btn.bt-hide:hover { opacity: 1; }
@@ -1631,7 +1634,7 @@ function qaGrid(cats, setId) {
           <div class="qa-row">
             <span class="qa-pts">${VALUES[r]}</span>
             <span class="qa-q">${thumb(cat, q)}${listen(cat, q, c, r)}${cat.type === 'music' ? '🎵 Song clip' : cat.type === 'theme' ? '🎼 Theme tune' : isPictures(cat) ? `${PICTURE_ICONS[cat.type]} ${esc(q.q || PICTURE_PROMPTS[cat.type])}` : q.q ? esc(q.q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
-            <span class="qa-a">${q.a ? esc(q.a) : '<span class="qa-empty">—</span>'}${q.h ? `<small>${esc(q.h)}</small>` : ''}</span>
+            <span class="qa-a">${q.a ? esc(q.a) : '<span class="qa-empty">—</span>'}${q.h && hasDetails(cat) ? `<small>${esc(q.h)}</small>` : ''}</span>
           </div>`).join('')}
         </div>`).join('')}
       </div>`;
@@ -1942,13 +1945,16 @@ document.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset &
 function saveSummaryHtml() {
   const cats = ED.cats || [], n = cats.reduce((t, cat) => t + cat.qs.filter((q) => q.a).length, 0);
   const said = (cat, q) => !q.a ? '<span class="qa-empty">Not selected yet</span>'
-    : isClips(cat) || isPictures(cat) ? `${esc(q.a)}${q.h ? ` <small class="muted">${esc(q.h)}</small>` : ''}` : `${esc(q.q)} <span class="gv-a">${esc(q.a)}</span>`;
+    : isClips(cat) || isPictures(cat) ? `${esc(q.a)}${q.h && hasDetails(cat) ? ` <small class="muted">${esc(q.h)}</small>` : ''}` : `${esc(q.q)} <span class="gv-a">${esc(q.a)}</span>`;
   // Each category opens to its five questions; complete ones are marked
-  const rows = cats.map((cat) => {
+  // A song with its part chosen can be heard
+  const listen = (cat, q, c, r) => !isClips(cat) ? '' : !q.a || !q.clip || needsClip(q) ? '<span class="sum-clip-gap"></span>'
+    : `<button class="btn ed-mini bt-preview${PREVIEW.key === `clip:${c}:${r}` ? ' on' : ''}" data-act="sum-clip" data-c="${c}" data-r="${r}" title="Play the clip" aria-label="Play the clip">${PREVIEW.key === `clip:${c}:${r}` ? '■' : '▶'}</button>`;
+  const rows = cats.map((cat, c) => {
     const got = cat.qs.filter((q) => q.a).length, done = got === cat.qs.length;
     const review = isPictures(cat) ? cat.qs.filter((q) => q.img && !q.img.checked).length : 0, none = isPictures(cat) ? cat.qs.filter((q) => q.a && !q.img).length : 0;
     return `<details class="sum-cat${done ? ' done' : ''}" data-sum="${esc(cat.name)}"${(SUM_OPEN.has(cat.name)) ? ' open' : ''}><summary class="sum-row"><span>${typeIcon(cat.type)}</span><b>${esc(cat.name)}</b>${typeBadge(cat.type)}<span class="sum-count">${done ? '✓ ' : ''}${got} of ${cat.qs.length} questions</span>${review ? `<span class="pic-check">${review} need${review === 1 ? 's' : ''} review</span>` : ''}${none ? `<span class="ed-warn-inline">${none} without an image</span>` : ''}</summary>
-      <ol class="sum-qs">${cat.qs.map((q, r) => `<li${isPictures(cat) && q.img ? ' class="sum-pic"' : ''}><span class="qa-pts">${VALUES[r]}</span><span>${isPictures(cat) && q.img ? picThumb(cat, q.img, q) : ''}${said(cat, q)}</span></li>`).join('')}</ol></details>`;
+      <ol class="sum-qs">${cat.qs.map((q, r) => `<li${isPictures(cat) && q.img ? ' class="sum-pic"' : ''}><span class="qa-pts">${VALUES[r]}</span><span>${isPictures(cat) && q.img ? picThumb(cat, q.img, q) : ''}${listen(cat, q, c, r)}<span class="sum-said">${said(cat, q)}</span></span></li>`).join('')}</ol></details>`;
   }).join('');
   const missing = cats.some((cat) => cat.qs.some((q) => !q.a));
   return `<div class="sum-box"><p class="muted">${cats.length} categories · ${n} questions${ED.language ? ` · ${esc(ED.language)}` : ''}${missing ? ' · open a category to see what is missing' : ''}</p>${rows}</div>`;
@@ -2037,7 +2043,7 @@ function picsHtml() {
         <span class="qa-pts">${VALUES[r]}</span>
         <span class="trim-grip bt-grip${e.panel || e.busy ? '' : ' ready'}" data-bt-grip="${r}" data-c="${c}" title="Drag to change its points">${GRIP_ICON}</span>
         <div class="pics-shots" data-act="pic-open" data-c="${c}" data-r="${r}" title="Change the image">${pictureFrame(src, { cover: logo && Array.isArray(img.cover) ? img.cover : [], plate: logo || figure, outline: crop, trim: logo ? img.crop : null })}${seen ? `<div class="crop-prev"><small class="muted">Players see</small>${seen}</div>` : ''}</div>
-        <span class="trim-song"><b>${q.a ? esc(q.a) : '<span class="qa-empty">Not selected yet</span>'}</b><small>${esc(q.h || '')}</small></span>
+        <span class="trim-song"><b>${q.a ? esc(q.a) : '<span class="qa-empty">Not selected yet</span>'}</b><small>${hasDetails(cat) ? esc(q.h || '') : ''}</small></span>
         <span>${reviewMark(q.img, false, c, r)}</span>
         <button class="btn ed-mini" data-act="pic-open" data-c="${c}" data-r="${r}">Change</button>
       </div>`;
@@ -2123,7 +2129,7 @@ function btHtml() {
   const favs = [...st.list.map((o, i) => [o, i, false]), ...VALUES.flatMap((v) => jl(v).list.map((o, i) => [o, i, true]))].filter(([o]) => o.good).sort((x, y) => x[0].points - y[0].points);
   const chosenAt = (o) => cat.qs[VALUES.indexOf(o.points)];
   const qText = (q) => clips ? `${cat.type === 'theme' ? '🎼' : '🎵'} ${esc(q.a)}` : pics ? `${PICTURE_ICONS[cat.type]} ${esc(q.a)}` : esc(q.q);
-  const aText = (q) => clips || pics ? esc(q.h || '') : esc(q.a);
+  const aText = (q) => clips || pics ? (hasDetails(cat) ? esc(q.h || '') : '') : esc(q.a);
   // A picture question shows whether its picture is checked, and a retry when none was found
   const picTools = (q, r) => {
     if (!pics || !q.a) return '';
@@ -2188,7 +2194,7 @@ function btHtml() {
           <span class="trim-grip bt-grip${e.panel || e.busy ? '' : ' ready'}" data-bt-grip="${r}" title="Drag to change its points">${GRIP_ICON}</span>
           ${pics && q.a ? `<span class="bt-thumb-open" data-act="pic-open" data-c="${c}" data-r="${r}" title="Change the image">${picThumb(cat, q.img, q)}</span>` : ''}
           <button class="bt-pick" data-act="bt-ptab" data-v="${VALUES[r]}">
-            <span class="qa-q"${pics && q.h ? ` title="${esc(q.h)}"` : ''}>${q.a ? qText(q) : '<span class="qa-empty">Not selected yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
+            <span class="qa-q"${pics && q.h && hasDetails(cat) ? ` title="${esc(q.h)}"` : ''}>${q.a ? qText(q) : '<span class="qa-empty">Not selected yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
             ${pics ? '' : `<span class="qa-a"${!clips && q.h ? ` title="${esc(q.h)}"` : ''}>${q.a ? aText(q) : ''}</span>`}
           </button>
           ${clipTools(q, r)}${picTools(q, r)}
@@ -2348,8 +2354,12 @@ let clipBusy = false, clipRetry = null;
 const isClips = (cat) => !!cat && (cat.type === 'music' || cat.type === 'theme');
 // Picture types and the prompt shown when a picture question has none
 const PICTURE_PROMPTS = { still: 'Which film is this?', logo: 'Which brand is this?', zoom: 'What is this?', figure: 'Who is this?' };
-// Labels of a picture question's answer and hint in the editor
-const PICTURE_FIELDS = { still: ['Film (year)', 'Host hint (optional)'], logo: ['Brand', 'Host hint (optional)'], zoom: ['Answer', 'Host hint (optional)'], figure: ['Name', 'Host hint (optional)'] };
+// Labels of a picture question's answer and extra details in the editor; movie frames and logos have no extra details
+const DETAILS_LABEL = 'Extra details (optional)';
+const PICTURE_FIELDS = { still: ['Film (year)', ''], logo: ['Brand', ''], zoom: ['Answer', DETAILS_LABEL], figure: ['Name', DETAILS_LABEL] };
+// Category types whose questions have no extra details, like the helper's NO_DETAILS_TYPES
+const NO_DETAILS = new Set(['still', 'logo']);
+const hasDetails = (cat) => !NO_DETAILS.has(cat.type || '');
 // Picture types' icons in lists
 const PICTURE_ICONS = { still: '🎬', logo: '🏷️', zoom: '🔍', figure: '👤' };
 const isPictures = (cat) => !!cat && Object.hasOwn(PICTURE_PROMPTS, cat.type || '');
@@ -2459,9 +2469,9 @@ async function fillClips() {
   if (!ED.panel) render();
   fillClips();
 }
-// Plays question r's clip in the open category
-function playClipAt(r) {
-  const cat = ED.cats[ED.tab || 0], q = cat.qs[r], cl = q.clip, key = `clip:${ED.tab || 0}:${r}`;
+// Plays question r's clip in category c, the open one by default
+function playClipAt(r, c = ED.tab || 0) {
+  const cat = ED.cats[c], q = cat.qs[r], cl = q.clip, key = `clip:${c}:${r}`;
   if (PREVIEW.key === key) { stopPreview(); previewRender(); return; }
   stopPreview();
   if (!cl || needsClip(q)) return;
@@ -2810,7 +2820,7 @@ function openPicTab(p, src) {
 const reviewMark = (img, opaque, c, r) => !img ? '' : !img.checked || opaque ? `<button class="pic-check" data-act="pic-reviewed" data-c="${c}" data-r="${r}" title="Mark the image as reviewed">Needs review</button>` : '<span class="pic-ok" title="Reviewed">✓</span>';
 // Side panel for a picture question: the chosen picture, the candidates, a pasted link, and the question's text
 function picturePanelHtml(p, cat) {
-  const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), from = picSource(cat, p.src), imgs = picList(cat, q, from) || [], searching = (p.searching || {})[from], covers = (img && img.cover) || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', 'Host hint (optional)'];
+  const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), from = picSource(cat, p.src), imgs = picList(cat, q, from) || [], searching = (p.searching || {})[from], covers = (img && img.cover) || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', DETAILS_LABEL];
   const figure = cat.type === 'figure';
   if (figure && src && src in PIC_ALPHA) PIC_SEEN[src] = true;
   const tag = (u) => figure && noAlpha(proxySrc(u)) ? '<span class="pic-tag">no transparency</span>' : '';
@@ -2844,7 +2854,7 @@ function picturePanelHtml(p, cat) {
       : `<div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No image yet'}</div>`}
             <div class="pic-fields">
               <label class="ed-field">${aLabel} <input type="text" data-panel="a" value="${esc(p.a)}"></label>
-              <label class="ed-field">${hLabel} <textarea class="ed-grow" data-panel="h" rows="1">${esc(p.h)}</textarea></label>
+              ${hLabel ? `<label class="ed-field">${hLabel} <textarea class="ed-grow" data-panel="h" rows="1">${esc(p.h)}</textarea></label>` : ''}
             </div>
             <label class="ed-field">Question (optional) <textarea class="ed-grow" data-panel="q" rows="1" placeholder="${esc(PICTURE_PROMPTS[cat.type])}">${esc(p.q)}</textarea></label>
           </div>
@@ -3411,7 +3421,7 @@ function panelHtml() {
         <h3>${write ? 'Write an idea' : 'Edit the question'} <small class="muted">· ${where}</small></h3>
         ${clips ? '' : `<label class="ed-field">${pics ? 'Question (optional)' : 'Question'} <textarea class="ed-grow" data-panel="q" rows="${pics ? 1 : 2}"${pics ? ` placeholder="${esc(PICTURE_PROMPTS[cat.type])}"` : ''}>${esc(q.q || '')}</textarea></label>`}
         <label class="ed-field">${music ? 'Song' : pics ? PICTURE_FIELDS[cat.type][0] : 'Answer'} <input type="text" data-panel="a" value="${esc(q.a)}"></label>
-        <label class="ed-field">${music ? 'Artist' : pics ? PICTURE_FIELDS[cat.type][1] : 'Host hint (optional)'} ${music ? `<input type="text" data-panel="h" value="${esc(q.h || '')}">` : `<textarea class="ed-grow" data-panel="h" rows="1">${esc(q.h || '')}</textarea>`}</label>
+        ${hasDetails(cat) ? `<label class="ed-field">${music ? 'Artist' : DETAILS_LABEL} ${music ? `<input type="text" data-panel="h" value="${esc(q.h || '')}">` : `<textarea class="ed-grow" data-panel="h" rows="1">${esc(q.h || '')}</textarea>`}</label>` : ''}
         ${write ? `<label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === (ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
         ${clips || pics || cat.type === 'ballpark' ? '' : `<label class="ed-check"><input type="checkbox" data-panel="closest" ${q.closest ? 'checked' : ''}> Closest answer wins (for years and big numbers)</label>`}
         <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="${write ? 'bt-write-apply' : 'ed-apply'}">${write ? 'Add idea' : 'Save question'}</button></div>
@@ -3432,7 +3442,7 @@ function songPanelHtml(p, cat) {
         <div class="row song-find"><input type="text" data-panel="find" value="${esc(p.find || '')}" placeholder="${theme ? 'Film or series' : 'Song or artist'}"><button class="btn" data-act="song-find" ${p.searching ? 'disabled' : ''}>🔎 Find</button></div>
         <div class="song-hits">${results}</div>
         <label class="ed-field">${theme ? 'Film or series' : 'Song'} <input type="text" data-panel="a" value="${esc(p.a || '')}"></label>
-        <label class="ed-field">${theme ? 'Host hint (optional)' : 'Artist'} <input type="text" data-panel="h" value="${esc(p.h || '')}"></label>
+        <label class="ed-field">${theme ? DETAILS_LABEL : 'Artist'} <input type="text" data-panel="h" value="${esc(p.h || '')}"></label>
         <label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === (p.points || ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
         <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="song-add">${theme ? 'Add theme' : 'Add song'}</button></div>
       </div>`;
@@ -4032,8 +4042,11 @@ function fitOverlay() {
 function fitQuestion() {
   const el = $('#overlay .question'); if (!el) return;
   el.style.fontSize = '';
+  const room = parseFloat(getComputedStyle(el).maxHeight);
   let size = parseFloat(getComputedStyle(el).fontSize);
-  for (let k = 0; k < 30 && el.scrollHeight > el.clientHeight + 1 && size > 14; k++) { size *= 0.93; el.style.fontSize = `${size}px`; }
+  // Letters reaching a little past their lines don't count as not fitting
+  const over = () => el.scrollHeight > room + size * 0.2;
+  for (let k = 0; k < 30 && Number.isFinite(room) && over() && size > 14; k++) { size *= 0.93; el.style.fontSize = `${size}px`; }
 }
 function renderOverlay() {
   keepUi();
@@ -4091,7 +4104,7 @@ function renderOverlay() {
       <p class="question small">${qText}</p>
       ${pics ? pictureHtml(cat, q, 'small', false) : ''}
       <p class="answer${animatedAnswer === cur.id ? "" : " anim"}">${esc(q.a)}</p>
-      ${q.h ? `<p class="hint">${esc(q.h)}</p>` : ''}
+      ${q.h && hasDetails(cat) ? `<p class="hint">${esc(q.h)}</p>` : ''}
       <div class="score-pick">
         <h3>${closest ? 'Which team was closest?' : `How did each team answer? <small>Wrong answer −${penalty(v)}, blank costs nothing</small>`}</h3>
         <div class="score-grid">${S.teams.map((t, i) => {
@@ -4599,6 +4612,7 @@ const handlers = {
   'bt-jeo-more'() { askJeopardy(ED.tab || 0, ED.ptab || VALUES[0]); },
   'bt-ptab'(b) { if (b.closest('.bt-ptabs')) stopPreview(); ED.ptab = +b.dataset.v; if (ED.fav) ED.fav[ED.tab || 0] = false; render(); fillJeopardy(); },
   'bt-preview'(b) { playPreview(b.dataset.song); },
+  'sum-clip'(b) { stopTrimSound(); playClipAt(+b.dataset.r, +b.dataset.c); },
   // Plays a viewed set's saved clip
   'view-clip'(b) {
     const c = +b.dataset.c, r = +b.dataset.r, cat = VIEW && VIEW.set.categories[c], q = cat && cat.qs[r], key = `view:${c}:${r}`;
@@ -4785,7 +4799,7 @@ const handlers = {
   'pic-apply'() {
     const p = ED.panel, cat = ED.cats[p.c], old = cat.qs[p.r], a = (p.a || '').replace(/\s*\n\s*/g, ' ').trim(), h = (p.h || '').trim(), text = (p.q || '').trim();
     if (!a) { ED.error = `An image question needs its ${(PICTURE_FIELDS[cat.type] || ['answer'])[0].toLowerCase()}.`; render(); return; }
-    const q = { ...(text ? { q: text } : {}), a, ...(h ? { h } : {}) };
+    const q = { ...(text ? { q: text } : {}), a, ...(h && hasDetails(cat) ? { h } : {}) };
     const changed = a.toLowerCase() !== String(old.a || '').trim().toLowerCase();
     Object.assign(q, { ...(old.img ? { img: changed ? { ...old.img, checked: false } : old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}), ...(old.imgsBy ? { imgsBy: old.imgsBy } : {}) });
     cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
@@ -5454,7 +5468,7 @@ function cleanSet(data) {
     ...(isPictures(cat) && typeof cat.media === 'string' && /^[a-z0-9-]+$/.test(cat.media) ? { media: cat.media } : {}),
     qs: cat.qs.map((q) => ({
       ...(isClips(cat) || (isPictures(cat) && !String(q.q || '').trim()) ? {} : { q: String(q.q || '').trim() }), a: String(q.a).trim(),
-      ...(q.h && String(q.h).trim() ? { h: String(q.h).trim() } : {}),
+      ...(hasDetails(cat) && q.h && String(q.h).trim() ? { h: String(q.h).trim() } : {}),
       ...(q.closest === true && cat.type !== 'ballpark' ? { closest: true } : {}),
       ...(isClips(cat) && cleanClip(q.clip) && Object.keys(cleanClip(q.clip)).length ? { clip: cleanClip(q.clip) } : {}),
       ...(isPictures(cat) && cleanImg(q.img) ? { img: cleanImg(q.img) } : {}),

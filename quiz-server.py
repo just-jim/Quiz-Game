@@ -55,6 +55,8 @@ SURPRISE_LABELS = {None: "normal questions", "music": "song clips", "theme": "th
                    "still": "movie frames", "logo": "logos", "zoom": "zoomed photos", "figure": "silhouettes"}
 # Category types whose answers are titles that keep their brackets and dashes
 TITLE_TYPES = (*CLIP_TYPES, "still")
+# Category types whose questions have no extra details: the answer says it all
+NO_DETAILS_TYPES = ("still", "logo")
 # How many categories a set can have
 MIN_CATS, MAX_CATS = 3, 12
 VALUES = (200, 400, 600, 800, 1000)
@@ -146,7 +148,7 @@ def clean_set(data):
     for cat in data["categories"]:
         cats.append(clean_category(cat))
     out = {"name": data["name"].strip(), "draft": False, "categories": cats}
-    suggestions = clean_suggestions(data.get("suggestions"))
+    suggestions = clean_suggestions(data.get("suggestions"), data.get("categories") or [])
     if suggestions:
         out["suggestions"] = suggestions
     # A deleted set that the game history uses keeps its files but leaves the list
@@ -187,8 +189,10 @@ def validate_draft(data):
     return errors
 
 
-def clean_suggestions(value):
-    """The suggestion lists kept with a set: {name, list, hidden, steer} for each category."""
+def clean_suggestions(value, cats=()):
+    """The suggestion lists kept with a set: {name, list, hidden, steer} for each category.
+    Ideas of a category type without extra details lose theirs."""
+    plain = {c.get("name") for c in cats if isinstance(c, dict) and c.get("type") in NO_DETAILS_TYPES}
     out = []
     for item in value if isinstance(value, list) else []:
         if not isinstance(item, dict) or not isinstance(item.get("name"), str) or len(out) >= MAX_CATS:
@@ -211,6 +215,9 @@ def clean_suggestions(value):
                                    "level": level if isinstance(level, int) and not isinstance(level, bool) else None}
         if levels:
             entry["jeo"] = levels
+        if entry["name"] in plain:
+            for x in [*entry["list"], *entry["hidden"], *(y for lv in levels.values() for y in lv["list"])]:
+                x.pop("h", None)
         out.append(entry)
     return out
 
@@ -223,7 +230,7 @@ def clean_draft(data):
     editor = data.get("editor") if isinstance(data.get("editor"), dict) else {}
     return {"name": data["name"].strip(), "draft": True, "categories": cats,
             "editor": {k: v for k, v in editor.items() if k not in EDITOR_TRANSIENT},
-            "suggestions": clean_suggestions(data.get("suggestions"))}
+            "suggestions": clean_suggestions(data.get("suggestions"), cats)}
 
 
 def clean_clip(clip, kind=None):
@@ -305,7 +312,7 @@ def clean_img(img):
 
 # What the AI helper sometimes writes after the answer: alternatives, exclusions and explanations
 EXTRA_WORDS = r"(?:also\s+)?(?:accept(?:ed|s)?|or|also|aka|not|except|δεκτ\w*|επίσης|ή|όχι|οχι)"
-# The alternatives among them, which are dropped instead of moved to the hint
+# The alternatives among them, which are dropped instead of moved to the extra details
 ALT_START = re.compile(r"(?:also\s+)?(?:accept(?:ed|s)?|or|also|aka|δεκτ\w*|επίσης|ή)\b", re.IGNORECASE)
 IN_BRACKETS = re.compile(r"\s*[(\[]([^)\]]*)[)\]]")
 EXTRA_IN_BRACKETS = re.compile(r"\s*[(\[]\s*(" + EXTRA_WORDS + r"\b[^)\]]*)[)\]]", re.IGNORECASE)
@@ -317,14 +324,14 @@ ALT_AFTER = re.compile(r"\s*[,/]\s*" + ALT_START.pattern + r".*$", re.IGNORECASE
 
 
 def hint_only(h):
-    """A host hint without any alternatives."""
+    """Extra details without any alternatives."""
     parts = [ALT_AFTER.sub("", ALT_IN_BRACKETS.sub("", x)).strip() for x in HINT_PARTS.split(h)]
     kept = [x for x in parts if x and not ALT_START.match(x)]
     return " · ".join(kept) if kept != HINT_PARTS.split(h) else h
 
 
 def answer_only(q, kind=None):
-    """Drops alternatives and moves any other extra over to the host hint. Song and film titles keep their brackets."""
+    """Drops alternatives and moves any other extra over to the extra details. Song and film titles keep their brackets."""
     a, moved = str(q.get("a") or ""), []
     found = EXTRA_IN_BRACKETS if kind in TITLE_TYPES else IN_BRACKETS
     moved += [m.group(1).strip() for m in found.finditer(a)]
@@ -381,7 +388,7 @@ def clean_question(q, kind=None):
     else:
         out = {"q": str(q.get("q", "")).strip()}
     out["a"] = str(q["a"]).strip()
-    if _text(q.get("h")):
+    if _text(q.get("h")) and kind not in NO_DETAILS_TYPES:
         out["h"] = q["h"].strip()
     if q.get("closest") is True and kind != "ballpark":
         out["closest"] = True
@@ -1823,8 +1830,8 @@ def skill_rules():
 # The answer the room sees is the answer alone
 ANSWER_ONLY = (
     "The answer (a) is the answer and nothing else: no alternatives (\"accept ...\", \"also ...\", \"or ...\", "
-    "\"aka ...\") anywhere, not in the answer and not in the host hint, no exclusions (\"not ...\") in the answer, no "
-    "explanations and nothing in brackets. Put an explanation in the host hint (h) instead, for example a: "
+    "\"aka ...\") anywhere, not in the answer and not in the extra details, no exclusions (\"not ...\") in the answer, no "
+    "explanations and nothing in brackets. Put an explanation in the extra details (h) instead, for example a: "
     "\"Venus\", h: \"Not Mercury: Venus's thick atmosphere traps the heat\"."
 )
 
@@ -1842,7 +1849,7 @@ CHOICE_RULE = (
 
 QUALITY = (
     "Follow these rules for categories and questions: short answers that fit on paper, difficulty rising from "
-    "200 to 1000, correct facts only, exactly one right answer, and host hints (h) for explanations. "
+    "200 to 1000, correct facts only, exactly one right answer, and extra details (h) for explanations. "
     + ANSWER_ONLY + " " + FIFTY_FIFTY + " " + CHOICE_RULE + " Write from your own knowledge; don't search or open any files."
 )
 
@@ -1860,30 +1867,30 @@ ALT_QUALITY = (
     "places and eras. Keep each question one short sentence that reads well aloud in a noisy room, with nothing "
     "that depends on spelling. Avoid pure recall with nothing to reason from, trick questions, anything upsetting, "
     "and records or \"currently\" facts that may have changed. Every answer is short enough for paper and certainly "
-    "correct. Put the reasoning in the host hint (h). Mark year or big-number answers with "
+    "correct. Put the reasoning in the extra details (h). Mark year or big-number answers with "
     "\"closest\": true. " + ANSWER_ONLY + " " + FIFTY_FIFTY + " " + CHOICE_RULE
 )
 
 
 # What each special category type adds to a question prompt
 TYPE_NOTES = {
-    "music": " It is a music category: give songs as answers and the artist as the hint, with no question text.",
+    "music": " It is a music category: give songs as answers and the artist in h, with no question text.",
     "choice": (" It is a multiple choice category: put the 3 or 4 options in the question text, for example \"Which of "
         "these is the largest: A, B or C?\", and give the right option as the answer. Never use only two options."),
     "theme": (" It is a theme tune category: give films or series whose main theme is well known, the title as the answer "
-        "and what it is (film or TV series and year) as the hint, with no question text."),
+        "and what it is (film or TV series and year) as the extra details, with no question text."),
     "still": (" It is a movie frame category: give films with a memorable scene, place or object that can be recognised without seeing the stars' faces, well known at 200 and harder at 1000, "
         "the film's title followed by its release year in brackets as the answer, for example \"Frozen (2013)\", "
-        "no hint, and no question text."),
+        "no extra details, and no question text."),
     "logo": (" It is a logos category: give brands with a well-known logo, well known at 200 and harder at 1000. Prefer logos with a symbol "
-        "or shape, since any lettering naming the brand will be covered. Give the brand name only as the answer and what the brand is "
-        "as the hint (for example \"Oil company, Netherlands\"), with no question text."),
+        "or shape, since any lettering naming the brand will be covered. Give the brand name only as the answer, "
+        "with no extra details and no question text."),
     "zoom": (" It is a zoomed photos category: give subjects recognisable from a close-up of a photo (everyday objects, foods, animals, "
         "landmarks, famous artworks, textures), easy at 200 and harder at 1000. Give only what the photo shows as the answer and the "
-        "context as the hint (for example \"Paris landmark\"), with no question text."),
+        "context as the extra details (for example \"Paris landmark\"), with no question text."),
     "figure": (" It is a silhouettes category: give characters or objects with a distinctive shape that can be recognised from their outline "
         "alone (cartoon and game characters such as Pokémon, famous animals, landmarks, everyday objects), easy at 200 and harder at 1000. "
-        "Give the name only as the answer and the franchise or kind as the hint (for example \"Pokémon\"), with no question text."),
+        "Give the name only as the answer and the franchise or kind as the extra details (for example \"Pokémon\"), with no question text."),
 }
 
 # Category types the AI helper may suggest a few of without a wish
@@ -1893,7 +1900,7 @@ SPECIAL_TYPES = ("theme", "still", "logo", "zoom", "figure")
 def question_shape(n):
     return (
         '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "theme" | "still" | "logo" | "zoom" | "figure" | "ballpark" | "choice" (omit for normal), '
-        '"qs": [5 x {"q": "question (omit for music, theme, still, logo, zoom and figure)", "a": "short answer, nothing else", "h": "optional host hint (an explanation, never alternatives)", '
+        '"qs": [5 x {"q": "question (omit for music, theme, still, logo, zoom and figure)", "a": "short answer, nothing else", "h": "optional extra details (an explanation, never alternatives; omit for still and logo)", '
         '"closest": true (only for year or big-number answers outside the ballpark category)}]}]}'
     )
 
@@ -1922,7 +1929,7 @@ FIXED_IDEAS = [
 def describe_group(req):
     group = str(req.get("group") or "a mixed group of friends").strip()
     language = str(req.get("language") or "English").strip()
-    text = f"The players: {group}. Write the category names, questions, answers and hints in {language}."
+    text = f"The players: {group}. Write the category names, questions, answers and extra details in {language}."
     if language.lower() != "english":
         text += (
             " Keep names in their original language and spelling instead of translating or transliterating them: "

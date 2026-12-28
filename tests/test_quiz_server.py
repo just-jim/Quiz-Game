@@ -1485,7 +1485,7 @@ class ClaudeTests(unittest.TestCase):
             out = self.app.ai_suggestions({"category": cat, "count": 1, "points": 200})["options"]
             alt = self.app.ai_alternatives({"category": cat, "points": 400})["options"]
             for o in out + alt:
-                self.assertEqual((o["a"], o["h"]), ("Shell", "Oil company"), kind)
+                self.assertEqual((o["a"], o.get("h")), ("Shell", None if kind == "logo" else "Oil company"), kind)
                 self.assertNotIn("q", o, kind)
 
     def test_category_ideas_keep_at_most_two_of_a_kind_and_three_special(self):
@@ -3331,8 +3331,19 @@ class FilmAnswerTests(unittest.TestCase):
         self.assertEqual(out["a"], "Psycho (1960)")
         self.assertNotIn("h", out)
 
-    def test_other_picture_types_keep_their_hint(self):
-        self.assertEqual(qs.clean_question({"a": "Nike", "h": "1971"}, "logo").get("h"), "1971")
+    def test_only_logos_and_movie_frames_drop_their_extra_details(self):
+        self.assertNotIn("h", qs.clean_question({"a": "Nike", "h": "Sportswear"}, "logo"))
+        self.assertNotIn("h", qs.clean_question({"a": "Up (2009)", "h": "the balloon house"}, "still"))
+        for kind in ("zoom", "figure", "theme", None):
+            self.assertEqual(qs.clean_question({"q": "Q?", "a": "Paris", "h": "Capital"}, kind).get("h"), "Capital", kind)
+
+    def test_saved_ideas_of_logos_lose_their_extra_details(self):
+        cats = [{"name": "Brands", "type": "logo"}, {"name": "Shapes", "type": "figure"}]
+        idea = lambda: {"a": "X", "h": "Detail", "points": 200}
+        sugg = [{"name": n, "list": [idea()], "hidden": [idea()], "jeo": {"200": {"list": [idea()], "level": 1}}} for n in ("Brands", "Shapes")]
+        out = {e["name"]: e for e in qs.clean_suggestions(sugg, cats)}
+        self.assertEqual([x.get("h") for x in (*out["Brands"]["list"], *out["Brands"]["hidden"], *out["Brands"]["jeo"]["200"]["list"])], [None] * 3)
+        self.assertEqual(out["Shapes"]["list"][0]["h"], "Detail")
 
     def test_film_title_splits_title_and_year(self):
         self.assertEqual(qs.film_title("Mamma Mia! (2008)"), ("Mamma Mia!", "2008"))
