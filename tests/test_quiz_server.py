@@ -3525,7 +3525,7 @@ class HostCheckTests(unittest.TestCase):
         cls.dir = Path(tempfile.mkdtemp())
         cls.addClassCleanup(shutil.rmtree, cls.dir)
         files = {"index.html": "<title>Quiz</title>", "save_file.js": "window.QUIZ_SAVE = {};",
-                 "jeopardy_real_questions.json": "[]", "themes/christmas.js": "x", "themes/index.js": "x",
+                 "jeopardy_real_questions.json": "[]", "themes/christmas.js": "x", "themes/index.js": "x", "sounds/ui-sounds.js": "x",
                  "question-sets/index.js": "x", "question-sets/a/set.js": "x", "question-sets/a/pics/200.jpg": "x",
                  ".git/config": "secret", ".claude/settings.local.json": "secret", "quiz-server.py": "secret",
                  "README.md": "secret", "backups/old.js": "secret", "docs/plan.md": "secret", "tmdb-key.txt": "secret",
@@ -3574,7 +3574,7 @@ class HostCheckTests(unittest.TestCase):
 
     def test_only_the_game_files_are_served(self):
         for path in ("/", "/index.html", "/save_file.js?v=1", "/jeopardy_real_questions.json", "/themes/christmas.js",
-                     "/themes/index.js?v=2", "/question-sets/index.js", "/question-sets/a/set.js", "/question-sets/a/pics/200.jpg"):
+                     "/themes/index.js?v=2", "/question-sets/index.js", "/question-sets/a/set.js", "/question-sets/a/pics/200.jpg", "/sounds/ui-sounds.js"):
             self.assertEqual(self.call(path)[0], 200, path)
         for path in ("/.git/config", "/.claude/settings.local.json", "/quiz-server.py", "/README.md", "/backups/old.js",
                      "/docs/plan.md", "/tmdb-key.txt", "/question-sets/.hidden", "/question-sets/tmdb-key.txt", "/themes/.env",

@@ -1854,7 +1854,7 @@ TMDB_KEY_FILE = ROOT / "tmdb-key.txt"
 PRIVATE_FILES = ("tmdb-key.txt",)
 # Files and folders the page loads, the only ones served
 SERVED_FILES = ("index.html", "save_file.js", "jeopardy_real_questions.json")
-SERVED_FOLDERS = ("themes", "question-sets")
+SERVED_FOLDERS = ("themes", "question-sets", "sounds")
 # Host names the page reaches the helper by
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]")
 # The real Jeopardy categories and questions

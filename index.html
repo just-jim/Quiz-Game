@@ -792,6 +792,19 @@
     font-weight: 800; font-size: clamp(20px, 2.4vw, 50px); padding: 0.5em 1.1em; border-radius: 14px; z-index: 20;
     box-shadow: 0 10px 30px rgba(0,0,0,0.4); animation: toastIn .3s ease-out;
   }
+  /* Things that appear: popups rise in, side panels slide in, a new stage or screen fades in */
+  @keyframes fadeIn { from { opacity: 0; } }
+  @keyframes popIn { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
+  @keyframes panelIn { from { opacity: 0; transform: translateX(28px); } }
+  @keyframes stepIn { from { opacity: 0; transform: translateX(18px); } }
+  @keyframes dropIn { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+  .modal-backdrop.pop-in { animation: fadeIn 0.18s ease-out; }
+  .modal-backdrop.pop-in > .modal { animation: popIn 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  .ed-panel.panel-in { animation: panelIn 0.22s ease-out; }
+  .modal.step-in > :not(.qa-head):not(.stepper):not(.ed-busy) { animation: stepIn 0.26s ease-out; }
+  .settings-menu.drop-in { animation: dropIn 0.16s ease-out; transform-origin: top right; }
+  .screen-in { animation: fadeIn 0.4s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .pop-in, .pop-in > .modal, .panel-in, .step-in > *, .drop-in, .screen-in { animation: none !important; } }
   @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 20px); } }
   .save-note {
     position: fixed; left: 50%; top: 4px; transform: translateX(-50%); max-width: 90vw; z-index: 30; pointer-events: none;
@@ -815,6 +828,7 @@
 <div id="decor-back"></div>
 <div id="decor-top"></div>
 
+<script src="sounds/ui-sounds.js" defer></script>
 <script>
 // Pixel sizes grow with screens larger than 1920 × 1080
 const scalePx = (css) => css.replace(/(-?\d*\.?\d+)px/g, 'calc($1px * var(--k))');
@@ -1048,12 +1062,31 @@ function bell(freq, start, dur) {
   tone(freq * 2, start, dur * 0.5, 'sine', 0.07);
   tone(freq * 3, start, dur * 0.25, 'sine', 0.03);
 }
+// Recorded effects from sounds/ui-sounds.js, decoded the first time they are needed; the synth sounds play until then
+const SFX_BUF = {}, SFX_LOADING = {};
+const SFX_VOL = { click: 0.3, select: 0.32, toggle: 0.28, open: 0.2, close: 0.18, confirm: 0.32, right: 0.38, wrong: 0.42, error: 0.34, step: 0.4, drop: 0.38, remove: 0.3, dice: 0.95, shuffle: 0.8, tile: 0.75, chips: 0.8 };
+function sfxLoad(name) {
+  const data = window.QUIZ_SFX && window.QUIZ_SFX[name];
+  if (!data || SFX_BUF[name] || SFX_LOADING[name]) return;
+  const bytes = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0));
+  SFX_LOADING[name] = ac().decodeAudioData(bytes.buffer).then((buf) => { SFX_BUF[name] = buf; }).catch(() => { /* The synth sound stays */ });
+}
+// Decodes every effect after the first click, so the next ones play at once
+const sfxWarm = () => Object.keys(window.QUIZ_SFX || {}).forEach(sfxLoad);
+// Plays a recorded effect, or the fallback while it isn't ready
+function sfx(name, fallback) {
+  const buf = SFX_BUF[name];
+  if (!buf) { sfxLoad(name); if (fallback) fallback(); return; }
+  const a = ac(), src = a.createBufferSource(), g = a.createGain();
+  g.gain.value = SFX_VOL[name] || 0.3;
+  src.buffer = buf; src.connect(g).connect(a.destination); src.start();
+}
 const sound = {
   powerup() {
     if (LOOK.sounds && LOOK.sounds.powerup) return LOOK.sounds.powerup({ tone, bell });
     [784, 988, 1175, 1568].forEach((f, i) => bell(f, i * 0.1, i === 3 ? 1.4 : 0.5));
   },
-  open() { tone(660, 0, 0.12, 'triangle', 0.15); tone(990, 0.08, 0.18, 'triangle', 0.15); },
+  open() { sfx('tile', () => { tone(660, 0, 0.12, 'triangle', 0.15); tone(990, 0.08, 0.18, 'triangle', 0.15); }); },
   // A tick every second: soft at first, stronger for the last 10, a double beep for the last 5
   countdown(n) {
     if (n <= 5) { tone(1568, 0, 0.09, 'square', 0.1); tone(1568, 0.14, 0.07, 'square', 0.07); tone(784, 0, 0.12, 'triangle', 0.06); }
@@ -1062,11 +1095,11 @@ const sound = {
   },
   timeUp() { [[784, 0, 1.2], [659, 0.32, 1.2], [523, 0.64, 2.4]].forEach(([f, t, d]) => bell(f, t, d)); },
   reveal() { tone(784, 0, 0.15, 'triangle', 0.2); tone(1175, 0.1, 0.35, 'triangle', 0.2); },
-  done() { tone(523, 0, 0.12, 'sine', 0.18); tone(784, 0.09, 0.25, 'sine', 0.18); },
+  done() { sfx('chips', () => { tone(523, 0, 0.12, 'sine', 0.18); tone(784, 0.09, 0.25, 'sine', 0.18); }); },
   // Soft tap for buttons
-  click() { tone(1400, 0, 0.03, 'sine', 0.07); tone(700, 0, 0.04, 'triangle', 0.04); },
+  click() { sfx('click', () => { tone(1400, 0, 0.03, 'sine', 0.07); tone(700, 0, 0.04, 'triangle', 0.04); }); },
   // Two-note blip for choosing an option
-  select() { tone(880, 0, 0.06, 'triangle', 0.09); tone(1320, 0.05, 0.08, 'triangle', 0.07); },
+  select() { sfx('select', () => { tone(880, 0, 0.06, 'triangle', 0.09); tone(1320, 0.05, 0.08, 'triangle', 0.07); }); },
   fanfare() {
     if (LOOK.sounds && LOOK.sounds.fanfare) return LOOK.sounds.fanfare({ tone, bell });
     // Rising arpeggio and a held top note
@@ -1211,6 +1244,7 @@ let drawing = null;
 // Wheel of luck: each team gets slices around a wheel that winds up, spins, slows down and stops under the pointer
 function spinWheel(kept) {
   if (drawing) return;
+  if (!kept) sfx('dice');
   const n = S.teams.length, reps = n <= 2 ? 4 : n === 3 ? 3 : 2, m = n * reps, seg = 360 / m;
   const win = kept && kept.win < n ? kept.win : Math.floor(Math.random() * n), target = win + n * Math.floor(Math.random() * reps);
   const total = 360 * (6 + Math.floor(Math.random() * 2)) - (target + 0.12 + Math.random() * 0.76) * seg;
@@ -1318,6 +1352,36 @@ function applyTheme(id, theme) {
 
 // Lists whose scroll a render keeps while they show the same thing: the picture panel and a difficulty's suggestions
 const KEPT_SCROLLS = [['.pic-scroll', () => ED && ED.panel], ['.pic-main', () => ED && ED.panel], ['.bt-list', () => ED && `${ED.tab || 0}|${ED.ptab || ''}|${btView() ? suggTab(ED.tab || 0) : ''}`]];
+// What showed after the last render, so only what is new animates in
+const SEEN = { popups: new Set(), step: '', panel: false, menu: false, phase: '' };
+function enterAnimations() {
+  const popups = new Set();
+  document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+    const m = bd.querySelector('.modal'); if (!m) return;
+    const key = m.className.replace(/\b(has-panel|step-in)\b/g, '').replace(/\s+/g, ' ').trim();
+    popups.add(key);
+    if (!SEEN.popups.has(key)) bd.classList.add('pop-in');
+  });
+  SEEN.popups = popups;
+  const ed = document.querySelector('.modal.ed[data-step]'), step = ed ? ed.dataset.step : '';
+  if (ed && SEEN.step && step !== SEEN.step && !ed.closest('.pop-in')) ed.classList.add('step-in');
+  SEEN.step = step;
+  const panel = document.querySelector('.ed-panel');
+  if (panel && !SEEN.panel) panel.classList.add('panel-in');
+  SEEN.panel = !!panel;
+  const menu = document.querySelector('.settings-menu');
+  if (menu && !SEEN.menu) menu.classList.add('drop-in');
+  SEEN.menu = !!menu;
+  if (SEEN.phase && S.phase !== SEEN.phase && app.firstElementChild) app.firstElementChild.classList.add('screen-in');
+  SEEN.phase = S.phase;
+}
+// The error a popup showed last, so a new one is heard once
+let shownError = '';
+function errorSound() {
+  const el = document.querySelector('.modal .ed-error:not(.pic-warn-off)'), text = el ? el.textContent : '';
+  if (text && text !== shownError) sfx('error');
+  shownError = text;
+}
 function render() {
   if (SUGGEST) SUGGEST.classList.remove('open');
   const trimList = document.querySelector('.trim-list'), trimTop = trimList ? trimList.scrollTop : 0;
@@ -1333,6 +1397,7 @@ function render() {
   KEPT_SCROLLS.forEach(([sel, what], i) => { const el = document.querySelector(sel); if (el && scrolled[i] && scrolled[i][1] === what()) el.scrollTop = scrolled[i][0]; });
   picHoverCheck();
   saveNote();
+  enterAnimations(); errorSound();
   // A song preview stops when its button is gone, for example when the editor closes
   if (PREVIEW.audio && !document.querySelector('.bt-preview')) stopPreview();
 }
@@ -1885,7 +1950,7 @@ function editorHtml() {
   }
   return `
   <div class="modal-backdrop">
-    <div class="modal qa ed${e.panel ? ' has-panel' : ''}">
+    <div class="modal qa ed${e.panel ? ' has-panel' : ''}" data-step="${esc(e.step)}">
       <div class="qa-head">
         <h2>${e.editId ? `✎ Edit “${esc(e.name)}”` : draftTitleHtml()}</h2>
         ${closeX('ed-close')}
@@ -2145,7 +2210,7 @@ const endEdRowDrag = () => {
   const d = edRowDrag; if (!d) return;
   edRowDrag = null;
   // The moved question's difficulty opens in the suggestions
-  if (d.moved && ED) { ED.ptab = VALUES[d.r]; keepEditor(); }
+  if (d.moved && ED) { ED.ptab = VALUES[d.r]; keepEditor(); sfx('drop'); }
   render();
 };
 document.addEventListener('pointerup', endEdRowDrag);
@@ -3382,7 +3447,7 @@ document.addEventListener('pointermove', (e) => {
 const endRowDrag = () => {
   const d = trimRowDrag; if (!d) return;
   trimRowDrag = null;
-  if (d.moved) trimKeep();
+  if (d.moved) { trimKeep(); sfx('drop'); }
   render();
 };
 document.addEventListener('pointerup', endRowDrag);
@@ -4923,6 +4988,25 @@ const handlers = {
 
 // Clicks that choose an option, and clicks whose action already plays its own sound
 const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-stab', 'bt-jeo-use', 'bt-tab', 'pic-pick', 'pic-src', 'piggy-pick', 'first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-jeo-pick', 'ed-slot-del', 'ed-ctab', 'ed-mode', 'ed-play', 'theme-use']);
+// Buttons with an effect of their own: popups opening and closing, stages, saving, removing and the game's marks
+const OPEN_ACTS = new Set(['ed-open', 'ed-pics', 'ed-trim', 'set-view', 'set-edit', 'set-pics', 'set-trim', 'game-open', 'pic-open', 'ed-edit', 'bt-write', 'ed-cat', 'ed-cat-newpanel', 'theme-new', 'game-settings', 'pu-show', 'song-open']);
+const CLOSE_ACTS = new Set(['qa-hide', 'game-back', 'view-back', 'trim-back', 'pics-close', 'ed-panel-close', 'pu-hide', 'ed-leave-no', 'theme-new-close', 'game-delete-no', 'ed-close', 'piggy-close']);
+const ACT_SFX = {
+  'ed-step': 'step', 'ed-save': 'confirm', 'ed-leave-save': 'confirm', start: 'confirm', 'tmdb-save': 'confirm', 'pics-save': 'confirm',
+  'pu-random': 'shuffle', 'pu-toggle': 'toggle', 'cat-pick': 'toggle', use: 'toggle', double: 'toggle',
+  'set-delete-yes': 'remove', 'draft-delete': 'remove', 'game-delete-yes': 'remove', 'bt-unpick': 'remove', 'trim-unpick': 'remove', 'bt-hide': 'remove',
+  'ed-slot-del': 'remove', 'player-remove': 'remove', 'team-remove': 'remove', 'ed-leave-discard': 'remove', 'people-clear-yes': 'remove', 'history-clear-yes': 'remove', 'sets-clear-yes': 'remove',
+};
+// The effect a click plays, or null for the plain click
+function actSfx(b) {
+  const act = b.dataset.act;
+  if (act === 'menu') return MENU ? 'close' : 'open';
+  if (act === 'mark') return isRight(b.dataset.r) || b.dataset.r === 'only' ? 'right' : b.dataset.r === 'wrong' ? 'wrong' : 'select';
+  if (ACT_SFX[act]) return ACT_SFX[act];
+  if (OPEN_ACTS.has(act) || act.endsWith('-open')) return 'open';
+  if (CLOSE_ACTS.has(act) || act.endsWith('-close')) return 'close';
+  return null;
+}
 const OWN_SOUND_ACTS = new Set(['clip-play', 'clip-nudge', 'clip-next', 'bt-preview', 'open', 'show-q', 'show-a', 'cards-done', 'done', 'results', 'draw', 'play-clip']);
 
 document.addEventListener('click', (e) => {
@@ -4936,8 +5020,10 @@ document.addEventListener('click', (e) => {
   // A click outside Copy to… closes it
   if (ED && ED.copy && !e.target.closest('.ed-copy') && !(b && b.dataset.act === 'ed-copy')) { ED.copy = null; if (!b || b.disabled) render(); }
   if (!b || b.disabled) return;
-  ac();
-  if (SELECT_ACTS.has(b.dataset.act)) sound.select();
+  ac(); sfxWarm();
+  const fx = actSfx(b);
+  if (fx) sfx(fx, sound.click);
+  else if (SELECT_ACTS.has(b.dataset.act)) sound.select();
   else if (!OWN_SOUND_ACTS.has(b.dataset.act)) sound.click();
   const fn = handlers[b.dataset.act];
   if (fn) fn(b);
