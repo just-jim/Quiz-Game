@@ -54,11 +54,10 @@
   .setup > p.muted { font-size: clamp(16px, 1.3vw, 28px); margin: 0.4em 0 0; }
   .setup section { background: rgba(255,255,255,0.06); border-radius: 16px; padding: 0.75em 1.2em; margin-top: 1.4vh; font-size: clamp(16px, 1.3vw, 28px); }
   .setup h2 { font-size: clamp(18px, 1.6vw, 34px); margin: 0 0 0.6em; }
-  .setup input[type=text], .setup input[type=number] {
+  .setup input[type=text] {
     background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.25); color: var(--ink);
     border-radius: 8px; padding: 0.45em 0.7em; font-size: clamp(16px, 1.3vw, 28px);
   }
-  .setup input[type=number] { width: 4.5em; margin: 0 0.4em; }
   .team-inputs { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 10px; margin-bottom: 12px; }
   .team-slot { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .slot-head { display: flex; align-items: center; gap: 4px; }
@@ -154,6 +153,7 @@
   .cat-count .btn { padding: 0.35em 0.5em; }
   .cat-count .btn svg.icon { margin: 0; }
   .cat-n { min-width: 1.6em; text-align: center; font-weight: 800; font-size: 1.2em; }
+  .cat-n.timer-n { min-width: 2.2em; }
   .cat-pick { margin-top: 10px; gap: 6px; }
   .cat-none { font-size: clamp(16px, 1.25vw, 26px); padding: 0.55em 0; border: 1px solid transparent; color: var(--gold); font-weight: 700; }
   /* Emoji keep the message as tall as a row of chips */
@@ -722,6 +722,11 @@
     box-shadow: 0 10px 30px rgba(0,0,0,0.4); animation: toastIn .3s ease-out;
   }
   @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 20px); } }
+  .save-note {
+    position: fixed; left: 50%; top: 4px; transform: translateX(-50%); max-width: 90vw; z-index: 30; pointer-events: none;
+    background: rgba(0,0,0,0.75); color: var(--gold); border: 1px solid var(--gold); border-radius: 10px;
+    padding: 0.3em 0.8em; font-weight: 700; font-size: clamp(13px, 0.9vw, 20px); white-space: nowrap;
+  }
 
   /* Theme decoration layers */
   #app { position: relative; z-index: 1; }
@@ -735,6 +740,7 @@
 <body>
 <div id="app"></div>
 <div id="overlay" class="hidden"></div>
+<div id="save-note" class="save-note hidden"></div>
 <div id="decor-back"></div>
 <div id="decor-top"></div>
 
@@ -851,27 +857,35 @@ function freshState(keep) {
 }
 
 function load() { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } }
-function save() { keepStore(STORE, S); }
+function save() { if (!GAME_HELD || ACTIVE) keepStore(STORE, S); }
+// Set when the game under way is kept because its set didn't load
+let GAME_HELD = false;
 // Said when this browser can't keep any more
 const BROWSER_FULL = "This browser's storage is full. Delete a browser set or some pictures.";
-// Whether the full storage was said on this page load
-let FULL_SAID = false;
-// Keeps a value in this browser; on the web a full storage is said once, on the setup screen
+// Browser storage keys whose last write failed
+const STORE_FAILED = new Set();
+// Keeps a value in this browser; a failed write is noted until it works
 function keepStore(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) {
-    if (WEB && !FULL_SAID && S.phase === 'setup') { FULL_SAID = true; toast(BROWSER_FULL); }
-    return false;
+  try { localStorage.setItem(key, JSON.stringify(value)); STORE_FAILED.delete(key); saveNote(); return true; } catch (e) {
+    STORE_FAILED.add(key); saveNote(); return false;
   }
 }
 // Keeps a value in this browser, or throws when it is full
 function storeOrThrow(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { throw new Error(BROWSER_FULL); }
+  try { localStorage.setItem(key, JSON.stringify(value)); STORE_FAILED.delete(key); saveNote(); } catch (e) { STORE_FAILED.add(key); saveNote(); throw new Error(BROWSER_FULL); }
+}
+// Shows the failed-save note on the setup screen and its windows only
+function saveNote() {
+  const el = document.getElementById('save-note'); if (!el) return;
+  el.textContent = WEB ? BROWSER_FULL : "This browser's storage is full, so the latest changes aren't kept.";
+  el.classList.toggle('hidden', !STORE_FAILED.size || S.phase !== 'setup');
 }
 // Whether a list of category numbers all belong to the chosen set
 const catsFit = (cats) => Array.isArray(cats) && cats.length > 0 && cats.every((i) => Number.isInteger(i) && i >= 0 && i < SET_CATS.length);
 // Why no game can start for want of a set in use, or ''
 function noSetMessage() {
   if (ACTIVE) return '';
+  if (GAME_HELD) return "The question set didn't load, so the game under way is kept. Reload the page to go back to it.";
   return SET_INDEX.some((x) => !x.draft) ? 'No question set in use. Choose one with Use in ⚙️ → 📋 Question sets.' : 'No question set yet. Make one in ⚙️ → 📋 Question sets.';
 }
 // What stops the chosen categories from being played, or ''
@@ -1046,9 +1060,6 @@ function timeUp() {
   o.style.animation = '';
   o.classList.remove('timeup'); void o.offsetWidth; o.classList.add('timeup');
   timerDraw();
-  // After the flash, ask about power-up cards if any team could use one
-  const id = S.current && S.current.id;
-  if (canUseCards()) setTimeout(() => { if (S.current && S.current.id === id && S.current.step === 'question' && T.finished) askAboutCards(); }, 1600);
 }
 
 // A power-up card can be used whenever a team holds one
@@ -1059,6 +1070,15 @@ function canUseCards() {
 function askAboutCards() {
   timerStop(); stopClip();
   S.current.step = 'cards'; save(); renderOverlay();
+}
+// From the power-up step back to the question and its timer
+function backToQuestion() {
+  S.current.step = 'question'; save(); renderOverlay();
+  timerDraw();
+  if (T.finished) $('#tlabel').textContent = "Time's up! Pens down ✋";
+  const b = $('#clipbtn');
+  if (b && clip.audio && clip.audio.readyState >= 1) b.classList.remove('hidden');
+  drawPlays();
 }
 function showAnswer() {
   timerStop(); stopClip();
@@ -1246,6 +1266,7 @@ function render() {
   if (trimList && document.querySelector('.trim-list')) document.querySelector('.trim-list').scrollTop = trimTop;
   KEPT_SCROLLS.forEach(([sel, what], i) => { const el = document.querySelector(sel); if (el && scrolled[i] && scrolled[i][1] === what()) el.scrollTop = scrolled[i][0]; });
   picHoverCheck();
+  saveNote();
   // A song preview stops when its button is gone, for example when the editor closes
   if (PREVIEW.audio && !document.querySelector('.bt-preview')) stopPreview();
 }
@@ -1302,7 +1323,13 @@ function renderSetup() {
 
     <section>
       <h2>Timings</h2>
-      <label>Answer timer <input type="number" id="in-timer" min="5" max="300" value="${S.timer}"> seconds</label>
+      <div class="row cat-count">
+        <span>Answer timer</span>
+        <button class="btn" data-act="timer-step" data-d="-5" ${S.timer <= 5 ? 'disabled' : ''} aria-label="5 seconds less">${MINUS}</button>
+        <span class="cat-n timer-n">${S.timer}</span>
+        <button class="btn" data-act="timer-step" data-d="5" ${S.timer >= 300 ? 'disabled' : ''} aria-label="5 seconds more">${PLUS}</button>
+        <span>seconds</span>
+      </div>
     </section>
 
     <section>
@@ -3399,7 +3426,9 @@ function draftRow(d) {
   const name = d.name && d.name !== 'My quiz' ? d.name : '', group = typeof d.group === 'string' ? d.group.trim() : '', attrs = `data-id="${esc(d.id || '')}" data-key="${esc(d.key || '')}"`;
   const tools = SETS.renaming === draftToken(d)
     ? `<input type="text" class="ed-rename" data-rename value="${esc(name)}" maxlength="60"><button class="btn ed-mini" data-act="draft-rename-save" ${attrs}>✓ Save</button><button class="btn ed-mini" data-act="set-rename" data-id="">Cancel</button>`
-    : `<button class="btn ed-mini primary" data-act="draft-continue" ${attrs}>▶ Continue</button><button class="btn ed-mini" data-act="set-rename" data-id="${esc(draftToken(d))}">✎ Rename</button><button class="btn ed-mini" data-act="draft-delete" ${attrs}>🗑 Delete</button>`;
+    : SETS.deleting === `draft:${draftToken(d)}`
+      ? `<span class="ed-warn-inline">Delete for good?</span><button class="btn ed-mini danger" data-act="draft-delete" ${attrs}>🗑 Delete</button><button class="btn ed-mini" data-act="set-delete" data-id="">Keep</button>`
+      : `<button class="btn ed-mini primary" data-act="draft-continue" ${attrs}>▶ Continue</button><button class="btn ed-mini" data-act="set-rename" data-id="${esc(draftToken(d))}">✎ Rename</button><button class="btn ed-mini" data-act="set-delete" data-id="draft:${esc(draftToken(d))}">🗑 Delete</button>`;
   return `
       <div class="set-row draft">
         <span class="set-name"><b>📝 ${esc(name || (group ? `“${group.length > 40 ? group.slice(0, 39) + '…' : group}”` : 'Unfinished question set'))}</b><small>${where ? `Left while ${where} · ` : ''}${esc(String(d.saved || '').replace('T', ' ').slice(0, 16))}</small></span>
@@ -3755,7 +3784,7 @@ function renderOverlay() {
             const buttons = cardButtons(cur, t, i);
             return buttons ? `<span class="sname">${esc(t.name)}</span><span class="cbtns">${buttons}</span>` : '';
           }).join('')}</div>
-          <div class="row"><button class="btn primary big" data-act="cards-done">Show answer ▶</button></div>
+          <div class="row"><button class="btn big" data-act="cards-back">← Back</button><button class="btn primary big" data-act="cards-done">Show answer ▶</button></div>
         </div>
       </div>`;
     actions = '';
@@ -3941,9 +3970,12 @@ function questionActions(cur) {
   return `<span class="row"><button class="btn" data-act="cancel">← Back to board</button></span><span></span><button class="btn primary big" data-act="show-a">Show answer ▶</button>`;
 }
 
+// Show answer ignores clicks until this time
+let SHOW_A_AFTER = 0;
 function startQuestionTimer() {
   const cur = S.current; if (!cur) return;
   cur.timerStarted = true; save();
+  SHOW_A_AFTER = Date.now() + 500;
   timerStart(S.timer);
   const a = $('#overlay .ov-actions');
   if (a) a.innerHTML = questionActions(cur);
@@ -4044,8 +4076,7 @@ const handlers = {
   'ed-open'() { ED = { ...newEditor(), draftKey: newDraftKey() }; qaModal = 3; render(); },
   'draft-continue'(b) { continueDraft(b.dataset.id || null, b.dataset.key || null); },
   async 'draft-delete'(b) {
-    if (!confirm('Delete this unfinished question set?')) return;
-    SETS.busy = 'Deleting…'; SETS.error = ''; SETS.done = ''; render();
+    SETS.deleting = null; SETS.busy = 'Deleting…'; SETS.error = ''; SETS.done = ''; render();
     try {
       const saved = await deleteDraft(b.dataset.id || null, b.dataset.key || null);
       if (saved.downloaded) SETS.done = saved.note;
@@ -4592,10 +4623,14 @@ const handlers = {
     if (!CLEAR || CLEAR.busy || (!HELPER && !WEB && setCounts().all)) return;
     CLEAR.busy = 'Deleting…'; CLEAR.error = ''; render();
     try {
+      const old = SAVE;
       SAVE = emptySave();
+      if (!await writeSave() && (HELPER || WEB || STORE_FAILED.has(SAVE_KEY))) {
+        SAVE = old; keepStore(SAVE_KEY, SAVE);
+        throw new Error("The save couldn't be written, so nothing was cleared.");
+      }
       S.teams.forEach((t) => { t.teamId = null; t.players = []; });
       save();
-      if (!await writeSave() && HELPER) throw new Error("The save file couldn't be written, so the question sets were kept.");
       if (HELPER) await api('DELETE', 'sets');
       dropBrowserSets();
       if (ACTIVE) dropActiveSet(); else localStorage.removeItem(SET_KEY);
@@ -4771,8 +4806,9 @@ const handlers = {
     beginQuestion();
   },
   't-start'() { startQuestionTimer(); },
-  'show-a'() { canUseCards() ? askAboutCards() : showAnswer(); },
+  'show-a'() { if (Date.now() < SHOW_A_AFTER) return; canUseCards() ? askAboutCards() : showAnswer(); },
   'cards-done'() { showAnswer(); },
+  'cards-back'() { backToQuestion(); },
   'play-clip'() { playClip(); },
   't-toggle'() {
     if (!timerStarted()) return startQuestionTimer();
@@ -4926,8 +4962,6 @@ document.addEventListener('input', (e) => {
     ED.panel[t.dataset.panel] = t.value;
   } else if (t.dataset.theme !== undefined && THEME) {
     THEME[t.dataset.theme] = t.value;
-  } else if (t.id === 'in-timer') {
-    const n = parseInt(t.value, 10); if (n >= 5 && n <= 300) { S.timer = n; save(); }
   }
 });
 
@@ -4958,8 +4992,11 @@ function loadScript(src) {
   });
 }
 
+// Whether the last sets list failed to load
+let INDEX_FAILED = false;
 async function loadIndex() {
-  try { await loadScript('question-sets/index.js'); } catch (e) { /* No sets folder: no set can be used */ }
+  INDEX_FAILED = false;
+  try { await loadScript('question-sets/index.js'); } catch (e) { INDEX_FAILED = true; }
   SET_INDEX = Array.isArray(window.QUIZ_SET_INDEX) ? window.QUIZ_SET_INDEX : [];
   if (WEB) SET_INDEX = webIndex(SET_INDEX);
   return SET_INDEX;
@@ -6185,7 +6222,6 @@ function restoreTimer(kept) {
   if (kept.finished || (kept.running && T.left <= 0)) {
     T.left = 0; T.finished = true; timerDraw();
     const label = $('#tlabel'); if (label) label.textContent = "Time's up! Pens down ✋";
-    if (canUseCards()) askAboutCards();
   } else if (kept.running) timerResume();
   else timerDraw();
 }
@@ -6229,13 +6265,16 @@ async function boot() {
   const index = await loadIndex();
   const finished = index.filter((x) => !x.draft), known = (id) => id && finished.some((x) => x.id === id);
   const pick = [(window.QUIZ_SETTINGS || {}).set, localStorage.getItem(SET_KEY)].find(known);
+  let setFailed = INDEX_FAILED && !pick;
   if (pick) {
     try {
       const set = await loadSet(pick);
       SET_CATS = set.categories; ACTIVE = { id: pick, name: set.name };
-    } catch (e) { /* No set in use */ }
+    } catch (e) { setFailed = true; }
   }
   if (HELPER && JEO_OK) { try { JEO_NAMES = (await api('POST', 'jeopardy/categories', { all: true })).names || []; } catch (e) { /* Names not known */ } }
+  // A game under way whose set didn't load stays saved; the setup screen says so
+  GAME_HELD = setFailed && !ACTIVE && S.phase !== 'setup';
   // A game saved with another set, or with no set in use, starts fresh
   if ((S.setId || null) !== (ACTIVE ? ACTIVE.id : null) || (!ACTIVE && S.phase !== 'setup')) S = freshState(S);
   useGameCats(); save();
