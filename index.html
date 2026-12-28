@@ -2142,6 +2142,24 @@ let clipBusy = false, clipRetry = null;
 const isClips = (cat) => !!cat && (cat.type === 'music' || cat.type === 'theme');
 // Picture types and the prompt shown when a picture question has none
 const PICTURE_PROMPTS = { still: 'Which film is this?', logo: 'Which brand is this?', zoom: 'What is this?', figure: 'Who is this?' };
+// Answers that differ only by case, accents, punctuation or a small typo
+function nearAnswer(x, y) {
+  const norm = (t) => String(t || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const a = norm(x), b = norm(y);
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 2) return false;
+  // A different number is a different answer, like a sequel
+  if (a.replace(/\D/g, '') !== b.replace(/\D/g, '')) return false;
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length] <= Math.max(1, Math.min(2, Math.floor(Math.min(a.length, b.length) / 5)));
+}
+// A picture the host worked on: cropped, covered, or from this computer
+const hostPicture = (img) => !!(img && (img.crop || (img.cover && img.cover.length) || /^(upload:|data:)/.test(img.url || '')));
 // Labels of a picture question's answer and hint in the editor
 const PICTURE_FIELDS = { still: ['Film', 'Year (optional)'], logo: ['Brand', 'Host hint (optional)'], zoom: ['Answer', 'Host hint (optional)'], figure: ['Name', 'Host hint (optional)'] };
 // Picture types' icons in lists
@@ -4412,14 +4430,14 @@ const handlers = {
     else { choosePicture(cat, q, url); setPicList(cat, q, p.src, [url, ...(picList(cat, q, p.src) || []).filter((u) => u !== url)]); p.link = ''; }
     keepEditor(); picRender();
   },
-  // The question's text; the same answer keeps its pictures, a new one the picture chosen or edited here
+  // The question's text; the same answer or a typo fix keeps its pictures, a new one keeps the host's own picture
   'pic-apply'() {
     const p = ED.panel, cat = ED.cats[p.c], old = cat.qs[p.r], a = (p.a || '').replace(/\s*\n\s*/g, ' ').trim(), h = (p.h || '').trim(), text = (p.q || '').trim();
     if (!a) { ED.error = `A picture question needs its ${(PICTURE_FIELDS[cat.type] || ['answer'])[0].toLowerCase()}.`; render(); return; }
     const q = { ...(text ? { q: text } : {}), a, ...(h ? { h } : {}) };
-    const same = a.toLowerCase() === String(old.a || '').trim().toLowerCase();
+    const same = nearAnswer(a, old.a);
     if (same) Object.assign(q, { ...(old.img ? { img: old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}), ...(old.imgsBy ? { imgsBy: old.imgsBy } : {}) });
-    else if (old.img && old.img.checked && JSON.stringify(old.img) !== p.img0) q.img = old.img;
+    else if (old.img && (JSON.stringify(old.img) !== p.img0 || hostPicture(old.img))) q.img = old.img;
     cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
   },
   // Asks again for the pictures of a question or suggestion that got none
