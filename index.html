@@ -1033,7 +1033,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.5';
+const APP_VERSION = '1.0';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -2277,7 +2277,8 @@ function editorHtml() {
     ${typeMenuHtml()}
   </div>
   ${e.useAsk ? useAskHtml() : ''}
-  ${e.leaveAsk ? leaveAskHtml() : ''}`;
+  ${e.leaveAsk ? leaveAskHtml() : ''}
+  ${TRIM && TRIM.only && TRIM.ed === e ? trimHtml() : ''}`;
 }
 
 // The 🖼 Pictures window: a picture category's five pictures with crops and covers, each with Change for the picture panel
@@ -2406,9 +2407,6 @@ function btHtml() {
       : '<span class="bt-clip-none">Finding the clip…</span>';
     return `<span class="bt-clip">
       <button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="clip-play" data-r="${r}" title="Play the clip">${on ? '■' : '▶'}</button>
-      <button class="btn ed-mini" data-act="clip-nudge" data-r="${r}" data-d="-0.5" title="Half a second earlier" ${cl.url ? '' : 'disabled'}>‹</button>
-      <button class="btn ed-mini" data-act="clip-nudge" data-r="${r}" data-d="0.5" title="Half a second later" ${cl.url ? '' : 'disabled'}>›</button>
-      <button class="btn ed-mini" data-act="clip-next" data-r="${r}" title="Another part of the song">↻</button>
       <button class="btn ed-mini" data-act="clip-trim" data-r="${r}" title="Choose the part on the waveform" aria-label="Choose the part on the waveform">✂</button>
     </span>`;
   };
@@ -2733,7 +2731,7 @@ async function clipPick({ term, len, url }) {
 }
 // Finds the clip of one song at a time that has none yet, the open category first
 async function fillClips() {
-  if (clipBusy || !btView()) return;
+  if (clipBusy || TRIM || !btView()) return;
   const order = [ED.tab || 0, ...ED.cats.map((_, c) => c).filter((c) => c !== (ED.tab || 0))];
   let want = null, term = '', len = 0;
   for (const c of order) {
@@ -3926,7 +3924,10 @@ function openDraftTrim(kept) {
   const ed = ED, tab = ed.tab || 0, clips = ed.cats.map((cat, c) => isClips(cat) ? c : -1).filter((c) => c >= 0);
   TRIM = { id: null, ed, set: { name: (ed.name || '').trim() || 'New question set', categories: JSON.parse(JSON.stringify(ed.cats)) }, audio: {},
     tab: kept && kept.only ? Math.max(0, clips.indexOf(+kept.only.split(':')[0])) : kept && kept.tab != null ? kept.tab : Math.max(0, clips.indexOf(tab)), back: (kept && kept.back) || { tab }, busy: '', error: '', done: '', only: (kept && kept.only) || null };
-  VIEW = null; ED = null; qaModal = 5; render();
+  // One song's clipping opens over the editor; the whole set's takes the editor's place
+  VIEW = null;
+  if (!TRIM.only) { ED = null; qaModal = 5; }
+  render();
   loadTrimAudio();
 }
 // Copies the clipping page's songs to its editor and keeps them like any change
@@ -5123,30 +5124,6 @@ const handlers = {
     trimKeep(); render();
   },
   'clip-play'(b) { playClipAt(+b.dataset.r); },
-  // Moves the clip half a second and plays it again
-  'clip-nudge'(b) {
-    const cat = ED.cats[ED.tab || 0], q = cat.qs[+b.dataset.r], cl = q.clip;
-    cl.start = Math.round(Math.min(Math.max(0, cl.start + +b.dataset.d), (q.clipLen || 30) - trimLen(cl, cat.type)) * 10) / 10;
-    // The saved file is kept as a fallback in case the new cut fails
-    if (cl.file) { cl.was = cl.file; delete cl.file; }
-    stopPreview(); playClipAt(+b.dataset.r);
-  },
-  // The next of the helper's good starts, asking for them first when the clip came from a saved set
-  async 'clip-next'(b) {
-    const r = +b.dataset.r, cat = ED.cats[ED.tab || 0], q = cat.qs[r];
-    if (!q.clipStarts) {
-      try {
-        const out = await clipPick({ term: songTerm(q, cat.type), len: trimLen(q.clip, cat.type), url: q.clip && q.clip.url });
-        q.clipStarts = out.starts; q.clipLen = out.duration;
-        q.clip = { ...(q.clip || {}), url: out.url, start: q.clip && q.clip.url && q.clip.start != null ? q.clip.start : out.start };
-      } catch (err) { toast(err.message); return; }
-    }
-    // From the start nearest to the current clip on to the next one
-    const list = q.clipStarts, at = list.reduce((best, x, i) => Math.abs(x - q.clip.start) < Math.abs(list[best] - q.clip.start) ? i : best, 0);
-    const was = q.clip.file || q.clip.was;
-    q.clip = { url: q.clip.url, start: Math.min(list[(at + 1) % list.length], (q.clipLen || 30) - trimLen(q.clip, cat.type)), ...(q.clip.len ? { len: q.clip.len } : {}), ...(was ? { was } : {}) };
-    stopPreview(); playClipAt(r);
-  },
   'clip-retry'(b) { const cat = ED.cats[ED.tab || 0], term = songTerm(cat.qs[+b.dataset.r], cat.type); delete CLIP_FAIL[term]; clipRetry = term; render(); },
   // 10 new suggestions at every difficulty in the direction the host typed; later requests keep following it
   // New ideas at every difficulty when the direction changed, else 10 more at the open one
@@ -5740,7 +5717,7 @@ function actSfx(b) {
   return null;
 }
 // Acts that make no click: their own sound, or a new tab that would cut it off
-const OWN_SOUND_ACTS = new Set(['rules-pdf', 'clip-play', 'clip-nudge', 'clip-next', 'bt-preview', 'open', 'show-q', 'show-a', 'cards-done', 'done', 'results', 'draw', 'play-clip']);
+const OWN_SOUND_ACTS = new Set(['rules-pdf', 'clip-play', 'bt-preview', 'open', 'show-q', 'show-a', 'cards-done', 'done', 'results', 'draw', 'play-clip']);
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
@@ -7077,7 +7054,7 @@ function uiSnapshot() {
   if (qaModal === 4) ui.sets = { renaming: SETS.renaming, deleting: SETS.deleting, clearing: SETS.clearing, ...(SETS.busy && !SETS.busy.startsWith('Loading') ? { error: RELOADED_BUSY } : {}) };
   // A new set's clipping page comes back over its editor
   if (qaModal === 5 && TRIM && TRIM.ed) { const { busy, ...ed } = TRIM.ed; ui.ed = ed; }
-  if (qaModal === 5 && TRIM && TRIM.ed) ui.trim = { draft: true, tab: TRIM.tab, back: TRIM.back, ...(TRIM.only ? { only: TRIM.only } : {}) };
+  if (TRIM && TRIM.ed) ui.trim = { draft: true, tab: TRIM.tab, back: TRIM.back, ...(TRIM.only ? { only: TRIM.only } : {}) };
   if (THEME) {
     const making = THEME.busy.startsWith('The AI helper'), other = THEME.busy && !making && !THEME.busy.startsWith('Loading');
     ui.theme = { description: THEME.description, deleting: THEME.deleting, making: !!THEME.making,
