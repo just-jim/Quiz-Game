@@ -980,6 +980,230 @@
   .setup { position: relative; overflow: hidden; }
 </style>
 <style id="theme-css"></style>
+<style id="phone-css">
+  /* Phones only: every rule starts with html.phone, so computers and TVs never see them */
+  html.phone body { overflow-x: hidden; overflow-y: auto; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  html.phone .btn { font-size: 15px; }
+  html.phone button, html.phone .btn, html.phone [data-act] { touch-action: manipulation; }
+  /* Text boxes at 16px or more, so the phone doesn't zoom in when one is tapped */
+  html.phone input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), html.phone textarea, html.phone select { font-size: max(16px, 1em) !important; }
+  html.phone .sg { font-size: 15px; padding: 0.6em 0.7em; }
+  html.phone .title-pencil { visibility: visible; position: static; transform: none; vertical-align: middle; }
+  html.phone .members .picker input { font-size: 16px !important; width: 7em; }
+  html.phone .pchip { font-size: 14px; }
+  html.phone .qa-grid { grid-template-columns: 1fr; }
+  html.phone .qa-row { grid-template-columns: 2.6em 1.4fr 1fr; }
+  html.phone .btn.big { font-size: 17px; }
+  /* Main page: one column that scrolls, the menu button beside the title */
+  html.phone .setup { overflow: clip; max-width: none; min-height: 100dvh; padding-left: 12px; padding-right: 12px; padding-bottom: 20px; }
+  html.phone .setup h1 { font-size: 30px; padding-right: 50px; }
+  html.phone .setup > p.muted, html.phone .setup section { font-size: 16px; }
+  html.phone .setup section { padding: 0.65em 0.9em; margin-top: 10px; }
+  html.phone .setup h2 { font-size: 20px; flex-wrap: wrap; }
+  html.phone .setup h2 .cat-warn { flex-basis: 100%; margin: 4px 0 0; padding: 0; font-size: 0.65em; white-space: normal; }
+  html.phone .cat-set { flex: 1; }
+  html.phone .team-inputs { grid-template-columns: 1fr; }
+  html.phone .start-row { flex-wrap: wrap; position: sticky; bottom: 0; z-index: 3; margin: 14px -12px 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg1) 30%); }
+  html.phone .start-row > .muted { order: -1; flex-basis: 100%; text-align: center; font-size: 14px; }
+  html.phone .start-row .btn.primary { flex: 1; }
+  html.phone .settings { right: 8px; }
+  html.phone .settings > .btn { width: 44px; height: 44px; }
+  html.phone .settings-menu { max-width: calc(100vw - 16px); max-height: calc(100dvh - 140px); overflow-y: auto; }
+  html.phone .settings-menu .btn { font-size: 16px; padding: 0.7em 0.8em; }
+  /* Popups: big ones fill the screen and scroll, small ones sit in the middle */
+  html.phone .modal-backdrop { padding: 8px; }
+  html.phone .modal { width: 100%; max-height: calc(100dvh - 16px); overflow-y: auto; padding: 14px; border-radius: 14px; }
+  html.phone .modal h2 { font-size: 20px; }
+  html.phone .modal.qa, html.phone .modal.people, html.phone .modal.stats-modal, html.phone .modal.sets, html.phone .modal.theme, html.phone .modal.trim, html.phone .modal.pics { width: 100vw; height: 100dvh; max-height: none; margin: -8px; border-radius: 0; border: none; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
+  html.phone .modal-actions { flex-wrap: wrap; }
+  html.phone .qa-head { flex-wrap: wrap; gap: 8px; }
+  html.phone .qa-head > h2 { flex: 1; min-width: 0; }
+  html.phone .qa-head > .row { gap: 6px; }
+  html.phone .btn.ed-mini { font-size: 13px; height: 2.4em; }
+  /* The page behind a popup or a question stays still */
+  html.phone body:has(.modal-backdrop), html.phone body:has(#overlay:not(.hidden)) { overflow: hidden; }
+  /* The theme's top decoration hides while a popup covers the screen */
+  html.phone body:has(.modal-backdrop) #decor-top { display: none; }
+  /* Question sets: name and Use on top, the kinds below, the tools under them */
+  html.phone .set-row, html.phone .set-row.has-types { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; font-size: 15px; }
+  html.phone .set-row .set-name { flex: 1 1 0; min-width: 0; }
+  html.phone .set-row .set-use { flex: none; min-width: 4.5em; }
+  html.phone .set-row .set-types, html.phone .set-row .set-tools { flex-basis: 100%; flex-wrap: wrap; }
+  html.phone .set-row.has-types > .set-active + span { display: none; }
+  html.phone .set-tools .ed-rename { flex: 1 1 100%; height: 2.4em; font-size: 15px; }
+  /* The editor scrolls as one page, its buttons stay at the bottom */
+  html.phone .modal.qa.ed { height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; }
+  html.phone .modal.qa.ed > * { flex: none; }
+  html.phone .modal.qa > .modal-actions, html.phone .modal.qa.ed > .modal-actions { position: sticky; bottom: calc(-12px - env(safe-area-inset-bottom)); z-index: 2; margin: auto -12px calc(-12px - env(safe-area-inset-bottom)); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid rgba(255,255,255,0.1); }
+  html.phone .stepper { overflow-x: auto; scrollbar-width: none; }
+  html.phone .stepper .step { font-size: 13px; padding: 4px 2px; }
+  html.phone .stepper:has(.step:nth-of-type(4)) .step:not(.on) > span { display: none; }
+  html.phone .stepper .step-line { min-width: 10px; }
+  html.phone .ed-modes { grid-template-columns: 1fr; }
+  html.phone .ed-field.ed-short { max-width: none; }
+  html.phone .ed-field, html.phone .ed-check, html.phone .ed-mode { font-size: 16px; }
+  html.phone .ed-field input, html.phone .ed-field textarea, html.phone .ed-field select, html.phone .ed-rename, html.phone .ed-slot input, html.phone .bt-steer textarea, html.phone .song-find input, html.phone .setup input[type=text] { font-size: 16px; }
+  html.phone .ed-field.ed-inline { flex-direction: column; align-items: stretch; white-space: normal; }
+  /* Category tabs in one line that scrolls sideways, the tools under them */
+  html.phone .bt-tabs > .bt-tab { font-size: 14px; padding: 0.5em 0.7em 0.4em; }
+  html.phone .bt-tab-tools { flex-basis: 100%; order: 2; margin: 6px 0; flex-wrap: wrap; }
+  html.phone .bt-cols { grid-template-columns: 1fr; }
+  html.phone .bt-col { min-height: auto; padding: 10px; }
+  html.phone .bt-col h3 { font-size: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  html.phone .bt-qs { container-type: normal; }
+  html.phone .bt-qs.pics > .bt-q-row { flex: none; }
+  html.phone .bt-qs.pics .bt-thumb { height: 3.6em; }
+  html.phone .bt-q-row { grid-template-columns: 2.6em 1fr; }
+  html.phone .bt-q-row > .qa-pts, html.phone .bt-pick, html.phone .ed-option, html.phone .ed-sugg-list, html.phone .ed-idea, html.phone .ed-idea-box, html.phone .qa-row, html.phone .sum-row, html.phone .sum-qs { font-size: 14px; }
+  html.phone .bt-q { flex-wrap: wrap; gap: 6px; padding: 2px 0; }
+  html.phone .bt-q .bt-pick { flex: 1 1 calc(100% - 40px); grid-template-columns: 1fr; gap: 2px; }
+  html.phone .bt-qs.pics .bt-q .bt-pick { flex-basis: calc(100% - 120px); }
+  html.phone .bt-q .bt-pick + * { margin-left: auto; }
+  html.phone .ed-panel h3 { font-size: 17px; }
+  html.phone .bt-list { max-height: 55dvh; }
+  html.phone .bt-ptabs { flex-wrap: wrap; }
+  html.phone .btn.bt-fav-tab { margin-left: 0; }
+  html.phone .bt-sugg { grid-template-columns: 2.6em 1fr; }
+  html.phone .bt-sugg > b { grid-column: 2; }
+  /* Side panels cover the whole screen */
+  html.phone .ed-panel, html.phone .ed-panel.pic-panel { position: fixed; inset: 0; width: auto; border-radius: 0; border: none; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); overflow-y: auto; z-index: 35; }
+  html.phone .ed-panel > * { flex: none; }
+  html.phone .pic-layout { display: flex; flex-direction: column; flex: none; }
+  html.phone .pic-main { overflow: visible; padding: 0; }
+  html.phone .pic-panel .pic-big { min-height: 30dvh; flex: none; height: 34dvh; }
+  html.phone .pic-big.logo, html.phone .pic-big.zoom, html.phone .pic-big.figure { flex: none; height: 34dvh; max-height: none; }
+  html.phone .pic-scroll { overflow: visible; }
+  html.phone .pic-panel .pic-grid { grid-template-columns: repeat(2, 1fr); }
+  html.phone .pic-fields { grid-template-columns: 1fr; }
+  html.phone .pic-cand-x { opacity: 1; }
+  html.phone .crop-tools { flex-wrap: wrap; }
+  html.phone .crop-tools .btn { min-width: 0; }
+  html.phone .panel-ask { position: fixed; z-index: 45; border-radius: 0; }
+  /* Board: the title and buttons in one short line, the turn under them, squares sized to the screen's width */
+  html.phone .board-screen { height: 100dvh; padding: 0 6px calc(6px + env(safe-area-inset-bottom)); gap: 6px; }
+  html.phone .topbar { flex-wrap: wrap; gap: 4px 8px; }
+  html.phone .topbar .title { flex: 1; min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.phone .topbar .turn { order: 3; flex-basis: 100%; text-align: center; font-size: 18px; }
+  html.phone .topbar .menu { gap: 4px; }
+  html.phone .topbar .menu .btn { font-size: 13px; padding: 0.45em 0.6em; }
+  html.phone .board { gap: 4px; }
+  html.phone .cat { min-height: 0; padding: 6px 2px; border-top-width: 3px; border-radius: 6px; font-size: min(11px, calc((100vw - 12px) / var(--cols) * 0.17)); letter-spacing: 0; overflow-wrap: normal; word-break: normal; hyphens: auto; }
+  html.phone .cell { padding: 0; border-radius: 6px; font-size: min(20px, calc((100vw - 12px) / var(--cols) * 0.29)); }
+  html.phone .cell:hover:not(:disabled) { transform: none; filter: none; }
+  html.phone .teams { gap: 6px; flex-wrap: wrap; }
+  html.phone .team { max-width: none; flex: 1 1 0; min-width: calc(33% - 6px); padding: 6px 8px; border-radius: 10px; }
+  html.phone .team .tname { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.phone .team .tscore { font-size: 22px; }
+  html.phone .team .tmeta { font-size: 13px; gap: 4px 6px; flex-wrap: wrap; }
+  html.phone .pu-banner { min-width: 0; width: calc(100vw - 24px); padding: 16px; }
+  html.phone .pu-banner h2 { font-size: 28px; }
+  html.phone .pu-banner p { font-size: 17px; }
+  html.phone .pu-banner .row { gap: 8px; }
+  html.phone .mini { gap: 3px; }
+  html.phone .mini .mh { font-size: 10px; padding: 2px 0; overflow-wrap: anywhere; }
+  html.phone .mini button { height: 32px; font-size: 12px; }
+  html.phone .toast { pointer-events: none; font-size: 17px; max-width: calc(100vw - 24px); text-align: center; }
+  /* Question screen: the buttons above the phone's bottom edge */
+  html.phone #overlay { padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
+  html.phone .ov-head { flex-wrap: wrap; font-size: 16px; gap: 0.5em; }
+  html.phone .ov-actions { flex-wrap: wrap; gap: 8px; }
+  html.phone .ov-actions .btn { font-size: 15px; }
+  html.phone .ov-actions > .btn.primary { margin-left: auto; }
+  html.phone .ov-body { overflow-y: auto; align-items: safe center; }
+  html.phone .timer-ctrl .btn { font-size: 14px; }
+  /* Scoring: each team in its own block, its points beside its name */
+  html.phone .score-pick { padding: 10px; border-radius: 12px; }
+  html.phone .score-pick h3, html.phone .card-check h3 { font-size: 17px; }
+  html.phone .score-grid { --fs: 14px; display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+  html.phone .srow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  html.phone .srow:last-child { padding-bottom: 0; border-bottom: none; }
+  html.phone .srow > .sname { grid-column: 1; grid-row: 1; }
+  html.phone .srow > .gain { grid-column: 2; grid-row: 1; flex-wrap: wrap; }
+  html.phone .srow > .marks, html.phone .srow > .cbtns { grid-column: 1 / -1; }
+  html.phone .srow > span:empty { display: none; }
+  html.phone .card-check { min-width: 0; width: calc(100vw - 24px); padding: 14px; }
+  html.phone .card-check .score-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  html.phone .card-check .score-grid .sname:not(:first-child) { margin-top: 8px; }
+  html.phone .piggy-check { min-width: 0; }
+  html.phone .piggy-teams { gap: 8px; }
+  /* Teams & players, statistics and history: one column, wide tables scroll sideways */
+  html.phone .people-cols { display: flex; flex-direction: column; gap: 16px; flex: none; }
+  html.phone .modal.people, html.phone .modal.stats-modal { overflow-y: auto; }
+  html.phone .modal.people > *, html.phone .modal.stats-modal > * { flex: none; }
+  html.phone .plist, html.phone .stats-body { overflow: visible; flex: none; }
+  html.phone .stats-body { overflow-x: auto; }
+  html.phone .prow { grid-template-columns: minmax(0, 1fr) auto; font-size: 15px; padding: 6px 8px; }
+  html.phone .prow > .members, html.phone .prow > small { grid-column: 1 / -1; grid-row: 2; }
+  html.phone .prow > .ptools { grid-column: 2; grid-row: 1; }
+  html.phone .people-cols h3, html.phone .stats-body h3 { font-size: 16px; }
+  html.phone table.stats { font-size: 13px; }
+  html.phone table.stats th, html.phone table.stats td { padding: 4px 5px; }
+  html.phone .game-row, html.phone button.game-row { grid-template-columns: 1fr; gap: 2px; font-size: 14px; }
+  html.phone .game-line { flex-wrap: wrap; padding: 4px 0; }
+  html.phone .game-line .game-row { flex: 1 1 100%; }
+  html.phone .game-line > .btn { margin-left: 8px; }
+  html.phone .gv-legend { font-size: 14px; gap: 6px 14px; }
+  html.phone .gv-head { flex-wrap: wrap; }
+  html.phone table.gv-table th:nth-child(2), html.phone table.gv-table td.gv-q { min-width: 12em; }
+  /* Themes and the other small popups */
+  html.phone .modal.theme, html.phone .modal.sets { overflow-y: auto; }
+  html.phone .use-slots { grid-template-columns: repeat(auto-fill, minmax(6.5em, 1fr)); }
+  html.phone .timer-set { gap: 10px; }
+  html.phone .timer-value { font-size: 30px; min-width: 2.6em; }
+  /* End screen */
+  html.phone .end { height: 100dvh; padding: 12px; }
+  html.phone .end h1 { font-size: 44px; }
+  html.phone .end .lead, html.phone .ranking { font-size: 20px; }
+  html.phone .ranking { min-width: 0; width: 100%; max-width: 26em; }
+  html.phone .ranking li { gap: 1em; }
+  html.phone .ranking li > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* A phone on its side: the turn beside the title, question rows on one line */
+  @media (orientation: landscape) {
+    html.phone .top-space { height: 34px; }
+    html.phone .topbar .turn { order: 0; flex-basis: auto; }
+    html.phone .bt-q .bt-pick, html.phone .bt-qs.pics .bt-q .bt-pick { flex-basis: 8em; }
+    html.phone .bt-q .bt-pick + * { margin-left: 0; }
+    html.phone .pic-panel .pic-big, html.phone .pic-big.logo, html.phone .pic-big.zoom, html.phone .pic-big.figure { height: 62dvh; }
+    html.phone .pics-row > .pics-shots { height: 24vw; }
+  }
+  /* Bigger handles for fingers */
+  html.phone .pic-cover-move, html.phone .pic-cover-size { width: 28px; height: 28px; background-size: 20px; }
+  html.phone .pic-cover-del { font-size: 15px; padding: 0.1em 0.45em; }
+  html.phone .pic-crop i[data-h="n"], html.phone .pic-crop i[data-h="s"] { height: 24px; }
+  html.phone .pic-crop i[data-h="w"], html.phone .pic-crop i[data-h="e"] { width: 24px; }
+  html.phone .pic-crop i[data-h="n"] { top: -12px; } html.phone .pic-crop i[data-h="s"] { bottom: -12px; } html.phone .pic-crop i[data-h="w"] { left: -12px; } html.phone .pic-crop i[data-h="e"] { right: -12px; }
+  html.phone .pic-crop i[data-h$="w"][data-h^="n"], html.phone .pic-crop i[data-h$="e"][data-h^="n"], html.phone .pic-crop i[data-h$="w"][data-h^="s"], html.phone .pic-crop i[data-h$="e"][data-h^="s"] { width: 16px; height: 16px; }
+  html.phone .pic-crop i[data-h="nw"] { left: -12px; top: -12px; } html.phone .pic-crop i[data-h="se"] { right: -12px; bottom: -12px; } html.phone .pic-crop i[data-h="ne"] { right: -12px; top: -12px; } html.phone .pic-crop i[data-h="sw"] { left: -12px; bottom: -12px; }
+  html.phone .trim-h { width: 16px; } html.phone .trim-h.l { left: -16px; } html.phone .trim-h.r { right: -16px; } html.phone .trim-h.l::after { left: 8px; } html.phone .trim-h.r::after { left: 4px; }
+  /* Categories step: two slots a row, no empty ones */
+  html.phone .ed-slots { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: minmax(4.4em, auto); font-size: 14px; }
+  html.phone .ed-slot.edit { padding: 8px; gap: 8px; }
+  html.phone .ed-slot.edit .type-pill, html.phone .slot-add { padding: 0.5em 0.9em; }
+  html.phone .type-menu { font-size: 16px; max-height: calc(100dvh - 16px); overflow-y: auto; }
+  html.phone .type-menu button { padding: 0.6em 0.9em 0.6em 0.5em; }
+  html.phone .ed-slot:empty { display: none; }
+  html.phone .ed-slot.edit { grid-column: 1 / -1; }
+  html.phone .ed-type-cols { grid-template-columns: 1fr 1fr; }
+  html.phone .ed-ideas { grid-template-columns: 1fr 1fr; }
+  html.phone .bt-steer { flex-wrap: wrap; }
+  /* Review & save: each category's line wraps */
+  html.phone .sum-stats { flex-wrap: wrap; }
+  html.phone .sum-row { flex-wrap: wrap; gap: 4px 8px; }
+  html.phone .sum-box { overflow: visible; }
+  html.phone .sum-qs { padding-left: 0.4em; }
+  html.phone .sum-qs li { grid-template-columns: 2.6em 1fr; }
+  html.phone .sum-qs li > span:last-child { flex-wrap: wrap; }
+  /* Choose images: the pictures under each row's name */
+  html.phone .pics-row { grid-template-columns: 2.6em 1.4em minmax(0, 1fr) auto auto; gap: 8px; }
+  html.phone .pics-row > .pics-shots { grid-column: 1 / -1; grid-row: 2; height: 42vw; }
+  html.phone .modal.pics .pics-list { overflow: visible; }
+  /* Audio clipping: the waveform under each song */
+  html.phone .trim-row { grid-template-columns: 2.6em 1fr; }
+  html.phone .trim-item { grid-template-columns: auto minmax(0, 1fr) auto auto; row-gap: 6px; padding: 4px 0; }
+  html.phone .trim-item > .trim-wave { grid-column: 1 / -1; grid-row: 2; height: 64px; }
+  html.phone .modal.trim .trim-list, html.phone .modal.trim.ed-size .trim-list { max-height: none; overflow: visible; }
+  html.phone .modal.trim.ed-size { height: 100dvh; overflow-y: auto; }
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -997,6 +1221,9 @@ const flexVw = (css) => css.replace(/clamp\(([^,()]+), (\d*\.?\d+)vw,/g, 'clamp(
 const scaleK = () => parseFloat(document.documentElement.style.getPropertyValue('--k')) || 1;
 function setScale() { document.documentElement.style.setProperty('--k', Math.max(1, Math.min(innerWidth / 1920, innerHeight / 1080)).toFixed(3)); }
 setScale();
+// Phones get their own layout: a touch screen with no mouse, at most 600px on its shorter side; ?phone shows it anywhere
+const IS_PHONE = /[?&]phone(=1)?(&|$)/.test(location.search) || (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches && Math.min(screen.width, screen.height) <= 600);
+if (IS_PHONE) document.documentElement.classList.add('phone');
 document.getElementById('base-css').textContent = scalePx(flexVw(document.getElementById('base-css').textContent));
 window.addEventListener('resize', setScale);
 
@@ -1037,7 +1264,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -1636,6 +1863,7 @@ function render() {
 function fitSetup() {
   const s = $('.setup'); if (!s) return;
   s.style.zoom = '';
+  if (IS_PHONE) return;
   const need = s.offsetHeight;
   if (need > innerHeight) s.style.zoom = (Math.floor((innerHeight / need) * 1000) / 1000 - 0.005).toFixed(3);
 }
@@ -2906,6 +3134,8 @@ function picHoverPlace() {
 }
 // Shows the preview of the thumbnail at the pointer, or hides it
 function picHoverCheck(target) {
+  // Phones have no pointer to hover with: a tap opens the picture instead
+  if (IS_PHONE) return;
   const under = target || (picPointer && document.elementFromPoint(picPointer.x, picPointer.y));
   const t = under && under.closest && !edRowDrag && !picDraw ? under.closest(PIC_HOVER) : null, pic = t && t.querySelector('img'), src = pic && pic.getAttribute('src');
   if (!src) { if (picHoverFrom) picHoverHide(); return; }
@@ -3204,7 +3434,7 @@ function picturePanelHtml(p, cat) {
           <div class="pic-main">
             ${cat.type === 'zoom' && src ? cropToolHtml(p, src, img) : cat.type === 'logo' && src ? `<div class="logo-tabs" role="tablist">${[['mask', 'Mask'], ['crop', 'Crop']].map(([k, label]) => `<button role="tab" aria-selected="${k === logoTab ? 'true' : 'false'}" class="btn logo-tab${k === logoTab ? ' on' : ''}" data-act="pic-logo-tab" data-t="${k}">${label}</button>`).join('')}</div>
             <div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: `edit${logoTab === 'crop' ? ' trim-mode' : ''}`, del: logoTab === 'mask', inner: logoCropHtml(img, logoTab === 'crop') })}</div>
-            <p class="ed-note logo-note">${logoTab === 'crop' ? `Drag the dashed edges to crop the image.${logoCrop(img.crop) ? ' <button class="btn ed-mini" data-act="pic-untrim">Reset ↺</button>' : ''}` : covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : 'Drag over any lettering that names the brand to cover it; hold space while dragging to move the box.'}</p>`
+            <p class="ed-note logo-note">${logoTab === 'crop' ? `Drag the dashed edges to crop the image.${logoCrop(img.crop) ? ' <button class="btn ed-mini" data-act="pic-untrim">Reset ↺</button>' : ''}` : covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : IS_PHONE ? 'Drag over any lettering that names the brand to cover it; a cover\'s corners move and resize it.' : 'Drag over any lettering that names the brand to cover it; hold space while dragging to move the box.'}</p>`
       : figure && src ? `<div class="pic-big figure">${pictureFrame(src, { plate: true })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { plate: true, shape: true })}</div></div>
             <p class="ed-error${noAlpha(src) ? '' : ' pic-warn-off'}">This image has no transparent background, so players would see a black rectangle. Pick another.</p>`
       : `<div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No image yet'}</div>`}
@@ -3231,7 +3461,7 @@ function cropToolHtml(p, src, img) {
   const box = `<div class="pic-shade"><div style="${boxStyle(crop)}"></div></div><div class="pic-crop" style="${boxStyle(crop)}">${CROP_HANDLES.map((h) => `<i data-h="${h}"></i>`).join('')}</div>`;
   return `<div class="pic-big zoom">${pictureFrame(src, { cls: 'crop-edit', inner: box })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { crop })}</div></div>
           <div class="row crop-tools"><span class="muted">Size</span><input type="range" data-panel="zoom" min="0" max="1000" value="${cropSliderAt(crop)}" ${hi > lo * 1.0001 ? '' : 'disabled'} title="Make the box smaller or larger">${AI_OK() ? `<button class="btn ed-mini" data-act="pic-autocrop" ${asking || !AI_CAN('read') ? 'disabled' : ''}>${asking ? 'The AI helper is choosing…' : '↺ Let the AI helper choose'}</button>` : ''}</div>
-          <p class="ed-note">Drag the box to the part players will see; drag its edges or scroll on the photo to change its size.${AI_OK() && !AI_CAN('read') ? ` ${esc(aiCant('read'))}` : ''}</p>
+          <p class="ed-note">Drag the box to the part players will see; drag its edges ${IS_PHONE ? 'or use the slider' : 'or scroll on the photo'} to change its size.${AI_OK() && !AI_CAN('read') ? ` ${esc(aiCant('read'))}` : ''}</p>
           ${errorNote(p.cropError)}`;
 }
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
@@ -4447,6 +4677,7 @@ function tmdbHtml() {
 function fitQaModal() {
   const m = $('.modal.qa, .modal.fit'); if (!m) return;
   m.style.zoom = '';
+  if (IS_PHONE) return;
   const need = m.offsetHeight + 32;
   if (need > innerHeight) m.style.zoom = (Math.floor((innerHeight / need) * 1000) / 1000).toFixed(3);
 }
@@ -4570,6 +4801,7 @@ function cardButtons(cur, t, i, compact) {
 function fitOverlay() {
   const body = $('.ov-body'), fit = $('.ov-fit'); if (!body || !fit) return;
   fit.style.zoom = '';
+  if (IS_PHONE) return;
   const need = fit.scrollHeight, room = body.clientHeight;
   if (need > room) fit.style.zoom = (Math.floor((room / need) * 1000) / 1000).toFixed(3);
 }
@@ -5512,8 +5744,8 @@ const handlers = {
   },
   'game-open'(b) { GAME = b.dataset.id; render(); },
   'game-back'() { GAME = null; render(); },
-  'stats-pdf'() { openPdf(statsPdf, "Couldn't make the PDF"); },
-  'game-pdf'(b) { openPdf(() => gamePdf(b.dataset.id), "Couldn't make the PDF"); },
+  'stats-pdf'() { openPdf(statsPdf, "Couldn't make the PDF", 'player-statistics.pdf'); },
+  'game-pdf'(b) { openPdf(() => gamePdf(b.dataset.id), "Couldn't make the PDF", 'game.pdf'); },
   'people-clear'() { PEOPLE.clearing = !PEOPLE.clearing; render(); },
   async 'people-clear-yes'() {
     SAVE.teams = []; SAVE.players = [];
@@ -6426,11 +6658,21 @@ async function rulesPdf(set) {
 // Opens this game's rules as a PDF in a new tab, ready to print or download:
 // its name, teams, chosen categories and timer as they are set up now
 async function openRules() {
-  await openPdf(async () => rulesPdf({ categories: CATS }), "Couldn't make the rules");
+  await openPdf(async () => rulesPdf({ categories: CATS }), "Couldn't make the rules", 'quiz-rules.pdf');
 }
 
 // Opens a PDF made by make() in a new tab
-async function openPdf(make, failed) {
+async function openPdf(make, failed, name = 'quiz.pdf') {
+  // A phone saves the PDF and opens it in its own viewer
+  if (IS_PHONE) {
+    try {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await make()); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    } catch (err) { toast(failed); }
+    return;
+  }
   const tab = window.open('', '_blank');
   try {
     const url = URL.createObjectURL(await make());
