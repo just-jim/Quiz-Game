@@ -460,7 +460,7 @@ MAX_FOUND = 60
 
 def clean_found(q):
     """The image links found for a picture question, kept so they need no new search: imgs and imgsFrom, or imgsBy source,
-    and the ones the host hid."""
+    the ones the host hid and the host's favourites."""
     links = lambda v: [u for u in dict.fromkeys(v) if isinstance(u, str) and urlparse(u).scheme in ("http", "https")][:MAX_FOUND] if isinstance(v, list) else []
     out = {}
     if links(q.get("imgs")):
@@ -472,6 +472,8 @@ def clean_found(q):
         out["imgsBy"] = {k: v for k, v in by.items() if v}
     if links(q.get("imgsHidden")):
         out["imgsHidden"] = links(q["imgsHidden"])
+    if links(q.get("imgsFav")):
+        out["imgsFav"] = links(q["imgsFav"])
     return out
 
 
@@ -2075,9 +2077,12 @@ FIXED_IDEAS = [
 
 
 def describe_group(req):
-    group = str(req.get("group") or "a mixed group of friends").strip()
+    group = str(req.get("group") or "").strip()[:1000]
     language = str(req.get("language") or "English").strip()
-    text = f"The players: {group}. Write the category names, questions, answers and extra details in {language}."
+    # The host's one instructions box says who is playing and anything else they want
+    who = (f"What the host says about the players and the quiz, which every category and question must follow: {group}."
+           if group else "The players: a mixed group of friends.")
+    text = f"{who} Write the category names, questions, answers and extra details in {language}."
     if language.lower() != "english":
         text += (
             " Keep names in their original language and spelling instead of translating or transliterating them: "
@@ -2914,12 +2919,17 @@ class App:
             f"these types, in this order: {listing}. These types override any limit on how many special categories a set "
             "may have. Once the categories and questions are written, give the set a short, fun name that fits them."
             + notes + inspire
+            + ("" if picked else "\nIf what the host says names category types, that wins over the types above.")
             + (f"\nThe host's extra instructions, which every category and question must follow"
                + ("" if picked else ", and which win over the types above if they name types") + f": {wish}" if wish else "")
             + self.existing_note()
         )
         out = pure_answers(self._ask("surprise", body, question_shape(count, name_last=True), web=bool(inspire)))
-        if not _text(out.get("name")):
+        # The host's name wins over the AI helper's
+        host_name = " ".join(str(req.get("name") or "").split())[:60]
+        if host_name:
+            out["name"] = host_name
+        elif not _text(out.get("name")):
             out["name"] = "Surprise quiz"
         errors = validate_set(out)
         if not errors and len(out["categories"]) != count:

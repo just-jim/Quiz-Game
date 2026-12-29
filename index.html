@@ -82,8 +82,6 @@
   ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--ink) 45%, transparent); }
   /* Search-as-you-type pickers for teams and players */
   .picker { position: relative; display: inline-block; min-width: 0; }
-  .lang-picker { display: block; }
-  .lang-picker input { width: 100%; box-sizing: border-box; }
   .sg.on { color: var(--gold); }
   /* The dropdown floats on the page, above lists and popups */
   .suggest { display: none; position: fixed; z-index: 100; min-width: 14em; max-width: 26em; max-height: 16em; overflow-y: auto;
@@ -218,7 +216,8 @@
   .setup label { display: inline-flex; align-items: center; margin-right: 28px; }
   /* Power-up squares: the three kinds with their counts, a small board, and a menu per square */
   .modal.pu-modal { width: min(980px, 94vw); padding: 22px 26px 20px; }
-  .pu-secret { display: inline-flex; align-items: center; gap: 0.4em; margin: 2px 0 14px; padding: 0.3em 0.8em; border-radius: 999px; background: rgba(255,209,102,0.1); border: 1px solid rgba(255,209,102,0.35); color: var(--gold); font-size: 14px; font-weight: 700; }
+  .pu-secret { display: flex; align-items: center; justify-content: center; gap: 0.6em; margin: 2px 0 14px; padding: 10px 14px; border-radius: 10px; background: rgba(255,209,102,0.07); border: 1px solid rgba(255,209,102,0.18); color: var(--gold); font-size: 14px; font-weight: 600; }
+  .pu-secret-icon { font-size: 1.15em; line-height: 1; opacity: 0.85; }
   .pu-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
   .pu-kind { --pu-c: #7fdcff; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); }
   .pu-kind.pu-piggy, .pu-opt.pu-piggy { --pu-c: #ff9ec4; }
@@ -251,7 +250,7 @@
   .pu-opt.pu-none .pu-ico { font-size: 13px; color: var(--bad); }
   .pu-pick-note { margin: 4px 8px 6px; font-size: 12px; line-height: 1.35; color: var(--muted); }
   .pu-check { margin-left: auto; color: var(--pu-c); font-weight: 900; }
-  /* The Double points power-up: a gold coin with ×2 engraved on it */
+  /* A power-up: a gold coin with ×2 or its icon engraved on it */
   .x2 {
     display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
     width: 1.95em; height: 1.95em; border-radius: 50%; font-size: 0.64em; font-weight: 900; line-height: 1; letter-spacing: -0.04em;
@@ -259,7 +258,15 @@
     background: radial-gradient(circle at 32% 28%, #fff3c4 0%, #ffd463 32%, #eaab1f 70%, #b97a0c 100%);
     box-shadow: inset 0 0 0 0.09em #c98c11, inset 0 0 0 0.17em #ffe08c, 0 0.06em 0.2em rgba(0,0,0,0.45);
   }
+  .x2 .engrave-cards { width: 1.35em; height: 1.35em; fill: #573400; filter: drop-shadow(0 0.045em 0 rgba(255,240,185,0.8)); }
+  .x2 .engrave-cards .cut { stroke: #f4c64a; stroke-width: 1.5px; }
+  .x2 .engrave-cards .pip { fill: #f4c64a; }
+  .x2 .engrave { font-size: 1.55em; letter-spacing: 0; color: transparent; text-shadow: 0 0 0 #573400, 0 0.045em 0 rgba(255,240,185,0.8); }
+  /* A picture in its own colours, sunk into the coin: a dark edge above and a light one below */
+  .x2 .engrave.tinted { font-size: 0.9em; color: initial; text-shadow: 0 -0.05em 0 rgba(87,52,0,0.75), 0 0.06em 0 rgba(255,244,200,0.9), 0 0 0.12em rgba(87,52,0,0.45); }
   .tmeta .held { white-space: nowrap; }
+  /* A thin line between the team's power-ups and the streak dots */
+  .tmeta-sep { flex: none; width: 1px; height: 1.1em; background: currentColor; opacity: 0.35; }
   .tmeta .x2, .team .cards .x2 { color: #573400; }
   /* Question set windows are used on the host's computer, at normal desktop sizes */
   .host-ui { --vw: 0px; }
@@ -324,13 +331,45 @@
   .ed-field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; font-size: clamp(14px, 1vw, 20px); }
   .ed-field.ed-short { max-width: 28em; }
   .ed-mode-opts { align-items: flex-end; gap: 16px; }
-  .sur-way { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
-  .sur-types { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 14px; }
-  .sur-type { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 2px solid transparent; }
+  /* The language, small, on the left of the instructions */
+  .ed-instr { align-items: stretch; gap: 14px; flex-wrap: nowrap; }
+  .ed-instr .ed-lang { flex: none; display: flex; flex-direction: column; }
+  /* The language shows as its flag, as tall as the instructions box; the list under it has the flags and names */
+  .lang-flag { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: 0.35em; padding: 0 0.2em; cursor: pointer; }
+  .lang-flag::after { content: ''; width: 0.7em; height: 0.45em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ffd166' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .lang-flag:hover .lang-flag-icon { transform: scale(1.08); }
+  .lang-flag-icon { font-size: 1.6em; line-height: 1; transition: transform 0.12s; }
+  .lang-flag select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .ed-instr .ed-instr-text { flex: 1; min-width: 0; }
+  .ed-instr .ed-setname { flex: none; width: 18em; }
+  .ed-instr .ed-setname input { flex: 1; }
+  .ed-optional { font-size: 0.8em; font-weight: 400; }
+  /* The AI helper's state, small, at the bottom of the window; its help opens upwards */
+  .modal-actions .ed-ai { margin: 0; font-size: 0.85em; }
+  .modal-actions .ed-ai .ai-help { top: auto; bottom: calc(100% + 8px); }
+  /* The tabs on top, their content in the middle of the free space, the explanation at the bottom */
+  .sur-way { flex: 1 0 auto; margin: min(22px, 2vh) 0 min(12px, 1vh); display: flex; flex-direction: column; gap: min(20px, 2vh); }
+  .sur-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: min(28px, 2.6vh); padding: min(12px, 1vh) 0; }
+  .sur-chosen { margin: 0; text-align: center; font-weight: 700; color: var(--ink); }
+  .sur-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(0,0,0,0.25); }
+  .sur-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0.6em 1em; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
+  .sur-tab b { font-size: clamp(16px, 1.05vw, 21px); font-weight: 800; }
+  .sur-tab small { font-size: clamp(12px, 0.75vw, 15px); }
+  .sur-tab:hover:not(.on) { color: var(--ink); background: rgba(255,255,255,0.06); }
+  .sur-tab.on { background: rgba(255,209,102,0.14); border-color: rgba(255,209,102,0.55); color: var(--gold); box-shadow: inset 0 -2px 0 var(--gold); }
+  .sur-tab.on small { color: var(--ink); opacity: 0.8; }
+  /* The types wrap like words, in boxes of one width, with the − and + right after each name */
+  .sur-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(17em, 1fr)); gap: 14px 16px; padding: 0 4px; }
+  .sur-type { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 2px solid transparent; }
+  .sur-type > span:first-child { white-space: nowrap; }
   .sur-type.on { border-color: var(--gold); }
+  .sur-type { cursor: pointer; user-select: none; }
+  .sur-type:hover:not(.full) { background: rgba(255,255,255,0.09); }
+  .sur-type.full { cursor: default; }
   .sur-step { display: flex; align-items: center; gap: 8px; }
   .sur-step b { min-width: 1.4em; text-align: center; }
-  .sur-total { margin: 0; }
+  .sur-total { margin: 0; padding: 0 4px; text-align: center; }
+  .sur-count { justify-content: center; align-items: center; gap: 14px; font-weight: 700; padding: 0 4px; font-size: 1.15em; }
   /* Questions and hints show the line breaks they were written with */
   .question, .qa-q, .qa-a small, .bt-sugg > span, .gv-q small, #overlay .hint { white-space: pre-line; }
   .ed-mode-opts .ed-field.ed-short { flex: 1; }
@@ -374,10 +413,14 @@
   .ed-slot.on b { flex: 1; }
   .ed-slot-x { flex: none; margin-left: auto; }
   .ed-slot-x:hover { color: var(--ink); background: rgba(255,255,255,0.12); }
-  .ed-slot.edit { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; padding: 4px 6px; border-style: solid; border-color: var(--gold); }
-  .ed-slot.edit input { min-width: 0; font-size: 1em; padding: 0.2em 0.4em; }
-  .ed-slot.edit .row { gap: 4px; flex-wrap: nowrap; }
-  .ed-slot.edit .type-pill { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .ed-slot.edit { position: relative; overflow: visible; justify-content: center; border-style: solid; border-color: var(--gold); background: rgba(255,209,102,0.12); }
+  .slot-wait { color: var(--gold); font-weight: 700; white-space: nowrap; }
+  .slot-pop { position: absolute; top: calc(100% + 6px); left: -2px; z-index: 6; width: 22em; font-size: clamp(14px, 0.9vw, 18px); display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: var(--panel); border: 1px solid rgba(255,209,102,0.5); box-shadow: 0 12px 30px rgba(0,0,0,0.55); }
+  .slot-pop.right { left: auto; right: -2px; }
+  .slot-pop input { min-width: 0; font-size: 1em; padding: 0.45em 0.6em; }
+  .slot-pop .row { gap: 8px; flex-wrap: nowrap; align-items: stretch; }
+  .slot-pop .type-pill { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .slot-pop .slot-add { padding: 0.35em 1em; }
   /* A small gold pill that adds the typed category, matching the type pill beside it */
   .slot-add { flex: none; align-self: stretch; display: inline-flex; align-items: center; gap: 0.3em; padding: 0.2em 0.75em; border: 1px solid var(--gold); border-radius: 20px; background: var(--gold); color: #1d1600; font: inherit; font-size: 0.85em; font-weight: 800; white-space: nowrap; cursor: pointer; }
   .slot-add svg { width: 0.85em; height: 0.85em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
@@ -508,7 +551,6 @@
   .song-hit .ed-option { flex: 1; min-width: 0; grid-template-columns: 1fr; border: 2px solid transparent; }
   /* The search result the clip will come from */
   .song-hit .ed-option.picked { border-color: var(--gold); background: rgba(255,209,102,0.16); }
-  .song-picked { font-size: 0.85em; font-weight: 700; color: var(--gold); }
   /* Build from scratch: a category's questions next to the suggestions */
   /* Tabs: plain labels on a line, the open one underlined in gold */
   .bt-tabs, .bt-ptabs, .pic-tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid rgba(255,255,255,0.15); }
@@ -583,7 +625,8 @@
   .pic-box.edit { cursor: crosshair; touch-action: none; user-select: none; }
   .pic-box.edit.trim-mode { cursor: default; }
   /* Mask and Crop: two big halves across the logo */
-  .logo-tabs { display: grid; grid-template-columns: 1fr 1fr; flex: none; border-bottom: 1px solid rgba(255,255,255,0.15); }
+  /* The Mask and Crop tabs and the image buttons beside them share one height, so their lines meet */
+  .logo-tabs { display: grid; grid-template-columns: 1fr 1fr; flex: none; box-sizing: border-box; height: 36px; border-bottom: 1px solid rgba(255,255,255,0.15); }
   .btn.logo-tab { justify-content: center; margin-bottom: -1px; padding: 0.55em 1em 0.45em; background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: 10px 10px 0 0; color: var(--muted); font-size: clamp(14px, 1vw, 19px); font-weight: 700; }
   .btn.logo-tab:hover:not(.on) { background: rgba(255,255,255,0.06); color: var(--ink); }
   .btn.logo-tab.on { border-bottom-color: var(--gold); background: rgba(255,209,102,0.1); color: var(--gold); font-weight: 800; }
@@ -655,11 +698,28 @@
   .pic-panel .pic-big { flex: 1 1 auto; height: auto; min-height: 22vh; max-height: none; }
   .pic-panel .pic-grid { grid-template-columns: repeat(3, 1fr); }
   .pic-side-head { gap: 6px; }
+  .pic-pop-at { position: relative; flex-wrap: wrap; }
+  .pic-load-row { gap: 6px; flex-wrap: nowrap; margin-top: 8px; }
+  .pic-load-row .btn.ed-type-more { margin-top: 0; }
+  .btn.pic-load-more { display: flex; flex: 1; min-width: 0; align-items: center; gap: 0.5em; }
+  .btn.pic-load-search { flex: none; }
+  .pic-plain-note { margin: 6px 0 0; }
+  .pic-load-row .pic-pop { top: auto; bottom: calc(100% + 6px); right: auto; left: 0; }
+  .pic-cand-fav { position: absolute; top: 5px; left: 5px; width: 1.7em; height: 1.7em; padding: 0; border: none; border-radius: 50%; background: rgba(0,0,0,0.75); color: #fff; font: inherit; font-size: clamp(11px, 0.7vw, 14px); line-height: 1; cursor: pointer; opacity: 0; }
+  .pic-cand-box:hover .pic-cand-fav, .pic-cand-fav.on, .pic-cand-fav:focus-visible { opacity: 1; }
+  .pic-cand-fav.on { color: var(--gold); }
+  .pic-cand-box.was-hidden .pic-cand { opacity: 0.4; }
+  .pic-cand-box.was-hidden .pic-cand-x { opacity: 1; }
+  .pic-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 5; width: min(440px, 100%); padding: 10px; border-radius: 12px; background: var(--panel); border: 1px solid rgba(255,255,255,0.18); box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 6px; }
+  .pic-pop .row { gap: 6px; flex-wrap: nowrap; }
+  .pic-pop input { flex: 1; min-width: 0; }
+  .pic-pop .ed-note { margin: 0; }
+  .pic-q-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px; background: rgba(255,209,102,0.12); color: var(--gold); font-weight: 700; font-size: 13px; max-width: 45%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-bottom: 4px; }
+  .pic-q-x { border: none; background: transparent; color: inherit; cursor: pointer; font-size: 12px; padding: 0 2px; }
   .pic-link { gap: 6px; flex-wrap: nowrap; }
   /* Silhouettes in the editor: the tag on a candidate without transparency and the warning under the picture */
   .pic-cand-box { position: relative; }
   .pic-web-find input { flex: 1; min-width: 0; }
-  .pic-web-note { margin: 0; font-size: 0.8em; }
   .pic-cand-box .pic-cand { width: 100%; }
   .pic-cand-x { position: absolute; top: 5px; right: 5px; width: 1.7em; height: 1.7em; padding: 0; border: none; border-radius: 50%; background: rgba(0,0,0,0.75); color: #fff; font: inherit; font-size: clamp(11px, 0.7vw, 14px); font-weight: 800; line-height: 1; cursor: pointer; opacity: 0; }
   .pic-cand-box:hover .pic-cand-x, .pic-cand-x:focus-visible { opacity: 1; }
@@ -722,7 +782,7 @@
   .btn.bt-fav-tab { margin-left: auto; }
   .pic-side-head .pic-tabs { border-bottom: none; }
   .pic-side-head .spacer { flex: 1; }
-  .pic-side-head { border-bottom: 1px solid rgba(255,255,255,0.15); align-items: flex-end; }
+  .pic-side-head { border-bottom: 1px solid rgba(255,255,255,0.15); align-items: flex-end; box-sizing: border-box; min-height: 36px; padding-bottom: 4px; }
   .bt-sugg.chosen { border: 2px solid var(--gold); background: rgba(255,209,102,0.16); cursor: default; }
   /* Marks a Jeopardy question mostly known in the US, after its text */
   .us-pill { position: relative; top: -0.18em; display: inline-flex; align-items: center; box-sizing: border-box; height: 2.17em; margin: -0.72em 0 -0.72em 0.4em; padding: 0 0.6em; vertical-align: middle; font-size: 0.82em; font-weight: 700; line-height: 1; white-space: nowrap; border-radius: 999px; background: rgba(127,180,255,0.18); border: 1px solid rgba(127,180,255,0.5); color: var(--ink); }
@@ -748,10 +808,13 @@
   /* The Use column keeps its width on every row, so the type icons all end at the same place */
   .set-row.has-types { position: relative; grid-template-columns: 1fr auto 3.6em auto; }
   .set-row .set-use { justify-self: stretch; justify-content: center; }
+  .set-row .set-use.in-use { opacity: 0.7; background: rgba(255,209,102,0.12); color: var(--gold); border-color: var(--gold); font-weight: 700; }
   /* The set in use: a gold tag sitting on its row's top edge */
   .set-active { position: absolute; top: 0; left: 14px; transform: translateY(-50%); padding: 0.15em 0.75em; border-radius: 999px; background: var(--gold); color: #1d1600; font-size: 0.68em; font-weight: 800; letter-spacing: 0.02em; line-height: 1.3; box-shadow: 0 2px 6px rgba(0,0,0,0.4); pointer-events: none; }
   .set-types { display: flex; flex-wrap: nowrap; gap: 4px; }
-  .set-types .ed-badge { position: relative; margin: 0; padding: 0.2em 0.75em; font-style: normal; font-size: 0.95em; line-height: 1.2; cursor: default; }
+  .set-types .ed-badge { position: relative; margin: 0; padding: 0.2em 0.75em; font-style: normal; font-size: 0.95em; line-height: 1.2; cursor: default; background: rgba(255,246,222,0.9); box-shadow: inset 0 0 0 1px rgba(255,209,102,0.75), 0 1px 3px rgba(0,0,0,0.35); }
+  /* A thin dark edge, so pale icons stand out on the light pill too */
+  .set-types .ti { display: inline-block; filter: drop-shadow(0 0 0.6px rgba(50,30,0,0.95)) drop-shadow(0 0 0.6px rgba(50,30,0,0.6)); }
   /* The type's name, at once, over the icon the pointer is on */
   .set-types .ed-badge:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 5; padding: 0.3em 0.7em; border-radius: 8px; background: var(--panel-2, #111); border: 1px solid rgba(255,209,102,0.5); color: var(--gold); font-size: 0.85em; font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 16px rgba(0,0,0,0.5); }
   .set-tools { display: flex; gap: 6px; align-items: center; }
@@ -971,7 +1034,9 @@
   .timer-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(44px, 5.6vw, 120px); font-weight: 900; }
   .timer.low .timer-num { color: var(--bad); }
   .timer-label { font-size: clamp(20px, 2.5vw, 52px); font-weight: 800; color: var(--bad); min-height: 1.2em; }
-  .timer-ctrl .btn { font-size: clamp(14px, 1.15vw, 24px); padding: 0.45em 0.8em; }
+  .timer-ctrl .btn { font-size: clamp(14px, 1.15vw, 24px); padding: 0.45em 0.8em; line-height: 1.25; }
+  /* Before the timer starts its controls keep their space, so nothing moves when they appear */
+  .timer-ctrl.idle { visibility: hidden; }
   .clip-btn { font-size: clamp(18px, 2.2vw, 44px) !important; }
 
   .score-pick { width: min(1700px, 100%); background: rgba(0,0,0,0.25); border-radius: 16px; padding: 1.2vh 1.4vw; }
@@ -1119,7 +1184,6 @@
   html.phone .set-row .set-name { flex: 1 1 0; min-width: 0; }
   html.phone .set-row .set-use { flex: none; min-width: 4.5em; }
   html.phone .set-row .set-types, html.phone .set-row .set-tools { flex-basis: 100%; flex-wrap: wrap; }
-  html.phone .set-row.has-types > .set-active + span { display: none; }
   html.phone .set-tools .ed-rename { flex: 1 1 100%; height: 2.4em; font-size: 15px; }
   /* The editor scrolls as one page, its buttons stay at the bottom */
   html.phone .modal.qa.ed { height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; }
@@ -1130,6 +1194,8 @@
   html.phone .stepper:has(.step:nth-of-type(4)) .step:not(.on) > span { display: none; }
   html.phone .stepper .step-line { min-width: 10px; }
   html.phone .ed-modes, html.phone .sur-types { grid-template-columns: 1fr; }
+  html.phone .ed-instr { flex-wrap: wrap; }
+  html.phone .ed-instr .ed-lang, html.phone .ed-instr .ed-instr-text, html.phone .ed-instr .ed-setname { flex: 1 1 100%; width: auto; }
   html.phone .ed-field.ed-short { max-width: none; }
   html.phone .ed-field, html.phone .ed-check, html.phone .ed-mode { font-size: 16px; }
   html.phone .ed-field input, html.phone .ed-field textarea, html.phone .ed-field select, html.phone .ed-rename, html.phone .ed-slot input, html.phone .bt-steer textarea, html.phone .song-find input, html.phone .setup input[type=text] { font-size: 16px; }
@@ -1165,7 +1231,7 @@
   html.phone .pic-scroll { overflow: visible; }
   html.phone .pic-panel .pic-grid { grid-template-columns: repeat(2, 1fr); }
   html.phone .pic-fields { grid-template-columns: 1fr; }
-  html.phone .pic-cand-x { opacity: 1; }
+  html.phone .pic-cand-x, html.phone .pic-cand-fav { opacity: 1; }
   html.phone .crop-tools { flex-wrap: wrap; }
   html.phone .crop-tools .btn { min-width: 0; }
   html.phone .panel-ask { position: fixed; z-index: 45; border-radius: 0; }
@@ -1287,7 +1353,9 @@
   html.phone .trim-h { width: 16px; } html.phone .trim-h.l { left: -16px; } html.phone .trim-h.r { right: -16px; } html.phone .trim-h.l::after { left: 8px; } html.phone .trim-h.r::after { left: 4px; }
   /* Categories step: two slots a row, no empty ones */
   html.phone .ed-slots { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: minmax(4.4em, auto); font-size: 14px; }
-  html.phone .ed-slot.edit { padding: 8px; gap: 8px; }
+  html.phone .ed-slot.edit { padding: 8px; }
+  html.phone .slot-wait { display: none; }
+  html.phone .slot-pop { position: static; width: auto; flex: 1; padding: 0; border: none; background: none; box-shadow: none; }
   html.phone .ed-slot.edit .type-pill, html.phone .slot-add { padding: 0.5em 0.9em; }
   html.phone .type-menu { font-size: 16px; max-height: calc(100dvh - 16px); overflow-y: auto; }
   html.phone .type-menu button { padding: 0.6em 0.9em 0.6em 0.5em; }
@@ -1351,7 +1419,7 @@ const PENALTY_SHARE = 0.25;
 const penalty = (v) => Math.round(v * PENALTY_SHARE);
 const MAX_STREAK = 3;
 // Power-up cards hidden on the board, and how many of each
-const POWERS = { guess: { count: 3, name: 'Second guess', icon: '✌️' }, piggy: { count: 2, name: 'Piggy-back', icon: '🐷' }, double: { count: 1, name: 'Double points', icon: '×2' } };
+const POWERS = { guess: { count: 3, name: 'Second guess', icon: '🃏' }, piggy: { count: 2, name: 'Piggy-back', icon: '🐷' }, double: { count: 1, name: 'Double points', icon: '×2' } };
 // Power-ups in general
 const PU_ICON = '🎁';
 const POWER_KINDS = Object.keys(POWERS);
@@ -1378,7 +1446,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.7';
+const APP_VERSION = '1.8';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -1723,7 +1791,7 @@ function timerDraw() {
   $('#ring').style.setProperty('--deg', `${T.total ? (T.left / T.total) * 360 : 0}deg`);
   box.classList.toggle('low', T.left <= 5);
   const ctrl = $('#tctrl');
-  if (ctrl) ctrl.classList.toggle('hidden', !timerStarted());
+  if (ctrl) ctrl.classList.toggle('idle', !timerStarted());
   const tg = $('#ttoggle');
   if (tg) {
     tg.textContent = T.running ? '⏸ Pause' : T.finished ? '⏹ Done' : T.left < T.total ? '▶ Resume' : '▶ Start';
@@ -1919,7 +1987,11 @@ const app = $('#app');
 // Theme in play: palette and styles, icons, sounds and decorations from themes/<id>.js
 const BASE_ICONS = { title: '', winner: '🏆', tie: '🤝' };
 // Power-up icons are the same in every theme
-const powerIcon = (kind) => kind === 'double' ? `<b class="x2">${POWERS.double.icon}</b>` : POWERS[kind].icon;
+// Every power-up is a gold coin with its icon engraved on it
+// Second guess shows two playing cards, the front one with a diamond pip, in a 24-unit box
+const CARDS_SVG = '<svg class="engrave-cards" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.6" y="4.2" width="10.4" height="14.6" rx="1.8" transform="rotate(-14 7.8 11.5)"/><rect class="cut" x="10" y="5" width="10.4" height="14.6" rx="1.8" transform="rotate(11 15.2 12.3)"/><path class="pip" d="M15.2 9.2l2.3 3.1-2.3 3.1-2.3-3.1z" transform="rotate(11 15.2 12.3)"/></svg>';
+const powerIcon = (kind) => kind === 'double' ? `<b class="x2">${POWERS.double.icon}</b>`
+  : `<b class="x2 coin">${kind === 'guess' ? CARDS_SVG : `<span class="engrave tinted">${POWERS[kind].icon}</span>`}</b>`;
 const powerLabel = (kind) => `${powerIcon(kind)} ${POWERS[kind].name}`;
 // Plain text for the PDFs and the score chart
 const powerText = (kind) => `${POWERS[kind].icon} ${POWERS[kind].name}`;
@@ -2085,13 +2157,13 @@ function puModalHtml() {
   }).join('');
   const cells = VALUES.map((v, r) => CATS.map((_, c) => {
     const id = `${c}-${r}`, kind = S.squares[id];
-    return `<button class="pu-cell${kind ? ` pu-${kind}` : ''}${PU_PICK === id ? ' open' : ''}" data-act="pu-cell" data-id="${id}" aria-label="${esc(CATS[c].name)} ${v}${kind ? `: ${POWERS[kind].name}` : ''}">${kind ? powerIcon(kind) : v}</button>`;
+    return `<button class="pu-cell${kind ? ` pu-${kind}` : ''}${PU_PICK === id ? ' open' : ''}" data-act="pu-cell" data-id="${id}"${kind ? ' title="Click to take it off"' : ''} aria-label="${esc(CATS[c].name)} ${v}${kind ? `: ${POWERS[kind].name}` : ''}">${kind ? powerIcon(kind) : v}</button>`;
   }).join('')).join('');
   return `
   <div class="modal-backdrop">
     <div class="modal pu-modal">
-      <div class="qa-head"><h2>${PU_ICON} Power-up squares</h2>${closeX('pu-hide')}</div>
-      <p class="pu-secret">🔒 Keep this screen away from the guests</p>
+      <div class="qa-head"><h2>${PU_ICON} Power-ups</h2>${closeX('pu-hide')}</div>
+      <p class="pu-secret"><span class="pu-secret-icon" aria-hidden="true">⚠&#xFE0E;</span>Keep this screen away from the guests</p>
       <div class="pu-kinds">${kinds}</div>
       <div class="pu-board" style="--cols: ${CATS.length}">
         ${CATS.map((c) => `<div class="pu-cat">${esc(c.name)}</div>`).join('')}
@@ -2115,7 +2187,7 @@ function puPickHtml(id) {
     return `<button class="pu-opt pu-${k}${on ? ' on' : ''}" data-act="pu-set" data-id="${id}" data-kind="${k}" ${on || left > 0 ? '' : 'disabled'}><span class="pu-ico">${powerIcon(k)}</span><span class="pu-kname"><b>${POWERS[k].name}</b><small>${on ? 'On this square' : left > 0 ? `${left} left` : 'All placed'}</small></span>${on ? '<span class="pu-check">✓</span>' : ''}</button>`;
   }).join('');
   const full = !now && POWER_KINDS.every((k) => placed(k) >= POWERS[k].count);
-  return `<div class="pu-pick" role="menu"><p class="pu-pick-head">${esc(CATS[c] ? CATS[c].name : '')} · ${VALUES[r]}</p>${opts}${full ? '<p class="pu-pick-note">Every power-up is placed. Take one off its square to put it here.</p>' : ''}${now ? `<button class="pu-opt pu-none" data-act="pu-set" data-id="${id}" data-kind=""><span class="pu-ico">✕</span><span class="pu-kname"><b>No power-up</b></span></button>` : ''}</div>`;
+  return `<div class="pu-pick" role="menu"><p class="pu-pick-head">${esc(CATS[c] ? CATS[c].name : '')} · ${VALUES[r]}</p>${opts}${full ? '<p class="pu-pick-note">Every power-up is placed. Click one on the board to take it off, then put it here.</p>' : ''}${now ? `<button class="pu-opt pu-none" data-act="pu-set" data-id="${id}" data-kind=""><span class="pu-ico">✕</span><span class="pu-kname"><b>No power-up</b></span></button>` : ''}</div>`;
 }
 // Puts the square's menu under its square, or above it when there's no room below
 function placePuPick() {
@@ -2137,19 +2209,19 @@ function pausedHtml() {
       <div class="paused-track"><i style="width:${total ? (played / total) * 100 : 0}%"></i></div>
       <div class="paused-teams">${S.teams.map((t) => `<div class="paused-team${played && t.score === top ? ' lead' : ''}"><span>${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}</div>
       <div class="paused-actions">
-        <button class="btn big" data-act="game-new">Start a new game</button>
+        <button class="btn big" data-act="game-new">Abandon game</button>
         <button class="btn primary big" data-act="game-resume">Resume game ▶</button>
       </div>
     </section>`;
 }
-// Asks before a new game drops the paused one
+// Asks before the paused game is abandoned
 function newAskHtml() {
   return `
   <div class="modal-backdrop">
     <div class="modal confirm-modal">
-      <div class="qa-head"><h2>Start a new game?</h2>${closeX('game-new-no')}</div>
+      <div class="qa-head"><h2>Abandon this game?</h2>${closeX('game-new-no')}</div>
       <p class="muted">The game in progress will be lost: its scores and the questions already played.</p>
-      <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="game-new-no">Keep the game</button><button class="btn primary" data-act="game-new-yes">Start a new game</button></div>
+      <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="game-new-no">Keep the game</button><button class="btn primary" data-act="game-new-yes">Abandon game</button></div>
     </div>
   </div>`;
 }
@@ -2353,7 +2425,7 @@ function renameIdea(cat, name) {
   if (ED.chosen.length < SET_CAT_MAX) ED.chosen.push(ED.ideas.length - 1);
 }
 // The category suggestion tabs there are, and the open one
-const catTabs = () => [...(JEO_OK ? ['jeo'] : []), ...(AI_OK() ? ['ai'] : [])];
+const catTabs = () => [...(AI_OK() ? ['ai'] : []), ...(JEO_OK ? ['jeo'] : [])];
 const catTab = () => { const tabs = catTabs(); return tabs.includes(ED.ctab) ? ED.ctab : tabs[0]; };
 // The ideas the AI helper suggested, by their place in ED.ideas
 const aiIdeas = () => ED.ideas.map((idea, i) => (idea.jeopardy || idea.own ? -1 : i)).filter((i) => i >= 0);
@@ -2373,7 +2445,8 @@ function slotsHtml() {
   const slots = Array.from({ length: Math.min(SET_CAT_MAX, Math.max(6, n + 1)) }, (_, k) => {
     if (k < n) { const idea = e.ideas[e.chosen[k]]; return `<div class="ed-slot on">${typeIcon(idea.type)} <b>${esc(idea.name)}</b><button class="slot-x ed-slot-x" data-act="ed-slot-del" data-k="${k}" title="Remove ${esc(idea.name)}" aria-label="Remove ${esc(idea.name)}">×</button></div>`; }
     if (k > n) return '<div class="ed-slot"></div>';
-    if (e.slotEdit) return `<div class="ed-slot edit"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40"><div class="row">${typePill('own', e.ownType)}<button class="slot-add" data-act="ed-own-add" title="Add this category"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8"/></svg>Add</button></div></div>`;
+    // The slot stays its size and the category is written in a box under it, with room for the name, its type and Add
+    if (e.slotEdit) return `<div class="ed-slot edit"><span class="slot-wait">✎ New category</span><div class="slot-pop${k % 6 >= 4 ? ' right' : ''}" role="dialog" aria-label="Your own category"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40"><div class="row">${typePill('own', e.ownType)}<button class="slot-add" data-act="ed-own-add" title="Add this category"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8"/></svg>Add</button><button class="btn ed-mini slot-pop-x" data-act="ed-own-close" title="Close" aria-label="Close">✕</button></div></div></div>`;
     return `<button class="ed-slot add" data-act="ed-slot-new" title="Your own category" aria-label="Your own category">${PLUS}</button>`;
   });
   return `<div class="ed-slots-box"><p class="muted">Categories: ${SET_CAT_MIN} to ${SET_CAT_MAX} · ${n} chosen</p><div class="ed-slots">${slots.join('')}</div></div>`;
@@ -2632,21 +2705,27 @@ function saveSummaryHtml() {
 // How many categories of each type Surprise me makes when the host chooses the types
 const surCounts = () => ED.surTypes || (ED.surTypes = {});
 const surTotal = () => Object.values(surCounts()).reduce((t, n) => t + n, 0);
+// Choosing the category types is the first way and the default
+const surTypesOn = () => ED.surWay !== 'random';
+// How many categories a fully random surprise has
+const surCount = () => Math.min(SET_CAT_MAX, Math.max(SET_CAT_MIN, +(ED.catCount || 6)));
 // Surprise me: fully random, or a number of categories of each type
 function surpriseWayHtml() {
-  const e = ED, way = e.surWay === 'types' ? 'types' : 'random', n = surCounts(), total = surTotal();
+  const e = ED, way = surTypesOn() ? 'types' : 'random', n = surCounts(), total = surTotal();
   const row = ([v, label]) => {
     const k = n[v] || 0, top = total >= SET_CAT_MAX || (v === 'ballpark' && k >= 1);
-    return `<div class="sur-type${k ? ' on' : ''}"><span>${label}</span><span class="sur-step"><button class="btn ed-mini" data-act="ed-sur-n" data-type="${v}" data-d="-1" ${k ? '' : 'disabled'} aria-label="One less">−</button><b>${k}</b><button class="btn ed-mini" data-act="ed-sur-n" data-type="${v}" data-d="1" ${top ? 'disabled' : ''} aria-label="One more">+</button></span></div>`;
+    // Clicking the box adds one, like its +
+    return `<div class="sur-type${k ? ' on' : ''}${top ? ' full' : ''}" data-act="ed-sur-n" data-type="${v}" data-d="1"><span>${label}</span><span class="sur-step"><button class="btn ed-mini" data-act="ed-sur-n" data-type="${v}" data-d="-1" ${k ? '' : 'disabled'} aria-label="One less">−</button><b>${k}</b><button class="btn ed-mini" data-act="ed-sur-n" data-type="${v}" data-d="1" ${top ? 'disabled' : ''} aria-label="One more">+</button></span></div>`;
   };
   return `<div class="sur-way">
-      <div class="bt-ptabs" role="tablist">
-        <button role="tab" aria-selected="${way === 'random'}" class="btn ed-mini bt-ptab${way === 'random' ? ' on' : ''}" data-act="ed-sur-way" data-way="random">🎲 Fully random</button>
-        <button role="tab" aria-selected="${way === 'types'}" class="btn ed-mini bt-ptab${way === 'types' ? ' on' : ''}" data-act="ed-sur-way" data-way="types">🧩 Choose the category types</button>
+      <div class="sur-tabs" role="tablist">
+        <button role="tab" aria-selected="${way === 'types'}" class="sur-tab${way === 'types' ? ' on' : ''}" data-act="ed-sur-way" data-way="types"><b>🧩 Choose Category Types</b><small>You pick how many of each type</small></button>
+        <button role="tab" aria-selected="${way === 'random'}" class="sur-tab${way === 'random' ? ' on' : ''}" data-act="ed-sur-way" data-way="random"><b>🎲 Fully random</b><small>The AI helper picks the types too</small></button>
       </div>
-      ${way === 'types' ? `<div class="sur-types">${CAT_TYPES.map(row).join('')}</div>
-      <p class="muted sur-total">${total} of ${SET_CAT_MIN} to ${SET_CAT_MAX} categories. The AI helper picks the categories and questions, and names the set.</p>`
-        : '<p class="muted sur-total">The AI helper picks the category types, the categories and the questions, and names the set.</p>'}
+      <div class="sur-body">${way === 'types' ? `<div class="sur-types">${CAT_TYPES.map(row).join('')}</div>
+        <p class="sur-chosen">${total} of ${SET_CAT_MAX} categories selected</p>`
+        : `<div class="row sur-count"><span>Categories</span><span class="sur-step"><button class="btn ed-mini" data-act="ed-sur-count" data-d="-1" ${surCount() > SET_CAT_MIN ? '' : 'disabled'} aria-label="One less">−</button><b>${surCount()}</b><button class="btn ed-mini" data-act="ed-sur-count" data-d="1" ${surCount() < SET_CAT_MAX ? '' : 'disabled'} aria-label="One more">+</button></span></div>`}</div>
+      <p class="muted sur-total">${way === 'types' ? 'The AI helper picks the categories and questions.' : 'The AI helper picks the category types, the categories and the questions.'}</p>
     </div>`;
 }
 
@@ -2656,25 +2735,20 @@ function editorHtml() {
   let body = '', actions = '';
   if (e.step === 'mode') {
     body = `
-      ${e.mode === 'surprise' ? '' : `<label class="ed-field ed-short">Set name <input type="text" data-ed="name" value="${esc(e.name)}" maxlength="60" placeholder="My quiz"></label>`}
       <div class="ed-modes">
         <button class="ed-mode ${e.mode === 'together' ? 'on' : ''}" data-act="ed-mode" data-mode="together"><b>🛠️ Build from scratch</b><span>Pick the categories, then review and write every question.</span><span>With the AI helper available, it suggests categories and questions for you.</span></button>
         <button class="ed-mode ${e.mode === 'surprise' ? 'on' : ''}" data-act="ed-mode" data-mode="surprise" ${AI_OK() ? '' : 'disabled'}><b>🎁 Surprise me</b><span>The AI helper picks everything and you never see the questions, so you can play too.</span></button>
       </div>
-      ${aiNoteHtml()}
-      ${!AI_OK() ? '' : `<label class="ed-field">Who is playing?
-        <textarea data-ed="group" rows="2" placeholder="For example: 10 friends in their 30s, a few trivia fans, Christmas dinner">${esc(e.group)}</textarea>
-      </label>
-      <label class="ed-field">Extra Instructions (optional)
-        <textarea data-ed="wish" rows="2" placeholder="${esc(WISH_EXAMPLE)}">${esc(e.wish || '')}</textarea>
-      </label>
-      <div class="row ed-mode-opts">
-        <label class="ed-field ed-short">Language <span class="picker lang-picker"><input type="text" data-lang value="${esc(e.language)}" autocomplete="off" spellcheck="false"></span></label>
-        ${e.mode === 'surprise' && e.surWay !== 'types' ? `<label class="ed-field">Categories <select data-ed="catCount">${Array.from({ length: SET_CAT_MAX - SET_CAT_MIN + 1 }, (_, i) => SET_CAT_MIN + i).map((n) => `<option value="${n}"${n === +(e.catCount || 6) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+      <div class="row ed-instr">
+        <label class="ed-field ed-setname"><span>Question set name${e.mode === 'surprise' ? ' <small class="muted ed-optional">(optional)</small>' : ''}</span><input type="text" data-ed="name" value="${esc(e.name)}" maxlength="60" placeholder="${e.mode === 'surprise' ? 'The AI helper names it' : 'My quiz'}"></label>
+        ${!AI_OK() ? '' : `<label class="ed-field ed-instr-text">Instructions
+          <textarea data-ed="group" rows="2" placeholder="For example: 10 friends in their 30s, a few trivia fans, Christmas dinner">${esc(e.group)}</textarea>
+        </label>
+        <label class="ed-field ed-lang"><span class="ed-lang-gap" aria-hidden="true">&nbsp;</span><span class="lang-flag" title="${esc(e.language)}"><span class="lang-flag-icon" aria-hidden="true">${LANG_FLAGS[e.language] || '🌐'}</span><select data-ed="language" aria-label="Language">${LANGUAGES.map((l) => `<option value="${esc(l)}"${l === e.language ? ' selected' : ''}>${LANG_FLAGS[l] || '🌐'} ${esc(l)}</option>`).join('')}</select></span></label>`}
       </div>
-      ${e.mode === 'surprise' ? surpriseWayHtml() : ''}`}`;
-    const short = e.mode === 'surprise' && e.surWay === 'types' && surTotal() < SET_CAT_MIN;
-    actions = `<span class="spacer"></span><button class="btn primary" data-act="ed-start" ${short ? `disabled title="Choose at least ${SET_CAT_MIN} categories"` : ''}>${e.mode === 'surprise' ? 'Make my surprise quiz ▶' : AI_OK() ? 'Suggest categories ▶' : 'Choose categories ▶'}</button>`;
+      ${AI_OK() && e.mode === 'surprise' ? surpriseWayHtml() : ''}`;
+    const short = e.mode === 'surprise' && surTypesOn() && surTotal() < SET_CAT_MIN;
+    actions = `${aiNoteHtml()}<span class="spacer"></span><button class="btn primary" data-act="ed-start" ${short ? `disabled title="Choose at least ${SET_CAT_MIN} categories"` : startOff() ? 'disabled title="Write the instructions first"' : ''}>${e.mode === 'surprise' ? 'Make my surprise quiz ▶' : AI_OK() ? 'Suggest categories ▶' : 'Choose categories ▶'}</button>`;
   } else if (e.step === 'cats') {
     const tabs = catTabs(), tab = catTab(), st = tab === 'jeo' ? e.jeo || {} : e.aiTab || {};
     body = `
@@ -2825,8 +2899,9 @@ function btHtml() {
   const fav = !!(e.fav && e.fav[c]);
   const favs = [...st.list.map((o, i) => [o, i, false]), ...VALUES.flatMap((v) => jl(v).list.map((o, i) => [o, i, true]))].filter(([o]) => o.good).sort((x, y) => x[0].points - y[0].points);
   const chosenAt = (o) => cat.qs[VALUES.indexOf(o.points)];
-  const qText = (q) => clips ? `${cat.type === 'theme' ? '🎼' : '🎵'} ${esc(q.a)}` : pics ? `${PICTURE_ICONS[cat.type]} ${esc(q.a)}` : esc(q.q);
-  const aText = (q) => clips || pics ? (hasDetails(cat) ? esc(q.h || '') : '') : esc(q.a);
+  // A picture idea reads like the others: its question, then the answer in gold; the extra details stay out
+  const qText = (q) => clips ? `${cat.type === 'theme' ? '🎼' : '🎵'} ${esc(q.a)}` : pics ? `${PICTURE_ICONS[cat.type]} ${esc(q.q || PICTURE_PROMPTS[cat.type])}` : esc(q.q);
+  const aText = (q) => clips ? (hasDetails(cat) ? esc(q.h || '') : '') : esc(q.a);
   // A picture question shows whether its picture is checked, and a retry when none was found
   const picTools = (q, r) => {
     if (!pics || !q.a) return '';
@@ -3209,7 +3284,7 @@ function playClipAt(r, c = ED.tab || 0) {
   if (PREVIEW.key === key) { stopPreview(); previewRender(); return; }
   stopPreview();
   if (!cl || needsClip(q)) return;
-  const src = cl.url || (ED.editId && cat.clips && cl.file ? `question-sets/${ED.editId}/${cat.clips}/${cl.file}` : '');
+  const src = cl.url || (edSetId() && cat.clips && cl.file ? `question-sets/${edSetId()}/${cat.clips}/${cl.file}` : '');
   if (!src) return;
   const audio = new Audio(src);
   audio.volume = 0;
@@ -3273,8 +3348,10 @@ async function findPictures(cat, q, skip, wait, source, tries = 0) {
   }
 }
 // The editor's picture of a question: its saved file, else its link through the helper
-const edPicSrc = (cat, img) => !img ? '' : img.file && cat.media ? pictureSrc(cat, { img: { file: img.file } }, ED ? ED.editId : '')
-  : img.url && HELPER && !isDataPic(img.url) ? `/api/images/file?url=${encodeURIComponent(img.url)}` : pictureSrc(cat, { img }, ED ? ED.editId : '');
+// The folder of the set being edited, a saved set or an unfinished one, where its pictures and clips are kept
+const edSetId = () => (ED && (ED.editId || ED.draftId)) || '';
+const edPicSrc = (cat, img) => !img ? '' : img.file && cat.media ? pictureSrc(cat, { img: { file: img.file } }, edSetId())
+  : img.url && HELPER && !isDataPic(img.url) ? `/api/images/file?url=${encodeURIComponent(img.url)}` : pictureSrc(cat, { img }, edSetId());
 const thumbBroken = '<small>No image</small>';
 // A picture link through the helper
 const proxySrc = (url) => `/api/images/file?url=${encodeURIComponent(url)}`;
@@ -3320,7 +3397,8 @@ function picThumb(cat, img, q, whole, src = edPicSrc(cat, img)) {
 function ideaAlts(cat, o) {
   const hidden = new Set(o.imgsHidden || []), first = o.img && o.img.url;
   const urls = [...new Set([first, ...(picList(cat, o) || [])])].filter((u) => u && !hidden.has(u)).slice(0, 4);
-  return urls.length > 1 ? ` data-alts="${esc(urls.map((u) => edPicSrc(cat, { url: u })).join('\n'))}"` : '';
+  // Silhouettes show as players see them: black shapes
+  return urls.length > 1 ? ` data-alts="${esc(urls.map((u) => edPicSrc(cat, { url: u })).join('\n'))}"${cat.type === 'figure' ? ' data-shape' : ''}` : '';
 }
 // The hover preview: the whole picture of the editor thumbnail or candidate under the pointer, silhouettes in colour
 const PIC_HOVER = '.modal.ed .bt-thumb, .modal.qa .bt-thumb';
@@ -3363,17 +3441,17 @@ function picHoverCheck(target) {
   const outline = cr ? `<div class="pic-outline" style="left:${cr[0] * 100}%;top:${cr[1] * 100}%;width:${cr[2] * 100}%;height:${cr[3] * 100}%"></div>` : '';
   const pair = !!t.querySelector('.pic-frame.shape'), key = src + covers + (pair ? '|pair' : '') + (tr ? `|${tr}` : '') + (cr ? `|crop${cr}` : '');
   // An idea with more images shows four of them
-  const alts = t.closest('[data-alts]'), grid = alts ? alts.dataset.alts.split('\n') : null;
+  const alts = t.closest('[data-alts]'), grid = alts ? alts.dataset.alts.split('\n') : null, shapes = !!alts && alts.dataset.shape !== undefined;
   picHoverFrom = t;
   box.classList.toggle('plate', !!t.querySelector('.pic-frame.plate') && !grid);
   box.classList.toggle('pair', pair && !grid);
   box.classList.toggle('grid', !!grid);
-  box.classList.toggle('grid-plate', !!grid && !!t.querySelector('.pic-frame.plate'));
+  box.classList.toggle('grid-plate', !!grid && (shapes || !!t.querySelector('.pic-frame.plate')));
   if (grid) {
-    const gkey = `grid|${grid.join('|')}`;
+    const gkey = `grid|${shapes ? 'shape|' : ''}${grid.join('|')}`;
     if (box.dataset.key !== gkey) {
       box.dataset.key = gkey; box.dataset.part = '';
-      box.innerHTML = `<div class="hv-grid">${grid.map((u) => `<span><img src="${esc(u)}" alt="" onerror="this.remove()"></span>`).join('')}</div>`;
+      box.innerHTML = `<div class="hv-grid">${grid.map((u) => `<span><img${shapes ? ' class="hv-shape"' : ''} src="${esc(u)}" alt="" onerror="this.remove()"></span>`).join('')}</div>`;
     }
     box.classList.remove('hidden');
     picHoverPlace();
@@ -3540,14 +3618,17 @@ function askCrops() {
 }
 // The picture panel's search in its open tab: the first candidates, or more after the ones shown
 async function panelPictures(p, more) {
-  const ed = ED, cat = ED.cats[p.c], q = cat.qs[p.r], src = picSource(cat, p.src);
-  if (!HELPER || !q || !q.a) return;
+  const ed = ED, cat = ED.cats[p.c], q = cat.qs[p.r], src = picSource(cat, p.src), look = panelLook(p, q);
+  if (!HELPER || !q || !look.a) return;
   p.searching = { ...(p.searching || {}), [src]: more ? 'more' : 'find' }; p.errors = { ...(p.errors || {}), [src]: '' }; picRender();
   try {
-    const out = await findPictures(cat, q, more ? picList(cat, q, src) || [] : null, true, src, more ? (p.tries || {})[src] || 0 : 0);
+    const out = await findPictures(cat, look, more ? picList(cat, q, src) || [] : null, true, src, more ? (p.tries || {})[src] || 0 : 0);
     if (ED === ed && cat.qs[p.r] === q) {
       const had = picList(cat, q, src) || [], fresh = out.images.filter((u) => !had.includes(u));
-      setPicList(cat, q, src, more ? [...had, ...fresh] : out.images);
+      // A new search keeps the chosen image and the favourites at the front
+      const keep = had.filter((u) => (q.imgsFav || []).includes(u) || (q.img && q.img.url === u)).filter((u) => !out.images.includes(u));
+      setPicList(cat, q, src, more ? [...had, ...fresh] : [...keep, ...out.images]);
+      p.foundFor = { ...(p.foundFor || {}), [src]: picTerm(cat, look, src) };
       if (cat.type !== 'still') q.imgsFrom = out.source;
       if (!q.img && picList(cat, q, src)[0]) {
         q.img = firstImg(cat, picList(cat, q, src)[0], { checked: ED.panel === p });
@@ -3565,6 +3646,8 @@ async function panelPictures(p, more) {
   if (ED !== ed) return;
   keepEditor(); picRender();
 }
+// What the picture panel searches for: the answer and details typed in it, before they are saved
+const panelLook = (p, q) => ({ ...q, a: String(p.a || '').trim() || q.a, h: p.h != null ? p.h : q.h });
 // Opens a tab of the picture panel, searching it when it has nothing yet
 function openPicTab(p, src) {
   const cat = ED.cats[p.c], q = cat.qs[p.r], s = picSource(cat, src);
@@ -3614,7 +3697,7 @@ async function panelWebSearch(p, more) {
   p.webBusy = true; p.webError = ''; picRender();
   try {
     const got = await webImageSearch(what, page), had = more ? p.webList || [] : [], known = new Set(had.map((x) => x.url));
-    p.webList = [...had, ...got.filter((x) => !known.has(x.url))]; p.webPage = page; p.webFor = term; p.webQuery = what;
+    p.webList = [...had, ...got.filter((x) => !known.has(x.url))]; p.webPage = page; p.webFor = term; p.webQuery = what; p.webTyped = typed;
     if (!got.length && !more) p.webError = 'No images found. Try other words, or paste an image URL.';
   } catch (err) { p.webError = err.message; }
   p.webBusy = false;
@@ -3623,15 +3706,51 @@ async function panelWebSearch(p, more) {
 // The image search of the picture panel without the helper: a term, the results to choose from, and more
 // What the panel searches for: what the host typed in its box, else the answer typed in the panel
 const webPicTerm = (p) => p.webTerm != null ? p.webTerm : p.a || '';
-function webPicsHtml(p, cat, q, img) {
-  const term = webPicTerm(p), list = p.webList || [], hidden = new Set(q.imgsHidden || []), shown = list.filter((x) => !hidden.has(x.url));
-  const cand = (x, i) => hidden.has(x.url) ? '' : `<div class="pic-cand-box"><button class="pic-cand${img && img.url === x.url ? ' on' : ''}" data-act="pic-web-pick" data-i="${i}" aria-label="Use this image"><img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.parentNode.remove()"></button>${img && img.url === x.url ? '' : `<button class="pic-cand-x" data-act="pic-web-hide" data-i="${i}" title="Hide this image" aria-label="Hide this image">✕</button>`}</div>`;
+// A candidate's star: Clear all keeps the favourites
+const favStar = (q, u) => { const on = (q.imgsFav || []).includes(u); return `<button class="pic-cand-fav${on ? ' on' : ''}" data-act="pic-fav" data-url="${esc(u)}" title="${on ? 'Remove from favourites' : 'Mark as a favourite'}" aria-label="${on ? 'Remove from favourites' : 'Mark as a favourite'}" aria-pressed="${on}">${on ? '★' : '☆'}</button>`; };
+// A candidate's corner button: ✕ hides it; a hidden one shown again gets ↺ to bring it back for good
+const hideButton = (isHidden, u, hide) => isHidden
+  ? `<button class="pic-cand-x restore" data-act="pic-restore" data-url="${esc(u)}" title="Bring this image back" aria-label="Bring this image back">↺</button>`
+  : `<button class="pic-cand-x" ${hide} title="Hide this image" aria-label="Hide this image">✕</button>`;
+// Brings a hidden image back
+function unhidePic(q, u) {
+  if (!q.imgsHidden) return;
+  q.imgsHidden = q.imgsHidden.filter((x) => x !== u);
+  if (!q.imgsHidden.length) delete q.imgsHidden;
+}
+// Hides every image in the list except the chosen one and the favourites
+function clearPics(q, urls) {
+  const keep = new Set([...(q.imgsFav || []), q.img && q.img.url].filter(Boolean));
+  q.imgsHidden = [...new Set([...(q.imgsHidden || []), ...urls.filter((u) => !keep.has(u))])];
+  if (!q.imgsHidden.length) delete q.imgsHidden;
+}
+// How many images a Load more brings: the helper checks up to 6, the open collections give a page from each of the two
+const PIC_BATCH = 6, WEB_BATCH = WEB_PIC_PAGE * 2;
+// The action under the last image, like the idea columns' more button
+// Once the searches tuned for the type gave way to the answer alone, a note says so
+const plainNote = (what) => `<p class="ed-note pic-plain-note">🔁 Now searching for “${esc(what)}” alone: the searches tuned for this kind of picture didn't bring what you wanted.</p>`;
+const loadMoreHtml = (p, act, label, busy, off, plain = '') => `<div class="row pic-load-row pic-pop-at">${HELPER ? `<button class="btn ed-mini ed-type-more pic-load-search${p.pop === 'query' ? ' on' : ''}" data-act="pic-pop" data-pop="query" title="Search the web for images with your own words">🔎 Web Search</button>${p.pop === 'query' ? picPopHtml(p) : ''}` : ''}<button class="btn ed-mini ed-type-more pic-load-more" data-act="${act}" ${busy || off ? 'disabled' : ''}>${busy ? `${loadMark('run')} Finding images…` : label}</button></div>${plain ? plainNote(plain) : ''}`;
+// The results of the open image search, the busy note and what went wrong
+function webGridHtml(p, q, img) {
+  const list = p.webList || [], hidden = new Set(q.imgsHidden || []), shown = list.filter((x) => p.showHidden || !hidden.has(x.url));
+  const cand = ([x, i]) => hidden.has(x.url) && !p.showHidden ? '' : `<div class="pic-cand-box${hidden.has(x.url) ? ' was-hidden' : ''}"><button class="pic-cand${img && img.url === x.url ? ' on' : ''}" data-act="pic-web-pick" data-i="${i}" aria-label="Use this image"><img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.parentNode.remove()"></button>${favStar(q, x.url)}${img && img.url === x.url ? '' : hideButton(hidden.has(x.url), x.url, `data-act="pic-web-hide" data-i="${i}"`)}</div>`;
   return `
-          <div class="row song-find pic-web-find"><input type="text" data-panel="webTerm" value="${esc(term)}" placeholder="What to search for"><button class="btn ed-mini" data-act="pic-web-search" ${p.webBusy ? 'disabled' : ''}>🔎 Search</button><button class="btn ed-mini" data-act="pic-web-more" ${p.webBusy || !list.length ? 'disabled' : ''}>↻ Load more</button></div>
-          <p class="muted pic-web-note">Openly licensed images from Openverse and Wikimedia Commons. Chosen images load from there during the game.</p>
-          ${p.webBusy ? '<p class="muted bt-wait">Finding images…</p>' : ''}
+          ${p.webBusy && !shown.length ? '<p class="muted bt-wait">Finding images…</p>' : ''}
           ${errorNote(p.webError)}
-          ${picScroll(shown.length ? `<div class="pic-grid">${list.map(cand).join('')}</div>` : '')}`;
+          ${picScroll((shown.length ? `<div class="pic-grid">${list.map((x, i) => [x, i]).map(cand).join('')}</div>` : '') + (shown.length || HELPER ? loadMoreHtml(p, 'pic-web-more', `↻ Load ${WEB_BATCH} more`, p.webBusy, !list.length, (p.webTries || 0) > WEB_CLEVER_TRIES && !p.webTyped && p.webQuery === p.webFor ? p.webFor : '') : ''))}`;
+}
+function webPicsHtml(p, cat, q, img, adds) {
+  const term = webPicTerm(p), list = p.webList || [];
+  return `
+          <div class="row song-find pic-web-find"><input type="text" data-panel="webTerm" value="${esc(term)}" placeholder="What to search for"><button class="btn ed-mini" data-act="pic-web-search" ${p.webBusy ? 'disabled' : ''}>🔎 Search</button>${adds}</div>
+          ${webGridHtml(p, q, img)}`;
+}
+// The small box under the picture panel's buttons: a link to paste, or words to search the open image collections for
+const PASTE_KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘V' : 'Ctrl+V';
+function picPopHtml(p) {
+  if (p.pop === 'link') return `<div class="pic-pop" role="dialog" aria-label="Paste an image URL"><div class="row"><input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste an image URL"><button class="btn ed-mini primary" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>Use link</button><button class="btn ed-mini" data-act="pic-pop" data-pop="" aria-label="Close">✕</button></div><p class="ed-note">Tip: press ${PASTE_KEY} anywhere in this panel to use a copied image or image link straight away.</p></div>`;
+  if (p.pop === 'query') return `<div class="pic-pop" role="dialog" aria-label="Search for images"><div class="row"><input type="text" data-panel="webTerm" value="${esc(webPicTerm(p))}" placeholder="What to search for"><button class="btn ed-mini primary" data-act="pic-web-search" ${p.webBusy ? 'disabled' : ''}>🔎 Search</button><button class="btn ed-mini" data-act="pic-pop" data-pop="" aria-label="Close">✕</button></div><p class="ed-note">Searches openly licensed images on Openverse and Wikimedia Commons, with your own words.</p></div>`;
+  return '';
 }
 // Side panel for a picture question: the chosen picture, the candidates, a pasted link, and the question's text
 function picturePanelHtml(p, cat) {
@@ -3640,25 +3759,38 @@ function picturePanelHtml(p, cat) {
   if (figure && src && src in PIC_ALPHA) PIC_SEEN[src] = true;
   const tag = (u) => figure && noAlpha(proxySrc(u)) ? '<span class="pic-tag">no transparency</span>' : '';
   // Images the host hid stay in the list, so more images never bring them back, but aren't shown
-  const hidden = new Set(q.imgsHidden || []), shown = imgs.filter((u) => !hidden.has(u));
-  const cand = (u, i) => hidden.has(u) ? '' : `<div class="pic-cand-box"><button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" aria-label="Use this image"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>${img && img.url === u ? '' : `<button class="pic-cand-x" data-act="pic-hide" data-i="${i}" title="Hide this image" aria-label="Hide this image">✕</button>`}</div>`;
-  const grid = shown.length ? `<div class="pic-grid">${imgs.map(cand).join('')}</div>` : '';
+  const hidden = new Set(q.imgsHidden || []), shown = imgs.filter((u) => p.showHidden || !hidden.has(u));
+  const cand = ([u, i]) => hidden.has(u) && !p.showHidden ? '' : `<div class="pic-cand-box${hidden.has(u) ? ' was-hidden' : ''}"><button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" aria-label="Use this image"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>${favStar(q, u)}${img && img.url === u ? '' : hideButton(hidden.has(u), u, `data-act="pic-hide" data-i="${i}"`)}</div>`;
+  const grid = shown.length ? `<div class="pic-grid">${imgs.map((u, i) => [u, i]).map(cand).join('')}</div>` : '';
   const noKey = from === 'tmdb' && !TMDB_OK;
   const tabs = cat.type === 'still' ? `<div class="pic-tabs" role="tablist">${STILL_SOURCES.map(([k, label]) => `<button role="tab" aria-selected="${k === from ? 'true' : 'false'}" class="btn ed-mini bt-ptab${k === from ? ' on' : ''}" data-act="pic-src" data-src="${k}">${label}</button>`).join('')}</div>` : '';
-  const local = `<button class="btn ed-mini" data-act="pic-local" title="Upload an image from this computer" ${p.localBusy ? 'disabled' : ''}>${UPLOAD_ICON}Upload</button>`;
-  // The link row's note: a local picture being read, else what went wrong
+  // The images in the grid shown, which Clear all hides except the chosen one and the favourites
+  const listed = !HELPER || p.webOn ? (p.webList || []).map((x) => x.url) : imgs, keep = new Set([...(q.imgsFav || []), img && img.url].filter(Boolean));
+  const clearable = listed.filter((u) => !hidden.has(u) && !keep.has(u)).length;
+  const clear = `<button class="btn ed-mini" data-act="pic-clear" title="Hide every image here except the chosen one and your favourites" ${clearable ? '' : 'disabled'}>🧹 Clear all</button>`;
+  // The hidden images can be shown again and hidden again, like a switch
+  const hiddenHere = listed.filter((u) => hidden.has(u)).length;
+  const toggle = hiddenHere ? `<button class="btn ed-mini${p.showHidden ? ' on' : ''}" data-act="pic-unhide" aria-pressed="${!!p.showHidden}" title="${p.showHidden ? 'Hide the images you hid again' : 'Show the images you hid here'}">${p.showHidden ? `🙈 Hide ${hiddenHere} again` : `👁 Show ${hiddenHere} hidden`}</button>` : '';
+  // Other ways to get a picture: a pasted link, a file from this computer, and on the helper a search with the host's own words
+  const adds = toggle + clear + `${HELPER || WEB ? `<button class="btn ed-mini${p.pop === 'link' ? ' on' : ''}" data-act="pic-pop" data-pop="link" title="Paste an image URL">🔗 Paste URL</button>` : ''}<button class="btn ed-mini" data-act="pic-local" title="Upload an image from this computer" ${p.localBusy ? 'disabled' : ''}>${UPLOAD_ICON}Upload</button>`;
+  // A local picture being read, a link being checked, else what went wrong
   const linkNote = p.localBusy ? '<p class="ed-note">Reading the image…</p>' : p.linkBusy ? '<p class="ed-note">Checking the link…</p>' : errorNote(p.linkError);
-  const linkRow = `<div class="row song-find pic-link">${HELPER || WEB ? `<input type="text" data-panel="link" value="${esc(p.link || '')}" placeholder="Paste an image URL"><button class="btn ed-mini" data-act="pic-link" ${p.linkBusy ? 'disabled' : ''}>Use link</button>` : '<span class="spacer"></span>'}${local}</div>
-          ${linkNote}`;
-  const findOff = searching || !q.a || noKey;
-  // The found pictures with their source tabs and search buttons; on the web pictures come from pasted links and this computer only
-  const found = !HELPER ? webPicsHtml(p, cat, q, img) : `
-          <div class="row pic-side-head">${tabs}<span class="spacer"></span>${imgs.length > shown.length ? `<button class="btn ed-mini" data-act="pic-unhide" title="Show the images you hid here">Show ${imgs.length - shown.length} hidden</button>` : ''}<button class="btn ed-mini" data-act="pic-refresh" title="Search again for this answer" ${findOff ? 'disabled' : ''}>↻ New images</button><button class="btn ed-mini" data-act="pic-more" ${findOff ? 'disabled' : ''}>↻ Load more</button></div>
-          ${searching ? '<p class="muted bt-wait">Finding images…</p>' : ''}
+  const findOff = searching || !panelLook(p, q).a || noKey;
+  // After the answer or details changed, the action brings images for the new words
+  const changed = picTerm(cat, panelLook(p, q), from) !== ((p.foundFor || {})[from] || picTerm(cat, q, from));
+  const moreLabel = changed && imgs.length ? `↻ Load ${PIC_BATCH} for the new answer` : imgs.length ? `↻ Load ${PIC_BATCH} more` : '↻ Find images';
+  // The found pictures with their source tabs and buttons; the host's own search shows its results instead until closed
+  const found = !HELPER ? `<div class="pic-pop-at">${webPicsHtml(p, cat, q, img, adds)}${p.pop === 'link' ? picPopHtml(p) : ''}</div>${linkNote}` : p.webOn ? `
+          <div class="row pic-side-head pic-pop-at"><span class="pic-q-chip">🔎 “${esc(p.webQuery || webPicTerm(p))}”<button class="pic-q-x" data-act="pic-web-off" title="Back to the found images" aria-label="Back to the found images">✕</button></span><span class="spacer"></span>${adds}${p.pop === 'link' ? picPopHtml(p) : ''}</div>
+          ${linkNote}
+          ${webGridHtml(p, q, img)}` : `
+          <div class="row pic-side-head pic-pop-at">${tabs}<span class="spacer"></span>${adds}${p.pop === 'link' ? picPopHtml(p) : ''}</div>
+          ${linkNote}
+          ${searching && !shown.length ? '<p class="muted bt-wait">Finding images…</p>' : ''}
           ${errorNote((p.errors || {})[from])}
           ${!searching && !(p.errors || {})[from] && picList(cat, q, from) && !shown.length ? `<p class="muted bt-wait">${imgs.length ? 'All the images here are hidden. Load more,' : 'No images found here. Try another tab,'} paste an image URL or upload one.</p>` : ''}
           ${noKey ? '<p class="ed-note">Movie frames come from TMDB once you add its key in ☰ → ⚙️ Settings → 🔑 TMDB key.</p>' : ''}
-          ${picScroll(grid)}`;
+          ${picScroll(grid + loadMoreHtml(p, 'pic-more', moreLabel, searching, findOff && !searching, ((p.tries || {})[from] || 0) > WEB_CLEVER_TRIES && (cat.type !== 'still' || from === 'web') && !changed ? panelLook(p, q).a : ''))}`;
   return `
       <div class="ed-panel pic-panel">
         <h3>Edit the question <small class="muted">· ${esc(cat.name)} · ${VALUES[p.r]}</small></h3>
@@ -3678,7 +3810,6 @@ function picturePanelHtml(p, cat) {
           </div>
           <div class="pic-side">
             ${found}
-            ${linkRow}
           </div>
         </div>
         ${errorNote(ED.error)}<div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Close</button><button class="btn primary" data-act="pic-apply">Save</button></div>
@@ -3811,7 +3942,23 @@ function cropEnd() {
   if (ED && d.box && cropCommit(d.q, d.box)) keepEditor();
   picRender();
 }
-document.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.panel === 'zoom') cropEnd(); });
+document.addEventListener('change', (e) => {
+  const k = e.target.dataset && e.target.dataset.panel;
+  if (k === 'zoom') cropEnd();
+  // The load action under the images names the new answer once it is typed
+  if ((k === 'a' || k === 'h') && ED && ED.panel && ED.panel.kind === 'picture') picRender();
+});
+// In the picture panel a pasted image, or an image link, becomes the question's picture; other text boxes paste as usual
+document.addEventListener('paste', (e) => {
+  const p = ED && ED.panel, t = e.target;
+  if (!p || p.kind !== 'picture' || !(HELPER || WEB)) return;
+  const box = t.closest && t.closest('input, textarea');
+  if (box && box.dataset.panel !== 'link') return;
+  const data = e.clipboardData, file = data && [...data.files].find((f) => /^image\//.test(f.type));
+  const text = data ? data.getData('text').trim() : '';
+  if (file) { e.preventDefault(); useLocalPicture(file); return; }
+  if (/^https?:\/\/\S+$/i.test(text)) { e.preventDefault(); p.link = text; handlers['pic-link'](); }
+});
 
 // Dragging on a logo in the picture panel draws a cover box over it
 const COVER_MAX = 8;
@@ -4427,15 +4574,15 @@ function panelHtml() {
 }
 
 // Finding a song to add: the Apple music search fills in the song and the artist, which can also be typed
-// The ideas tab's name, with the AI sparkle when the AI helper is there to make them
-const ideasLabel = () => `${AI_OK() ? AI_ICON : '💡 '}Ideas`;
+// The ideas tab's name: the AI sparkle when the AI helper is there to make them, else a person
+const ideasLabel = () => `${AI_OK() ? AI_ICON : '👤 '}Ideas`;
 function songPanelHtml(p, cat) {
   const theme = cat.type === 'theme';
   const listen = (key) => { const on = PREVIEW.key === key; return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="bt-preview" data-song="${esc(key)}" title="Play a 30-second preview">${on ? (PREVIEW.audio ? '■ Stop' : '…') : '▶ Listen'}</button>`; };
   const results = p.searching ? '<p class="muted">Searching…</p>'
     : p.results === null ? `<p class="muted">The song search couldn't be reached. ${theme ? 'Type the title below.' : 'Type the song and the artist below.'}</p>`
     : p.results && !p.results.length ? `<p class="muted">${theme ? 'No themes found.' : 'No songs found.'}</p>`
-    : (p.results || []).map((x, i) => `<div class="song-hit"><button class="ed-option${p.picked === i ? ' picked' : ''}" data-act="song-pick" data-i="${i}" aria-pressed="${p.picked === i}"><span><b>${esc(x.song)}</b> · ${esc(x.artist)}</span>${p.picked === i ? '<span class="song-picked">✓ Its clip comes from this one</span>' : ''}</button>${x.preview ? listen(`${x.song} ${x.artist}`.trim()) : ''}</div>`).join('');
+    : (p.results || []).map((x, i) => `<div class="song-hit"><button class="ed-option${p.picked === i ? ' picked' : ''}" data-act="song-pick" data-i="${i}" aria-pressed="${p.picked === i}"><span><b>${esc(x.song)}</b> · ${esc(x.artist)}</span></button>${x.preview ? listen(`${x.song} ${x.artist}`.trim()) : ''}</div>`).join('');
   return `
       <div class="ed-panel">
         <h3>${theme ? 'Add a theme' : 'Add a song'} <small class="muted">· ${esc(cat.name)}</small></h3>
@@ -4754,7 +4901,7 @@ const SETS_HELPER = 'Start the quiz helper to delete question sets.';
 // Each kind of category a set has, once, in the type menu's order; normal questions are ''
 const setTypes = (cats) => { const kinds = new Set(cats.map((c) => c.type === 'theme' ? 'music' : c.type || '')); return CAT_TYPES.map(([v]) => v).filter((v) => kinds.has(v)); };
 // The set's kinds of category as small icons in a row, each named on hover
-const typeLabels = (types) => `<span class="set-types">${(Array.isArray(types) ? types : []).map((t) => { const [icon, ...name] = (CAT_TYPES.find(([v]) => v === t) || CAT_TYPES[0])[1].split(' '); return `<i class="ed-badge" data-tip="${esc(name.join(' '))}" aria-label="${esc(name.join(' '))}">${icon}</i>`; }).join('')}</span>`;
+const typeLabels = (types) => `<span class="set-types">${(Array.isArray(types) ? types : []).map((t) => { const [icon, ...name] = (CAT_TYPES.find(([v]) => v === t) || CAT_TYPES[0])[1].split(' '); return `<i class="ed-badge" data-tip="${esc(name.join(' '))}" aria-label="${esc(name.join(' '))}"><span class="ti">${icon}</span></i>`; }).join('')}</span>`;
 function setsHtml() {
   const drafts = draftList(), hasSets = drafts.length > 0 || SETS.list.some((x) => !x.draft);
   const row = ({ id, name, updated, web, copyOf, types }) => {
@@ -4773,7 +4920,7 @@ function setsHtml() {
       <div class="set-row has-types${playing ? ' playing' : ''}">
         <span class="set-name"><b><span data-dbl="set-rename" data-id="${id}">${esc(name)}</span>${pencil('set-rename', `data-id="${id}"`)}</b>${web || saved ? `<small>${web ? `💻 in this browser${saved ? ' · ' : ''}` : ''}${saved}</small>` : ''}</span>
         ${typeLabels(types)}
-        ${playing ? '<span class="set-active">▶ Active</span><span></span>' : `<button class="btn ed-mini primary set-use" data-act="ed-play" data-id="${id}">Use</button>`}
+        ${playing ? '<span class="set-active">▶ Active</span><button class="btn ed-mini set-use in-use" disabled title="This set is used for the game">Use</button>' : `<button class="btn ed-mini primary set-use" data-act="ed-play" data-id="${id}">Use</button>`}
         <span class="set-tools">${tools}</span>
       </div>`;
   };
@@ -4824,8 +4971,10 @@ async function edBusy(message, work) {
 }
 // Languages a set can be written in
 const LANGUAGES = ['Afrikaans', 'Albanian', 'Arabic', 'Armenian', 'Basque', 'Belarusian', 'Bengali', 'Bosnian', 'Bulgarian', 'Catalan', 'Chinese', 'Croatian', 'Czech', 'Danish', 'Dutch', 'English', 'Estonian', 'Filipino', 'Finnish', 'French', 'Galician', 'Georgian', 'German', 'Greek', 'Hebrew', 'Hindi', 'Hungarian', 'Icelandic', 'Indonesian', 'Irish', 'Italian', 'Japanese', 'Kazakh', 'Korean', 'Latvian', 'Lithuanian', 'Luxembourgish', 'Macedonian', 'Malay', 'Maltese', 'Norwegian', 'Persian', 'Polish', 'Portuguese', 'Punjabi', 'Romanian', 'Russian', 'Serbian', 'Slovak', 'Slovenian', 'Spanish', 'Swahili', 'Swedish', 'Tamil', 'Thai', 'Turkish', 'Ukrainian', 'Urdu', 'Vietnamese', 'Welsh'];
-// The language matching a typed name, or null
-const langOf = (text) => LANGUAGES.find((l) => l.toLowerCase() === String(text).trim().toLowerCase()) || null;
+// The flag shown with each language
+const LANG_FLAGS = { Afrikaans: '🇿🇦', Albanian: '🇦🇱', Arabic: '🇸🇦', Armenian: '🇦🇲', Basque: '🇪🇸', Belarusian: '🇧🇾', Bengali: '🇧🇩', Bosnian: '🇧🇦', Bulgarian: '🇧🇬', Catalan: '🇪🇸', Chinese: '🇨🇳', Croatian: '🇭🇷', Czech: '🇨🇿', Danish: '🇩🇰', Dutch: '🇳🇱', English: '🇬🇧', Estonian: '🇪🇪', Filipino: '🇵🇭', Finnish: '🇫🇮', French: '🇫🇷', Galician: '🇪🇸', Georgian: '🇬🇪', German: '🇩🇪', Greek: '🇬🇷', Hebrew: '🇮🇱', Hindi: '🇮🇳', Hungarian: '🇭🇺', Icelandic: '🇮🇸', Indonesian: '🇮🇩', Irish: '🇮🇪', Italian: '🇮🇹', Japanese: '🇯🇵', Kazakh: '🇰🇿', Korean: '🇰🇷', Latvian: '🇱🇻', Lithuanian: '🇱🇹', Luxembourgish: '🇱🇺', Macedonian: '🇲🇰', Malay: '🇲🇾', Maltese: '🇲🇹', Norwegian: '🇳🇴', Persian: '🇮🇷', Polish: '🇵🇱', Portuguese: '🇵🇹', Punjabi: '🇮🇳', Romanian: '🇷🇴', Russian: '🇷🇺', Serbian: '🇷🇸', Slovak: '🇸🇰', Slovenian: '🇸🇮', Spanish: '🇪🇸', Swahili: '🇰🇪', Swedish: '🇸🇪', Tamil: '🇮🇳', Thai: '🇹🇭', Turkish: '🇹🇷', Ukrainian: '🇺🇦', Urdu: '🇵🇰', Vietnamese: '🇻🇳', Welsh: '🏴󠁧󠁢󠁷󠁬󠁳󠁿' };
+// With the AI helper the instructions must be written before the set is started
+const startOff = () => AI_OK() && !String(ED.group || '').trim();
 const edRequest = () => ({ group: ED.group, language: ED.language, ...(ED.wish && ED.wish.trim() ? { wish: ED.wish.trim() } : {}) });
 const WISH_EXAMPLE = 'For example: only music categories, each with songs from a different decade';
 
@@ -4954,7 +5103,7 @@ function teamCards() {
     <div class="team ${picking ? 'picking' : ''}${S.current && S.current.step === 'reveal' && i === S.current.picker ? ' got-card' : ''}">
       <div class="tname">${esc(t.name)}</div>
       <div class="tscore">${t.score}</div>
-      <div class="tmeta"><span class="cards">${POWER_KINDS.filter((k) => t[HOLD[k]] > 0).map((k) => `<span class="held" title="${POWERS[k].name}">${t[HOLD[k]] > 1 ? `<b>${t[HOLD[k]]}</b> × ` : ''}${powerIcon(k)}</span>`).join(' ')}</span>${dots}</div>
+      <div class="tmeta"><span class="cards">${POWER_KINDS.filter((k) => t[HOLD[k]] > 0).map((k) => `<span class="held" title="${POWERS[k].name}">${t[HOLD[k]] > 1 ? `<b>${t[HOLD[k]]}</b> × ` : ''}${powerIcon(k)}</span>`).join(' ')}</span>${dots && POWER_KINDS.some((k) => t[HOLD[k]] > 0) ? '<span class="tmeta-sep" aria-hidden="true"></span>' : ''}${dots}</div>
     </div>`;
   }).join('');
 }
@@ -4975,7 +5124,7 @@ function renderBoard() {
         <span class="board-menu-at">
           <button class="btn board-burger" data-act="menu" title="Menu" aria-label="Menu">${BURGER_ICON}</button>
           ${MENU ? `<div class="settings-menu board-menu">
-            <button class="btn" data-act="game-settings">⏱ Change answer time</button>
+            <button class="btn" data-act="game-settings">⏱ Answer time</button>
             <button class="btn" data-act="theme-open">🎨 Themes</button>
             <button class="btn menu-group" data-act="exit-game">🚪 Exit game</button>
           </div>` : ''}
@@ -5117,7 +5266,7 @@ function renderOverlay() {
       <div class="timer-wrap">
         <div class="timer" id="timer"><div class="timer-ring" id="ring"></div><div class="timer-num" id="tnum">${S.timer}</div></div>
         <div class="timer-label" id="tlabel"></div>
-        <div class="row timer-ctrl${timerStarted() ? "" : " hidden"}" id="tctrl">
+        <div class="row timer-ctrl${timerStarted() ? "" : " idle"}" id="tctrl">
           <button class="btn" id="ttoggle" data-act="t-toggle">⏸ Pause</button>
           <button class="btn" data-act="t-add">+10 s</button>
           <button class="btn" data-act="t-restart">↺ Restart</button>
@@ -5243,15 +5392,6 @@ function beginQuestion() {
   else startQuestionTimer();
 }
 
-function cancelQuestion() {
-  const cur = S.current; if (!cur) return;
-  const found = foundOf(cur);
-  if (found) { const t = S.teams[cur.picker], key = HOLD[found]; t[key] = Math.max(0, (t[key] || 0) - 1); }
-  S.current = null;
-  timerStop(); stopClip();
-  save(); render();
-}
-
 function finishQuestion() {
   const cur = S.current; if (!cur) return;
   const [, r] = parseId(cur.id);
@@ -5316,9 +5456,9 @@ const timerStarted = () => !!S.current && !!S.current.timerStarted;
 
 function questionActions(cur) {
   if (!cur.timerStarted) {
-    return `<span class="row"><button class="btn" data-act="cancel">← Back to board</button><button class="btn" data-act="show-a">Skip to answer</button></span><span></span><button class="btn primary big" data-act="t-start">Start timer ▶</button>`;
+    return `<span class="row"><button class="btn" data-act="show-a">Skip to answer</button></span><span></span><button class="btn primary big" data-act="t-start">Start timer ▶</button>`;
   }
-  return `<span class="row"><button class="btn" data-act="cancel">← Back to board</button></span><span></span><button class="btn primary big" data-act="show-a">Show answer ▶</button>`;
+  return `<span class="row"></span><span></span><button class="btn primary big" data-act="show-a">Show answer ▶</button>`;
 }
 
 // Show answer ignores clicks until this time
@@ -5353,7 +5493,12 @@ const handlers = {
     useGameCats(); shufflePowerups(); save(); render();
   },
   // Empty → second guess → Piggy-back → Double points → empty, skipping kinds that are all placed
-  'pu-cell'(b) { PU_PICK = PU_PICK === b.dataset.id ? null : b.dataset.id; render(); },
+  // A square with a power-up loses it; an empty one opens the menu to choose one
+  'pu-cell'(b) {
+    const id = b.dataset.id;
+    if (S.squares[id]) { delete S.squares[id]; PU_PICK = null; save(); render(); return; }
+    PU_PICK = PU_PICK === id ? null : id; render();
+  },
   'pu-set'(b) {
     const id = b.dataset.id, kind = b.dataset.kind;
     if (kind && S.squares[id] !== kind && placed(kind) >= POWERS[kind].count) return;
@@ -5456,7 +5601,8 @@ const handlers = {
     if (await leaveEditor()) openSets();
   },
   'ed-mode'(b) { ED.mode = b.dataset.mode; render(); },
-  'ed-sur-way'(b) { ED.surWay = b.dataset.way === 'types' ? 'types' : 'random'; render(); },
+  'ed-sur-count'(b) { ED.catCount = Math.min(SET_CAT_MAX, Math.max(SET_CAT_MIN, surCount() + +b.dataset.d)); render(); },
+  'ed-sur-way'(b) { ED.surWay = b.dataset.way === 'random' ? 'random' : 'types'; render(); },
   'ed-sur-n'(b) {
     const n = surCounts(), v = b.dataset.type, k = (n[v] || 0) + +b.dataset.d;
     if (k < 0 || (+b.dataset.d > 0 && (surTotal() >= SET_CAT_MAX || (v === 'ballpark' && k > 1)))) return;
@@ -5501,16 +5647,19 @@ const handlers = {
     if (ED === ed) render();
   },
   'ed-start'() {
-    // With the Jeopardy file the step opens on its tab, which loads there
+    if (startOff()) return;
+    // With the Jeopardy file the step opens on the Ideas tab, which loads there, with From Jeopardy next to it
     if (!AI_OK() || (JEO_OK && ED.mode !== 'surprise')) {
-      if (AI_OK()) Object.assign(ED, { ideas: [], chosen: [], ctab: 'jeo', jeo: null, aiTab: null });
+      if (AI_OK()) Object.assign(ED, { ideas: [], chosen: [], ctab: 'ai', jeo: null, aiTab: null });
       Object.assign(ED, { mode: 'together', step: 'cats', error: '', slotEdit: false });
       render(); fillCatTab(); return;
     }
     if (ED.mode === 'surprise') {
       return edBusy('The AI helper is writing your surprise quiz… this takes a few minutes, longer with image categories', async () => {
-        const types = ED.surWay === 'types' ? Object.entries(surCounts()).flatMap(([v, k]) => Array(k).fill(v)) : null;
-        const result = await api('POST', 'ai/surprise', { ...edRequest(), count: +(ED.catCount || 6), ...(types ? { types } : {}) });
+        const types = surTypesOn() ? Object.entries(surCounts()).flatMap(([v, k]) => Array(k).fill(v)) : null;
+        // A typed name is used; without one the AI helper names the set
+        const name = (ED.name || '').trim();
+        const result = await api('POST', 'ai/surprise', { ...edRequest(), count: surCount(), ...(types ? { types } : {}), ...(name ? { name } : {}) });
         ED.result = result; ED.step = 'surprise-done';
       });
     }
@@ -5543,6 +5692,7 @@ const handlers = {
     });
   },
   // Adds a category the host typed and chooses it
+  'ed-own-close'() { ED.slotEdit = false; ED.own = ''; ED.ownType = ''; render(); },
   'ed-own-add'() {
     const input = document.querySelector('[data-ed="own"]'), name = (input ? input.value : ED.own || '').trim();
     if (!name) return;
@@ -5783,32 +5933,52 @@ const handlers = {
     if (src) PIC_SEEN[src] = true;
     keepEditor(); render();
   },
-  'pic-web-search'() { const p = ED.panel; if (!String(webPicTerm(p)).trim()) return; p.webList = []; panelWebSearch(p, false); },
+  'pic-web-search'() { const p = ED.panel; if (!String(webPicTerm(p)).trim()) return; p.webList = []; p.pop = null; if (HELPER) p.webOn = true; panelWebSearch(p, false); },
+  'pic-web-off'() { const p = ED.panel; p.webOn = false; render(); },
+  'pic-fav'(b) {
+    const q = ED.cats[ED.panel.c].qs[ED.panel.r], u = b.dataset.url, favs = q.imgsFav || [];
+    q.imgsFav = favs.includes(u) ? favs.filter((x) => x !== u) : [...favs, u];
+    if (!q.imgsFav.length) delete q.imgsFav;
+    keepEditor(); picRender();
+  },
+  'pic-clear'() {
+    const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r];
+    clearPics(q, !HELPER || p.webOn ? (p.webList || []).map((x) => x.url) : picList(cat, q, p.src) || []);
+    keepEditor(); picRender();
+  },
+  // Opens or closes the box to paste a link or to search with the host's words
+  'pic-pop'(b) {
+    const p = ED.panel, pop = b.dataset.pop || null;
+    p.pop = p.pop === pop ? null : pop; render();
+    if (p.pop) { const box = document.querySelector('.pic-pop input'); if (box) { box.focus(); box.select(); } }
+  },
   'pic-web-more'() { panelWebSearch(ED.panel, true); },
   'pic-web-pick'(b) {
     const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r], x = (p.webList || [])[+b.dataset.i];
-    if (x) { choosePicture(cat, q, x.url); p.linkError = ''; p.cropError = ''; }
+    if (x) {
+      choosePicture(cat, q, x.url); unhidePic(q, x.url); p.linkError = ''; p.cropError = '';
+      // With the helper the chosen image joins the found images, so it stays there once the search is closed
+      if (HELPER) setPicList(cat, q, p.src, [x.url, ...(picList(cat, q, p.src) || []).filter((u) => u !== x.url)]);
+      keepEditor();
+    }
     render();
   },
   'pic-web-hide'(b) {
     const p = ED.panel, q = ED.cats[p.c].qs[p.r], x = (p.webList || [])[+b.dataset.i];
-    if (x) { q.imgsHidden = [...new Set([...(q.imgsHidden || []), x.url])]; keepEditor(); }
+    if (x) { q.imgsHidden = [...new Set([...(q.imgsHidden || []), x.url])]; if (q.imgsFav) q.imgsFav = q.imgsFav.filter((v) => v !== x.url); keepEditor(); }
     picRender();
   },
   'pic-hide'(b) {
     const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r], u = picList(cat, q, p.src)[+b.dataset.i];
-    if (u) { q.imgsHidden = [...new Set([...(q.imgsHidden || []), u])]; keepEditor(); }
+    if (u) { q.imgsHidden = [...new Set([...(q.imgsHidden || []), u])]; if (q.imgsFav) q.imgsFav = q.imgsFav.filter((v) => v !== u); keepEditor(); }
     picRender();
   },
-  'pic-unhide'() {
-    const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r], list = picList(cat, q, p.src) || [];
-    q.imgsHidden = (q.imgsHidden || []).filter((u) => !list.includes(u));
-    if (!q.imgsHidden.length) delete q.imgsHidden;
-    keepEditor(); picRender();
-  },
+  'pic-unhide'() { const p = ED.panel; p.showHidden = !p.showHidden; picRender(); },
+  'pic-restore'(b) { unhidePic(ED.cats[ED.panel.c].qs[ED.panel.r], b.dataset.url); keepEditor(); picRender(); },
   'pic-pick'(b) {
     const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r];
-    choosePicture(cat, q, picList(cat, q, p.src)[+b.dataset.i]); p.linkError = ''; p.cropError = ''; render();
+    const u = picList(cat, q, p.src)[+b.dataset.i];
+    choosePicture(cat, q, u); unhidePic(q, u); p.linkError = ''; p.cropError = ''; render();
   },
   // The AI helper chooses the zoom crop again
   'pic-autocrop'() {
@@ -5826,9 +5996,12 @@ const handlers = {
     keepEditor(); picRender();
   },
   'pic-local'() { picFileInput().click(); },
-  'pic-refresh'() { const p = ED.panel, src = picSource(ED.cats[p.c], p.src); p.tries = { ...(p.tries || {}), [src]: 0 }; panelPictures(p, false); },
   'pic-more'() {
-    const p = ED.panel, cat = ED.cats[p.c], src = picSource(cat, p.src), more = !!(picList(cat, cat.qs[p.r], p.src) || []).length;
+    const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r], src = picSource(cat, p.src);
+    // A changed answer or details searches again with them, else more of the same
+    const changed = picTerm(cat, panelLook(p, q), src) !== ((p.foundFor || {})[src] || picTerm(cat, q, src));
+    if (changed) { p.tries = { ...(p.tries || {}), [src]: 0 }; panelPictures(p, false); return; }
+    const more = !!(picList(cat, q, p.src) || []).length;
     // Counts the presses, so the search can fall back to the answer alone
     if (more) p.tries = { ...(p.tries || {}), [src]: ((p.tries || {})[src] || 0) + 1 };
     panelPictures(p, more);
@@ -5854,7 +6027,7 @@ const handlers = {
     }
     if (!ED || ED.panel !== p || ED.cats[p.c].qs[p.r] !== q) return;
     if (!ok) p.linkError = why || "That link isn't an image.";
-    else { choosePicture(cat, q, url); setPicList(cat, q, p.src, [url, ...(picList(cat, q, p.src) || []).filter((u) => u !== url)]); p.link = ''; }
+    else { choosePicture(cat, q, url); setPicList(cat, q, p.src, [url, ...(picList(cat, q, p.src) || []).filter((u) => u !== url)]); p.link = ''; p.pop = null; }
     keepEditor(); picRender();
   },
   // The question's text; the pictures stay, and a changed answer marks the chosen one to check
@@ -5863,7 +6036,7 @@ const handlers = {
     if (!a) { ED.error = `An image question needs its ${(PICTURE_FIELDS[cat.type] || ['answer'])[0].toLowerCase()}.`; panelRefused('a'); return; }
     const q = { ...(text ? { q: text } : {}), a, ...(h && hasDetails(cat) ? { h } : {}) };
     const changed = a.toLowerCase() !== String(old.a || '').trim().toLowerCase();
-    Object.assign(q, { ...(old.img ? { img: changed ? { ...old.img, checked: false } : old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}), ...(old.imgsBy ? { imgsBy: old.imgsBy } : {}), ...(old.imgsHidden ? { imgsHidden: old.imgsHidden } : {}) });
+    Object.assign(q, { ...(old.img ? { img: changed ? { ...old.img, checked: false } : old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}), ...(old.imgsBy ? { imgsBy: old.imgsBy } : {}), ...(old.imgsHidden ? { imgsHidden: old.imgsHidden } : {}), ...(old.imgsFav ? { imgsFav: old.imgsFav } : {}) });
     cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
   },
   // Asks again for the pictures of a question or suggestion that got none
@@ -5977,11 +6150,6 @@ const handlers = {
   // Question sets
   'sets-open'() { openSets(); },
   // Team and player pickers
-  'pick-lang'(b) {
-    ED.language = b.dataset.langName; keepEditor();
-    const f = document.querySelector('[data-lang]');
-    if (f) { f.value = ED.language; hideSuggest(f); }
-  },
   'pick-team'(b) {
     const slot = S.teams[+b.dataset.i], team = SAVE.teams.find((t) => t.id === b.dataset.id);
     if (!team) return;
@@ -6247,7 +6415,6 @@ const handlers = {
   results() { S.phase = 'end'; save(); render(); sound.fanfare(); },
   'to-board'() { S.phase = 'board'; save(); render(); },
   // Question flow
-  cancel() { cancelQuestion(); },
   'show-q'() {
     S.current.step = 'question'; save(); render();
     beginQuestion();
@@ -6336,6 +6503,10 @@ document.addEventListener('click', (e) => {
   if (MENU && (!b || (b.dataset.act !== 'menu' && b.dataset.act !== 'menu-settings'))) { MENU = false; MENU_SETTINGS = false; if (!b || b.disabled) render(); }
   // A click outside a square's power-up menu closes it
   if (PU_PICK && !e.target.closest('.pu-pick') && !(b && b.dataset.act === 'pu-cell')) { PU_PICK = null; if (!b || b.disabled) render(); }
+  // A click outside the new category's box, or its type menu, closes it
+  if (ED && ED.slotEdit && ED.step === 'cats' && !e.target.closest('.slot-pop, .type-menu') && !(b && ['ed-slot-new', 'ed-own-add', 'type-pick', 'type-menu'].includes(b.dataset.act))) { ED.slotEdit = false; if (!b || b.disabled) render(); }
+  // A click outside the picture panel's small box closes it
+  if (ED && ED.panel && ED.panel.pop && !e.target.closest('.pic-pop') && !(b && b.dataset.act === 'pic-pop')) { ED.panel.pop = null; if (!b || b.disabled) render(); }
   // A click outside the type menu closes it
   const typeMenuOff = ED && ED.typeMenu && !e.target.closest('.type-menu') && !(b && b.dataset.act === 'type-menu');
   if (typeMenuOff) { ED.typeMenu = null; if (!b || b.disabled) { const m = $('.type-menu'); if (m) m.remove(); } }
@@ -6364,9 +6535,7 @@ document.addEventListener('click', (e) => {
 });
 
 // Pickers: suggestions open on focus, close on blur, Enter takes the first one
-document.addEventListener('focusin', (e) => { const t = e.target; if (t.dataset && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined || t.dataset.lang !== undefined)) showSuggest(t); });
-// Leaving the language box keeps the language typed when it is one, else the one chosen before
-document.addEventListener('focusout', (e) => { const t = e.target; if (t.dataset && t.dataset.lang !== undefined && ED) { const l = langOf(t.value); if (l && l !== ED.language) { ED.language = l; keepEditor(); } t.value = ED.language; hideSuggest(t); } });
+document.addEventListener('focusin', (e) => { const t = e.target; if (t.dataset && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined)) showSuggest(t); });
 // Double-clicking an element with data-dbl runs its handler
 document.addEventListener('dblclick', (e) => { const d = e.target.closest('[data-dbl]'); if (d && handlers[d.dataset.dbl]) handlers[d.dataset.dbl](d); });
 // Leaving the quiz name field saves it
@@ -6380,8 +6549,8 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && ED && ED.copy) { e.preventDefault(); ED.copy = null; render(); return; }
   if (!t.dataset) return;
   if (t.dataset.edName !== undefined && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); handlers[e.key === 'Enter' ? 'ed-name-save' : 'ed-name'](); return; }
-  if (e.key === 'Escape' && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined || t.dataset.lang !== undefined)) hideSuggest(t);
-  if (e.key === 'Escape' && t.dataset.ed === 'own') { e.preventDefault(); ED.slotEdit = false; ED.own = ''; ED.ownType = ''; render(); return; }
+  if (e.key === 'Escape' && (t.dataset.team !== undefined || t.dataset.playerFor !== undefined)) hideSuggest(t);
+  if (e.key === 'Escape' && t.dataset.ed === 'own') { e.preventDefault(); handlers['ed-own-close'](); return; }
   if (e.key === 'Escape' && t.dataset.quizName !== undefined) { e.preventDefault(); handlers['name-close'](); return; }
   if (e.key === 'Escape' && t.dataset.rename !== undefined) { e.preventDefault(); handlers['set-rename']({ dataset: { id: '' } }); return; }
   if (e.key !== 'Enter') return;
@@ -6392,11 +6561,6 @@ document.addEventListener('keydown', (e) => {
   if (t.dataset.panel === 'link') { e.preventDefault(); handlers['pic-link'](); return; }
   if (t.dataset.panel === 'webTerm') { e.preventDefault(); handlers['pic-web-search'](); return; }
   if (t.dataset.tmdbKey !== undefined) { e.preventDefault(); handlers['tmdb-save'](); return; }
-  if (t.dataset.lang !== undefined) {
-    const first = SUGGEST && SUGGEST.owner === t && SUGGEST.classList.contains('open') && SUGGEST.querySelector('.sg');
-    e.preventDefault(); if (first && langOf(t.value) !== ED.language) first.click(); t.blur();
-    return;
-  }
   if (t.dataset.playerFor !== undefined || t.dataset.team !== undefined) {
     const first = SUGGEST && SUGGEST.owner === t && SUGGEST.classList.contains('open') && SUGGEST.querySelector('.sg');
     if (first) { e.preventDefault(); first.click(); } else if (t.dataset.team !== undefined) t.blur();
@@ -6447,7 +6611,7 @@ document.addEventListener('input', (e) => {
     const chip = document.querySelector(`[data-act="first"][data-i="${t.dataset.team}"]`);
     if (chip) chip.textContent = t.value || `Team ${+t.dataset.team + 1}`;
     save();
-  } else if (t.dataset.playerFor !== undefined || t.dataset.lang !== undefined) {
+  } else if (t.dataset.playerFor !== undefined) {
     showSuggest(t);
   } else if (t.dataset.steer !== undefined && ED) {
     const st = suggState(ED.tab || 0), sb = document.querySelector('[data-act="bt-steer"]');
@@ -6455,6 +6619,11 @@ document.addEventListener('input', (e) => {
     if (sb) sb.innerHTML = `${AI_ICON}${steerLabel(st)}`;
   } else if (t.dataset.ed !== undefined && ED) {
     ED[t.dataset.ed] = t.type === 'checkbox' ? t.checked : t.value;
+    // The language box shows the chosen language's flag
+    const flag = t.dataset.ed === 'language' && t.closest('.lang-flag');
+    if (flag) { flag.querySelector('.lang-flag-icon').textContent = LANG_FLAGS[t.value] || '🌐'; flag.title = t.value; }
+    const go = t.dataset.ed === 'group' && ED.step === 'mode' && document.querySelector('[data-act="ed-start"]');
+    if (go && !(ED.mode === 'surprise' && surTypesOn() && surTotal() < SET_CAT_MIN)) { go.disabled = startOff(); go.title = startOff() ? 'Write the instructions first' : ''; }
     const sb = t.dataset.ed === 'wish' && document.querySelector('[data-act="ed-suggest"]');
     if (sb) sb.innerHTML = `${AI_ICON}${suggestLabel()}`;
   } else if (t.dataset.quizName !== undefined && NAME) {
@@ -6541,7 +6710,7 @@ function cleanFound(q) {
   const links = (v) => Array.isArray(v) ? [...new Set(v.filter((u) => typeof u === 'string' && /^https?:\/\//.test(u)))].slice(0, 60) : [];
   const by = q.imgsBy && typeof q.imgsBy === 'object' ? Object.fromEntries(Object.entries(q.imgsBy).filter(([k, v]) => ['msdb', 'tmdb', 'web'].includes(k) && links(v).length).map(([k, v]) => [k, links(v)])) : {};
   return { ...(links(q.imgs).length ? { imgs: links(q.imgs), ...(['msdb', 'tmdb', 'web'].includes(q.imgsFrom) ? { imgsFrom: q.imgsFrom } : {}) } : {}), ...(Object.keys(by).length ? { imgsBy: by } : {}),
-    ...(links(q.imgsHidden).length ? { imgsHidden: links(q.imgsHidden) } : {}) };
+    ...(links(q.imgsHidden).length ? { imgsHidden: links(q.imgsHidden) } : {}), ...(links(q.imgsFav).length ? { imgsFav: links(q.imgsFav) } : {}) };
 }
 function cleanSet(data, found = true) {
   const cats = data.categories.map(songCat).map((cat) => ({
@@ -6805,7 +6974,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
       const shift = align === 'center' ? (width - used) / 2 : 0;
       for (const r of line) {
         const left = x + shift + r.x, base = top + h - r.size * 0.27;
-        if (r.coin) { coin(r.text, left + r.size * 0.68, base - r.size * 0.36, r.size * 0.64); continue; }
+        if (r.coin) { coin(r.text, left + r.size * 0.68, base - r.size * 0.36, r.size * 0.64, r.kind); continue; }
         // A chip run sits in a filled pill
         if (r.chip) { rect(left, base - r.size * 0.95, r.w, r.size * 1.25, { fill: r.chip, radius: r.size * 0.62 }); }
         ctx.font = fontOf(r); ctx.fillStyle = r.chip ? white : r.color; ctx.fillText(r.text, left + (r.chip ? r.size * 0.4 : 0), base);
@@ -6819,22 +6988,53 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
   };
-  // A gold coin with the text engraved on it, like the ×2 power-up in the game
-  const coin = (label, cx, cy, radius) => {
+  // A picture filled with one colour, as if cut into the coin: draw(g) paints it on a canvas of side s centred on (s/2, s/2)
+  const engraved = (draw, cx, cy, s, color) => {
+    const m = ctx.getTransform().a || 1, c = document.createElement('canvas');
+    c.width = c.height = Math.ceil(s * m);
+    const g = c.getContext('2d'); g.scale(m, m); draw(g);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, s, s);
+    ctx.drawImage(c, cx - s / 2, cy - s / 2, s, s);
+  };
+  // The two cards of Second guess, as in CARDS_SVG
+  const cards = (g, s) => {
+    const u = s / 24, card = (x, y, deg, ox, oy) => { g.save(); g.translate(ox * u, oy * u); g.rotate(deg * Math.PI / 180); g.translate(-ox * u, -oy * u); g.beginPath(); g.roundRect(x * u, y * u, 10.4 * u, 14.6 * u, 1.8 * u); g.restore(); };
+    card(2.6, 4.2, -14, 7.8, 11.5); g.fill();
+    card(10, 5, 11, 15.2, 12.3); g.globalCompositeOperation = 'destination-out'; g.lineWidth = 1.5 * u; g.stroke(); g.globalCompositeOperation = 'source-over'; g.fill();
+    g.save(); g.translate(15.2 * u, 12.3 * u); g.rotate(11 * Math.PI / 180); g.beginPath(); g.moveTo(0, -3.1 * u); g.lineTo(2.3 * u, 0); g.lineTo(0, 3.1 * u); g.lineTo(-2.3 * u, 0); g.closePath();
+    g.globalCompositeOperation = 'destination-out'; g.fill(); g.restore(); g.globalCompositeOperation = 'source-over';
+  };
+  // A gold coin with ×2 or the power-up's icon engraved on it, like the power-ups in the game
+  const coin = (label, cx, cy, radius, kind = 'double') => {
     const g = ctx.createRadialGradient(cx - radius * 0.35, cy - radius * 0.45, radius * 0.1, cx, cy, radius);
     g.addColorStop(0, '#fff3c4'); g.addColorStop(0.32, '#ffd463'); g.addColorStop(0.7, '#eaab1f'); g.addColorStop(1, '#b97a0c');
     ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
     ctx.lineWidth = radius * 0.1; ctx.strokeStyle = '#c98c11'; ctx.stroke();
     ctx.beginPath(); ctx.arc(cx, cy, radius * 0.84, 0, Math.PI * 2); ctx.lineWidth = radius * 0.06; ctx.strokeStyle = '#ffe08c'; ctx.stroke();
+    if (kind !== 'double') {
+      if (kind === 'guess') {
+        const s = radius * 1.45, pic = (g) => cards(g, s);
+        engraved(pic, cx, cy + radius * 0.08, s, 'rgba(255,244,200,0.8)');
+        engraved(pic, cx, cy, s, '#573400');
+        return;
+      }
+      // A picture in its own colours, sunk into the coin: a dark edge above and a light one below
+      const t = radius * 1.3, small = (g) => { g.font = `${t * 0.62}px ${RULES_FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, t / 2, t / 2); };
+      engraved(small, cx, cy - radius * 0.07, t, 'rgba(87,52,0,0.75)');
+      engraved(small, cx, cy + radius * 0.08, t, 'rgba(255,244,200,0.9)');
+      const m = ctx.getTransform().a || 1, c = document.createElement('canvas');
+      c.width = c.height = Math.ceil(t * m);
+      const g = c.getContext('2d'); g.scale(m, m); small(g);
+      ctx.drawImage(c, cx - t / 2, cy - t / 2, t, t);
+      return;
+    }
     ctx.font = `800 ${radius * 0.95}px ${RULES_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(255,244,200,0.8)'; ctx.fillText(label, cx, cy + radius * 0.08);
     ctx.fillStyle = '#573400'; ctx.fillText(label, cx, cy);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   };
-  // A power-up's icon and name; the ×2 of Double points is a coin
-  const power = (kind, style = 'reg', suffix = '') => kind === 'double'
-    ? [{ ...R(POWERS.double.icon, 'bold'), coin: true }, R(` ${POWERS.double.name}${suffix}`, style)]
-    : [R(`${powerText(kind)}${suffix}`, style)];
+  // A power-up's coin and name
+  const power = (kind, style = 'reg', suffix = '') => [{ ...R(POWERS[kind].icon, 'bold'), coin: true, kind }, R(` ${POWERS[kind].name}${suffix}`, style)];
   const heading = (t, y, color = navy) => { rect(M, y + 2, 4, 16, { fill: color, radius: 1.5 }); return y + text([R(t, 'bold', 14.5, color)], M + 12, y, CW - 12) + 3; };
   const bullets = (items, y, dot = gold) => {
     for (const runs of items) {
@@ -7080,21 +7280,73 @@ function pdfDoc(title, k = 1, scale = 3) {
 // Team colours that print well on white
 const PRINT_COLORS = ['#c79300', '#1f6fb5', '#d62f2f', '#2e9e44', '#7c3aed'];
 
-// Statistics for players and teams, and the list of games, as a PDF
+// Statistics for players and teams as a PDF, laid out like the statistics page: summary tiles, then a ranked list of each
 async function statsPdf() {
-  const st = computeStats(), pct = (a, b) => b ? `${Math.round((a / b) * 100)}%` : '–';
-  const title = `${QUIZ_NAME} – Statistics`, doc = pdfDoc(title);
-  doc.text(QUIZ_NAME, doc.M, doc.y, { bold: true, size: 22 }); doc.y += 28;
-  doc.text(`Statistics · ${count(SAVE.games.length, 'game')} · ${localStamp().slice(0, 10)}`, doc.M, doc.y, { size: 11, color: doc.grey }); doc.y += 22;
-  const n = (t) => [{ text: String(t) }];
-  const statCols = (first) => [{ label: first, w: 155 }, ...['Games', 'Wins', 'Win %', 'Points', 'Best', 'Right', `${PU_ICON} Found`, `${PU_ICON} Played`].map((label) => ({ label, w: (doc.CW - 155) / 8, align: 'right' }))];
-  const statRows = (rows) => rows.map((r) => [[{ text: r.name, bold: true }], n(r.games), n(r.wins), n(pct(r.wins, r.games)), n(r.points), n(r.best), n(pct(r.right, r.asked)), n(r.found), n(r.used)]);
-  for (const [label, rows, first] of [['Players', st.players, 'Player'], ['Teams', st.teams, 'Team']]) {
+  const st = computeStats(), pct = (a, b) => b ? Math.round((a / b) * 100) : null;
+  const title = `${QUIZ_NAME} – Statistics`, doc = pdfDoc(title), M = doc.M, CW = doc.CW;
+  const gold = '#c79300', green = '#2e9e44', soft = '#f5f5f7', edge = '#e3e3e8';
+  const box = (x, y, w, h, r, fill, stroke) => {
+    const ctx = doc.ctx; ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 0.8; ctx.stroke(); }
+  };
+  const fit = (t, w, o) => { let out = String(t); while (out.length > 1 && doc.width(out, o) > w) out = out.slice(0, -2) + '…'; return out; };
+  doc.text(QUIZ_NAME, M, doc.y, { bold: true, size: 22 }); doc.y += 28;
+  doc.text(`Player statistics · ${localStamp().slice(0, 10)}`, M, doc.y, { size: 11, color: doc.grey }); doc.y += 24;
+
+  // The four tiles of the page
+  const games = SAVE.games, asked = games.reduce((n, g) => n + g.questions.length, 0), found = games.reduce((n, g) => n + g.questions.filter((q) => foundOf(q)).length, 0);
+  const best = games.flatMap((g) => g.teams).reduce((b, t) => !b || t.score > b.score ? t : b, null);
+  const tiles = [['🎮', games.length, games.length === 1 ? 'game played' : 'games played'], ['❓', asked, 'questions asked'], [PU_ICON, found, 'power-ups found'], ['🏅', best ? best.score : '–', best ? `best score · ${best.name}` : 'best score']];
+  const gap = 10, tw = (CW - gap * 3) / 4, th = 50;
+  tiles.forEach(([icon, n, label], i) => {
+    const x = M + i * (tw + gap), y = doc.y;
+    box(x, y, tw, th, 10, soft, edge);
+    box(x + 10, y + 11, 28, 28, 8, '#fff2cc');
+    doc.text(icon, x + 24, y + 17, { size: 13, align: 'center' });
+    doc.text(String(n), x + 46, y + 10, { bold: true, size: 16, color: gold });
+    doc.text(fit(label, tw - 52, { size: 7.5 }), x + 46, y + 31, { size: 7.5, color: doc.grey });
+  });
+  doc.y += th + 14;
+
+  // Column edges of the ranked list: rank, who, win rate, points, best, right, power-ups
+  const cols = [26, 150, 112, 50, 46, 46], xs = cols.reduce((a, w) => [...a, a[a.length - 1] + w], [M + 6]);
+  const rowH = 34, medal = ['🥇', '🥈', '🥉'];
+  const head = (who) => {
+    [['', 0], [who, 1], ['Win rate', 2], ['Points', 3], ['Best', 4], ['Right', 5], [`${PU_ICON} Found · played`, 6]].forEach(([t, i]) => {
+      const right = i >= 3, x = i === 6 ? M + CW - 8 : right ? xs[i + 1] - 4 : xs[i];
+      doc.text(t.toUpperCase(), x, doc.y, { bold: true, size: 6.5, color: doc.grey, align: right ? 'right' : 'left' });
+    });
+    doc.y += 13;
+  };
+  for (const [label, rows, who] of [['Players', st.players, 'Player'], ['Teams', st.teams, 'Team']]) {
     doc.heading(label);
-    if (rows.length) doc.table(statCols(first), statRows(rows));
-    else { doc.text('No games played yet.', doc.M, doc.y, { color: doc.grey }); doc.y += 20; }
+    if (!rows.length) { doc.text(games.length ? `No saved ${who === 'Team' ? 'teams' : 'players'} in the games yet.` : 'No games played yet.', M, doc.y, { color: doc.grey }); doc.y += 22; continue; }
+    head(who);
+    rows.forEach((r, i) => {
+      if (doc.room(rowH + 5)) head(who);
+      const y = doc.y, mid = y + rowH / 2, win = pct(r.wins, r.games), right = pct(r.right, r.asked);
+      box(M, y, CW, rowH, 9, i === 0 ? '#fff6dc' : i < 3 ? '#f1f1f4' : '#fafafa', i === 0 ? '#f0c95a' : null);
+      if (medal[i]) doc.text(medal[i], xs[0] + 10, mid - 7, { size: 12, align: 'center' });
+      else doc.text(String(i + 1), xs[0] + 10, mid - 5, { bold: true, size: 9.5, color: doc.grey, align: 'center' });
+      // The initial in a circle, gold for the leader
+      const ctx = doc.ctx, cx = xs[1] + 11;
+      ctx.beginPath(); ctx.arc(cx, mid, 11, 0, Math.PI * 2); ctx.fillStyle = i === 0 ? '#f2b705' : '#e6e6eb'; ctx.fill();
+      doc.text(([...r.name.trim()][0] || '?').toUpperCase(), cx, mid - 5.5, { bold: true, size: 10, color: i === 0 ? '#3a2a00' : doc.ink, align: 'center' });
+      doc.text(fit(r.name, cols[1] - 34, { bold: true, size: 9.5 }), xs[1] + 28, y + 7, { bold: true, size: 9.5 });
+      doc.text(`${r.games} ${r.games === 1 ? 'game' : 'games'} · ${r.wins} ${r.wins === 1 ? 'win' : 'wins'}`, xs[1] + 28, y + 20, { size: 7, color: doc.grey });
+      // Win rate as a bar and a number
+      const bw = cols[2] - 40, bx = xs[2];
+      box(bx, mid - 2.5, bw, 5, 2.5, '#e6e6eb');
+      if (win) box(bx, mid - 2.5, Math.max(5, bw * win / 100), 5, 2.5, green);
+      doc.text(win == null ? '–' : `${win}%`, xs[3] - 4, mid - 5, { bold: true, size: 9, align: 'right' });
+      [[r.points, 3], [Number.isFinite(r.best) ? r.best : '–', 4], [right == null ? '–' : `${right}%`, 5]].forEach(([t, c]) => doc.text(String(t), xs[c + 1] - 4, mid - 5, { bold: true, size: 9, align: 'right' }));
+      doc.text(`${r.found} · ${r.used}`, M + CW - 8, mid - 5, { bold: true, size: 9, align: 'right' });
+      doc.y += rowH + 5;
+    });
+    doc.y += 8;
   }
-  doc.text(`${PU_ICON} Found and ${PU_ICON} Played count power-ups.`, doc.M, doc.y - 4, { size: 8, color: doc.grey });
+  doc.text(`${PU_ICON} Found · played counts power-ups: found on the board, and played on a question.`, M, doc.y, { size: 7.5, color: doc.grey });
   return doc.pdf();
 }
 
@@ -7347,12 +7599,7 @@ function showSuggest(input) {
   box.owner = input;
   const q = input.value.trim().toLowerCase();
   let items = [];
-  if (input.dataset.lang !== undefined) {
-    // The whole list while the box shows the chosen language, else the ones matching what is typed, those starting with it first
-    const all = !q || langOf(q) === ED.language, starts = LANGUAGES.filter((l) => l.toLowerCase().startsWith(q));
-    const list = all ? LANGUAGES : [...starts, ...LANGUAGES.filter((l) => !starts.includes(l) && l.toLowerCase().includes(q))];
-    items = list.map((l) => `<button class="sg${l === ED.language ? ' on' : ''}" data-act="pick-lang" data-lang-name="${esc(l)}"><b>${esc(l)}</b></button>`);
-  } else if (input.dataset.team !== undefined) {
+  if (input.dataset.team !== undefined) {
     const i = +input.dataset.team, taken = S.teams.map((t, k) => k !== i && t.teamId).filter(Boolean);
     items = SAVE.teams.filter((t) => !taken.includes(t.id) && t.name.toLowerCase().includes(q)).slice(0, 8).map((t) =>
       `<button class="sg" data-act="pick-team" data-i="${i}" data-id="${esc(t.id)}"><b>${esc(t.name)}</b>${t.players.length ? `<small>${esc(t.players.map(playerName).join(', '))}</small>` : ''}</button>`);

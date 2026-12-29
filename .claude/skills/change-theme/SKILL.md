@@ -52,7 +52,7 @@ Every field except `name` and `css` is optional; a missing one keeps the page's 
 |---|---|
 | `css` → `:root` | `--bg1`/`--bg2` page background, `--cell1`/`--cell2` setup grid squares, `--gold` numbers and accents, `--ink` text, `--muted`, `--ok`, `--bad`, `--pu` power-up colour, `--panel` popups and the settings menu, `--panel-2` the editor side panel, `--veil` busy cover, `--veil-strong` power-up banner |
 | `css` → selectors | `.cell` board squares (a game has 3 to 8 columns, so style a column with `[data-col="0"]` to `[data-col="5"]`, which repeat after 6, never with `nth-child`), `.cat` category headers (keep the 5px `border-top`, change only its colour), `#overlay` question screen background, `@keyframes flash` time-up flash, `.top-space` gap above the board, `.setup { padding-top }` and `.settings { top }` to make room for a top decoration |
-| `icons` | `title` before the quiz name (empty for none), `winner` and `tie` on the winner screen. Power-up icons are the same in every theme (✌️ Second guess, 🐷 Piggy-back, ×2 Double points, 🎁 power-ups in general), so a theme doesn't set them |
+| `icons` | `title` before the quiz name (empty for none), `winner` and `tie` on the winner screen. Power-up icons are the same in every theme (gold coins with two cards for Second guess, 🐷 for Piggy-back and ×2 for Double points; 🎁 for power-ups in general), so a theme doesn't set them |
 | `confetti` | colours of the winner-screen confetti |
 | `sounds` | `tone(freq, start, dur, type, vol)` and `bell(freq, start, dur)` are the page's synth helpers |
 | `decorate` | `back` is a fixed layer behind the game (falling snow), `top` a fixed layer above it (the light string). Both sit outside `#app`, so clicks don't restart their animations. Style their children in `css` (`#decor-back i`, `#decor-top …`). |
@@ -67,6 +67,7 @@ Every field except `name` and `css` is optional; a missing one keeps the page's 
 - **Keep the font**: Futura, with Avenir Next filling in the letters Futura lacks, such as Greek. Only change it if the user asks. Any other font must already be installed on the computer, and must still be followed by `"Avenir Next"` in the font list so Greek question sets keep working.
 - **Never allow scrollbars.** Don't add `overflow: auto`, and don't add anything that makes the page taller or wider than the window.
 - **Keep the contrast high.** Point values, scores and answers must stand out from their backgrounds.
+- **Prefer a gradient background.** The host likes backgrounds with gradient colours. The page already fades from `--bg2` at the top to `--bg1` (a radial gradient), so pick two clearly different but related shades for them, or set your own `body { background: … fixed; }` with a richer gradient, such as two or three colours or a soft diagonal sweep. Do the same for `#overlay`, the question screen. Use a flat or near-flat background only when the theme calls for one, such as deep space, a retro arcade or a plain modern look. Keep the text contrast high across the whole gradient.
 - **Sounds:** use only public-domain melodies or simple original motifs.
 - **No network:** no web fonts, images or scripts from the internet. Use CSS, SVG and emoji.
 

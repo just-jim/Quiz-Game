@@ -1741,6 +1741,13 @@ class ClaudeTests(unittest.TestCase):
         self.assertIn("name that fits them", prompts[0])
         self.assertTrue(shapes[0].endswith('"name": "<set name, chosen last>"}'))
 
+    def test_surprise_keeps_the_hosts_name_when_given(self):
+        named = self.app.ai_surprise({"count": 3, "name": "  Cousins   Night "})
+        self.assertEqual(named["name"], "Cousins Night")
+        self.assertEqual(self.app.store.get_set(named["id"])["name"], "Cousins Night")
+        shutil.rmtree(self.dir / "question-sets" / named["id"])
+        self.assertEqual(self.app.ai_surprise({"count": 3})["name"], "Surprise Quiz")
+
     def test_chosen_types_are_shuffled_with_one_closest_wins(self):
         kinds = qs.chosen_types(["ballpark", "ballpark", "logo", ""], random.Random(1))
         self.assertEqual(sorted(map(str, kinds)), ["None", "None", "ballpark", "logo"])
@@ -1759,6 +1766,11 @@ class ClaudeTests(unittest.TestCase):
             self.assertEqual(qs.inspire_note([None, "ballpark"]), "")
         with mock.patch.object(qs, "find_ai", return_value="copilot"):
             self.assertEqual(qs.inspire_note(["figure"]), "")
+
+    def test_the_instructions_bind_every_category_and_question(self):
+        text = qs.describe_group({"group": "10 friends, only 90s music", "language": "English"})
+        self.assertIn("which every category and question must follow: 10 friends, only 90s music.", text)
+        self.assertIn("a mixed group of friends", qs.describe_group({}))
 
     def test_surprise_types_follow_the_weights_and_allow_one_closest_wins(self):
         rng = random.Random(7)
@@ -3394,6 +3406,7 @@ class FilmAnswerTests(unittest.TestCase):
         still = qs.clean_question({"a": "Jaws (1975)", "imgsBy": {"msdb": ["https://m.example/a.jpg"], "tmdb": [], "evil": ["https://x.example/b.jpg"]}}, "still")
         self.assertEqual(still["imgsBy"], {"msdb": ["https://m.example/a.jpg"]})
         self.assertEqual(qs.clean_question({"a": "X", "imgsHidden": ["https://a.example/bad.jpg", 3]}, "zoom")["imgsHidden"], ["https://a.example/bad.jpg"])
+        self.assertEqual(qs.clean_question({"a": "X", "imgsFav": ["https://a.example/good.jpg", "ftp://x", 3]}, "zoom")["imgsFav"], ["https://a.example/good.jpg"])
         self.assertNotIn("imgs", qs.clean_question({"q": "Q?", "a": "A", "imgs": ["https://a.example/1.jpg"]}, None))
         self.assertEqual(len(qs.clean_question({"a": "X", "imgs": [f"https://a.example/{i}.jpg" for i in range(99)]}, "logo")["imgs"]), qs.MAX_FOUND)
 
