@@ -1033,7 +1033,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -1116,16 +1116,24 @@ let BIG_DB = null, BIG_ERROR = '';
 const idbDone = (r) => new Promise((done, fail) => { r.onsuccess = () => done(r.result); r.onerror = () => fail(r.error); });
 const txDone = (tx) => new Promise((done, fail) => { tx.oncomplete = done; tx.onerror = tx.onabort = () => fail(tx.error); });
 const errText = (e) => e ? [e.name, e.message].filter(Boolean).join(': ') : 'unknown error';
-// Opens the database, giving up after a few seconds rather than holding the page
-function openBigDb() {
+// Opens the database at a version, or its current one, adding the store when it is missing; gives up after a few seconds rather than holding the page
+function openDbAt(version) {
   return new Promise((done, fail) => {
-    if (!window.indexedDB) { fail(new Error('this browser has no IndexedDB')); return; }
-    const open = indexedDB.open('dinnerQuiz', 1), timer = setTimeout(() => fail(new Error('IndexedDB took too long to open')), 5000);
+    const open = version ? indexedDB.open('dinnerQuiz', version) : indexedDB.open('dinnerQuiz'), timer = setTimeout(() => fail(new Error('IndexedDB took too long to open')), 5000);
     open.onupgradeneeded = () => { if (!open.result.objectStoreNames.contains('kv')) open.result.createObjectStore('kv'); };
     open.onsuccess = () => { clearTimeout(timer); done(open.result); };
     open.onerror = () => { clearTimeout(timer); fail(open.error); };
     open.onblocked = () => { clearTimeout(timer); fail(new Error('IndexedDB is blocked by another tab of the game')); };
   });
+}
+// The database with its store; one made before it had the store gets it in a newer version
+async function openBigDb() {
+  if (!window.indexedDB) throw new Error('this browser has no IndexedDB');
+  const db = await openDbAt();
+  if (db.objectStoreNames.contains('kv')) return db;
+  const next = db.version + 1;
+  db.close();
+  return openDbAt(next);
 }
 const BIG_READY = (async () => {
   try {
