@@ -1,44 +1,62 @@
 (window.QUIZ_THEMES = window.QUIZ_THEMES || {})["generic"] = {
   name: "Generic",
   css: `
-  /* Palette: Catppuccin Mocha */
+  /* Palette: Tokyo Night, a clean midnight with soft neon accents */
   :root {
-    --bg1: #11111b; --bg2: #1e1e2e;
-    --cell1: #45475a; --cell2: #313244;
-    --pine1: #45475a; --pine2: #313244;
-    --gold: #f9e2af; --gold-deep: #e5c890;
-    --ink: #cdd6f4; --muted: #a6adc8;
-    --ok: #a6e3a1; --bad: #f38ba8; --pu: #89dceb;
-    --panel: #1e1e2e; --panel-2: #181825; --veil: rgba(17,17,27,0.88); --veil-strong: rgba(17,17,27,0.94);
+    --bg1: #101118; --bg2: #1a1b26;
+    --cell1: #2b3050; --cell2: #1f2335;
+    --pine1: #2b3050; --pine2: #1f2335;
+    --gold: #e0af68; --gold-deep: #c0904d;
+    --ink: #c8d3f5; --muted: #8b93bf;
+    --ok: #9ece6a; --bad: #f7768e; --pu: #7dcfff;
+    --panel: #1b1d2b; --panel-2: #161722; --veil: rgba(16,17,24,0.88); --veil-strong: rgba(16,17,24,0.95);
   }
+  body { background: #101118; }
   /* One accent colour per column */
-  .board > [data-col="0"] { --accent: #89b4fa; --accent-soft: rgba(137,180,250,0.18); }
-  .board > [data-col="1"] { --accent: #cba6f7; --accent-soft: rgba(203,166,247,0.18); }
-  .board > [data-col="2"] { --accent: #fab387; --accent-soft: rgba(250,179,135,0.18); }
-  .board > [data-col="3"] { --accent: #a6e3a1; --accent-soft: rgba(166,227,161,0.18); }
-  .board > [data-col="4"] { --accent: #89dceb; --accent-soft: rgba(137,220,235,0.18); }
-  .board > [data-col="5"] { --accent: #f5c2e7; --accent-soft: rgba(245,194,231,0.18); }
-  /* Category headers tinted with their column colour */
+  .board > [data-col="0"] { --accent: #7aa2f7; }
+  .board > [data-col="1"] { --accent: #bb9af7; }
+  .board > [data-col="2"] { --accent: #7dcfff; }
+  .board > [data-col="3"] { --accent: #9ece6a; }
+  .board > [data-col="4"] { --accent: #ff9e64; }
+  .board > [data-col="5"] { --accent: #f7768e; }
+  /* Category headers: dark glass with the column colour on top */
   .cat {
-    background: linear-gradient(180deg, var(--accent-soft, rgba(255,255,255,0.08)), rgba(49,50,68,0.55));
-    border-top-color: var(--accent, #b4befe); color: #cdd6f4;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 6px 16px rgba(0,0,0,0.35);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent, #7aa2f7) 16%, #1f2335), #1a1b26);
+    border-top-color: var(--accent, #7aa2f7); color: #e1e7ff;
+    box-shadow: inset 0 0 0 1px rgba(200,211,245,0.06), 0 8px 20px rgba(0,0,0,0.35);
   }
-  /* Soft slate squares with a coloured base line */
+  /* Glass squares: a hairline edge, a faint lit top and the value in the column colour */
   .cell {
-    background: linear-gradient(180deg, #34364a 0%, #282a3b 100%);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--accent, #7aa2f7) 12%, transparent), transparent 55%),
+      linear-gradient(180deg, #23263a 0%, #1b1d2b 100%);
     color: var(--accent, var(--gold));
-    text-shadow: 0 2px 12px rgba(0,0,0,0.4);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), inset 0 -4px 0 var(--accent, #b4befe), 0 6px 16px rgba(0,0,0,0.35);
+    text-shadow: 0 0 22px color-mix(in srgb, var(--accent, #7aa2f7) 45%, transparent), 0 2px 0 rgba(0,0,0,0.4);
+    box-shadow: inset 0 0 0 1px rgba(200,211,245,0.08), inset 0 1px 0 rgba(255,255,255,0.06), 0 8px 20px rgba(0,0,0,0.35);
   }
-  .cell.done { box-shadow: none; }
-  #overlay { background: radial-gradient(ellipse at center, #313244, #11111b 75%); }
-  @keyframes flash { from { background: #5c2434; } to { background: #11111b; } }
-  /* Two soft colour glows behind everything */
-  #decor-back .glow { position: absolute; border-radius: 50%; filter: blur(110px); opacity: 0.2; }
+  .cell:hover:not(:disabled) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent, #7aa2f7) 60%, transparent), 0 10px 26px rgba(0,0,0,0.45); }
+  .cell.done { background: rgba(200,211,245,0.03); box-shadow: inset 0 0 0 1px rgba(200,211,245,0.04); }
+  /* Setup sections, team cards and popups as frosted panels with a hairline edge */
+  .setup section { background: rgba(31,35,53,0.62); box-shadow: inset 0 0 0 1px rgba(200,211,245,0.07), 0 12px 30px rgba(0,0,0,0.25); backdrop-filter: blur(12px); }
+  .team { background: rgba(31,35,53,0.7); border-color: rgba(200,211,245,0.07); backdrop-filter: blur(12px); }
+  .team.picking { border-color: var(--gold); background: rgba(224,175,104,0.12); }
+  .modal { border-color: rgba(200,211,245,0.1); box-shadow: 0 30px 80px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.04); }
+  .btn { border-color: rgba(200,211,245,0.14); background: rgba(200,211,245,0.07); }
+  .btn:hover:not(:disabled) { background: rgba(200,211,245,0.14); }
+  .btn.primary { background: linear-gradient(180deg, #e8bb7a, #e0af68); border-color: #e0af68; color: #1a1b26; box-shadow: 0 6px 18px rgba(224,175,104,0.25); }
+  .btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #f0c78a, #e6b874); }
+  #overlay { background: radial-gradient(ellipse at 50% 35%, #262a42, #101118 72%); }
+  @keyframes flash { from { background: #4a1f2e; } to { background: #101118; } }
+  /* Still glows and a faint dot grid behind everything */
+  #decor-back .glow { position: absolute; border-radius: 50%; filter: blur(130px); opacity: 0.22; }
+  #decor-back .dots {
+    position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(200,211,245,0.09) 1px, transparent 1.5px); background-size: 28px 28px;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 75%); mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 75%);
+  }
 `,
   icons: { title: "", winner: "🏆", tie: "🤝" },
-  confetti: ["#89b4fa", "#cba6f7", "#fab387", "#a6e3a1", "#89dceb", "#f5c2e7", "#f9e2af"],
+  confetti: ["#7aa2f7", "#bb9af7", "#7dcfff", "#9ece6a", "#ff9e64", "#f7768e", "#e0af68"],
   sounds: {
     powerup({ tone, bell }) {
       // Quick shimmer, then a rising major-seventh arpeggio
@@ -52,8 +70,9 @@
     },
   },
   decorate({ back }) {
-    // Two soft colour glows
-    back.innerHTML = '<i class="glow" style="left:-12vw;top:-18vh;width:52vw;height:52vw;background:#cba6f7"></i>'
-      + '<i class="glow" style="right:-14vw;bottom:-24vh;width:58vw;height:58vw;background:#89b4fa"></i>';
+    // Two still colour glows over a faint dot grid
+    back.innerHTML = '<i class="dots"></i>'
+      + '<i class="glow" style="left:-14vw;top:-22vh;width:54vw;height:54vw;background:#7aa2f7"></i>'
+      + '<i class="glow" style="right:-16vw;bottom:-26vh;width:58vw;height:58vw;background:#bb9af7"></i>';
   },
 };

@@ -114,6 +114,36 @@
   .ptools { display: flex; gap: 4px; }
   .padd { width: 100%; margin-bottom: 8px; }
   .stats-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+  /* Statistics: totals in tiles, then a ranked list with medals, a win-rate bar and the numbers */
+  .st-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 4px 0 16px; }
+  .st-tile { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 14px 16px; border-radius: 16px; background: linear-gradient(160deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03)); border: 1px solid rgba(255,255,255,0.08); min-width: 0; }
+  .st-tile-ico { grid-row: span 2; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: rgba(255,209,102,0.12); font-size: 22px; }
+  .st-tile b { font-size: clamp(22px, 1.6vw, 32px); font-weight: 900; color: var(--gold); line-height: 1.1; }
+  .st-tile small { color: var(--muted); font-size: clamp(12px, 0.8vw, 15px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st-tabs { display: inline-flex; align-self: flex-start; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 12px; background: rgba(0,0,0,0.25); }
+  .st-tab { padding: 0.45em 1.1em; border-radius: 9px; background: transparent; color: var(--muted); font-weight: 700; font-size: clamp(14px, 0.9vw, 18px); }
+  .st-tab:hover:not(.on) { color: var(--ink); background: rgba(255,255,255,0.06); }
+  .st-tab.on { background: var(--gold); color: #1d1600; }
+  .st-head, .st-row { display: grid; grid-template-columns: 3em minmax(10em, 2fr) minmax(9em, 1.4fr) repeat(3, minmax(4.5em, 0.7fr)) minmax(7em, 0.9fr); gap: 12px; align-items: center; }
+  .st-head { padding: 0 14px 6px; font-size: clamp(11px, 0.7vw, 14px); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .st-head > span:nth-child(n+4) { text-align: right; }
+  .st-list { display: flex; flex-direction: column; gap: 6px; }
+  .st-row { padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,0.045); border: 1px solid transparent; font-size: clamp(14px, 0.95vw, 19px); }
+  .st-row.top-1 { background: linear-gradient(90deg, rgba(255,209,102,0.16), rgba(255,255,255,0.04)); border-color: rgba(255,209,102,0.4); }
+  .st-row.top-2, .st-row.top-3 { background: linear-gradient(90deg, rgba(255,255,255,0.09), rgba(255,255,255,0.04)); }
+  .st-rank { font-size: 1.35em; text-align: center; font-weight: 900; color: var(--muted); }
+  .st-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .st-who > span { display: flex; flex-direction: column; min-width: 0; }
+  .st-who b, .st-who small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st-who small { color: var(--muted); font-size: 0.78em; }
+  .st-avatar { flex: none; width: 2.2em; height: 2.2em; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-style: normal; font-weight: 900; color: #1d1600; background: linear-gradient(135deg, var(--gold), var(--gold-deep)); }
+  .st-row:not(.top-1) .st-avatar { background: rgba(255,255,255,0.14); color: var(--ink); }
+  .st-win { display: flex; align-items: center; gap: 10px; }
+  .st-win b { min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; }
+  .st-bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .st-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--ok), color-mix(in srgb, var(--ok) 60%, var(--gold))); }
+  .st-num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .st-empty { margin: 30px 0; text-align: center; color: var(--muted); }
   table.stats { width: 100%; border-collapse: collapse; font-size: clamp(13px, 0.95vw, 19px); margin-bottom: 14px; }
   table.stats th { text-align: right; color: var(--muted); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,0.15); white-space: nowrap; }
   table.stats td { text-align: right; padding: 5px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
@@ -186,16 +216,41 @@
   .setup h2 .cat-warn { margin-left: auto; padding-left: 1em; font-size: 0.55em; }
   .cat-warn { margin-left: 8px; color: var(--gold); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .setup label { display: inline-flex; align-items: center; margin-right: 28px; }
-  .mini { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-bottom: 12px; }
-  .mini .mh { font-size: 11px; text-align: center; color: var(--muted); padding: 4px 2px; }
-  .mini button {
-    background: linear-gradient(var(--cell1), var(--cell2)); border-radius: 6px; padding: 0; height: 34px; line-height: 1;
-    display: flex; align-items: center; justify-content: center;
-    color: var(--gold); font-weight: 700; font-size: 14px;
-  }
-  .mini button.pu-guess { background: linear-gradient(#5cc8f0, #2a86b8); color: #fff; }
-  .mini button.pu-piggy { background: linear-gradient(#ff9ec4, #d9578f); color: #fff; }
-  .mini button.pu-double { background: linear-gradient(#ffd166, #d9932b); color: #fff; }
+  /* Power-up squares: the three kinds with their counts, a small board, and a menu per square */
+  .modal.pu-modal { width: min(980px, 94vw); padding: 22px 26px 20px; }
+  .pu-secret { display: inline-flex; align-items: center; gap: 0.4em; margin: 2px 0 14px; padding: 0.3em 0.8em; border-radius: 999px; background: rgba(255,209,102,0.1); border: 1px solid rgba(255,209,102,0.35); color: var(--gold); font-size: 14px; font-weight: 700; }
+  .pu-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .pu-kind { --pu-c: #7fdcff; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); }
+  .pu-kind.pu-piggy, .pu-opt.pu-piggy { --pu-c: #ff9ec4; }
+  .pu-kind.pu-double, .pu-opt.pu-double { --pu-c: #ffc861; }
+  .pu-kind.full { border-color: color-mix(in srgb, var(--pu-c) 55%, transparent); background: color-mix(in srgb, var(--pu-c) 10%, transparent); }
+  .pu-ico { flex: none; width: 2.1em; height: 2.1em; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: color-mix(in srgb, var(--pu-c, #fff) 18%, transparent); font-size: 17px; }
+  .pu-ico .x2 { font-size: 0.7em; }
+  .pu-kname { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .pu-kname b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pu-kname small { font-size: 12px; color: var(--muted); }
+  .pu-pips { display: flex; gap: 4px; margin-left: auto; }
+  .pu-pips i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--pu-c) 60%, transparent); box-sizing: border-box; }
+  .pu-pips i.on { background: var(--pu-c); border-color: var(--pu-c); }
+  .pu-board { display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); gap: 6px; padding: 12px; border-radius: 16px; background: rgba(0,0,0,0.22); }
+  .pu-cat { display: flex; align-items: flex-end; justify-content: center; min-height: 2.6em; padding: 0 2px 4px; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; text-align: center; line-height: 1.15; color: var(--muted); overflow-wrap: anywhere; }
+  .pu-cell { height: 42px; padding: 0; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: linear-gradient(var(--cell1), var(--cell2)); color: var(--gold); font-size: 15px; font-weight: 800; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25); transition: transform .12s, box-shadow .12s, filter .12s; }
+  .pu-cell:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  .pu-cell.pu-guess { background: linear-gradient(#5cc8f0, #2a86b8); }
+  .pu-cell.pu-piggy { background: linear-gradient(#ff9ec4, #d9578f); }
+  .pu-cell.pu-double { background: linear-gradient(#ffd166, #d9932b); }
+  .pu-cell.pu-guess, .pu-cell.pu-piggy, .pu-cell.pu-double { color: #fff; font-size: 19px; }
+  .pu-cell.open { box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--gold); transform: none; }
+  .pu-modal .modal-actions { margin-top: 16px; }
+  .pu-pick { position: fixed; top: 0; left: 0; z-index: 40; width: 250px; display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: 14px; background: var(--panel-2, var(--panel)); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 18px 44px rgba(0,0,0,0.6); animation: dropIn .14s ease-out; }
+  .pu-pick-head { margin: 4px 8px 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .pu-opt { --pu-c: #7fdcff; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; background: transparent; text-align: left; }
+  .pu-opt:hover:not(:disabled) { background: rgba(255,255,255,0.07); }
+  .pu-opt.on { background: color-mix(in srgb, var(--pu-c) 14%, transparent); }
+  .pu-opt.pu-none { --pu-c: #ff6b6b; border-top: 1px solid rgba(255,255,255,0.08); border-radius: 0 0 10px 10px; margin-top: 2px; }
+  .pu-opt.pu-none .pu-ico { font-size: 13px; color: var(--bad); }
+  .pu-pick-note { margin: 4px 8px 6px; font-size: 12px; line-height: 1.35; color: var(--muted); }
+  .pu-check { margin-left: auto; color: var(--pu-c); font-weight: 900; }
   /* The Double points power-up: a gold coin with ×2 engraved on it */
   .x2 {
     display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
@@ -443,7 +498,10 @@
   .song-find input { flex: 1; min-width: 0; }
   .song-hits { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
   .song-hit { display: flex; gap: 6px; align-items: center; }
-  .song-hit .ed-option { flex: 1; min-width: 0; grid-template-columns: 1fr; }
+  .song-hit .ed-option { flex: 1; min-width: 0; grid-template-columns: 1fr; border: 2px solid transparent; }
+  /* The search result the clip will come from */
+  .song-hit .ed-option.picked { border-color: var(--gold); background: rgba(255,209,102,0.16); }
+  .song-picked { font-size: 0.85em; font-weight: 700; color: var(--gold); }
   /* Build from scratch: a category's questions next to the suggestions */
   /* Tabs: plain labels on a line, the open one underlined in gold */
   .bt-tabs, .bt-ptabs, .pic-tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid rgba(255,255,255,0.15); }
@@ -527,7 +585,7 @@
   .pic-box.drawing .pic-cover-del, .pic-box.drawing .pic-cover-move, .pic-box.drawing .pic-cover-size { display: none; }
   /* A cover's corner handles: move at the top left, resize at the bottom right */
   .pic-cover-move, .pic-cover-size { position: absolute; width: 18px; height: 18px; border-radius: 4px; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,209,102,0.7); box-sizing: border-box; }
-  .pic-cover-move { top: 2px; left: 2px; cursor: move; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffd166' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 1.5v13M1.5 8h13M8 1.5 6 3.5M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2'/%3E%3C/svg%3E"); background-size: 14px; background-position: center; background-repeat: no-repeat; }
+  .pic-cover-move { top: 50%; left: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); border-radius: 50%; cursor: move; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffd166' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 1.5v13M1.5 8h13M8 1.5 6 3.5M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2'/%3E%3C/svg%3E"); background-size: 18px; background-position: center; background-repeat: no-repeat; }
   .pic-cover-size { right: 2px; bottom: 2px; cursor: nwse-resize; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffd166' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 6v8H6M14 14 4 4'/%3E%3C/svg%3E"); background-size: 12px; background-position: center; background-repeat: no-repeat; }
   .pic-cover-move:hover, .pic-cover-size:hover { border-color: var(--gold); background-color: rgba(0,0,0,0.8); }
   .pic-cover.new { outline: 2px dashed var(--gold); }
@@ -577,6 +635,11 @@
   #pic-hover .hv-pair { display: flex; gap: 3%; width: 100%; height: 100%; }
   #pic-hover .hv-pair img { flex: 1; min-width: 0; }
   #pic-hover .hv-shape { filter: brightness(0); }
+  /* An idea's four images in a grid */
+  #pic-hover.grid { padding: 6px; }
+  #pic-hover .hv-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; width: 100%; height: 100%; }
+  #pic-hover .hv-grid > span { min-width: 0; min-height: 0; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,0.04); }
+  #pic-hover.grid-plate .hv-grid > span { background: #fff; padding: 4px; }
   /* The picture panel covers the editor: the picture and its text on the left, the pictures to choose from on the right */
   .ed-panel.pic-panel { top: 14px; left: 14px; right: 14px; bottom: 14px; width: auto; }
   .pic-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px; }
@@ -608,6 +671,7 @@
   /* The pictures window: a category's five pictures, each row with Change */
   .modal.pics .pics-list { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }
   .pics-row { display: grid; grid-template-columns: 3.4em 1.4em minmax(0, 2fr) minmax(8em, 1fr) 7.5em auto; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+  .pics-tools { display: flex; gap: 6px; }
   .pics-row.lifted { background: rgba(255,209,102,0.1); border-radius: 8px; }
   .pics-shots { display: flex; gap: 8px; height: max(10.6vh, calc((90vh - 198px) / 5 - 13px)); min-width: 0; }
   .pics-shots > .pic-box { flex: 2 1 0; min-width: 0; height: 100%; border-radius: 8px; background: rgba(0,0,0,0.3); }
@@ -696,10 +760,25 @@
   .topbar .turn { font-size: clamp(18px, 2.1vw, 44px); }
   .topbar .turn b { color: var(--gold); }
   .topbar .menu { display: flex; gap: 8px; }
-  .topbar .menu .board-gear { padding: 0.45em; opacity: 0.55; }
-  .topbar .menu .board-gear:hover { opacity: 1; }
-  .board-gear svg { width: 1.15em; height: 1.15em; fill: currentColor; }
   .modal.game-settings { width: min(560px, 92vw); }
+  /* The board's menu: a burger like the main page's, its list dropping below it */
+  .board-menu-at { position: relative; display: inline-flex; }
+  .topbar .menu .btn.board-burger { padding: 0.35em 0.45em; background: transparent; border-color: transparent; }
+  .topbar .menu .btn.board-burger:hover { background: rgba(255,255,255,0.1); }
+  .board-burger svg { width: 1.5em; height: 1.5em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  .settings-menu.board-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; }
+  /* A paused game on the main page */
+  .setup section.paused { padding: 1.1em 1.4em 1.3em; border: 1px solid rgba(255,209,102,0.35); background: linear-gradient(135deg, rgba(255,209,102,0.1), rgba(255,255,255,0.04)); }
+  .paused > .muted { margin: 0 0 0.7em; }
+  .paused-track { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.1); overflow: hidden; margin-bottom: 1.1em; }
+  .paused-track i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, rgba(255,209,102,0.6), var(--gold)); }
+  .paused-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(10em, 1fr)); gap: 10px; margin-bottom: 1.2em; }
+  .paused-team { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-width: 0; padding: 0.6em 0.9em; border-radius: 12px; background: rgba(255,255,255,0.06); border: 2px solid transparent; }
+  .paused-team span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+  .paused-team b { font-size: 1.4em; font-weight: 900; }
+  .paused-team.lead { border-color: var(--gold); background: rgba(255,209,102,0.1); }
+  .paused-team.lead b { color: var(--gold); }
+  .paused-actions { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
   .timer-set .btn { white-space: nowrap; }
   .timer-set { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 18px 0 8px; }
   .timer-value { font-size: clamp(32px, 3vw, 64px); font-weight: 900; color: var(--gold); min-width: 3.5em; text-align: center; }
@@ -856,7 +935,10 @@
   .answer { font-size: clamp(40px, 6.2vw, 140px); font-weight: 900; color: var(--gold); margin: 0; }
   /* Asks the teams about power-up cards before the answer is shown */
   .card-pop { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: var(--veil); }
-  .card-pop.anim { animation: toastIn .25s ease-out; }
+  /* The veil fades in while the card springs up from slightly smaller, overshooting a touch before it settles */
+  .card-pop.anim { animation: fadeIn .22s ease-out; }
+  .card-pop.anim > .card-check { animation: cardSpring .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+  @keyframes cardSpring { from { opacity: 0; transform: translateY(24px) scale(0.88); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
   .card-check { width: max-content; min-width: min(1100px, 90vw); max-width: 94vw; background: var(--panel); border: 3px solid var(--pu); border-radius: 22px; padding: 3vh 2.6vw; box-shadow: 0 0 50px rgba(127,220,255,0.4), 0 20px 50px rgba(0,0,0,0.6); }
   .piggy-pop { z-index: 4; }
   .piggy-check { min-width: min(800px, 80vw); border-color: #ff9ec4; box-shadow: 0 0 50px rgba(255,158,196,0.4), 0 20px 50px rgba(0,0,0,0.6); }
@@ -1086,6 +1168,9 @@
   html.phone .topbar .turn { order: 3; flex-basis: 100%; text-align: center; font-size: 18px; }
   html.phone .topbar .menu { gap: 4px; }
   html.phone .topbar .menu .btn { font-size: 13px; padding: 0.45em 0.6em; }
+  html.phone .settings-menu.board-menu .btn { font-size: 16px; }
+  html.phone .paused-actions .btn { flex: 1; }
+  html.phone .paused-teams { grid-template-columns: 1fr; }
   html.phone .board { gap: 4px; }
   html.phone .cat { min-height: 0; padding: 6px 2px; border-top-width: 3px; border-radius: 6px; font-size: min(11px, calc((100vw - 12px) / var(--cols) * 0.17)); letter-spacing: 0; overflow-wrap: normal; word-break: normal; hyphens: auto; }
   html.phone .cell { padding: 0; border-radius: 6px; font-size: min(20px, calc((100vw - 12px) / var(--cols) * 0.29)); }
@@ -1099,9 +1184,12 @@
   html.phone .pu-banner h2 { font-size: 28px; }
   html.phone .pu-banner p { font-size: 17px; }
   html.phone .pu-banner .row { gap: 8px; }
-  html.phone .mini { gap: 3px; }
-  html.phone .mini .mh { font-size: 10px; padding: 2px 0; overflow-wrap: anywhere; }
-  html.phone .mini button { height: 32px; font-size: 12px; }
+  html.phone .modal.pu-modal { padding: 14px; }
+  html.phone .pu-kinds { grid-template-columns: 1fr; gap: 6px; }
+  html.phone .pu-kind { padding: 8px 10px; }
+  html.phone .pu-board { gap: 4px; padding: 8px; }
+  html.phone .pu-cat { font-size: 9px; letter-spacing: 0; min-height: 3em; }
+  html.phone .pu-cell { height: 38px; font-size: 12px; }
   html.phone .toast { pointer-events: none; font-size: 17px; max-width: calc(100vw - 24px); text-align: center; }
   /* Question screen: the buttons above the phone's bottom edge */
   html.phone #overlay { padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
@@ -1136,6 +1224,19 @@
   html.phone .prow > .members, html.phone .prow > small { grid-column: 1 / -1; grid-row: 2; }
   html.phone .prow > .ptools { grid-column: 2; grid-row: 1; }
   html.phone .people-cols h3, html.phone .stats-body h3 { font-size: 16px; }
+  html.phone .st-tiles { grid-template-columns: 1fr 1fr; gap: 8px; }
+  html.phone .st-tile { padding: 10px; column-gap: 8px; }
+  html.phone .st-tile-ico { width: 34px; height: 34px; font-size: 17px; }
+  html.phone .st-tile b { font-size: 20px; }
+  html.phone .st-tile small { font-size: 12px; white-space: normal; }
+  html.phone .st-head { display: none; }
+  html.phone .st-row { grid-template-columns: 1.8em repeat(4, minmax(0, 1fr)); gap: 6px 8px; font-size: 14px; }
+  html.phone .st-row > .st-who { grid-column: 2 / 5; }
+  html.phone .st-row > .st-win { grid-column: 5; justify-content: flex-end; }
+  html.phone .st-row > .st-win .st-bar { display: none; }
+  html.phone .st-row > .st-num { text-align: left; font-size: 13px; }
+  html.phone .st-row > .st-num:nth-of-type(4) { grid-column: 2; }
+  html.phone .st-row > .st-num::before { content: attr(data-label) ' '; display: block; font-weight: 400; color: var(--muted); }
   html.phone table.stats { font-size: 13px; }
   html.phone table.stats th, html.phone table.stats td { padding: 4px 5px; }
   html.phone .game-row, html.phone button.game-row { grid-template-columns: 1fr; gap: 2px; font-size: 14px; }
@@ -1168,6 +1269,7 @@
   }
   /* Bigger handles for fingers */
   html.phone .pic-cover-move, html.phone .pic-cover-size { width: 28px; height: 28px; background-size: 20px; }
+  html.phone .pic-cover-move { width: 38px; height: 38px; background-size: 24px; }
   html.phone .pic-cover-del { font-size: 15px; padding: 0.1em 0.45em; }
   html.phone .pic-crop i[data-h="n"], html.phone .pic-crop i[data-h="s"] { height: 24px; }
   html.phone .pic-crop i[data-h="w"], html.phone .pic-crop i[data-h="e"] { width: 24px; }
@@ -1264,7 +1366,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.3';
+const APP_VERSION = '1.4';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -1312,6 +1414,11 @@ function randomSquares(n = CATS.length) {
 }
 const placed = (kind) => Object.values(S.squares).filter((k) => k === kind).length;
 const allPlaced = () => POWER_KINDS.every((k) => placed(k) === POWERS[k].count);
+
+// Whether starting a new game asks before the paused one is dropped
+let NEW_ASK = false;
+// Whether a game is under way, on the board or paused on the main page
+const inGame = () => S.phase !== 'setup' || !!S.paused;
 
 function freshState(keep) {
   const teams = keep ? keep.teams : ['Team 1', 'Team 2', 'Team 3'].map((name) => ({ name }));
@@ -1445,12 +1552,12 @@ function catProblem() {
 }
 // Points CATS at this game's categories; games saved before the choice existed play the whole set
 function useGameCats() {
-  if (!catsFit(S.cats)) { S.cats = firstCats(S.phase === 'setup' ? CAT_MAX : SET_CATS.length); }
+  if (!catsFit(S.cats)) { S.cats = firstCats(inGame() ? SET_CATS.length : CAT_MAX); }
   delete S.catCount;
   CATS = S.cats.map((i) => SET_CATS[i]);
   if (!S.squares) shufflePowerups();
   const onBoard = (id) => +String(id).split('-')[0] < CATS.length;
-  if (S.phase === 'setup' && !Object.keys(S.squares).every(onBoard)) shufflePowerups();
+  if (!inGame() && !Object.keys(S.squares).every(onBoard)) shufflePowerups();
 }
 function shufflePowerups() { S.squares = randomSquares(); }
 
@@ -1846,6 +1953,7 @@ function render() {
   else renderBoard();
   renderOverlay();
   if (ED) { keepEditor(); fillClips(); pumpPictures(); placeTypeMenu(); }
+  placePuPick();
   const fresh = grid && document.querySelector('.pic-scroll[data-key]');
   if (fresh && fresh !== grid && fresh.dataset.key === grid.dataset.key) fresh.replaceWith(grid);
   drawTrim();
@@ -1872,6 +1980,7 @@ function renderSetup() {
   app.innerHTML = `
   <div class="setup">
     ${titleHtml()}
+    ${S.paused ? pausedHtml() : `
 
     <section>
       <h2><span class="sec-icon" aria-hidden="true">👥</span>Teams</h2>
@@ -1926,7 +2035,7 @@ function renderSetup() {
       <button class="btn big rules-btn" data-act="rules-pdf" ${catProblem() ? 'disabled' : ''} title="The rules for the players">${RULES_ICON}PDF</button>
       ${catProblem() || allPlaced() ? '' : `<span class="muted">Place all ${POWERUP_COUNT} power-ups to start</span>`}
       <button class="btn primary big" data-act="start" ${catProblem() || !allPlaced() ? 'disabled' : ''}>Start game ▶</button>
-    </div>
+    </div>`}
   </div>
   <div class="settings">
     <button class="btn burger" data-act="menu" title="Menu" aria-label="Menu">${BURGER_ICON}</button>
@@ -1943,26 +2052,7 @@ function renderSetup() {
       <p class="menu-version">v${APP_VERSION}${BIG_ERROR ? `<small>${esc(BIG_DB ? 'Some data stays in localStorage' : 'IndexedDB failed')}: ${esc(BIG_ERROR)}</small>` : ''}</p>
     </div>` : ''}
   </div>
-  ${puModal ? `
-  <div class="modal-backdrop">
-    <div class="modal">
-      <div class="qa-head"><h2>${PU_ICON} Power-up squares</h2>${closeX('pu-hide')}</div>
-      <p class="warn">Only open this when the screen isn't shared with the guests.</p>
-      <p class="muted">${POWER_KINDS.map((k) => `${powerLabel(k)} ${placed(k)} of ${POWERS[k].count}`).join(' · ')} · click a square to change it</p>
-      <div class="mini" style="grid-template-columns: repeat(${CATS.length}, 1fr)">
-        ${CATS.map((c) => `<div class="mh">${esc(c.name)}</div>`).join('')}
-        ${VALUES.map((v, r) => CATS.map((_, c) => {
-          const id = `${c}-${r}`;
-          const kind = S.squares[id];
-          return `<button class="${kind ? `pu-${kind}` : ''}" data-act="pu-toggle" data-id="${id}">${kind ? powerIcon(kind) : v}</button>`;
-        }).join('')).join('')}
-      </div>
-      <div class="row modal-actions">
-        <button class="btn" data-act="pu-random">🔀 Shuffle</button>
-        <button class="btn" data-act="pu-clear">Clear all</button>
-      </div>
-    </div>
-  </div>` : ''}
+  ${puModal ? puModalHtml() : ''}
   ${qaModal ? `<div class="host-ui">${qaModalHtml()}</div>` : ''}
   ${THEME ? themeHtml() : ''}
   ${TMDB ? tmdbHtml() : ''}
@@ -1970,7 +2060,86 @@ function renderSetup() {
   ${PEOPLE ? peopleHtml() : ''}
   ${STATS ? statsHtml() : ''}
   ${HISTORY ? (GAME ? gameHtml() : historyHtml()) + deleteGameHtml() : ''}
-  ${CLEAR ? clearHtml() : ''}`;
+  ${CLEAR ? clearHtml() : ''}
+  ${NEW_ASK ? newAskHtml() : ''}`;
+}
+
+// The power-up squares: a small board where each square takes a power-up from a menu
+let PU_PICK = null;
+function puModalHtml() {
+  const kinds = POWER_KINDS.map((k) => {
+    const n = placed(k), want = POWERS[k].count;
+    return `<div class="pu-kind pu-${k}${n === want ? ' full' : ''}"><span class="pu-ico">${powerIcon(k)}</span><span class="pu-kname"><b>${POWERS[k].name}</b><small>${n} of ${want} placed</small></span><span class="pu-pips">${Array.from({ length: want }, (_, x) => `<i class="${x < n ? 'on' : ''}"></i>`).join('')}</span></div>`;
+  }).join('');
+  const cells = VALUES.map((v, r) => CATS.map((_, c) => {
+    const id = `${c}-${r}`, kind = S.squares[id];
+    return `<button class="pu-cell${kind ? ` pu-${kind}` : ''}${PU_PICK === id ? ' open' : ''}" data-act="pu-cell" data-id="${id}" aria-label="${esc(CATS[c].name)} ${v}${kind ? `: ${POWERS[kind].name}` : ''}">${kind ? powerIcon(kind) : v}</button>`;
+  }).join('')).join('');
+  return `
+  <div class="modal-backdrop">
+    <div class="modal pu-modal">
+      <div class="qa-head"><h2>${PU_ICON} Power-up squares</h2>${closeX('pu-hide')}</div>
+      <p class="pu-secret">🔒 Keep this screen away from the guests</p>
+      <div class="pu-kinds">${kinds}</div>
+      <div class="pu-board" style="--cols: ${CATS.length}">
+        ${CATS.map((c) => `<div class="pu-cat">${esc(c.name)}</div>`).join('')}
+        ${cells}
+      </div>
+      <div class="row modal-actions">
+        <button class="btn" data-act="pu-clear" ${Object.keys(S.squares).length ? '' : 'disabled'}>Clear all</button>
+        <button class="btn" data-act="pu-random">🔀 Shuffle</button>
+        <span class="spacer"></span>
+        <button class="btn primary" data-act="pu-hide">Done</button>
+      </div>
+    </div>
+    ${PU_PICK ? puPickHtml(PU_PICK) : ''}
+  </div>`;
+}
+// The menu of a square: each power-up with how many are left, and emptying it
+function puPickHtml(id) {
+  const [c, r] = parseId(id), now = S.squares[id] || null;
+  const opts = POWER_KINDS.map((k) => {
+    const left = POWERS[k].count - placed(k), on = now === k;
+    return `<button class="pu-opt pu-${k}${on ? ' on' : ''}" data-act="pu-set" data-id="${id}" data-kind="${k}" ${on || left > 0 ? '' : 'disabled'}><span class="pu-ico">${powerIcon(k)}</span><span class="pu-kname"><b>${POWERS[k].name}</b><small>${on ? 'On this square' : left > 0 ? `${left} left` : 'All placed'}</small></span>${on ? '<span class="pu-check">✓</span>' : ''}</button>`;
+  }).join('');
+  const full = !now && POWER_KINDS.every((k) => placed(k) >= POWERS[k].count);
+  return `<div class="pu-pick" role="menu"><p class="pu-pick-head">${esc(CATS[c] ? CATS[c].name : '')} · ${VALUES[r]}</p>${opts}${full ? '<p class="pu-pick-note">Every power-up is placed. Take one off its square to put it here.</p>' : ''}${now ? `<button class="pu-opt pu-none" data-act="pu-set" data-id="${id}" data-kind=""><span class="pu-ico">✕</span><span class="pu-kname"><b>No power-up</b></span></button>` : ''}</div>`;
+}
+// Puts the square's menu under its square, or above it when there's no room below
+function placePuPick() {
+  const m = document.querySelector('.pu-pick'), cell = PU_PICK && document.querySelector(`.pu-cell[data-id="${PU_PICK}"]`);
+  if (!m || !cell) return;
+  const k = scaleK(), r = cell.getBoundingClientRect(), gap = 6 * k, edge = 8 * k, w = m.offsetWidth, h = m.offsetHeight;
+  const top = r.bottom + gap + h <= innerHeight - edge ? r.bottom + gap : r.top - gap - h;
+  m.style.top = `${Math.max(edge, Math.min(top, innerHeight - edge - h))}px`;
+  m.style.left = `${Math.max(edge, Math.min(r.left + r.width / 2 - w / 2, innerWidth - edge - w))}px`;
+}
+
+// The paused game on the main page: its scores, how far it got, and the way back to it
+function pausedHtml() {
+  const total = CATS.length * VALUES.length, played = Object.keys(S.played).length, top = Math.max(...S.teams.map((t) => t.score));
+  return `
+    <section class="paused">
+      <h2><span class="sec-icon" aria-hidden="true">⏸</span>Game in progress</h2>
+      <p class="muted">${ACTIVE ? `${esc(ACTIVE.name)} · ` : ''}${played} of ${total} questions played</p>
+      <div class="paused-track"><i style="width:${total ? (played / total) * 100 : 0}%"></i></div>
+      <div class="paused-teams">${S.teams.map((t) => `<div class="paused-team${played && t.score === top ? ' lead' : ''}"><span>${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}</div>
+      <div class="paused-actions">
+        <button class="btn big" data-act="game-new">Start a new game</button>
+        <button class="btn primary big" data-act="game-resume">Resume game ▶</button>
+      </div>
+    </section>`;
+}
+// Asks before a new game drops the paused one
+function newAskHtml() {
+  return `
+  <div class="modal-backdrop">
+    <div class="modal confirm-modal">
+      <div class="qa-head"><h2>Start a new game?</h2>${closeX('game-new-no')}</div>
+      <p class="muted">The game in progress will be lost: its scores and the questions already played.</p>
+      <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="game-new-no">Keep the game</button><button class="btn primary" data-act="game-new-yes">Start a new game</button></div>
+    </div>
+  </div>`;
 }
 
 // Host popups on the setup screen. Steps of qaModal:
@@ -2475,7 +2644,7 @@ function editorHtml() {
     const tabs = catTabs(), tab = catTab(), st = tab === 'jeo' ? e.jeo || {} : e.aiTab || {};
     body = `
       ${slotsHtml()}
-      ${tabs.length ? `<div class="bt-ptabs" role="tablist">${tabs.map((t) => `<button role="tab" aria-selected="${t === tab ? 'true' : 'false'}" class="btn ed-mini bt-ptab${t === tab ? ' on' : ''}" data-act="ed-ctab" data-t="${t}">${t === 'jeo' ? '🎯 Jeopardy' : '💡 AI ideas'}${loadMark(catTabState(t))}</button>`).join('')}</div>
+      ${tabs.length ? `<div class="bt-ptabs" role="tablist">${tabs.map((t) => `<button role="tab" aria-selected="${t === tab ? 'true' : 'false'}" class="btn ed-mini bt-ptab${t === tab ? ' on' : ''}" data-act="ed-ctab" data-t="${t}">${t === 'jeo' ? '🎯 From Jeopardy' : ideasLabel()}${loadMark(catTabState(t))}</button>`).join('')}</div>
       ${AI_OK() ? `<div class="row bt-steer"><textarea class="ed-grow" data-ed="wish" rows="2" placeholder="Extra Instructions. ${esc(WISH_EXAMPLE)}" title="Extra Instructions" maxlength="500">${esc(e.wish || '')}</textarea><button class="btn" data-act="ed-suggest" ${st.loading ? 'disabled' : ''}>${AI_ICON}${suggestLabel()}</button></div>` : ''}
       <div class="ed-sugg-list">${errorNote(st.error)}${tab === 'jeo' ? jeoIdeasHtml() : aiIdeasHtml()}</div>` : ''}`;
     const auto = AI_OK() ? `<button class="btn" data-act="ed-draft-ai" ${stepBlock('questions') ? `disabled title="${esc(stepBlock('questions'))}"` : 'title="The AI helper chooses every question of the categories that have none yet"'}>${AI_ICON}Choose the questions for me</button>` : '';
@@ -2507,6 +2676,7 @@ function editorHtml() {
       ${body}
       ${actions ? `<div class="row modal-actions">${actions}</div>` : ''}
       ${e.panel && e.panel.ask ? panelAskHtml() : ''}
+      ${edUnpickAsk(e)}
       ${e.busy ? busyNote(e.busy) : ''}
     </div>
     ${loadBarHtml()}
@@ -2534,7 +2704,7 @@ function picsHtml() {
         <div class="pics-shots" data-act="pic-open" data-c="${c}" data-r="${r}" title="Change the image">${pictureFrame(src, { cover: logo && Array.isArray(img.cover) ? img.cover : [], plate: logo || figure, outline: crop, trim: logo ? img.crop : null })}${seen ? `<div class="crop-prev"><small class="muted">Players see</small>${seen}</div>` : ''}</div>
         <span class="trim-song"><b>${q.a ? esc(q.a) : '<span class="qa-empty">Not selected yet</span>'}</b><small>${hasDetails(cat) ? esc(q.h || '') : ''}</small></span>
         <span>${reviewMark(q.img, false, c, r)}</span>
-        <button class="btn ed-mini" data-act="pic-open" data-c="${c}" data-r="${r}">Change</button>
+        <span class="pics-tools"><button class="btn ed-mini" data-act="pic-open" data-c="${c}" data-r="${r}">Change</button><button class="btn ed-mini" data-act="bt-unpick" data-c="${c}" data-r="${r}" title="Deselect this question; it stays in the ideas" aria-label="Deselect" ${q.a ? '' : 'disabled'}>✕</button></span>
       </div>`;
   }).join('');
   return `
@@ -2549,6 +2719,7 @@ function picsHtml() {
       <div class="pics-list">${rows}</div>
       ${e.panel ? panelHtml() : ''}
       ${e.panel && e.panel.ask ? panelAskHtml() : ''}
+      ${edUnpickAsk(e)}
       ${e.busy ? busyNote(e.busy) : ''}
     </div>
     ${loadBarHtml()}
@@ -2600,7 +2771,7 @@ const btView = () => !!(ED && ED.cats);
 // Why a saved set's category cannot be removed, or '' when it can
 function removeBlock(c, anyCount) {
   if (!anyCount && ED.cats.length <= SET_CAT_MIN) return `A set needs at least ${SET_CAT_MIN} categories`;
-  const from = ED.cats[c].from, playing = ACTIVE && ED.editId === ACTIVE.id && S.phase !== 'setup' && Number.isInteger(from) && S.cats.includes(from);
+  const from = ED.cats[c].from, playing = ACTIVE && ED.editId === ACTIVE.id && inGame() && Number.isInteger(from) && S.cats.includes(from);
   return playing ? 'In the game being played' : '';
 }
 // The remove button of a saved set's category, or its confirmation
@@ -2657,7 +2828,7 @@ function btHtml() {
           </div>`;
   const aiRow = (o, i) => `
           <div class="bt-sugg-row${o.good ? ' good' : ''}" draggable="true" data-drag-idea="${i}" data-jeo="">
-            ${pics ? `<span class="bt-thumb-open" data-act="bt-use" data-i="${i}" title="Use this idea">${picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o, true)}</span>` : ''}
+            ${pics ? `<span class="bt-thumb-open" data-act="bt-use" data-i="${i}"${ideaAlts(cat, o)}>${picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o, true)}</span>` : ''}
             <button class="ed-option bt-sugg${sameQuestion(o, chosenAt(o)) ? ' chosen' : ''}" data-act="bt-use" data-i="${i}">
               <span class="qa-pts">${o.points}</span><span>${qText(o)}</span><b>${aText(o)}</b>
             </button>
@@ -2692,7 +2863,7 @@ function btHtml() {
       </div>
       <div class="bt-col">
         <h3>Ideas</h3>
-        ${linked ? `<div class="bt-ptabs" role="tablist">${[['jeo', '🎯 Jeopardy', VALUES.some((v) => jl(v).loading) ? 'run' : jl(pt).error ? 'fail' : ''], ['ai', '💡 AI ideas', st.loading ? 'run' : st.error ? 'fail' : '']]
+        ${linked ? `<div class="bt-ptabs" role="tablist">${[['jeo', '🎯 From Jeopardy', VALUES.some((v) => jl(v).loading) ? 'run' : jl(pt).error ? 'fail' : ''], ['ai', ideasLabel(), st.loading ? 'run' : st.error ? 'fail' : '']]
           .map(([t, label, mark]) => `<button role="tab" aria-selected="${(t === 'jeo') === jeo ? 'true' : 'false'}" class="btn ed-mini bt-ptab${(t === 'jeo') === jeo ? ' on' : ''}" data-act="bt-stab" data-t="${t}">${label}${loadMark(mark)}</button>`).join('')}</div>` : ''}
         <div class="bt-ptabs" role="tablist">${VALUES.map((v) => `<button role="tab" aria-selected="${!fav && pt === v ? 'true' : 'false'}" class="btn ed-mini bt-ptab${!fav && pt === v ? ' on' : ''}" data-act="bt-ptab" data-v="${v}">${v} <small>${jeo ? jl(v).list.length : st.list.filter((o) => o.points === v).length}</small>${loadMark(jeo ? (jl(v).loading ? 'run' : jl(v).error ? 'fail' : '') : st.loading && (!st.pending || !st.pending.points || st.pending.points === v) ? 'run' : '')}</button>`).join('')}<button role="tab" aria-selected="${fav}" class="btn ed-mini bt-ptab bt-fav-tab${fav ? ' on' : ''}" data-act="bt-fav" title="The ideas marked with a star, at every difficulty">★ Favourites <small>${favs.length}</small></button></div>
         <div class="bt-list">
@@ -3110,6 +3281,12 @@ function picThumb(cat, img, q, whole, src = edPicSrc(cat, img)) {
   const term = picTerm(cat, q), wait = HELPER && !PIC_FAIL[term] && (PIC_RUN[term] || !picList(cat, q));
   return `<span class="bt-thumb">${wait ? '<span class="thumb-spin" aria-label="Finding the image"></span>' : thumbBroken}</span>`;
 }
+// An idea's first four images, for the hover preview over its thumbnail
+function ideaAlts(cat, o) {
+  const hidden = new Set(o.imgsHidden || []), first = o.img && o.img.url;
+  const urls = [...new Set([first, ...(picList(cat, o) || [])])].filter((u) => u && !hidden.has(u)).slice(0, 4);
+  return urls.length > 1 ? ` data-alts="${esc(urls.map((u) => edPicSrc(cat, { url: u })).join('\n'))}"` : '';
+}
 // The hover preview: the whole picture of the editor thumbnail or candidate under the pointer, silhouettes in colour
 const PIC_HOVER = '.modal.ed .bt-thumb, .modal.qa .bt-thumb';
 let picHoverFrom = null, picPointer = null;
@@ -3124,7 +3301,7 @@ function picHoverPlace() {
   if (!pic || !picPointer) return;
   const pad = box.classList.contains('plate') ? 20 : 4, one = (pic.naturalWidth / pic.naturalHeight > 0 ? pic.naturalWidth / pic.naturalHeight : PIC_AR[pic.getAttribute('src')] || 16 / 9) * (+box.dataset.part || 1);
   // A silhouette shows twice, side by side
-  const pair = box.classList.contains('pair'), r = pair ? one * 2 + 0.06 : one;
+  const pair = box.classList.contains('pair'), r = box.classList.contains('grid') ? 16 / 9 : pair ? one * 2 + 0.06 : one;
   const mw = innerWidth * (pair ? 0.6 : 0.4) - pad, mh = innerHeight * 0.4 - pad, w = Math.min(mw, mh * r) + pad, h = Math.min(mh, mw / r) + pad, gap = 18;
   let x = picPointer.x + gap, y = picPointer.y + gap;
   if (x + w > innerWidth - 8) x = picPointer.x - gap - w;
@@ -3150,9 +3327,23 @@ function picHoverCheck(target) {
   const cf = t.querySelector('.pic-frame.crop'), cr = cf ? cf.dataset.crop.split(' ').map(Number) : null;
   const outline = cr ? `<div class="pic-outline" style="left:${cr[0] * 100}%;top:${cr[1] * 100}%;width:${cr[2] * 100}%;height:${cr[3] * 100}%"></div>` : '';
   const pair = !!t.querySelector('.pic-frame.shape'), key = src + covers + (pair ? '|pair' : '') + (tr ? `|${tr}` : '') + (cr ? `|crop${cr}` : '');
+  // An idea with more images shows four of them
+  const alts = t.closest('[data-alts]'), grid = alts ? alts.dataset.alts.split('\n') : null;
   picHoverFrom = t;
-  box.classList.toggle('plate', !!t.querySelector('.pic-frame.plate'));
-  box.classList.toggle('pair', pair);
+  box.classList.toggle('plate', !!t.querySelector('.pic-frame.plate') && !grid);
+  box.classList.toggle('pair', pair && !grid);
+  box.classList.toggle('grid', !!grid);
+  box.classList.toggle('grid-plate', !!grid && !!t.querySelector('.pic-frame.plate'));
+  if (grid) {
+    const gkey = `grid|${grid.join('|')}`;
+    if (box.dataset.key !== gkey) {
+      box.dataset.key = gkey; box.dataset.part = '';
+      box.innerHTML = `<div class="hv-grid">${grid.map((u) => `<span><img src="${esc(u)}" alt="" onerror="this.remove()"></span>`).join('')}</div>`;
+    }
+    box.classList.remove('hidden');
+    picHoverPlace();
+    return;
+  }
   box.dataset.part = tr ? tr[2] / tr[3] : '';
   if (box.dataset.key !== key) {
     box.dataset.key = key;
@@ -3449,7 +3640,7 @@ function picturePanelHtml(p, cat) {
             ${linkRow}
           </div>
         </div>
-        ${errorNote(ED.error)}<div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Close</button><button class="btn primary" data-act="pic-apply">Save question</button></div>
+        ${errorNote(ED.error)}<div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Close</button><button class="btn primary" data-act="pic-apply">Save</button></div>
       </div>`;
 }
 
@@ -3749,7 +3940,7 @@ const loadDraft = () => readStore(DRAFT_KEY);
 const newDraftKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // A new set as the helper saves it as a draft
 function draftBody(ed) {
-  const { panel, busy, error, result, typeMenu, aiHelp, sugg, cats, draftId, draftKey, naming, copy, leaveAsk, leaveOk, useAsk, typeAsk, ...editor } = ed;
+  const { panel, busy, error, result, typeMenu, aiHelp, sugg, cats, draftId, draftKey, naming, copy, leaveAsk, leaveOk, useAsk, typeAsk, unpickAsk, ...editor } = ed;
   return { draft: true, name: ed.name || '', categories: cats || [], editor, suggestions: suggToStore(ed) };
 }
 // The new sets kept in this browser: { key, id (draft file or null), body, saved }
@@ -4151,6 +4342,17 @@ function panelRefused(field) {
   if (el) el.focus();
 }
 // Asks whether to save or drop the open panel's changes
+// The editor's question about deselecting a question, in the questions step or the pictures window
+function edUnpickAsk(e) {
+  const u = e.unpickAsk, cat = u && e.cats && e.cats[u.c], q = cat && cat.qs[u.r];
+  return q && q.a ? unpickAskHtml(isClips(cat) || isPictures(cat) ? q.a : q.q, VALUES[u.r], 'It stays in the ideas.', 'bt-unpick-yes', 'bt-unpick-no') : '';
+}
+// Asks before a question leaves its place
+const unpickAskHtml = (what, points, note, yes, no) => `<div class="panel-ask"><div class="modal fit confirm-modal">
+    <div class="qa-head"><h2>Remove this question?</h2></div>
+    <p class="ed-note"><b>${esc(what)}</b> leaves the ${points} place, which then needs another question.${note ? ` ${note}` : ''}</p>
+    <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="${no}">Keep it</button><button class="btn danger" data-act="${yes}">Remove</button></div>
+  </div></div>`;
 const panelAskHtml = () => `<div class="panel-ask"><div class="modal fit confirm-modal">
     <div class="qa-head"><h2>Save your changes?</h2></div>
     <p class="ed-note">This question has changes that aren't saved yet.</p>
@@ -4179,18 +4381,20 @@ function panelHtml() {
         ${hasDetails(cat) ? `<label class="ed-field">${music ? 'Artist' : DETAILS_LABEL} ${music ? `<input type="text" data-panel="h" value="${esc(q.h || '')}">` : `<textarea class="ed-grow" data-panel="h" rows="1">${esc(q.h || '')}</textarea>`}</label>` : ''}
         ${write ? `<label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === ((p.keep && p.keep.points) || ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
         ${clips || pics || cat.type === 'ballpark' ? '' : `<label class="ed-check"><input type="checkbox" data-panel="closest" ${q.closest ? 'checked' : ''}> Closest answer wins (for years and big numbers)</label>`}
-        ${errorNote(ED.error)}<div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="${write ? 'bt-write-apply' : 'ed-apply'}">${write ? 'Add idea' : 'Save question'}</button></div>
+        ${errorNote(ED.error)}<div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="${write ? 'bt-write-apply' : 'ed-apply'}">${write ? 'Add idea' : 'Save'}</button></div>
       </div>`;
 }
 
 // Finding a song to add: the Apple music search fills in the song and the artist, which can also be typed
+// The ideas tab's name, with the AI sparkle when the AI helper is there to make them
+const ideasLabel = () => `${AI_OK() ? AI_ICON : '💡 '}Ideas`;
 function songPanelHtml(p, cat) {
   const theme = cat.type === 'theme';
   const listen = (key) => { const on = PREVIEW.key === key; return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="bt-preview" data-song="${esc(key)}" title="Play a 30-second preview">${on ? (PREVIEW.audio ? '■ Stop' : '…') : '▶ Listen'}</button>`; };
   const results = p.searching ? '<p class="muted">Searching…</p>'
     : p.results === null ? `<p class="muted">The song search couldn't be reached. ${theme ? 'Type the title below.' : 'Type the song and the artist below.'}</p>`
     : p.results && !p.results.length ? `<p class="muted">${theme ? 'No themes found.' : 'No songs found.'}</p>`
-    : (p.results || []).map((x, i) => `<div class="song-hit"><button class="ed-option" data-act="song-pick" data-i="${i}"><span><b>${esc(x.song)}</b> · ${esc(x.artist)}</span></button>${x.preview ? listen(`${x.song} ${x.artist}`.trim()) : ''}</div>`).join('');
+    : (p.results || []).map((x, i) => `<div class="song-hit"><button class="ed-option${p.picked === i ? ' picked' : ''}" data-act="song-pick" data-i="${i}" aria-pressed="${p.picked === i}"><span><b>${esc(x.song)}</b> · ${esc(x.artist)}</span>${p.picked === i ? '<span class="song-picked">✓ Its clip comes from this one</span>' : ''}</button>${x.preview ? listen(`${x.song} ${x.artist}`.trim()) : ''}</div>`).join('');
   return `
       <div class="ed-panel">
         <h3>${theme ? 'Add a theme' : 'Add a song'} <small class="muted">· ${esc(cat.name)}</small></h3>
@@ -4215,7 +4419,7 @@ let TRIM = null;
 const TRIM_MIN = 1, TRIM_MAX = 10;
 const trimLen = (cl, type) => (cl && cl.len) || clipDefault(type);
 const fmtLen = (t) => `${t.toFixed(1)}s`;
-// The clipping page, on a copy of the editor's categories; each change goes back to the editor
+// The clipping page, on a copy of the editor's categories; its changes go back to the editor when they are saved
 function openDraftTrim(kept) {
   stopTrimSound(); stopPreview();
   const ed = ED, tab = ed.tab || 0, clips = ed.cats.map((cat, c) => isClips(cat) ? c : -1).filter((c) => c >= 0);
@@ -4223,9 +4427,23 @@ function openDraftTrim(kept) {
     tab: kept && kept.only ? Math.max(0, clips.indexOf(+kept.only.split(':')[0])) : kept && kept.tab != null ? kept.tab : Math.max(0, clips.indexOf(tab)), back: (kept && kept.back) || { tab }, busy: '', error: '', done: '', only: (kept && kept.only) || null };
   // One song's clipping opens over the editor; the whole set's takes the editor's place
   VIEW = null;
+  TRIM.from = trimSnap();
   if (!TRIM.only) { ED = null; qaModal = 5; }
   render();
   loadTrimAudio();
+}
+// The clip categories' songs as text, to tell whether the clipping has changes
+const trimSnap = () => JSON.stringify(trimCats().map((c) => TRIM.set.categories[c].qs));
+const trimDirty = () => !!(TRIM && TRIM.ed && TRIM.from != null && trimSnap() !== TRIM.from);
+// Closes the clipping page, back where it was opened from; keep saves its changes to the editor first
+async function trimClose(keep) {
+  stopTrimSound();
+  if (keep) trimKeep();
+  const { back, ed } = TRIM; TRIM = null;
+  ED = ed; ED.tab = back.tab; qaModal = 3;
+  // Opened from the set list, it goes back there
+  if (back.sets) { if (await leaveEditor()) openSets(); return; }
+  render(); fillSuggestions();
 }
 // Copies the clipping page's songs to its editor and keeps them like any change
 function trimKeep() {
@@ -4316,6 +4534,13 @@ function trimHtml() {
       ${t.done ? `<p class="ed-done">${esc(t.done)}</p>` : ''}
       ${tabs}
       <div class="trim-list">${rows || (t.set ? '<p class="muted">This set has no song or theme tune categories.</p>' : '')}</div>
+      ${t.ed ? `<div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="trim-back">Close</button><button class="btn primary" data-act="trim-save" ${trimDirty() ? '' : 'disabled'}>Save</button></div>` : ''}
+      ${t.unpickAsk ? (() => { const [c, r] = t.unpickAsk.split(':').map(Number), q = t.set.categories[c].qs[r]; return unpickAskHtml(q.a, VALUES[r], '', 'trim-unpick-yes', 'trim-unpick-no'); })() : ''}
+      ${t.ask ? `<div class="panel-ask"><div class="modal fit confirm-modal">
+        <div class="qa-head"><h2>Save your changes?</h2></div>
+        <p class="ed-note">The clipping has changes that aren't saved yet.</p>
+        <div class="row modal-actions"><button class="btn del-soft" data-act="trim-discard">Discard</button><span class="spacer"></span><button class="btn" data-act="trim-stay">Keep editing</button><button class="btn primary" data-act="trim-save">Save</button></div>
+      </div></div>` : ''}
       ${t.busy ? busyNote(t.busy) : ''}
     </div>
     ${t.only || !HELPER ? '' : '<div class="load-drawer room" aria-hidden="true"><div class="load-bar"></div></div>'}
@@ -4403,7 +4628,6 @@ document.addEventListener('pointermove', (e) => {
 const endRowDrag = () => {
   const d = trimRowDrag; if (!d) return;
   trimRowDrag = null;
-  if (d.moved) trimKeep();
   render();
 };
 document.addEventListener('pointerup', endRowDrag);
@@ -4434,7 +4658,6 @@ document.addEventListener('pointerup', () => {
   const a = TRIM.audio[k], old = q.clip || {};
   q.clip = { url: old.url || a.url, start: Math.round(now.start * 100) / 100, ...(Math.abs(now.len - clipDefault(type)) > 0.01 ? { len: Math.round(now.len * 100) / 100 } : {}),
     ...(old.file || old.was ? { was: old.file || old.was } : {}) };
-  trimKeep();
   render(); playTrim(k);
 });
 function trimMoveTo(x) {
@@ -4708,8 +4931,13 @@ function renderBoard() {
       <div class="menu">
         ${finished ? '<button class="btn primary" data-act="results">🏆 Results</button>' : ''}
         <button class="btn" data-act="undo" ${S.history.length ? '' : 'disabled'} title="Undo the last question"><svg class="icon" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
-        <button class="btn" data-act="new">New game</button>
-        <button class="btn board-gear" data-act="game-settings" title="Settings" aria-label="Settings">${GEAR_ICON}</button>
+        <span class="board-menu-at">
+          <button class="btn board-burger" data-act="menu" title="Menu" aria-label="Menu">${BURGER_ICON}</button>
+          ${MENU ? `<div class="settings-menu board-menu">
+            <button class="btn" data-act="game-settings">⏱ Change answer time</button>
+            <button class="btn menu-group" data-act="exit-game">🚪 Exit game</button>
+          </div>` : ''}
+        </span>
       </div>
     </header>
     <div class="board" style="--cols: ${CATS.length}">
@@ -5082,20 +5310,17 @@ const handlers = {
     useGameCats(); shufflePowerups(); save(); render();
   },
   // Empty → second guess → Piggy-back → Double points → empty, skipping kinds that are all placed
-  'pu-toggle'(b) {
-    const id = b.dataset.id, order = [null, ...POWER_KINDS], at = order.indexOf(S.squares[id] || null);
-    delete S.squares[id];
-    for (let step = 1; step <= order.length; step++) {
-      const next = order[(at + step) % order.length];
-      if (!next) break;
-      if (placed(next) < POWERS[next].count) { S.squares[id] = next; break; }
-    }
-    save(); render();
+  'pu-cell'(b) { PU_PICK = PU_PICK === b.dataset.id ? null : b.dataset.id; render(); },
+  'pu-set'(b) {
+    const id = b.dataset.id, kind = b.dataset.kind;
+    if (kind && S.squares[id] !== kind && placed(kind) >= POWERS[kind].count) return;
+    if (kind) S.squares[id] = kind; else delete S.squares[id];
+    PU_PICK = null; save(); render();
   },
   menu() { MENU = !MENU; MENU_SETTINGS = false; render(); },
   'menu-settings'() { MENU_SETTINGS = !MENU_SETTINGS; render(); },
   'pu-show'() { if (!ACTIVE) return; puModal = true; render(); },
-  'pu-hide'() { puModal = false; render(); },
+  'pu-hide'() { puModal = false; PU_PICK = null; render(); },
   async 'qa-hide'() { stopTrimSound(); if (ED && !await leaveEditor()) return; qaModal = 0; ED = null; VIEW = null; TRIM = null; render(); },
   'view-back'() { VIEW = null; qaModal = 4; render(); },
   async 'set-view'(b) {
@@ -5356,7 +5581,10 @@ const handlers = {
   'bt-use'(b) { pickIdea(+b.dataset.i, false); },
   'bt-good'(b) { const o = ideaList(!!b.dataset.jeo, +b.dataset.v || undefined)[+b.dataset.i]; if (o) { o.good = !o.good; if (!o.good) delete o.good; render(); } },
   // Empties a question's place; the question stays in the ideas
-  'bt-unpick'(b) { const c = ED.tab || 0, r = +b.dataset.r; listChosen(c); ED.cats[c].qs[r] = { q: '', a: '' }; ED.panel = null; render(); },
+  // Deselecting a question asks first; it stays in the ideas
+  'bt-unpick'(b) { ED.unpickAsk = { c: b.dataset.c != null ? +b.dataset.c : ED.tab || 0, r: +b.dataset.r }; render(); },
+  'bt-unpick-no'() { ED.unpickAsk = null; render(); },
+  'bt-unpick-yes'() { const u = ED.unpickAsk; ED.unpickAsk = null; if (!u) return; listChosen(u.c); ED.cats[u.c].qs[u.r] = { q: '', a: '' }; ED.panel = null; render(); },
   'bt-stab'(b) { stopPreview(); ED.stab = { ...ED.stab, [ED.tab || 0]: b.dataset.t }; render(); fillJeopardy(); },
   'bt-jeo-use'(b) { pickIdea(+b.dataset.i, true, +b.dataset.v || undefined); },
   // The answer to Replace?: the idea goes at the points chosen, or nowhere
@@ -5405,22 +5633,25 @@ const handlers = {
   },
   // Saves like the editor: a saved set at once, a new set's pictures with its draft
 
-  async 'trim-back'() {
-    stopTrimSound();
-    const { back, ed } = TRIM; TRIM = null;
-    ED = ed; ED.tab = back.tab; qaModal = 3;
-    // Opened from the set list, it goes back there
-    if (back.sets) { if (await leaveEditor()) openSets(); return; }
-    render(); fillSuggestions();
+  // Closing with changes asks whether to save or discard them, like a question's panel
+  'trim-back'() {
+    if (trimDirty()) { stopTrimSound(); TRIM.ask = true; render(); return; }
+    trimClose(false);
   },
+  'trim-save'() { trimClose(true); },
+  'trim-discard'() { trimClose(false); },
+  'trim-stay'() { TRIM.ask = false; render(); },
   'trim-play'(b) { if (trimSound && trimSound.k === b.dataset.k) stopTrimSound(); else playTrim(b.dataset.k); },
   'trim-tab'(b) { stopTrimSound(); TRIM.tab = +b.dataset.i; render(); const l = document.querySelector('.trim-list'); if (l) l.scrollTop = 0; },
   // Takes a song out of its place, so the editor shows the question needs another
-  'trim-unpick'(b) {
-    const [c, r] = b.dataset.k.split(':').map(Number);
-    stopTrimSound();
-    TRIM.set.categories[c].qs[r] = { q: '', a: '' }; delete TRIM.audio[b.dataset.k];
-    trimKeep(); render();
+  'trim-unpick'(b) { stopTrimSound(); TRIM.unpickAsk = b.dataset.k; render(); },
+  'trim-unpick-no'() { TRIM.unpickAsk = null; render(); },
+  'trim-unpick-yes'() {
+    const k = TRIM.unpickAsk; TRIM.unpickAsk = null;
+    if (!k) return;
+    const [c, r] = k.split(':').map(Number);
+    TRIM.set.categories[c].qs[r] = { q: '', a: '' }; delete TRIM.audio[k];
+    render();
   },
   'clip-play'(b) { playClipAt(+b.dataset.r); },
   'clip-retry'(b) { const cat = ED.cats[ED.tab || 0], term = songTerm(cat.qs[+b.dataset.r], cat.type); delete CLIP_FAIL[term]; clipRetry = term; render(); },
@@ -5439,7 +5670,12 @@ const handlers = {
     if (b.dataset.to === 'sets') { if (await leaveEditor()) openSets(); return; }
     ED.step = b.dataset.to; ED.panel = null; ED.error = ''; render(); fillCatTab();
   },
-  'ed-edit'(b) { ED.panel = { kind: 'edit', c: +b.dataset.c, r: +b.dataset.r }; ED.error = ''; render(); },
+  'ed-edit'(b) {
+    const c = +b.dataset.c, r = +b.dataset.r, cat = ED.cats[c];
+    // An empty song question opens the song search, for its points
+    if (isClips(cat) && !cat.qs[r].a) { handlers['song-open'](); ED.panel.c = c; ED.panel.points = VALUES[r]; render(); const f = document.querySelector('[data-panel="find"]'); if (f) f.focus(); return; }
+    ED.panel = { kind: 'edit', c, r }; ED.error = ''; render();
+  },
   // Closing a panel with changes asks first; the question stays as it was until it is saved
   'ed-panel-close'() { if (panelDirty()) { keepPanelFields(); ED.panel.ask = true; render(); return; } ED.panel = null; ED.error = ''; render(); },
   'ed-panel-stay'() { ED.panel.ask = false; render(); },
@@ -5591,7 +5827,7 @@ const handlers = {
   async 'song-find'() {
     const p = keepSongPanel(), term = (p.find || '').trim();
     if (!term) return;
-    p.searching = true; p.url = ''; render();
+    p.searching = true; p.url = ''; p.picked = null; render();
     const list = await itunesSearch(ED.cats[p.c].type === 'theme' && !/\btheme$/i.test(term) ? `${term} theme` : term, 8);
     if (ED && ED.panel === p) { keepSongPanel(); p.searching = false; p.results = list; render(); }
   },
@@ -5600,7 +5836,7 @@ const handlers = {
     // A theme takes the title that was searched for, and the picked recording becomes its clip
     if (ED.cats[p.c].type === 'theme') p.a = (p.find || '').trim().replace(/\s*\btheme$/i, '') || x.song;
     else { p.a = x.song; p.h = x.artist; }
-    p.url = x.preview || '';
+    p.url = x.preview || ''; p.picked = +b.dataset.i;
     render();
   },
   // The song becomes the question at its points, and stays in the suggestions like a chosen one
@@ -5673,6 +5909,7 @@ const handlers = {
     }).finally(() => { if (FINISHING === ed) FINISHING = null; });
   },
   async 'ed-play'(b) {
+    if (S.paused && !confirm('Use another question set? The game in progress will be lost.')) return;
     const id = b.dataset.id, owner = ED || SETS;
     owner.busy = 'Switching to that question set…'; owner.error = ''; render();
     try {
@@ -5732,6 +5969,7 @@ const handlers = {
   // Statistics and save file
   'stats-open'() { STATS = true; render(); },
   'stats-close'() { STATS = false; render(); },
+  'stats-tab'(b) { STATS_TAB = b.dataset.t === 'teams' ? 'teams' : 'players'; render(); },
   'history-open'() { HISTORY = true; GAME = null; render(); },
   'history-close'() { HISTORY = false; GAME = null; DELETING_GAME = null; CLEARING_GAMES = false; render(); },
   'game-delete'(b) { DELETING_GAME = b.dataset.id; render(); },
@@ -5920,10 +6158,10 @@ const handlers = {
   },
   'pu-random'() {
     if (!ACTIVE) return;
-    shufflePowerups(); save(); render();
+    shufflePowerups(); PU_PICK = null; save(); render();
     if (!puModal) toast(`${PU_ICON} Power-ups shuffled`);
   },
-  'pu-clear'() { S.squares = {}; save(); render(); },
+  'pu-clear'() { S.squares = {}; PU_PICK = null; save(); render(); },
   start() {
     if (catProblem()) return;
     puModal = false; qaModal = 0; ED = null; VIEW = null; THEME = null; NAME = null; TMDB = null; AI_POP = false; PEOPLE = null; STATS = false; HISTORY = false; GAME = null;
@@ -5938,6 +6176,12 @@ const handlers = {
   // Board
   open(b) { openQuestion(b.dataset.id); },
   undo() { if (confirm('Undo the last question? Its points and power-ups are reversed and the square opens again.')) undo(); },
+  // Leaves the board for the main page; the game waits there to be resumed
+  'exit-game'() { timerStop(); stopClip(); GAME_SETTINGS = false; S.paused = true; S.phase = 'setup'; save(); render(); },
+  'game-resume'() { delete S.paused; S.phase = 'board'; save(); render(); },
+  'game-new'() { NEW_ASK = true; render(); },
+  'game-new-no'() { NEW_ASK = false; render(); },
+  'game-new-yes'() { NEW_ASK = false; S = freshState(S); useGameCats(); save(); render(); },
   new() {
     if (!confirm('Start a new game? All scores will be cleared.')) return;
     timerStop(); stopClip();
@@ -6010,14 +6254,14 @@ const handlers = {
 };
 
 // Clicks that choose an option, and clicks whose action already plays its own sound
-const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-stab', 'bt-jeo-use', 'bt-tab', 'pic-pick', 'pic-src', 'piggy-pick', 'first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-jeo-pick', 'ed-slot-del', 'ed-ctab', 'ed-mode', 'ed-play', 'theme-use']);
+const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-stab', 'bt-jeo-use', 'bt-tab', 'pic-pick', 'pic-src', 'piggy-pick', 'first', 'mark', 'use', 'pu-cell', 'pu-set', 'ed-pick', 'ed-jeo-pick', 'ed-slot-del', 'ed-ctab', 'ed-mode', 'ed-play', 'theme-use']);
 // Buttons with an effect of their own: popups opening and closing, stages, saving, removing and the game's marks
 const OPEN_ACTS = new Set(['ed-open', 'ed-pics', 'ed-trim', 'set-view', 'set-edit', 'game-open', 'pic-open', 'ed-edit', 'bt-write', 'ed-cat', 'theme-new', 'game-settings', 'pu-show', 'song-open']);
 const CLOSE_ACTS = new Set(['qa-hide', 'game-back', 'view-back', 'trim-back', 'pics-close', 'ed-panel-close', 'pu-hide', 'ed-leave-no', 'theme-new-close', 'game-delete-no', 'ed-close', 'piggy-close']);
 const ACT_SFX = {
   'ed-save': 'confirm', 'ed-leave-save': 'confirm', start: 'confirm', 'tmdb-save': 'confirm',
-  'pu-random': 'shuffle', 'pu-toggle': 'toggle', 'cat-pick': 'toggle', use: 'toggle', double: 'toggle',
-  'set-delete-yes': 'remove', 'draft-delete': 'remove', 'game-delete-yes': 'remove', 'bt-unpick': 'remove', 'trim-unpick': 'remove', 'bt-hide': 'remove',
+  'pu-random': 'shuffle', 'pu-set': 'toggle', 'cat-pick': 'toggle', use: 'toggle', double: 'toggle',
+  'set-delete-yes': 'remove', 'draft-delete': 'remove', 'game-delete-yes': 'remove', 'bt-unpick-yes': 'remove', 'trim-unpick-yes': 'remove', 'bt-hide': 'remove',
   'ed-slot-del': 'remove', 'player-remove': 'remove', 'team-remove': 'remove', 'ed-leave-discard': 'remove', 'people-clear-yes': 'remove', 'history-clear-yes': 'remove', 'sets-clear-yes': 'remove',
 };
 // The effect a click plays, or null for the plain click
@@ -6036,6 +6280,8 @@ const OWN_SOUND_ACTS = new Set(['rules-pdf', 'clip-play', 'bt-preview', 'open', 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (MENU && (!b || (b.dataset.act !== 'menu' && b.dataset.act !== 'menu-settings'))) { MENU = false; MENU_SETTINGS = false; if (!b || b.disabled) render(); }
+  // A click outside a square's power-up menu closes it
+  if (PU_PICK && !e.target.closest('.pu-pick') && !(b && b.dataset.act === 'pu-cell')) { PU_PICK = null; if (!b || b.disabled) render(); }
   // A click outside the type menu closes it
   const typeMenuOff = ED && ED.typeMenu && !e.target.closest('.type-menu') && !(b && b.dataset.act === 'type-menu');
   if (typeMenuOff) { ED.typeMenu = null; if (!b || b.disabled) { const m = $('.type-menu'); if (m) m.remove(); } }
@@ -7013,6 +7259,8 @@ function placeSuggest() {
 document.addEventListener('scroll', placeSuggest, true);
 window.addEventListener('resize', placeSuggest);
 document.addEventListener('scroll', placeTypeMenu, true);
+document.addEventListener('scroll', placePuPick, true);
+window.addEventListener('resize', placePuPick);
 window.addEventListener('resize', placeTypeMenu);
 
 function showSuggest(input) {
@@ -7150,21 +7398,36 @@ function peopleHtml() {
   </div>`;
 }
 
+// Which list the statistics show: 'players' or 'teams'
+let STATS_TAB = 'players';
 function statsHtml() {
-  const st = computeStats(), pct = (a, b) => b ? `${Math.round((a / b) * 100)}%` : '–';
-  const table = (rows, first) => rows.length ? `
-    <table class="stats">
-      <tr><th>${first}</th><th>Games</th><th>Wins</th><th>Win %</th><th>Points</th><th>Best</th><th>Right</th><th>${PU_ICON} Found</th><th>${PU_ICON} Played</th></tr>
-      ${rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.games}</td><td>${r.wins}</td><td>${pct(r.wins, r.games)}</td><td>${r.points}</td><td>${r.best}</td><td>${pct(r.right, r.asked)}</td><td>${r.found}</td><td>${r.used}</td></tr>`).join('')}
-    </table>` : '<p class="muted">No games played yet.</p>';
+  const st = computeStats(), pct = (a, b) => b ? Math.round((a / b) * 100) : null;
+  const games = SAVE.games, asked = games.reduce((n, g) => n + g.questions.length, 0), found = games.reduce((n, g) => n + g.questions.filter((q) => foundOf(q)).length, 0);
+  const best = games.flatMap((g) => g.teams).reduce((b, t) => !b || t.score > b.score ? t : b, null);
+  const tiles = [['🎮', games.length, games.length === 1 ? 'game played' : 'games played'], ['❓', asked, 'questions asked'], [PU_ICON, found, 'power-ups found'], ['🏅', best ? best.score : '–', best ? `best score · ${esc(best.name)}` : 'best score']]
+    .map(([icon, n, label]) => `<div class="st-tile"><span class="st-tile-ico">${icon}</span><b>${n}</b><small>${label}</small></div>`).join('');
+  const rows = STATS_TAB === 'teams' ? st.teams : st.players, medal = ['🥇', '🥈', '🥉'];
+  const list = rows.length ? `
+    <div class="st-head"><span></span><span>${STATS_TAB === 'teams' ? 'Team' : 'Player'}</span><span>Win rate</span><span>Points</span><span>Best</span><span>Right</span><span>${PU_ICON} Found · played</span></div>
+    ${rows.map((r, i) => {
+      const win = pct(r.wins, r.games), right = pct(r.right, r.asked);
+      return `<div class="st-row${i < 3 ? ` top top-${i + 1}` : ''}">
+        <span class="st-rank">${medal[i] || i + 1}</span>
+        <span class="st-who"><i class="st-avatar">${esc([...r.name.trim()][0] || '?').toUpperCase()}</i><span><b>${esc(r.name)}</b><small>${r.games} ${r.games === 1 ? 'game' : 'games'} · ${r.wins} ${r.wins === 1 ? 'win' : 'wins'}</small></span></span>
+        <span class="st-win"><span class="st-bar"><i style="width:${win || 0}%"></i></span><b>${win == null ? '–' : `${win}%`}</b></span>
+        <span class="st-num" data-label="Points">${r.points}</span>
+        <span class="st-num" data-label="Best">${Number.isFinite(r.best) ? r.best : '–'}</span>
+        <span class="st-num" data-label="Right">${right == null ? '–' : `${right}%`}</span>
+        <span class="st-num" data-label="${PU_ICON}">${r.found} · ${r.used}</span>
+      </div>`;
+    }).join('')}` : `<p class="st-empty">${games.length ? `No ${STATS_TAB === 'teams' ? 'saved teams' : 'saved players'} in the games yet.` : 'No games played yet. Statistics appear here after the first game.'}</p>`;
   return `
   <div class="modal-backdrop">
     <div class="modal qa stats-modal">
       <div class="qa-head"><h2>📊 Player statistics</h2>${closeX('stats-close')}</div>
-      <div class="stats-body">
-        <h3>Players</h3>${table(st.players, 'Player')}
-        <h3>Teams</h3>${table(st.teams, 'Team')}
-      </div>
+      <div class="st-tiles">${tiles}</div>
+      <div class="st-tabs" role="tablist">${[['players', '🧑 Players'], ['teams', '👥 Teams']].map(([t, label]) => `<button role="tab" aria-selected="${STATS_TAB === t}" class="st-tab${STATS_TAB === t ? ' on' : ''}" data-act="stats-tab" data-t="${t}">${label}</button>`).join('')}</div>
+      <div class="stats-body st-list">${list}</div>
       <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="stats-pdf" ${SAVE.games.length ? '' : 'disabled'}>${DL_ICON}PDF</button></div>
     </div>
   </div>`;
@@ -7350,7 +7613,7 @@ async function refreshActiveSet(id, edited) {
   };
   const picks = S.cats.map(moved), found = picks.filter((i) => i >= 0);
   // A setup keeps the picks still in the set; a game only moves them when all are there
-  if (found.length === picks.length || (S.phase === 'setup' && found.length)) S.cats = found;
+  if (found.length === picks.length || (!inGame() && found.length)) S.cats = found;
   useGameCats(); save();
 }
 
@@ -7536,9 +7799,9 @@ async function boot() {
     } catch (e) { setFailed = true; }
   }
   // A game under way whose set didn't load stays saved; the setup screen says so
-  GAME_HELD = setFailed && !ACTIVE && S.phase !== 'setup';
+  GAME_HELD = setFailed && !ACTIVE && inGame();
   // A game saved with another set, or with no set in use, starts fresh
-  if ((S.setId || null) !== (ACTIVE ? ACTIVE.id : null) || (!ACTIVE && S.phase !== 'setup')) S = freshState(S);
+  if ((S.setId || null) !== (ACTIVE ? ACTIVE.id : null) || (!ACTIVE && inGame())) S = freshState(S);
   useGameCats(); save();
   render();
   if (S.current && S.current.step === 'question') timerDraw();

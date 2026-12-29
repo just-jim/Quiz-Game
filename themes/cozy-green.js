@@ -1,0 +1,87 @@
+(window.QUIZ_THEMES = window.QUIZ_THEMES || {})["cozy-green"] = {
+  name: "Cozy Green",
+  css: `
+  /* Palette: deep pine green with red velvet squares and warm gold */
+  :root {
+    --bg1: #07130e; --bg2: #134330;
+    --cell1: #a0142c; --cell2: #5a0816;
+    --pine1: #1f7a4d; --pine2: #0e4a2e;
+    --gold: #ffd166; --gold-deep: #c79300;
+    --ink: #fffaf2; --muted: #b9cbbf;
+    --ok: #4cd98a; --bad: #ff6b6b; --pu: #7fdcff;
+    --panel: #0f2a20; --panel-2: #0d2419; --veil: rgba(7,19,14,0.88); --veil-strong: rgba(7,19,14,0.94);
+  }
+  /* Room for the string of flags */
+  .setup { padding-top: 76px; }
+  .settings { top: 72px; }
+  .top-space { height: 64px; }
+  /* Category headers with a gold rim */
+  .cat { background: radial-gradient(ellipse at 50% 25%, #6e0a1b 0%, #4a0612 55%, #2a030a 100%); border-top-color: #ffd166; }
+  /* Red velvet with a soft sheen and darkened edges */
+  .cell {
+    background:
+      radial-gradient(ellipse at 50% 30%, rgba(255,120,140,0.18) 0%, transparent 45%),
+      radial-gradient(ellipse at 50% 40%, #b0152f 0%, #840d22 45%, #4a0612 100%);
+  }
+  #overlay { background: radial-gradient(ellipse at center, #1b5a3d, #07130e 75%); }
+  @keyframes flash { from { background: #6b0f14; } to { background: #07130e; } }
+  /* A soft warm glow behind the page */
+  #decor-back .glow { position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.16; }
+  /* String of triangular party flags */
+  .bunting { position: relative; height: 64px; }
+  .bunting svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .bunting path { fill: none; stroke: #e9dcc0; stroke-opacity: 0.55; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+  .bunting i {
+    position: absolute; top: var(--y); width: 30px; height: 34px; margin-left: -15px;
+    transform-origin: 50% 0; transform: rotate(var(--a));
+    background: linear-gradient(180deg, rgba(255,255,255,0.18), transparent 60%), var(--c);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,0.35));
+  }
+  #decor-top { left: -40px; right: -40px; }
+`,
+  icons: { title: "🌿", winner: "🏆", tie: "🤝" },
+  confetti: ["#c8323a", "#1f7a4d", "#ffd166", "#fffaf2", "#7fdcff"],
+  sounds: {
+    powerup({ tone, bell }) {
+      // A warm chime, then a rising arpeggio
+      for (let k = 0; k < 5; k++) tone(1568 + k * 196, k * 0.04, 0.09, 'triangle', 0.05);
+      [784, 988, 1175, 1568].forEach((f, i) => bell(f, 0.25 + i * 0.1, i === 3 ? 1.4 : 0.5));
+    },
+    fanfare({ bell }) {
+      // Original motif: a skipping phrase that lands on a held chord
+      [[587, 0, 0.4], [740, 0.15, 0.4], [880, 0.3, 0.5], [740, 0.5, 0.35], [880, 0.65, 0.4], [988, 0.8, 0.5],
+       [1175, 1.05, 1.8], [880, 1.05, 1.8], [587, 1.05, 1.8]].forEach(([f, t, d]) => bell(f, t, d));
+    },
+  },
+  decorate({ back, top }) {
+    // One soft warm glow and one green glow, still
+    back.innerHTML = '<i class="glow" style="left:-10vw;top:-20vh;width:50vw;height:50vw;background:#ffd166"></i>'
+      + '<i class="glow" style="right:-12vw;bottom:-25vh;width:55vw;height:55vw;background:#1f7a4d"></i>';
+
+    // Flags hanging from one sagging string, each turned along it, redrawn when the window resizes
+    const flags = (n, width) => {
+      const colors = ['#c8323a', '#ffd166', '#1f7a4d', '#fffaf2', '#7fdcff', '#e8833a'];
+      const W = 1000, H = 64, hook = 4, ctrl = 46;
+      const cableY = (t) => (1 - t) * (1 - t) * hook + 2 * t * (1 - t) * ctrl + t * t * hook;
+      const slope = (t) => 2 * (1 - t) * (ctrl - hook) + 2 * t * (hook - ctrl);
+      const d = `M0,${hook} Q${W / 2},${ctrl} ${W},${hook}`;
+      const k = parseFloat(getComputedStyle(top).getPropertyValue('--k')) || 1;
+      return `<div class="bunting"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}"/></svg>${Array.from({ length: n }, (_, i) => {
+        const t = (i + 0.5) / n, a = Math.atan2(slope(t) * k, width) * 180 / Math.PI;
+        return `<i style="left:${t * 100}%;--y:calc(${cableY(t).toFixed(1)}px * var(--k));--a:${a.toFixed(1)}deg;--c:${colors[i % colors.length]}"></i>`;
+      }).join('')}</div>`;
+    };
+    const spacing = 46;
+    let count = 0;
+    const draw = () => {
+      const k = parseFloat(getComputedStyle(top).getPropertyValue('--k')) || 1;
+      const n = Math.max(8, Math.round(top.clientWidth / (spacing * k)));
+      if (n === count) return;
+      count = n;
+      top.innerHTML = flags(n, top.clientWidth);
+    };
+    draw();
+    return { resize: draw };
+  },
+};

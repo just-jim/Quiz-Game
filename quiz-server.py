@@ -177,7 +177,7 @@ def clean_set(data):
 
 
 # Editor state that is not saved with a draft
-EDITOR_TRANSIENT = ("panel", "busy", "error", "result", "typeMenu", "aiHelp", "sugg", "cats", "typeAsk")
+EDITOR_TRANSIENT = ("panel", "busy", "error", "result", "typeMenu", "aiHelp", "sugg", "cats", "typeAsk", "unpickAsk")
 # Most suggestions kept for a category
 MAX_SUGGESTIONS = 200
 

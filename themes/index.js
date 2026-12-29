@@ -8,6 +8,10 @@ window.QUIZ_THEME_INDEX = [
     "name": "Christmas"
   },
   {
+    "id": "cozy-green",
+    "name": "Cozy Green"
+  },
+  {
     "id": "generic",
     "name": "Generic"
   },
