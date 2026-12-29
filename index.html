@@ -53,8 +53,10 @@
   .setup h1 { font-size: clamp(40px, 3.8vw, 80px); margin: 0; }
   /* Quiz name: a pencil shows on hover, and double-clicking turns it into a field of the same size */
   .title-name { position: relative; cursor: text; }
-  .title-name::after { content: '✎'; position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 0.3em; font-size: 0.5em; color: var(--muted); visibility: hidden; }
-  .title-name:hover::after { visibility: visible; }
+  /* The pencil beside the quiz name, shown on hover, opens its renaming like a double click */
+  .title-pencil { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); padding: 0.15em 0.3em 0.15em 0.55em; border: none; border-radius: 0.3em; background: transparent; color: var(--muted); font: inherit; font-size: 0.5em; line-height: 1; cursor: pointer; visibility: hidden; }
+  .title-name:hover .title-pencil, .title-pencil:focus-visible { visibility: visible; }
+  .title-pencil:hover { color: var(--gold); background: rgba(255,255,255,0.08); }
   .setup h1 input.title-input { font: inherit; color: inherit; width: min(calc(100% - 1.6em), 16em); padding: 0; margin: 0; border: none; border-bottom: 2px solid var(--gold); border-radius: 0; background: transparent; outline: none; line-height: inherit; }
   .setup > p.muted { font-size: clamp(16px, 1.3vw, 28px); margin: 0.4em 0 0; }
   .setup section { background: rgba(255,255,255,0.06); border-radius: 16px; padding: 0.75em 1.2em; margin-top: 1.4vh; font-size: clamp(16px, 1.3vw, 28px); }
@@ -1033,7 +1035,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -4332,7 +4334,7 @@ let NAME = null;
 // The quiz name on the setup screen, renamed by double-clicking it
 function titleHtml() {
   if (NAME) return `<h1>${ICONS.title ? `${ICONS.title} ` : ''}<input type="text" class="title-input" data-quiz-name value="${esc(NAME.value)}" maxlength="60" ${NAME.busy ? 'disabled' : ''} aria-label="Quiz name"></h1>`;
-  return `<h1><span class="title-name" data-dbl="name-open">${titleText()}</span></h1>`;
+  return `<h1><span class="title-name" data-dbl="name-open">${titleText()}<button class="title-pencil" data-act="name-open" title="Rename the quiz" aria-label="Rename the quiz">✎</button></span></h1>`;
 }
 
 // TMDB key popup state
@@ -5744,7 +5746,9 @@ document.addEventListener('click', (e) => {
   const fn = handlers[b.dataset.act];
   if (fn) fn(b);
   if (typeMenuOff && !(ED && ED.typeMenu)) { const m = $('.type-menu'); if (m) m.remove(); }
-  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  // The clicked button loses focus; a text box an action opened keeps it
+  const f = document.activeElement;
+  if (f && f.blur && !f.matches('input, textarea, select, [contenteditable]')) f.blur();
 });
 
 // Pickers: suggestions open on focus, close on blur, Enter takes the first one
