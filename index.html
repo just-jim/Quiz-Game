@@ -588,6 +588,8 @@
   .pic-link { gap: 6px; flex-wrap: nowrap; }
   /* Silhouettes in the editor: the tag on a candidate without transparency and the warning under the picture */
   .pic-cand-box { position: relative; }
+  .pic-web-find input { flex: 1; min-width: 0; }
+  .pic-web-note { margin: 0; font-size: 0.8em; }
   .pic-cand-box .pic-cand { width: 100%; }
   .pic-cand-x { position: absolute; top: 5px; right: 5px; width: 1.7em; height: 1.7em; padding: 0; border: none; border-radius: 50%; background: rgba(0,0,0,0.75); color: #fff; font: inherit; font-size: clamp(11px, 0.7vw, 14px); font-weight: 800; line-height: 1; cursor: pointer; opacity: 0; }
   .pic-cand-box:hover .pic-cand-x, .pic-cand-x:focus-visible { opacity: 1; }
@@ -1035,7 +1037,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -1608,6 +1610,8 @@ function enterAnimations() {
 }
 function render() {
   if (SUGGEST) SUGGEST.classList.remove('open');
+  // The picture grid, kept when it holds the same pictures, so its images don't load again
+  const grid = document.querySelector('.pic-scroll[data-key]');
   const trimList = document.querySelector('.trim-list'), trimTop = trimList ? trimList.scrollTop : 0;
   const scrolled = KEPT_SCROLLS.map(([sel, what]) => { const el = document.querySelector(sel); return el ? [el.scrollTop, what()] : null; });
   if (S.phase === 'setup') { renderSetup(); fitSetup(); fitQaModal(); }
@@ -1615,6 +1619,8 @@ function render() {
   else renderBoard();
   renderOverlay();
   if (ED) { keepEditor(); fillClips(); pumpPictures(); placeTypeMenu(); }
+  const fresh = grid && document.querySelector('.pic-scroll[data-key]');
+  if (fresh && fresh !== grid && fresh.dataset.key === grid.dataset.key) fresh.replaceWith(grid);
   drawTrim();
   keepUi();
   if (trimList && document.querySelector('.trim-list')) document.querySelector('.trim-list').scrollTop = trimTop;
@@ -2269,7 +2275,7 @@ function editorHtml() {
         ${closeX('ed-close')}
       </div>
       ${e.step === 'surprise-done' ? '' : stepperHtml()}
-      ${errorNote(e.error)}
+      ${e.panel ? '' : errorNote(e.error)}
       ${body}
       ${actions ? `<div class="row modal-actions">${actions}</div>` : ''}
       ${e.panel && e.panel.ask ? panelAskHtml() : ''}
@@ -2310,7 +2316,7 @@ function picsHtml() {
         <h2>🖼 Images · ${esc(e.name || 'New question set')}</h2>
         ${closeX('pics-close')}
       </div>
-      ${errorNote(e.error)}
+      ${e.panel ? '' : errorNote(e.error)}
       ${tabs}
       <div class="pics-list">${rows}</div>
       ${e.panel ? panelHtml() : ''}
@@ -3113,6 +3119,58 @@ function openPicTab(p, src) {
 }
 // Whether a question's picture was looked at: a pill when it needs a review, a tick once it had one
 const reviewMark = (img, opaque, c, r, label = 'Needs review') => !img ? '' : !img.checked || opaque ? `<button class="pic-check" data-act="pic-reviewed" data-c="${c}" data-r="${r}" title="Mark the image as reviewed">${label}</button>` : '<span class="pic-ok" title="Reviewed">✓</span>';
+// The scrolling grid of pictures to choose from, marked with what it holds so a render that changes nothing in it keeps the one shown
+const textKey = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + t.length; };
+const picScroll = (inner) => `<div class="pic-scroll" data-key="${textKey(inner)}">${inner}</div>`;
+// Without the helper, pictures come from open image collections the page can search itself: Openverse (openly licensed photos
+// from Flickr, Wikimedia and others) and Wikimedia Commons
+const WEB_PIC_PAGE = 20;
+const getJson = async (url) => { const res = await fetch(url); if (!res.ok) throw new Error(); return res.json(); };
+async function openverseImages(term, page) {
+  const d = await getJson(`https://api.openverse.org/v1/images/?${new URLSearchParams({ q: term, page_size: WEB_PIC_PAGE, page })}`);
+  return (d.results || []).filter((r) => r.url && /^https:/.test(r.url)).map((r) => ({ url: r.url, thumb: r.thumbnail || r.url }));
+}
+async function commonsImages(term, page) {
+  const d = await getJson(`https://commons.wikimedia.org/w/api.php?${new URLSearchParams({ action: 'query', format: 'json', origin: '*', generator: 'search', gsrsearch: term, gsrnamespace: 6, gsrlimit: WEB_PIC_PAGE, gsroffset: (page - 1) * WEB_PIC_PAGE, prop: 'imageinfo', iiprop: 'url|mime', iiurlwidth: 1280 })}`);
+  return Object.values((d.query || {}).pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0)).map((x) => (x.imageinfo || [])[0])
+    .filter((i) => i && /^image\/(jpeg|png|webp|gif|svg)/.test(i.mime || '')).map((i) => ({ url: i.thumburl || i.url, thumb: i.thumburl || i.url }));
+}
+// One page of results from every source, mixed; a source that fails is left out
+async function webImageSearch(term, type, page) {
+  const what = type === 'logo' ? `${term} logo` : term;
+  const lists = await Promise.all([openverseImages(what, page).catch(() => null), commonsImages(what, page).catch(() => null)]);
+  if (lists.every((l) => l === null)) throw new Error("The image search couldn't be reached. Check the internet connection, or paste an image URL.");
+  const [open, commons] = lists.map((l) => l || []), out = [];
+  for (let i = 0; i < Math.max(open.length, commons.length); i++) out.push(...[open[i], commons[i]].filter(Boolean));
+  return out;
+}
+// Searches the open picture panel's term, or its next page
+async function panelWebSearch(p, more) {
+  const ed = ED, cat = ED.cats[p.c], term = String(webPicTerm(p)).trim();
+  if (!term || p.webBusy) return;
+  const page = more ? (p.webPage || 1) + 1 : 1;
+  p.webBusy = true; p.webError = ''; picRender();
+  try {
+    const got = await webImageSearch(term, cat.type, page), had = more ? p.webList || [] : [], known = new Set(had.map((x) => x.url));
+    p.webList = [...had, ...got.filter((x) => !known.has(x.url))]; p.webPage = page; p.webFor = term;
+    if (!got.length && !more) p.webError = 'No images found. Try other words, or paste an image URL.';
+  } catch (err) { p.webError = err.message; }
+  p.webBusy = false;
+  if (ED === ed) picRender();
+}
+// The image search of the picture panel without the helper: a term, the results to choose from, and more
+// What the panel searches for: what the host typed in its box, else the answer typed in the panel
+const webPicTerm = (p) => p.webTerm != null ? p.webTerm : p.a || '';
+function webPicsHtml(p, cat, q, img) {
+  const term = webPicTerm(p), list = p.webList || [], hidden = new Set(q.imgsHidden || []), shown = list.filter((x) => !hidden.has(x.url));
+  const cand = (x, i) => hidden.has(x.url) ? '' : `<div class="pic-cand-box"><button class="pic-cand${img && img.url === x.url ? ' on' : ''}" data-act="pic-web-pick" data-i="${i}" aria-label="Use this image"><img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.parentNode.remove()"></button>${img && img.url === x.url ? '' : `<button class="pic-cand-x" data-act="pic-web-hide" data-i="${i}" title="Hide this image" aria-label="Hide this image">✕</button>`}</div>`;
+  return `
+          <div class="row song-find pic-web-find"><input type="text" data-panel="webTerm" value="${esc(term)}" placeholder="What to search for"><button class="btn ed-mini" data-act="pic-web-search" ${p.webBusy ? 'disabled' : ''}>🔎 Search</button><button class="btn ed-mini" data-act="pic-web-more" ${p.webBusy || !list.length ? 'disabled' : ''}>↻ Load more</button></div>
+          <p class="muted pic-web-note">Openly licensed images from Openverse and Wikimedia Commons. Chosen images load from there during the game.</p>
+          ${p.webBusy ? '<p class="muted bt-wait">Finding images…</p>' : ''}
+          ${errorNote(p.webError)}
+          ${picScroll(shown.length ? `<div class="pic-grid">${list.map(cand).join('')}</div>` : '')}`;
+}
 // Side panel for a picture question: the chosen picture, the candidates, a pasted link, and the question's text
 function picturePanelHtml(p, cat) {
   const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), from = picSource(cat, p.src), imgs = picList(cat, q, from) || [], searching = (p.searching || {})[from], covers = (img && img.cover) || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', DETAILS_LABEL];
@@ -3132,13 +3190,13 @@ function picturePanelHtml(p, cat) {
           ${linkNote}`;
   const findOff = searching || !q.a || noKey;
   // The found pictures with their source tabs and search buttons; on the web pictures come from pasted links and this computer only
-  const found = WEB ? '<p class="muted bt-wait">Paste an image URL or upload one.</p>' : !HELPER ? '<p class="ed-note">To find images, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>' : `
+  const found = !HELPER ? webPicsHtml(p, cat, q, img) : `
           <div class="row pic-side-head">${tabs}<span class="spacer"></span>${imgs.length > shown.length ? `<button class="btn ed-mini" data-act="pic-unhide" title="Show the images you hid here">Show ${imgs.length - shown.length} hidden</button>` : ''}<button class="btn ed-mini" data-act="pic-refresh" title="Search again for this answer" ${findOff ? 'disabled' : ''}>↻ New images</button><button class="btn ed-mini" data-act="pic-more" ${findOff ? 'disabled' : ''}>↻ Load more</button></div>
           ${searching ? '<p class="muted bt-wait">Finding images…</p>' : ''}
           ${errorNote((p.errors || {})[from])}
           ${!searching && !(p.errors || {})[from] && picList(cat, q, from) && !shown.length ? `<p class="muted bt-wait">${imgs.length ? 'All the images here are hidden. Load more,' : 'No images found here. Try another tab,'} paste an image URL or upload one.</p>` : ''}
           ${noKey ? '<p class="ed-note">Movie frames come from TMDB once you add its key in ☰ → ⚙️ Settings → 🔑 TMDB key.</p>' : ''}
-          <div class="pic-scroll">${grid}</div>`;
+          ${picScroll(grid)}`;
   return `
       <div class="ed-panel pic-panel">
         <h3>Edit the question <small class="muted">· ${esc(cat.name)} · ${VALUES[p.r]}</small></h3>
@@ -3161,7 +3219,7 @@ function picturePanelHtml(p, cat) {
             ${linkRow}
           </div>
         </div>
-        <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Close</button><button class="btn primary" data-act="pic-apply">Save question</button></div>
+        ${errorNote(ED.error)}<div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Close</button><button class="btn primary" data-act="pic-apply">Save question</button></div>
       </div>`;
 }
 
@@ -3855,6 +3913,13 @@ function keepPanelFields() {
   const pts = document.querySelector('.ed-panel [data-panel="points"]'); if (pts) keep.points = +pts.value;
   if (p.kind === 'song') keepSongPanel(); else p.keep = keep;
 }
+// A panel's save that was refused: its error shows in the panel, what was typed stays, and the cursor goes to the field that needs it
+function panelRefused(field) {
+  keepPanelFields(); render();
+  const empty = (el) => el && !el.value.trim(), q = document.querySelector('.ed-panel [data-panel="q"]'), a = document.querySelector('.ed-panel [data-panel="a"]');
+  const el = field ? document.querySelector(`.ed-panel [data-panel="${field}"]`) : empty(q) ? q : empty(a) ? a : null;
+  if (el) el.focus();
+}
 // Asks whether to save or drop the open panel's changes
 const panelAskHtml = () => `<div class="panel-ask"><div class="modal fit confirm-modal">
     <div class="qa-head"><h2>Save your changes?</h2></div>
@@ -3869,7 +3934,7 @@ function panelHtml() {
       <div class="ed-panel">
         <h3>Rename the category</h3>
         <label class="ed-field">Category name <input type="text" data-panel="name" value="${esc(p.keep && p.keep.name != null ? p.keep.name : cat.name)}" maxlength="40"></label>
-        <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="ed-cat-apply">Save name</button></div>
+        ${errorNote(ED.error)}<div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="ed-cat-apply">Save name</button></div>
       </div>`;
   }
   if (p.kind === 'song') return songPanelHtml(p, cat);
@@ -3884,7 +3949,7 @@ function panelHtml() {
         ${hasDetails(cat) ? `<label class="ed-field">${music ? 'Artist' : DETAILS_LABEL} ${music ? `<input type="text" data-panel="h" value="${esc(q.h || '')}">` : `<textarea class="ed-grow" data-panel="h" rows="1">${esc(q.h || '')}</textarea>`}</label>` : ''}
         ${write ? `<label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === ((p.keep && p.keep.points) || ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
         ${clips || pics || cat.type === 'ballpark' ? '' : `<label class="ed-check"><input type="checkbox" data-panel="closest" ${q.closest ? 'checked' : ''}> Closest answer wins (for years and big numbers)</label>`}
-        <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="${write ? 'bt-write-apply' : 'ed-apply'}">${write ? 'Add idea' : 'Save question'}</button></div>
+        ${errorNote(ED.error)}<div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="${write ? 'bt-write-apply' : 'ed-apply'}">${write ? 'Add idea' : 'Save question'}</button></div>
       </div>`;
 }
 
@@ -3904,7 +3969,7 @@ function songPanelHtml(p, cat) {
         <label class="ed-field">${theme ? 'Film or series' : 'Song'} <input type="text" data-panel="a" value="${esc(p.a || '')}"></label>
         <label class="ed-field">${theme ? DETAILS_LABEL : 'Artist'} <input type="text" data-panel="h" value="${esc(p.h || '')}"></label>
         <label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === (p.points || ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-        <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="song-add">${theme ? 'Add theme' : 'Add song'}</button></div>
+        ${errorNote(ED.error)}<div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="song-add">${theme ? 'Add theme' : 'Add song'}</button></div>
       </div>`;
 }
 // Keeps what was typed in the song panel across renders
@@ -5159,7 +5224,8 @@ const handlers = {
     const c = ED.panel.c, name = ($('[data-panel="name"]').value || '').trim();
     ED.error = !name ? 'Give the category a name.'
       : ED.cats.some((cat, i) => i !== c && cat.name.trim().toLowerCase() === name.toLowerCase()) ? 'Another category already has that name.' : '';
-    if (!ED.error) {
+    if (ED.error) { panelRefused('name'); return; }
+    {
       // A category linked by its name keeps the link
       const link = jeoLink(ED.cats[c]);
       if (link) ED.cats[c].jeopardy = link;
@@ -5170,7 +5236,7 @@ const handlers = {
   },
   'ed-apply'() {
     const p = ED.panel, cat = ED.cats[p.c], q = panelQuestion(cat);
-    if (!q) { ED.error = 'A question needs both the question and the answer.'; render(); return; }
+    if (!q) { ED.error = 'A question needs both the question and the answer.'; panelRefused(); return; }
     // The same song keeps its clip
     const old = cat.qs[p.r];
     if (isClips(cat) && old && old.clip && songTerm(old, cat.type) === songTerm(q, cat.type)) Object.assign(q, { clip: old.clip, clipStarts: old.clipStarts, clipLen: old.clipLen });
@@ -5185,6 +5251,8 @@ const handlers = {
     if (q.img) q.img.checked = true;
     ED.panel = { kind: 'picture', c, r, a: q.a || '', h: q.h || '', q: q.q || '', link: '', ...(cat.type === 'still' ? { src: 'msdb' } : {}), errors: {}, searching: {}, imgStart: JSON.stringify(q.img || null) }; ED.error = '';
     openPicTab(ED.panel, ED.panel.src);
+    // Without the helper the page searches the open image collections for the answer
+    if (!HELPER && ED.panel.a) panelWebSearch(ED.panel, false);
   },
   'pic-src'(b) { openPicTab(ED.panel, b.dataset.src); },
   'pic-logo-tab'(b) { ED.panel.logoTab = b.dataset.t; picRender(); },
@@ -5197,6 +5265,18 @@ const handlers = {
     const src = edPicSrc(cat, q.img);
     if (src) PIC_SEEN[src] = true;
     keepEditor(); render();
+  },
+  'pic-web-search'() { const p = ED.panel; if (!String(webPicTerm(p)).trim()) return; p.webList = []; panelWebSearch(p, false); },
+  'pic-web-more'() { panelWebSearch(ED.panel, true); },
+  'pic-web-pick'(b) {
+    const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r], x = (p.webList || [])[+b.dataset.i];
+    if (x) { choosePicture(cat, q, x.url); p.linkError = ''; p.cropError = ''; }
+    render();
+  },
+  'pic-web-hide'(b) {
+    const p = ED.panel, q = ED.cats[p.c].qs[p.r], x = (p.webList || [])[+b.dataset.i];
+    if (x) { q.imgsHidden = [...new Set([...(q.imgsHidden || []), x.url])]; keepEditor(); }
+    picRender();
   },
   'pic-hide'(b) {
     const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r], u = picList(cat, q, p.src)[+b.dataset.i];
@@ -5258,7 +5338,7 @@ const handlers = {
   // The question's text; the pictures stay, and a changed answer marks the chosen one to check
   'pic-apply'() {
     const p = ED.panel, cat = ED.cats[p.c], old = cat.qs[p.r], a = (p.a || '').replace(/\s*\n\s*/g, ' ').trim(), h = (p.h || '').trim(), text = (p.q || '').trim();
-    if (!a) { ED.error = `An image question needs its ${(PICTURE_FIELDS[cat.type] || ['answer'])[0].toLowerCase()}.`; render(); return; }
+    if (!a) { ED.error = `An image question needs its ${(PICTURE_FIELDS[cat.type] || ['answer'])[0].toLowerCase()}.`; panelRefused('a'); return; }
     const q = { ...(text ? { q: text } : {}), a, ...(h && hasDetails(cat) ? { h } : {}) };
     const changed = a.toLowerCase() !== String(old.a || '').trim().toLowerCase();
     Object.assign(q, { ...(old.img ? { img: changed ? { ...old.img, checked: false } : old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}), ...(old.imgsBy ? { imgsBy: old.imgsBy } : {}), ...(old.imgsHidden ? { imgsHidden: old.imgsHidden } : {}) });
@@ -5294,7 +5374,7 @@ const handlers = {
   // The song becomes the question at its points, and stays in the suggestions like a chosen one
   'song-add'() {
     const p = keepSongPanel(), a = (p.a || '').trim(), h = (p.h || '').trim();
-    if (!a) { ED.error = ED.cats[p.c].type === 'theme' ? 'Find a theme or type its title.' : 'Find a song or type its name.'; render(); return; }
+    if (!a) { ED.error = 'Find a song or type its name.'; panelRefused('a'); return; }
     const st = suggState(p.c), item = { a, ...(h ? { h } : {}), points: p.points || VALUES[0] };
     if (!st.list.some((o) => o.points === item.points && sameQuestion(o, item))) st.list.push(item);
     sortSuggestions(st);
@@ -5308,7 +5388,7 @@ const handlers = {
   // Adds the question the host wrote to the suggestions, at the points they chose
   'bt-write-apply'() {
     const p = ED.panel, cat = ED.cats[p.c], q = panelQuestion(cat);
-    if (!q) { ED.error = 'A question needs both the question and the answer.'; render(); return; }
+    if (!q) { ED.error = 'A question needs both the question and the answer.'; panelRefused(); return; }
     const st = suggState(p.c);
     st.list.push({ ...q, points: +document.querySelector('[data-panel="points"]').value });
     sortSuggestions(st);
@@ -5778,6 +5858,7 @@ document.addEventListener('keydown', (e) => {
   if (t.dataset.ed === 'wish' && t.tagName === 'INPUT') { e.preventDefault(); handlers['ed-wish'](); return; }
   if (t.dataset.panel === 'find') { e.preventDefault(); handlers['song-find'](); return; }
   if (t.dataset.panel === 'link') { e.preventDefault(); handlers['pic-link'](); return; }
+  if (t.dataset.panel === 'webTerm') { e.preventDefault(); handlers['pic-web-search'](); return; }
   if (t.dataset.tmdbKey !== undefined) { e.preventDefault(); handlers['tmdb-save'](); return; }
   if (t.dataset.lang !== undefined) {
     const first = SUGGEST && SUGGEST.owner === t && SUGGEST.classList.contains('open') && SUGGEST.querySelector('.sg');
