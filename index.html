@@ -1103,15 +1103,60 @@ let GAME_HELD = false;
 const BROWSER_FULL = "This browser's storage is full. Delete a browser set or some images.";
 // Browser storage keys whose last write failed
 const STORE_FAILED = new Set();
+// The big things this browser keeps (drafts, browser sets, ideas and the save) live in IndexedDB, which has room for far more
+// than localStorage's few megabytes; they are read into memory once at start. The small ones stay in localStorage.
+const isBig = (key) => key === 'dinnerQuiz.draft' || key.startsWith('dinnerQuiz.draft.') || key.startsWith('dinnerQuiz.sugg.') || key === 'dinnerQuiz.webSets' || key === 'dinnerQuiz.save';
+const BIG = new Map();
+let BIG_DB = null;
+const idbDone = (r) => new Promise((done, fail) => { r.onsuccess = () => done(r.result); r.onerror = () => fail(r.error); });
+const txDone = (tx) => new Promise((done, fail) => { tx.oncomplete = done; tx.onerror = tx.onabort = () => fail(tx.error); });
+const BIG_READY = (async () => {
+  try {
+    const open = indexedDB.open('dinnerQuiz', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('kv');
+    BIG_DB = await idbDone(open);
+    const store = BIG_DB.transaction('kv', 'readonly').objectStore('kv'), [keys, values] = await Promise.all([idbDone(store.getAllKeys()), idbDone(store.getAll())]);
+    keys.forEach((k, i) => BIG.set(k, values[i]));
+    // What older versions kept in localStorage moves over once; a copy already in IndexedDB is the newer one
+    const old = Object.keys(localStorage).filter(isBig);
+    if (old.length) {
+      const tx = BIG_DB.transaction('kv', 'readwrite');
+      old.filter((k) => !BIG.has(k)).forEach((k) => { BIG.set(k, localStorage.getItem(k)); tx.objectStore('kv').put(BIG.get(k), k); });
+      await txDone(tx);
+      old.forEach((k) => localStorage.removeItem(k));
+    }
+  } catch (e) {
+    // Without IndexedDB everything stays in localStorage
+    BIG_DB = null;
+    Object.keys(localStorage).filter(isBig).forEach((k) => BIG.set(k, localStorage.getItem(k)));
+  }
+})();
+// Writes a big value; a write that fails later is noted like a full localStorage
+function bigSet(key, text) {
+  if (!BIG_DB) { localStorage.setItem(key, text); BIG.set(key, text); return; }
+  BIG.set(key, text);
+  txDone((() => { const tx = BIG_DB.transaction('kv', 'readwrite'); tx.objectStore('kv').put(text, key); return tx; })())
+    .then(() => { if (STORE_FAILED.delete(key)) saveNote(); }, () => { STORE_FAILED.add(key); saveNote(); toast(BROWSER_FULL); });
+}
+function bigDel(key) {
+  BIG.delete(key);
+  if (!BIG_DB) { localStorage.removeItem(key); return; }
+  BIG_DB.transaction('kv', 'readwrite').objectStore('kv').delete(key);
+}
+// The text kept under a key, every key kept, and writing or removing one, wherever it lives
+const storeGet = (key) => isBig(key) ? (BIG.has(key) ? BIG.get(key) : null) : localStorage.getItem(key);
+const storeKeys = () => [...Object.keys(localStorage).filter((k) => !isBig(k)), ...BIG.keys()];
+function storeSet(key, text) { if (isBig(key)) bigSet(key, text); else localStorage.setItem(key, text); }
+function storeDel(key) { if (isBig(key)) bigDel(key); else localStorage.removeItem(key); }
 // Keeps a value in this browser; a failed write is noted until it works
 function keepStore(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); STORE_FAILED.delete(key); saveNote(); return true; } catch (e) {
+  try { storeSet(key, JSON.stringify(value)); STORE_FAILED.delete(key); saveNote(); return true; } catch (e) {
     STORE_FAILED.add(key); saveNote(); return false;
   }
 }
 // Keeps a value in this browser, or throws when it is full
 function storeOrThrow(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); STORE_FAILED.delete(key); saveNote(); } catch (e) { STORE_FAILED.add(key); saveNote(); throw new Error(BROWSER_FULL); }
+  try { storeSet(key, JSON.stringify(value)); STORE_FAILED.delete(key); saveNote(); } catch (e) { STORE_FAILED.add(key); saveNote(); throw new Error(BROWSER_FULL); }
 }
 // Shows the failed-save note on the setup screen and its windows only
 function saveNote() {
@@ -2938,6 +2983,7 @@ async function localPicture(file, type) {
 }
 // Whether this browser has room for a picture, tried before it is used
 function browserFits(data) {
+  if (BIG_DB) return true;
   try { localStorage.setItem('dinnerQuiz.room', data); localStorage.removeItem('dinnerQuiz.room'); return true; } catch (e) { return false; }
 }
 // The file chooser for pictures from this computer, made once
@@ -3376,7 +3422,7 @@ function suggFromStore(stored, cats) {
   });
   return out;
 }
-const readStore = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
+const readStore = (key) => { try { return JSON.parse(storeGet(key)); } catch (e) { return null; } };
 const loadDraft = () => readStore(DRAFT_KEY);
 const newDraftKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // A new set as the helper saves it as a draft
@@ -3385,7 +3431,7 @@ function draftBody(ed) {
   return { draft: true, name: ed.name || '', categories: cats || [], editor, suggestions: suggToStore(ed) };
 }
 // The new sets kept in this browser: { key, id (draft file or null), body, saved }
-const pendingDrafts = () => Object.keys(localStorage).filter((k) => k.startsWith(PENDING_PREFIX)).map((k) => {
+const pendingDrafts = () => storeKeys().filter((k) => k.startsWith(PENDING_PREFIX)).map((k) => {
   const d = readStore(k);
   return d && d.body ? { key: k.slice(PENDING_PREFIX.length), id: d.id || null, body: d.body, saved: d.saved || '' } : null;
 }).filter(Boolean);
@@ -3406,7 +3452,7 @@ function staleEditor() {
 }
 // Drops the open editor's older state and opens its draft file instead
 async function reopenStale(id) {
-  if (ED.draftKey) localStorage.removeItem(PENDING_PREFIX + ED.draftKey);
+  if (ED.draftKey) storeDel(PENDING_PREFIX + ED.draftKey);
   ED = null;
   await openDraft(id, null);
 }
@@ -3421,8 +3467,8 @@ function settleCopy(key, id, body) {
   const k = PENDING_PREFIX + key, d = readStore(k);
   if (!d) return;
   try {
-    if (JSON.stringify(d.body) === JSON.stringify(body)) localStorage.removeItem(k);
-    else localStorage.setItem(k, JSON.stringify({ ...d, id }));
+    if (JSON.stringify(d.body) === JSON.stringify(body)) storeDel(k);
+    else storeSet(k, JSON.stringify({ ...d, id }));
   } catch (e) { /* Browser storage full */ }
 }
 // Draft file writes, one at a time
@@ -3461,8 +3507,8 @@ function moveOldDraft() {
   if (!d) return;
   const { sugg, saved, ...rest } = d;
   try {
-    localStorage.setItem(PENDING_PREFIX + newDraftKey(), JSON.stringify({ id: null, body: draftBody({ ...rest, sugg: suggFromStore(sugg, rest.cats) }), saved: saved || localStamp() }));
-    localStorage.removeItem(DRAFT_KEY);
+    storeSet(PENDING_PREFIX + newDraftKey(), JSON.stringify({ id: null, body: draftBody({ ...rest, sugg: suggFromStore(sugg, rest.cats) }), saved: saved || localStamp() }));
+    storeDel(DRAFT_KEY);
   } catch (e) { /* Browser storage full */ }
 }
 let FLUSH = null;
@@ -3478,10 +3524,10 @@ function flushDrafts() {
         else if (FINISHING !== ED) await writeDraft(ED);
         continue;
       }
-      if (staleCopy(d)) { localStorage.removeItem(PENDING_PREFIX + d.key); continue; }
+      if (staleCopy(d)) { storeDel(PENDING_PREFIX + d.key); continue; }
       try { const out = await sendDraft(d.id, d.body); settleCopy(d.key, out.id, d.body); } catch (err) {
         // Tried again next time, unless the set was finished meanwhile
-        if (err.status === 400 && err.message === 'That question set is already finished.') localStorage.removeItem(PENDING_PREFIX + d.key);
+        if (err.status === 400 && err.message === 'That question set is already finished.') storeDel(PENDING_PREFIX + d.key);
       }
     }
   })().finally(() => { FLUSH = null; });
@@ -3505,7 +3551,7 @@ async function continueDraft(id, key) {
 // Opens a draft from its browser copy, else from its file, without waiting for the draft writes
 async function openDraft(id, key) {
   let copy = pendingDrafts().find((d) => (key && d.key === key) || (id && d.id === id));
-  if (copy && staleCopy(copy)) { localStorage.removeItem(PENDING_PREFIX + copy.key); id = copy.id; copy = null; }
+  if (copy && staleCopy(copy)) { storeDel(PENDING_PREFIX + copy.key); id = copy.id; copy = null; }
   let body = copy && copy.body;
   if (!body) {
     if (!id) return;
@@ -3526,7 +3572,7 @@ async function deleteDraft(id, key) {
   while (DRAFTW.run) await DRAFTW.run;
   if (!id && key) id = (pendingDrafts().find((d) => d.key === key) || {}).id || DRAFT_IDS[key] || null;
   const out = id ? (HELPER ? await api('DELETE', `sets/${id}`) : await deleteSetLocally(id)) : {};
-  pendingDrafts().filter((d) => (key && d.key === key) || (id && d.id === id)).forEach((d) => localStorage.removeItem(PENDING_PREFIX + d.key));
+  pendingDrafts().filter((d) => (key && d.key === key) || (id && d.id === id)).forEach((d) => storeDel(PENDING_PREFIX + d.key));
   return out;
 }
 
@@ -4779,7 +4825,7 @@ const handlers = {
         if (!body || body.draft !== true) throw new Error("That unfinished question set wasn't found.");
         copy = { key: newDraftKey(), id, body };
       }
-      if (copy) localStorage.setItem(PENDING_PREFIX + copy.key, JSON.stringify({ id: copy.id || id, body: { ...copy.body, name }, saved: localStamp() }));
+      if (copy) storeSet(PENDING_PREFIX + copy.key, JSON.stringify({ id: copy.id || id, body: { ...copy.body, name }, saved: localStamp() }));
       SETS.renaming = null;
     } catch (err) { SETS.error = err.message; }
     SETS.busy = ''; await loadSets();
@@ -5290,7 +5336,7 @@ const handlers = {
       }
       // The suggestions stay with the saved set, and a new set is no longer a draft
       keepStore(suggKey(id), suggToStore(ed));
-      if (!ED.editId) { clearTimeout(keepTimer); localStorage.removeItem(PENDING_PREFIX + ED.draftKey); }
+      if (!ED.editId) { clearTimeout(keepTimer); storeDel(PENDING_PREFIX + ED.draftKey); }
       // A saved set's draft copy goes once its changes are in the set
       else if (ed.draftId || ed.draftKey) { try { await deleteDraft(ed.draftId, ed.draftKey); } catch (e) { /* An old copy is dropped later */ } }
       await loadIndex();
@@ -5447,7 +5493,7 @@ const handlers = {
     const id = b.dataset.id;
     SETS.busy = 'Restoring…'; SETS.error = ''; SETS.done = ''; render();
     try {
-      deleteWebSet(id); localStorage.removeItem(suggKey(id));
+      deleteWebSet(id); storeDel(suggKey(id));
       await loadIndex();
       if (ACTIVE && ACTIVE.id === id) await refreshActiveSet(id);
       SETS.done = 'The original set is back.';
@@ -5459,7 +5505,7 @@ const handlers = {
     SETS.busy = 'Deleting…'; SETS.error = ''; SETS.done = ''; render();
     try {
       const saved = HELPER ? await api('DELETE', `sets/${id}`) : await deleteSetLocally(id);
-      localStorage.removeItem(suggKey(id));
+      storeDel(suggKey(id));
       if (saved.downloaded) SETS.done = saved.note;
       else if (saved.kept) SETS.done = 'Deleted. Its games stay in the game history.';
       await loadIndex();
@@ -6547,7 +6593,7 @@ const playerName = (id) => (SAVE.players.find((p) => p.id === id) || {}).name ||
 async function loadSave() {
   if (!WEB) { try { await loadScript('save_file.js'); } catch (e) { /* No save file yet */ } }
   let local = null;
-  try { local = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* Nothing kept in this browser */ }
+  try { local = JSON.parse(storeGet(SAVE_KEY)); } catch (e) { /* Nothing kept in this browser */ }
   // The newer copy wins: this browser keeps its own when it can't write the file
   const copies = [window.QUIZ_SAVE, local].filter(saveValid).sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
   SAVE = copies[0] ? JSON.parse(JSON.stringify(copies[0])) : emptySave();
@@ -6855,8 +6901,8 @@ function clearHtml() {
 }
 // Removes this browser's copies of unfinished sets and its kept suggestions
 function dropBrowserSets() {
-  Object.keys(localStorage).filter((k) => k.startsWith(DRAFT_KEY) || k.startsWith('dinnerQuiz.sugg.')).forEach((k) => localStorage.removeItem(k));
-  localStorage.removeItem(WEB_SETS_KEY);
+  storeKeys().filter((k) => k.startsWith(DRAFT_KEY) || k.startsWith('dinnerQuiz.sugg.')).forEach(storeDel);
+  storeDel(WEB_SETS_KEY);
 }
 
 const gameDate = (g) => String(g.date).replace('T', ' ').slice(0, 16);
@@ -7108,7 +7154,7 @@ async function settleInterrupted() {
     const name = (ED.name || '').trim().toLowerCase(), index = await loadIndex();
     const saved = index.find((x) => !x.draft && x.name.trim().toLowerCase() === name);
     if (saved) {
-      localStorage.removeItem(PENDING_PREFIX + ED.draftKey);
+      storeDel(PENDING_PREFIX + ED.draftKey);
       keepStore(suggKey(saved.id), suggToStore(ED));
       openSets(`“${esc(saved.name)}” was saved.`); loadSets();
       return;
@@ -7120,6 +7166,7 @@ async function settleInterrupted() {
 }
 
 async function boot() {
+  await BIG_READY;
   if (HELPER) {
     try { const st = await api('GET', 'status'); AI = { tool: st.ai || null, name: st.ai_name || '', can: new Set(st.can || []) }; TMDB_OK = !!st.tmdb; JEO_OK = !!st.jeopardy; } catch (e) { HELPER = false; WEB = webMode(); }
   }
