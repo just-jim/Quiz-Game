@@ -40,7 +40,7 @@
   }
   #decor-top { left: -40px; right: -40px; }
 `,
-  icons: { title: "🌿", winner: "🏆", tie: "🤝" },
+  icons: { title: "🎲", winner: "🏆", tie: "🤝" },
   confetti: ["#c8323a", "#1f7a4d", "#ffd166", "#fffaf2", "#7fdcff"],
   sounds: {
     powerup({ tone, bell }) {
