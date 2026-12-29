@@ -39,7 +39,7 @@ from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_ope
 
 ROOT = Path(__file__).resolve().parent
 PORT = 8765
-# Category types whose answers are played as audio clips
+# Category types whose answers are played as audio clips; theme tunes are song clips now, read from older sets only
 CLIP_TYPES = ("music", "theme")
 # Category types whose questions show a picture
 PICTURE_TYPES = ("logo", "zoom", "still", "figure")
@@ -47,11 +47,11 @@ PICTURE_TYPES = ("logo", "zoom", "still", "figure")
 PNG_TYPES = ("logo", "figure")
 TYPES = (None, "music", "theme", "ballpark", "choice", *PICTURE_TYPES)
 # Category types the AI helper may suggest, the ones the page offers
-IDEA_TYPES = ("music", "theme", "ballpark", "choice", "still", "logo", "zoom", "figure")
+IDEA_TYPES = ("music", "ballpark", "choice", "still", "logo", "zoom", "figure")
 # How likely Surprise me makes each category type
-SURPRISE_WEIGHTS = {None: 40, "music": 10, "theme": 10, "ballpark": 10, "still": 10, "logo": 10, "zoom": 10, "figure": 10}
+SURPRISE_WEIGHTS = {None: 40, "music": 15, "ballpark": 10, "still": 10, "logo": 10, "zoom": 10, "figure": 10}
 # How Surprise me names each type to the AI helper
-SURPRISE_LABELS = {None: "normal questions", "music": "song clips", "theme": "theme tunes", "ballpark": "closest wins",
+SURPRISE_LABELS = {None: "normal questions", "music": "song clips", "ballpark": "closest wins",
                    "still": "movie frames", "logo": "logos", "zoom": "zoomed photos", "figure": "silhouettes"}
 # Category types whose answers are titles that keep their brackets and dashes
 TITLE_TYPES = (*CLIP_TYPES, "still")
@@ -126,8 +126,18 @@ def validate_set(data):
     return errors
 
 
+def song_category(cat):
+    """An older theme tune category as song clips, its clips keeping their length."""
+    if cat.get("type") != "theme":
+        return cat
+    qs = [{**q, "clip": {**q["clip"], "len": q["clip"].get("len", THEME_SECONDS)}} if isinstance(q, dict) and isinstance(q.get("clip"), dict) else q
+          for q in cat.get("qs") or []]
+    return {**cat, "type": "music", "qs": qs}
+
+
 def clean_category(cat, tolerant=False):
     """Keeps only the category fields the game understands; tolerant fills missing question and answer text."""
+    cat = song_category(cat)
     out = {"name": cat["name"].strip()}
     if cat.get("type"):
         out["type"] = cat["type"]
@@ -240,7 +250,7 @@ def clean_cat_ideas(value):
             continue
         entry = {"name": idea["name"].strip()}
         if idea.get("type") in TYPES and idea.get("type"):
-            entry["type"] = idea["type"]
+            entry["type"] = "music" if idea["type"] == "theme" else idea["type"]
         ex = idea.get("example")
         if isinstance(ex, dict) and _text(ex.get("q")) and _text(ex.get("a")):
             entry["example"] = {"q": ex["q"].strip(), "a": ex["a"].strip()}
@@ -443,7 +453,8 @@ MAX_FOUND = 60
 
 
 def clean_found(q):
-    """The image links found for a picture question, kept so they need no new search: imgs and imgsFrom, or imgsBy source."""
+    """The image links found for a picture question, kept so they need no new search: imgs and imgsFrom, or imgsBy source,
+    and the ones the host hid."""
     links = lambda v: [u for u in dict.fromkeys(v) if isinstance(u, str) and urlparse(u).scheme in ("http", "https")][:MAX_FOUND] if isinstance(v, list) else []
     out = {}
     if links(q.get("imgs")):
@@ -453,6 +464,8 @@ def clean_found(q):
     by = {k: links(v) for k, v in q["imgsBy"].items() if k in ("msdb", "tmdb", "web")} if isinstance(q.get("imgsBy"), dict) else {}
     if any(by.values()):
         out["imgsBy"] = {k: v for k, v in by.items() if v}
+    if links(q.get("imgsHidden")):
+        out["imgsHidden"] = links(q["imgsHidden"])
     return out
 
 
@@ -1929,11 +1942,10 @@ ALT_QUALITY = (
 
 # What each special category type adds to a question prompt
 TYPE_NOTES = {
-    "music": " It is a music category: give songs as answers and the artist in h, with no question text.",
+    "music": (" It is a song clips category: give songs, or well-known film and series theme tunes, as answers, with the artist in h "
+        "(for a theme tune, the film or series and its year), and no question text."),
     "choice": (" It is a multiple choice category: put the 3 or 4 options in the question text, for example \"Which of "
         "these is the largest: A, B or C?\", and give the right option as the answer. Never use only two options."),
-    "theme": (" It is a theme tune category: give films or series whose main theme is well known, the title as the answer "
-        "and what it is (film or TV series and year) as the extra details, with no question text."),
     "still": (" It is a movie frame category: give films with a memorable scene, place or object that can be recognised without seeing the stars' faces, well known at 200 and harder at 1000, "
         "the film's title followed by its release year in brackets as the answer, for example \"Frozen (2013)\", "
         "no extra details, and no question text."),
@@ -1949,13 +1961,13 @@ TYPE_NOTES = {
 }
 
 # Category types the AI helper may suggest a few of without a wish
-SPECIAL_TYPES = ("theme", "still", "logo", "zoom", "figure")
+SPECIAL_TYPES = ("still", "logo", "zoom", "figure")
 
 
 def question_shape(n):
     return (
-        '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "theme" | "still" | "logo" | "zoom" | "figure" | "ballpark" | "choice" (omit for normal), '
-        '"qs": [5 x {"q": "question (omit for music, theme, still, logo, zoom and figure)", "a": "short answer, nothing else", "h": "optional extra details (an explanation, never alternatives; omit for still and logo)", '
+        '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "still" | "logo" | "zoom" | "figure" | "ballpark" | "choice" (omit for normal), '
+        '"qs": [5 x {"q": "question (omit for music, still, logo, zoom and figure)", "a": "short answer, nothing else", "h": "optional extra details (an explanation, never alternatives; omit for still and logo)", '
         '"closest": true (only for year or big-number answers outside the ballpark category)}]}]}'
     )
 
@@ -2530,8 +2542,7 @@ class App:
             body = (
                 f"{describe_group(req)}\nSuggest at least 20 quiz categories that follow the host's instructions "
                 f"exactly: {wish}\nEvery category must fit those instructions; don't add other kinds for variety. "
-                "A category where teams hear a short song clip and name the song and artist gets \"type\": \"music\"; "
-                "one where teams hear a short clip of a film or series theme tune and name the title gets \"type\": \"theme\"; "
+                "A category where teams hear a short song or film and series theme tune clip and name it gets \"type\": \"music\"; "
                 "one where teams see a frame from a film and name the title gets \"type\": \"still\"; "
                 "one where teams see a brand's logo with its name covered and name the brand gets \"type\": \"logo\"; "
                 "one where teams see a close-up of a photo and name what it shows gets \"type\": \"zoom\"; "
@@ -2560,11 +2571,15 @@ class App:
         for c in out.get("categories") or []:
             if not isinstance(c, dict) or not _text(c.get("name")) or c["name"].strip().lower() in taken:
                 continue
-            kind = c.get("type") if c.get("type") in (IDEA_TYPES if wish else (*SPECIAL_TYPES, "choice")) else None
+            # Theme tunes become song clips; without a wish only those song clips are kept
+            kind = c.get("type") if c.get("type") in (IDEA_TYPES if wish else (*SPECIAL_TYPES, "theme", "choice")) else None
+            if c.get("type") == "theme" and wish:
+                kind = "music"
             if c.get("type") and not kind:
                 continue
+            kind = "music" if kind == "theme" else kind
             if kind and not wish and (sum(i.get("type") == kind for i in ideas) >= 2
-                                      or sum(i.get("type") in SPECIAL_TYPES for i in ideas) >= 3):
+                                      or (kind != "choice" and sum(i.get("type") in (*SPECIAL_TYPES, "music") for i in ideas) >= 3)):
                 continue
             ex = c.get("example") if isinstance(c.get("example"), dict) else {}
             ex = answer_only({"q": str(ex.get("q", "")), "a": str(ex.get("a", ""))}, kind)
@@ -2720,11 +2735,12 @@ class App:
                 if isinstance(n, str) and n in known and n not in chosen:
                     chosen.append(n)
             chosen = chosen[:count]
-        rest = [n for n in names if n not in chosen]
-        random.shuffle(rest)
+        size = lambda n: sum(len(v) for v in data[n].values() if isinstance(v, list))
+        # Without the AI helper the biggest categories come first; either way the list goes biggest first
+        rest = sorted((n for n in names if n not in chosen), key=size, reverse=True)
         chosen += rest[:count - len(chosen)]
-        return {"categories": [{"name": n, "count": sum(len(v) for v in data[n].values() if isinstance(v, list))}
-                               for n in chosen], "ai": ai}
+        chosen.sort(key=size, reverse=True)
+        return {"categories": [{"name": n, "count": size(n)} for n in chosen], "ai": ai}
 
     def jeopardy_questions(self, req):
         data = self.jeopardy()

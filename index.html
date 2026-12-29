@@ -316,15 +316,33 @@
   /* The question set editor keeps one tall size on every step; its lists take the room left */
   .modal.qa.ed { height: 90vh; display: flex; flex-direction: column; }
   .modal.qa.ed > .modal-actions { margin-top: auto; padding-top: 12px; }
+  .panel-ask { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); border-radius: 18px; }
+  .set-icon { width: 1.1em; height: 1.1em; margin-right: 0.4em; vertical-align: -0.18em; fill: var(--panel); stroke: var(--gold); stroke-width: 1.7; stroke-linejoin: round; }
   /* The background loading bar, in the editor's bottom edge */
-  .modal.qa.ed { position: relative; padding-bottom: 30px; }
-  .load-bar { position: absolute; left: 22px; right: 22px; bottom: 9px; display: flex; align-items: center; gap: 12px; height: 14px; pointer-events: none; }
+  /* The background loading strip, under the editor window */
+  .modal-backdrop.ed-backdrop { flex-direction: column; gap: 8px; }
+  .modal.qa.ed { position: relative; height: calc(90vh - 46px); }
+  .load-bar { position: relative; flex: none; box-sizing: border-box; width: min(1800px, 96vw); height: 38px; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: var(--panel); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; font-size: 13px; }
   .load-bar.off { visibility: hidden; }
-  .load-track { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.1); overflow: hidden; }
-  .load-track i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, rgba(255,209,102,0.55), var(--gold)); transition: width 0.5s ease-out; }
-  .load-bar span { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .load-what { flex: none; width: 34%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .load-what small { color: var(--muted); opacity: 0.8; }
+  .load-track { position: relative; flex: 1; height: 18px; border-radius: 9px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .load-track i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, rgba(255,209,102,0.55), var(--gold)); transition: width 0.5s ease-out; }
+  .load-track b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .load-bar.done .load-track i { background: var(--ok); }
-  .load-bar.done span { color: var(--ok); }
+  .load-bar.done .load-what { color: var(--ok); font-weight: 700; }
+  /* Every job's progress, over the strip while the pointer is on it */
+  .load-pop { display: none; position: absolute; left: 16px; bottom: calc(100% + 6px); min-width: 420px; max-width: 60%; max-height: 50vh; overflow-y: auto; padding: 10px 14px; background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,0.5); z-index: 50; }
+  .load-bar:hover .load-pop { display: block; }
+  .load-pop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .load-pop li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 4.5em; gap: 10px; align-items: center; }
+  .load-pop li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .load-pop li small { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .load-pop li.done { color: var(--muted); }
+  .load-pop li.done small { color: var(--ok); }
+  .load-mini { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .load-mini i { display: block; height: 100%; background: var(--gold); }
+  .load-pop li.done .load-mini i { background: var(--ok); }
   .ed-sugg-list { flex: 1; min-height: 8em; overflow-y: auto; font-size: clamp(12px, 0.85vw, 17px); }
   .ed-idea-box { position: relative; display: flex; flex-direction: column; font-size: clamp(12px, 0.85vw, 17px); }
   .ed-idea-box .ed-idea { flex: 1; padding-bottom: 2.6em; }
@@ -355,7 +373,11 @@
   .stepper .step-line.done { background: var(--gold); }
   /* The summary before a new set is saved */
   .sum-box { display: flex; flex-direction: column; gap: 4px; }
-  .sum-stats { margin: 0 0 6px; flex: none; }
+  .sum-stats { margin: 0 0 6px; flex: none; align-items: center; flex-wrap: nowrap; }
+  .sum-stats > p { margin: 0; flex: 1; }
+  .sum-all { display: flex; gap: 4px; }
+  .sum-all .btn { font-size: clamp(14px, 1vw, 19px); line-height: 1; padding: 0.3em 0.4em; }
+  .sum-all .btn svg.icon { margin: 0; }
   .ed-field.ed-inline { flex-direction: row; align-items: center; gap: 10px; white-space: nowrap; flex: none; }
   .ed-field.ed-inline input { flex: 1; min-width: 0; }
   .sum-row .muted { margin: 0; }
@@ -379,6 +401,8 @@
   .btn.pencil:hover:not(:disabled) { background: rgba(255,255,255,0.12); color: var(--ink); }
   [data-dbl] { cursor: text; }
   .btn.danger { background: rgba(255,107,107,0.25); border-color: var(--bad); }
+  .btn.del-soft { background: rgba(255,107,107,0.12); border-color: rgba(255,107,107,0.45); }
+  .btn.del-soft:hover:not(:disabled) { background: rgba(255,107,107,0.25); }
   .ed-panel {
     position: absolute; top: 70px; right: 22px; bottom: 76px; width: min(560px, 44%); z-index: 2; overflow: hidden;
     background: var(--panel-2); border: 2px solid var(--gold); border-radius: 14px; padding: 14px 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
@@ -464,7 +488,11 @@
   .pic-big .pic-box { height: 100%; }
   .pic-box.edit { cursor: crosshair; touch-action: none; user-select: none; }
   .pic-box.edit.trim-mode { cursor: default; }
-  .pic-tabs.logo-tabs { margin-bottom: 2px; }
+  /* Mask and Crop: two big halves across the logo */
+  .logo-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: none; }
+  .btn.logo-tab { justify-content: center; padding: 0.55em 1em; font-size: clamp(14px, 1vw, 19px); font-weight: 800; border-radius: 10px; }
+  .btn.logo-tab.on { background: var(--gold); border-color: var(--gold); color: #1d1600; }
+  .ed-note.logo-note { display: flex; align-items: center; gap: 8px; min-height: 2.2em; margin: 0; flex: none; }
   .pic-box.drawing .pic-cover { opacity: 0.5; }
   .pic-box.drawing .pic-cover-del { display: none; }
   .pic-cover.new { outline: 2px dashed var(--gold); }
@@ -524,6 +552,11 @@
   .pic-side-head { gap: 6px; }
   .pic-link { gap: 6px; flex-wrap: nowrap; }
   /* Silhouettes in the editor: the tag on a candidate without transparency and the warning under the picture */
+  .pic-cand-box { position: relative; }
+  .pic-cand-box .pic-cand { width: 100%; }
+  .pic-cand-x { position: absolute; top: 5px; right: 5px; width: 1.7em; height: 1.7em; padding: 0; border: none; border-radius: 50%; background: rgba(0,0,0,0.75); color: #fff; font: inherit; font-size: clamp(11px, 0.7vw, 14px); font-weight: 800; line-height: 1; cursor: pointer; opacity: 0; }
+  .pic-cand-box:hover .pic-cand-x, .pic-cand-x:focus-visible { opacity: 1; }
+  .pic-cand-x:hover { background: var(--bad); }
   .pic-tag { position: absolute; left: 4px; bottom: 4px; padding: 0.1em 0.45em; border-radius: 4px; background: rgba(0,0,0,0.75); color: #ffd0d0; font-size: clamp(10px, 0.6vw, 12px); line-height: 1.3; pointer-events: none; }
   .pic-panel .ed-error.pic-warn-off { visibility: hidden; }
   .pic-panel .ed-field { margin: 0; }
@@ -536,7 +569,7 @@
   .modal.pics .pics-list { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }
   .pics-row { display: grid; grid-template-columns: 3.4em 1.4em minmax(0, 2fr) minmax(8em, 1fr) 7.5em auto; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
   .pics-row.lifted { background: rgba(255,209,102,0.1); border-radius: 8px; }
-  .pics-shots { display: flex; gap: 8px; height: max(10.6vh, calc((90vh - 170px) / 5 - 13px)); min-width: 0; }
+  .pics-shots { display: flex; gap: 8px; height: max(10.6vh, calc((90vh - 216px) / 5 - 13px)); min-width: 0; }
   .pics-shots > .pic-box { flex: 2 1 0; min-width: 0; height: 100%; border-radius: 8px; background: rgba(0,0,0,0.3); }
   .pics-shots .crop-prev .pic-box { flex: 1; height: auto; min-height: 0; border-radius: 8px; background: rgba(0,0,0,0.3); }
   .trim-row { display: grid; grid-template-columns: 3.4em 1fr; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
@@ -574,7 +607,7 @@
   .bt-ptabs { margin-bottom: 8px; }
   .btn.bt-ptab { padding-top: 0.25em; }
   .btn.bt-ptab small { opacity: 0.6; margin-left: 0.3em; font-weight: 400; }
-  .bt-miss { display: inline-block; min-width: 1.4em; margin-left: 0.4em; padding: 0 0.35em; border-radius: 1em; background: var(--bad, #e86a5c); color: #fff; font-size: 0.75em; font-weight: 800; line-height: 1.4; text-align: center; vertical-align: 0.1em; }
+  .bt-miss { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 1.5em; min-width: 1.5em; margin-left: 0.4em; padding: 0 0.35em; border-radius: 1em; background: var(--bad, #e86a5c); color: #fff; font-size: 0.75em; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; vertical-align: 0.05em; }
   .btn.bt-fav-tab { margin-left: auto; }
   .pic-side-head .pic-tabs { border-bottom: none; }
   .pic-side-head .spacer { flex: 1; }
@@ -1599,6 +1632,8 @@ const UPLOAD_ICON = '<svg class="icon" viewBox="0 0 24 24"><path d="M12 16V4M7 9
 // The AI sparkle for buttons that have the AI helper make more
 const AI_ICON = '<svg class="icon ai" viewBox="0 0 24 24"><path d="M10 2l2.2 6.3L18.5 10.5l-6.3 2.2L10 19l-2.2-6.3L1.5 10.5l6.3-2.2z M19 13l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z"/></svg>';
 // Rules icon: a page of text
+// A few question cards, fanned out: the question set window's title
+const SET_ICON = '<svg class="set-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2.5" width="11" height="15" rx="2" transform="rotate(14 13.5 10)"/><rect x="6.5" y="4" width="11" height="15" rx="2" transform="rotate(4 12 11.5)"/><rect x="4" y="6" width="11" height="15" rx="2" transform="rotate(-6 9.5 13.5)"/></svg>';
 const RULES_ICON = '<svg class="icon" viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6z M15 2v4h4 M9 11h7M9 15h7M9 19h4"/></svg>';
 const DL_ICON = '<svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>';
 const MINUS = '<svg class="icon badge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M7 12h10"/></svg>';
@@ -1678,7 +1713,7 @@ const AI_TOOL_LIST = "<ul class=\"ai-tools\"><li><b>Claude Code</b> (Anthropic)<
 // How to get an AI helper when none was found
 const aiInstallHtml = () => `<p>The quiz helper is running, but no AI helper was found on this computer. Install one of these and sign in to it:</p>${AI_TOOL_LIST}
       <p>Then close the helper's window and start <b>start-quiz.command</b> again.</p>`;
-const CAT_TYPES = [['', '📝 Questions'], ['choice', '🔢 Multiple choice'], ['music', '🎵 Song clips'], ['theme', '🎼 Theme tune'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie frame'], ['logo', '🏷️ Logos'], ['zoom', '🔍 Zoomed photo'], ['figure', '👤 Silhouette']];
+const CAT_TYPES = [['', '📝 Questions'], ['choice', '🔢 Multiple choice'], ['music', '🎵 Song clips'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie frame'], ['logo', '🏷️ Logos'], ['zoom', '🔍 Zoomed photo'], ['figure', '👤 Silhouette']];
 // A category's type as a button that opens the type menu
 const typePill = (target, type) => `<button class="type-pill" data-act="type-menu" data-target="${target}">${(CAT_TYPES.find(([v]) => v === (type || '')) || CAT_TYPES[0])[1]} ▾</button>`;
 // The type the menu's pill shows
@@ -1692,7 +1727,7 @@ function typeMenuHtml() {
   if (!ED || !ED.typeMenu) return '';
   const cur = typeMenuType(ED.typeMenu.target);
   // On the web songs can't be found or cut
-  const off = (v) => WEB && (v === 'music' || v === 'theme') && v !== cur;
+  const off = (v) => WEB && v === 'music' && v !== cur;
   return `<div class="type-menu">${CAT_TYPES.map(([v, label]) => `<button class="${v === cur ? 'on' : ''}" data-act="type-pick" data-type="${v}" ${off(v) ? 'disabled' : ''}><span class="tm-check">${v === cur ? '✓' : ''}</span>${label}</button>`).join('')}${WEB ? '<p class="tm-note">Song clips need the quiz helper.</p>' : ''}</div>`;
 }
 // Puts the type menu under its pill, or above it, inside the window
@@ -1742,6 +1777,12 @@ function upgradeEditor(ed) {
     ed.ideas = ed.cats.map((cat) => ({ name: cat.name, ...(cat.type ? { type: cat.type } : {}), ...(cat.jeopardy ? { jeopardy: cat.jeopardy } : {}), own: true, example: { q: '', a: '' } }));
     ed.chosen = ed.ideas.map((_, i) => i);
   }
+  // Theme tune ideas are song clips now
+  (ed.ideas || []).forEach((idea) => { if (idea && idea.type === 'theme') idea.type = 'music'; });
+  // Jeopardy categories are always normal questions
+  (ed.ideas || []).forEach((idea) => { if (idea && idea.jeopardy) delete idea.type; });
+  if (ed.ownType === 'theme') ed.ownType = 'music';
+  if (Array.isArray(ed.cats)) ed.cats = ed.cats.map(songCat);
   // Category suggestions that were on their way are asked again
   if (ed.jeo) ed.jeo = { ...ed.jeo, loading: false, error: '' };
   if (ed.aiTab) ed.aiTab = { ...ed.aiTab, loading: false, error: '' };
@@ -1791,7 +1832,7 @@ function slotsHtml() {
   const slots = Array.from({ length: Math.min(SET_CAT_MAX, Math.max(6, n + 1)) }, (_, k) => {
     if (k < n) { const idea = e.ideas[e.chosen[k]]; return `<div class="ed-slot on">${typeIcon(idea.type)} <b>${esc(idea.name)}</b><button class="slot-x ed-slot-x" data-act="ed-slot-del" data-k="${k}" title="Remove ${esc(idea.name)}" aria-label="Remove ${esc(idea.name)}">×</button></div>`; }
     if (k > n) return '<div class="ed-slot"></div>';
-    if (e.slotEdit) return `<div class="ed-slot edit"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40"><div class="row">${typePill('own', e.ownType)}<button class="btn ed-mini" data-act="ed-own-add" title="Add category" aria-label="Add category">✓</button></div></div>`;
+    if (e.slotEdit) return `<div class="ed-slot edit"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40"><div class="row">${typePill('own', e.ownType)}<button class="btn ed-mini primary" data-act="ed-own-add">${PLUS}Add</button></div></div>`;
     return `<button class="ed-slot add" data-act="ed-slot-new" title="Your own category" aria-label="Your own category">${PLUS}</button>`;
   });
   return `<div class="ed-slots-box"><p class="muted">Categories: ${SET_CAT_MIN} to ${SET_CAT_MAX} · ${n} chosen</p><div class="ed-slots">${slots.join('')}</div></div>`;
@@ -1806,7 +1847,6 @@ function jeoIdeasHtml() {
           <b>${esc(x.name)}</b>
           <small>🎯 ${x.count} question${x.count === 1 ? '' : 's'}</small>
         </button>
-        ${typePill(`jeo:${esc(x.name)}`, i >= 0 ? ED.ideas[i].type : '')}
         </div>`;
   }).join('')}</div>`;
 }
@@ -1840,8 +1880,9 @@ async function jeoAsk(what, body) {
   const data = await pageJeopardy();
   if (what === 'categories') {
     const taken = new Set((body.exclude || []).map((n) => String(n).trim().toLowerCase()));
-    const names = shuffle(Object.keys(data).filter((n) => !taken.has(n.trim().toLowerCase()))).slice(0, body.count || 12);
-    return { categories: names.map((name) => ({ name, count: Object.values(data[name]).reduce((n, v) => n + (Array.isArray(v) ? v.length : 0), 0) })), ai: false };
+    const size = (name) => Object.values(data[name]).reduce((n, v) => n + (Array.isArray(v) ? v.length : 0), 0);
+    const names = Object.keys(data).filter((n) => !taken.has(n.trim().toLowerCase())).sort((x, y) => size(y) - size(x)).slice(0, body.count || 12);
+    return { categories: names.map((name) => ({ name, count: size(name) })), ai: false };
   }
   const want = String(body.category || '').trim().toLowerCase(), name = Object.keys(data).find((n) => n.trim().toLowerCase() === want);
   if (!want || !name) throw new Error("That category isn't in the Jeopardy questions.");
@@ -1865,7 +1906,7 @@ async function loadJeopardy(more) {
     const got = (await jeoAsk('categories', { ...edRequest(), exclude: more ? j.shown : [], count: 12 })).categories;
     ed.wishFor = { ...ed.wishFor, jeo: wish };
     const known = new Set(more ? j.shown : []);
-    j.list = [...(more ? j.list : []), ...got.filter((x) => !known.has(x.name))];
+    j.list = [...(more ? j.list : []), ...got.filter((x) => !known.has(x.name))].sort((x, y) => (y.count || 0) - (x.count || 0));
     j.shown = [...new Set([...j.shown, ...j.list.map((x) => x.name)])];
     j.asked = true;
     // A menu for a card that is gone closes
@@ -1905,7 +1946,7 @@ function catIdeasFromStore(ed, kept) {
   if (!kept || typeof kept !== 'object') return;
   const have = new Set(ed.ideas.map((i) => i.name.trim().toLowerCase()));
   const ai = (Array.isArray(kept.ai) ? kept.ai : []).filter((i) => i && typeof i.name === 'string' && !have.has(i.name.trim().toLowerCase()));
-  ed.ideas.push(...ai.map((i) => ({ name: i.name, ...(i.type ? { type: i.type } : {}), example: i.example || { q: '', a: '' } })));
+  ed.ideas.push(...ai.map((i) => ({ name: i.name, ...(i.type ? { type: i.type === 'theme' ? 'music' : i.type } : {}), example: i.example || { q: '', a: '' } })));
   if (Array.isArray(kept.ai) && kept.ai.length) ed.aiTab = { loading: false, error: '', asked: true };
   const j = kept.jeo && Array.isArray(kept.jeo.list) ? kept.jeo : null;
   if (j && j.list.length) ed.jeo = { list: j.list, shown: Array.isArray(j.shown) ? j.shown : j.list.map((x) => x.name), loading: false, error: '', asked: true };
@@ -1992,11 +2033,12 @@ function saveSummaryHtml() {
   const rows = cats.map((cat, c) => {
     const got = cat.qs.filter((q) => q.a).length, done = got === cat.qs.length;
     const review = isPictures(cat) ? cat.qs.filter((q) => q.img && !q.img.checked).length : 0, none = isPictures(cat) ? cat.qs.filter((q) => q.a && !q.img).length : 0;
-    return `<details class="sum-cat${done ? ' done' : ''}" data-sum="${esc(cat.name)}"${(SUM_OPEN.has(cat.name)) ? ' open' : ''}><summary class="sum-row"><span>${typeIcon(cat.type)}</span><b>${esc(cat.name)}</b>${typeBadge(cat.type)}<span class="sum-count">${done ? '✓ ' : ''}${got} of ${cat.qs.length} questions</span>${review ? `<span class="pic-check">${review} need${review === 1 ? 's' : ''} review</span>` : ''}${none ? `<span class="ed-warn-inline">${none} without an image</span>` : ''}</summary>
-      <ol class="sum-qs">${cat.qs.map((q, r) => `<li><span class="qa-pts">${VALUES[r]}</span><span>${isPictures(cat) && q.img ? picThumb(cat, q.img, q) : ''}${listen(cat, q, c, r)}<span class="sum-said">${said(cat, q)}</span></span></li>`).join('')}</ol></details>`;
+    return `<details class="sum-cat${done ? ' done' : ''}" data-sum="${esc(cat.name)}"${(SUM_OPEN.has(cat.name)) ? ' open' : ''}><summary class="sum-row"><span>${typeIcon(cat.type)}</span><b>${esc(cat.name)}</b>${typeBadge(cat.type)}<span class="sum-count">${done ? '✓ ' : ''}${got} of ${cat.qs.length} questions</span>${review ? `<button class="pic-check" data-act="sum-review" data-c="${c}" title="Open the category to review its images">${review} need${review === 1 ? 's' : ''} review</button>` : ''}${none ? `<span class="ed-warn-inline">${none} without an image</span>` : ''}</summary>
+      <ol class="sum-qs">${cat.qs.map((q, r) => `<li><span class="qa-pts">${VALUES[r]}</span><span>${isPictures(cat) && q.img ? picThumb(cat, q.img, q) : ''}${listen(cat, q, c, r)}<span class="sum-said">${said(cat, q)}</span>${isPictures(cat) && q.img && !q.img.checked ? reviewMark(q.img, false, c, r) : ''}</span></li>`).join('')}</ol></details>`;
   }).join('');
   const missing = cats.some((cat) => cat.qs.some((q) => !q.a));
-  return `<p class="muted sum-stats">${cats.length} categories · ${n} questions${ED.language ? ` · ${esc(ED.language)}` : ''}${missing ? ' · open a category to see what is missing' : ''}</p><div class="sum-box">${rows}</div>`;
+  const all = `<span class="sum-all"><button class="btn ed-mini" data-act="sum-all" data-open="1" title="Expand all categories" aria-label="Expand all categories"><svg class="icon" viewBox="0 0 24 24"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg></button><button class="btn ed-mini" data-act="sum-all" data-open="" title="Collapse all categories" aria-label="Collapse all categories"><svg class="icon" viewBox="0 0 24 24"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg></button></span>`;
+  return `<div class="row sum-stats"><p class="muted">${cats.length} categories · ${n} questions${ED.language ? ` · ${esc(ED.language)}` : ''}${missing ? ' · open a category to see what is missing' : ''}</p>${all}</div><div class="sum-box">${rows}</div>`;
 }
 
 function editorHtml() {
@@ -2049,19 +2091,20 @@ function editorHtml() {
     actions = `<span class="spacer"></span><button class="btn primary" data-act="ed-play" data-id="${esc(e.result.id)}">Play it now ▶</button>`;
   }
   return `
-  <div class="modal-backdrop">
+  <div class="modal-backdrop ed-backdrop">
     <div class="modal qa ed${e.panel ? ' has-panel' : ''}" data-step="${esc(e.step)}">
       <div class="qa-head">
-        <h2>${e.editId ? `✎ Edit “${esc(e.name)}”` : draftTitleHtml()}</h2>
+        <h2>${e.editId ? `${SET_ICON}${esc(e.name)}` : draftTitleHtml()}</h2>
         ${closeX('ed-close')}
       </div>
       ${e.step === 'surprise-done' ? '' : stepperHtml()}
       ${errorNote(e.error)}
       ${body}
       ${actions ? `<div class="row modal-actions">${actions}</div>` : ''}
-      ${loadBarHtml()}
+      ${e.panel && e.panel.ask ? panelAskHtml() : ''}
       ${e.busy ? busyNote(e.busy) : ''}
     </div>
+    ${loadBarHtml()}
     ${typeMenuHtml()}
   </div>
   ${e.useAsk ? useAskHtml() : ''}
@@ -2089,7 +2132,7 @@ function picsHtml() {
       </div>`;
   }).join('');
   return `
-  <div class="modal-backdrop">
+  <div class="modal-backdrop ed-backdrop">
     <div class="modal qa ed pics${e.panel ? ' has-panel' : ''}">
       <div class="qa-head">
         <h2>🖼 Images · ${esc(e.name || 'New question set')}</h2>
@@ -2098,10 +2141,11 @@ function picsHtml() {
       ${errorNote(e.error)}
       ${tabs}
       <div class="pics-list">${rows}</div>
-      ${loadBarHtml()}
       ${e.panel ? panelHtml() : ''}
+      ${e.panel && e.panel.ask ? panelAskHtml() : ''}
       ${e.busy ? busyNote(e.busy) : ''}
     </div>
+    ${loadBarHtml()}
   </div>
   ${e.leaveAsk ? leaveAskHtml() : ''}`;
 }
@@ -2109,9 +2153,9 @@ function picsHtml() {
 // A new set's name, which can be changed on every step that has no name field
 function draftTitleHtml() {
   const e = ED, name = (e.name || '').trim();
-  if (e.step === 'mode' || e.step === 'save' || e.step === 'surprise-done') return '✏️ New question set';
-  if (e.naming) return `✏️ <input type="text" class="ed-rename" data-ed-name value="${esc(e.name || '')}" maxlength="60" placeholder="My quiz"> <button class="btn ed-mini" data-act="ed-name-save">✓ Save</button> <button class="btn ed-mini" data-act="ed-name">Cancel</button>`;
-  return `✏️ <span data-dbl="ed-name">${name ? `“${esc(name)}”` : 'New question set'}</span>${pencil('ed-name')}`;
+  if (e.step === 'mode' || e.step === 'save' || e.step === 'surprise-done') return `${SET_ICON}New question set`;
+  if (e.naming) return `${SET_ICON}<input type="text" class="ed-rename" data-ed-name value="${esc(e.name || '')}" maxlength="60" placeholder="My quiz"> <button class="btn ed-mini" data-act="ed-name-save">✓ Save</button> <button class="btn ed-mini" data-act="ed-name">Cancel</button>`;
+  return `${SET_ICON}<span data-dbl="ed-name">${name ? esc(name) : 'New question set'}</span>${pencil('ed-name')}`;
 }
 
 // Copy to…: the other question sets with files, finished first; full ones are disabled
@@ -2218,6 +2262,7 @@ function btHtml() {
             </button>
             ${listen(o)}
             ${pics && o.a && !o.img && !picList(cat, o) && picRetryable(cat, o) ? `<button class="btn ed-mini" data-act="pic-retry" data-i="${i}" title="${esc(PIC_FAIL[picTerm(cat, o)])}">↻ Try again</button>` : ''}
+            ${linked || Object.values(st.jeo || {}).some((lv) => lv && lv.list && lv.list.length) ? '<span class="us-pill off" aria-hidden="true">🇺🇸 US</span>' : ''}
             ${goodStar(o, i, false)}
             <span class="bt-end">${sameQuestion(o, chosenAt(o)) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : `<button class="btn ed-mini bt-hide" data-act="bt-hide" data-i="${i}" title="Not wanted" aria-label="Not wanted">✕</button>`}</span>
           </div>`;
@@ -2396,9 +2441,11 @@ function useSuggestion(i, list = suggState(ED.tab || 0).list, at) {
 // Song clips in the editor: the helper finds each song's preview and good 2-second starts in it.
 // Starts and length are kept on the question only while editing; the helper keeps just the chosen start.
 const CLIP_FAIL = {};
-let clipBusy = false, clipRetry = null;
+let clipBusy = false, clipRetry = null, clipNow = '';
 // Categories whose questions are clips, and their clips' default length in seconds
 const isClips = (cat) => !!cat && (cat.type === 'music' || cat.type === 'theme');
+// An older theme tune category as song clips, its clips keeping their length
+const songCat = (cat) => !cat || cat.type !== 'theme' ? cat : { ...cat, type: 'music', qs: (cat.qs || []).map((q) => q && q.clip ? { ...q, clip: { len: clipDefault('theme'), ...q.clip } } : q) };
 // Picture types and the prompt shown when a picture question has none
 const PICTURE_PROMPTS = { still: 'Which film is this?', logo: 'Which brand is this?', zoom: 'What is this?', figure: 'Who is this?' };
 // Labels of a picture question's answer and extra details in the editor; movie frames and logos have no extra details
@@ -2497,7 +2544,7 @@ async function fillClips() {
   }
   if (!want) return;
   const ed = ED;
-  clipBusy = true;
+  clipBusy = true; clipNow = term;
   try {
     const chosen = want.clip && want.clip.url;
     const out = await api('POST', 'clips/pick', { term, len, ...(chosen ? { url: chosen } : {}) });
@@ -2510,7 +2557,7 @@ async function fillClips() {
     if (clipRetry === term) toast(err.message);
   }
   if (clipRetry === term) clipRetry = null;
-  clipBusy = false;
+  clipBusy = false; clipNow = '';
   if (ED !== ed) { fillClips(); return; }
   keepEditor();
   if (!ED.panel) render();
@@ -2839,7 +2886,11 @@ async function panelPictures(p, more) {
       const had = picList(cat, q, src) || [], fresh = out.images.filter((u) => !had.includes(u));
       setPicList(cat, q, src, more ? [...had, ...fresh] : out.images);
       if (cat.type !== 'still') q.imgsFrom = out.source;
-      if (!q.img && picList(cat, q, src)[0]) q.img = firstImg(cat, picList(cat, q, src)[0], { checked: ED.panel === p });
+      if (!q.img && picList(cat, q, src)[0]) {
+        q.img = firstImg(cat, picList(cat, q, src)[0], { checked: ED.panel === p });
+        // An image found for a question that had none is where its panel starts
+        if (p.imgStart === 'null') p.imgStart = JSON.stringify(q.img);
+      }
     }
   } catch (err) {
     p.errors = { ...(p.errors || {}), [src]: err.message };
@@ -2867,7 +2918,10 @@ function picturePanelHtml(p, cat) {
   const figure = cat.type === 'figure', logoTab = p.logoTab === 'crop' ? 'crop' : 'mask';
   if (figure && src && src in PIC_ALPHA) PIC_SEEN[src] = true;
   const tag = (u) => figure && noAlpha(proxySrc(u)) ? '<span class="pic-tag">no transparency</span>' : '';
-  const grid = imgs.length ? `<div class="pic-grid">${imgs.map((u, i) => `<button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" aria-label="Use this image"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>`).join('')}</div>` : '';
+  // Images the host hid stay in the list, so more images never bring them back, but aren't shown
+  const hidden = new Set(q.imgsHidden || []), shown = imgs.filter((u) => !hidden.has(u));
+  const cand = (u, i) => hidden.has(u) ? '' : `<div class="pic-cand-box"><button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" aria-label="Use this image"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>${img && img.url === u ? '' : `<button class="pic-cand-x" data-act="pic-hide" data-i="${i}" title="Hide this image" aria-label="Hide this image">✕</button>`}</div>`;
+  const grid = shown.length ? `<div class="pic-grid">${imgs.map(cand).join('')}</div>` : '';
   const noKey = from === 'tmdb' && !TMDB_OK;
   const tabs = cat.type === 'still' ? `<div class="pic-tabs" role="tablist">${STILL_SOURCES.map(([k, label]) => `<button role="tab" aria-selected="${k === from ? 'true' : 'false'}" class="btn ed-mini bt-ptab${k === from ? ' on' : ''}" data-act="pic-src" data-src="${k}">${label}</button>`).join('')}</div>` : '';
   const local = `<button class="btn ed-mini" data-act="pic-local" title="Upload an image from this computer" ${p.localBusy ? 'disabled' : ''}>${UPLOAD_ICON}Upload</button>`;
@@ -2878,10 +2932,10 @@ function picturePanelHtml(p, cat) {
   const findOff = searching || !q.a || noKey;
   // The found pictures with their source tabs and search buttons; on the web pictures come from pasted links and this computer only
   const found = WEB ? '<p class="muted bt-wait">Paste an image URL or upload one.</p>' : !HELPER ? '<p class="ed-note">To find images, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>' : `
-          <div class="row pic-side-head">${tabs}<span class="spacer"></span><button class="btn ed-mini" data-act="pic-refresh" title="Search again for this answer" ${findOff ? 'disabled' : ''}>↻ New images</button><button class="btn ed-mini" data-act="pic-more" ${findOff ? 'disabled' : ''}>↻ Load more</button></div>
+          <div class="row pic-side-head">${tabs}<span class="spacer"></span>${imgs.length > shown.length ? `<button class="btn ed-mini" data-act="pic-unhide" title="Show the images you hid here">Show ${imgs.length - shown.length} hidden</button>` : ''}<button class="btn ed-mini" data-act="pic-refresh" title="Search again for this answer" ${findOff ? 'disabled' : ''}>↻ New images</button><button class="btn ed-mini" data-act="pic-more" ${findOff ? 'disabled' : ''}>↻ Load more</button></div>
           ${searching ? '<p class="muted bt-wait">Finding images…</p>' : ''}
           ${errorNote((p.errors || {})[from])}
-          ${!searching && !(p.errors || {})[from] && picList(cat, q, from) && !imgs.length ? '<p class="muted bt-wait">No images found here. Try another tab, paste an image URL or upload one.</p>' : ''}
+          ${!searching && !(p.errors || {})[from] && picList(cat, q, from) && !shown.length ? `<p class="muted bt-wait">${imgs.length ? 'All the images here are hidden. Load more,' : 'No images found here. Try another tab,'} paste an image URL or upload one.</p>` : ''}
           ${noKey ? '<p class="ed-note">Movie frames come from TMDB once you add its key in ☰ → ⚙️ Settings → 🔑 TMDB key.</p>' : ''}
           <div class="pic-scroll">${grid}</div>`;
   return `
@@ -2889,9 +2943,9 @@ function picturePanelHtml(p, cat) {
         <h3>Edit the question <small class="muted">· ${esc(cat.name)} · ${VALUES[p.r]}</small></h3>
         <div class="pic-layout">
           <div class="pic-main">
-            ${cat.type === 'zoom' && src ? cropToolHtml(p, src, img) : cat.type === 'logo' && src ? `<div class="pic-tabs logo-tabs" role="tablist">${[['mask', 'Mask'], ['crop', 'Crop']].map(([k, label]) => `<button role="tab" aria-selected="${k === logoTab ? 'true' : 'false'}" class="btn ed-mini bt-ptab${k === logoTab ? ' on' : ''}" data-act="pic-logo-tab" data-t="${k}">${label}</button>`).join('')}</div>
+            ${cat.type === 'zoom' && src ? cropToolHtml(p, src, img) : cat.type === 'logo' && src ? `<div class="logo-tabs" role="tablist">${[['mask', 'Mask'], ['crop', 'Crop']].map(([k, label]) => `<button role="tab" aria-selected="${k === logoTab ? 'true' : 'false'}" class="btn logo-tab${k === logoTab ? ' on' : ''}" data-act="pic-logo-tab" data-t="${k}">${label}</button>`).join('')}</div>
             <div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: `edit${logoTab === 'crop' ? ' trim-mode' : ''}`, del: logoTab === 'mask', inner: logoCropHtml(img, logoTab === 'crop') })}</div>
-            <p class="ed-note">${logoTab === 'crop' ? `Drag the dashed edges to crop the image.${logoCrop(img.crop) ? ' <button class="btn ed-mini" data-act="pic-untrim">↺ Whole image</button>' : ''}` : covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : 'Drag over any lettering that names the brand to cover it.'}</p>`
+            <p class="ed-note logo-note">${logoTab === 'crop' ? `Drag the dashed edges to crop the image.${logoCrop(img.crop) ? ' <button class="btn ed-mini" data-act="pic-untrim">Reset ↺</button>' : ''}` : covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : 'Drag over any lettering that names the brand to cover it.'}</p>`
       : figure && src ? `<div class="pic-big figure">${pictureFrame(src, { plate: true })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { plate: true, shape: true })}</div></div>
             <p class="ed-error${noAlpha(src) ? '' : ' pic-warn-off'}">This image has no transparent background, so players would see a black rectangle. Pick another.</p>`
       : `<div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No image yet'}</div>`}
@@ -3307,7 +3361,7 @@ async function openDraft(id, key) {
       if (!body || body.draft !== true) throw new Error("That unfinished question set wasn't found.");
     } catch (err) { SETS.error = err.message; render(); return; }
   }
-  const editor = body.editor || {}, cats = Array.isArray(body.categories) && body.categories.length ? JSON.parse(JSON.stringify(body.categories)) : null;
+  const editor = body.editor || {}, cats = Array.isArray(body.categories) && body.categories.length ? JSON.parse(JSON.stringify(body.categories)).map(songCat) : null;
   ED = upgradeEditor({ ...newEditor(), ...editor, name: typeof body.name === 'string' ? body.name : editor.name || '', cats, sugg: suggFromStore(body.suggestions, cats),
     draftId: (copy && copy.id) || id || null, draftKey: copy ? copy.key : newDraftKey(), panel: null, busy: '', error: '', typeMenu: null, aiHelp: false, naming: false, copy: null });
   qaModal = 3; render(); fillSuggestions(); fillCatTab();
@@ -3398,42 +3452,80 @@ function jeoLink(cat) {
 const suggTab = (c) => (jeoLink(ED.cats[c]) && (ED.stab || {})[c] !== 'ai' ? 'jeo' : 'ai');
 // Jeopardy questions of a category at one points level: { list, level (how many more there are, null before asking), loading, error }
 const jeoLevel = (st, points) => (st.jeo = st.jeo || {})[points] || (st.jeo[points] = { list: [], level: null, loading: false, error: '' });
-// The helper's background work still to do for the editor: ideas, Jeopardy questions, category ideas, images, crops and clips
-function loadWork() {
-  if (!HELPER || !ED) return 0;
-  const ed = ED;
-  let n = ((ed.jeo || {}).loading ? 1 : 0) + ((ed.aiTab || {}).loading ? 1 : 0);
-  if (!ed.cats) return n;
-  const asks = AI_OK() && !ed.pics && (ed.mode === 'together' || ed.editId);
-  ed.cats.forEach((cat, c) => {
-    const st = ed.sugg[c] || {};
-    if (st.loading || (asks && !st.asked && cat.name.trim())) n++;
-    n += Object.values(st.jeo || {}).filter((lv) => lv && lv.loading).length;
-    if (isPictures(cat)) {
-      const wants = (q) => !PIC_FAIL[picTerm(cat, q)];
-      n += cat.qs.filter((q) => q.a && !q.img && !picList(cat, q) && wants(q)).length;
-      n += (st.list || []).filter((o) => o.a && !o.img && !picList(cat, o) && wants(o)).length;
-      if (cat.type === 'zoom' && AI_CAN('read')) n += cat.qs.filter((q) => q.img && q.img.cropAsk).length;
-    }
-    if (isClips(cat)) n += cat.qs.filter((q) => q.a && needsClip(q) && !CLIP_FAIL[songTerm(q, cat.type)]).length;
-  });
-  return n + Object.keys((ed.panel && ed.panel.searching) || {}).length;
+// The helper's background work still to do for the editor, as groups of { key, label, left } and what runs now
+function loadJobs() {
+  const jobs = [], now = [];
+  if (!HELPER || !ED) return { jobs, now };
+  const ed = ED, add = (key, label, left) => jobs.push({ key, label, left });
+  add('cat-jeo', 'Jeopardy categories', (ed.jeo || {}).loading ? 1 : 0);
+  add('cat-ai', 'Category ideas from the AI helper', (ed.aiTab || {}).loading ? 1 : 0);
+  if ((ed.jeo || {}).loading) now.push('Finding Jeopardy categories');
+  if ((ed.aiTab || {}).loading) now.push('Asking the AI helper for category ideas');
+  if (ed.cats) {
+    const asks = AI_OK() && !ed.pics && (ed.mode === 'together' || ed.editId);
+    ed.cats.forEach((cat, c) => {
+      const st = ed.sugg[c] || {}, name = cat.name || `Category ${c + 1}`;
+      add(`ideas:${c}`, `${name} · ideas`, st.loading || (asks && !st.asked && cat.name.trim()) ? 1 : 0);
+      if (st.loading) now.push(`Asking the AI helper for ideas for ${name}`);
+      const jl = Object.entries(st.jeo || {}).filter(([, lv]) => lv && lv.loading);
+      add(`jeo:${c}`, `${name} · Jeopardy questions`, jl.length);
+      if (jl.length) now.push(`Finding Jeopardy questions for ${name}`);
+      if (isPictures(cat)) {
+        const wants = (q) => q.a && !q.img && !picList(cat, q) && !PIC_FAIL[picTerm(cat, q)];
+        const qs = cat.qs.filter(wants), ideas = (st.list || []).filter(wants);
+        add(`img:${c}`, `${name} · images for questions`, qs.length);
+        add(`idea-img:${c}`, `${name} · images for ideas`, ideas.length);
+        [...qs, ...ideas].filter((q) => PIC_RUN[picTerm(cat, q)]).forEach((q) => now.push(`Finding images for “${q.a}” (${name})`));
+        if (cat.type === 'zoom' && AI_CAN('read')) {
+          const crops = cat.qs.filter((q) => q.img && q.img.cropAsk);
+          add(`crop:${c}`, `${name} · zoom crops`, crops.length);
+          crops.filter((q) => CROP_RUN[q.img.url]).forEach((q) => now.push(`The AI helper is choosing the crop for “${q.a}”`));
+        }
+      }
+      if (isClips(cat)) {
+        const clips = cat.qs.filter((q) => q.a && needsClip(q) && !CLIP_FAIL[songTerm(q, cat.type)]);
+        add(`clip:${c}`, `${name} · song clips`, clips.length);
+        if (clipNow) clips.filter((q) => songTerm(q, cat.type) === clipNow).forEach((q) => now.push(`Finding the clip for “${q.a}”`));
+      }
+    });
+    const p = ed.panel, searching = p && p.kind === 'picture' ? Object.keys(p.searching || {}).length : 0;
+    add('panel', 'Images for the open question', searching);
+    if (searching) now.push(`Finding images for “${ed.cats[p.c].qs[p.r].a}”`);
+  }
+  return { jobs, now };
 }
-// The most work seen since everything was last loaded, and when it was
-let LOAD_PEAK = 0, LOAD_DONE = 0;
-const LOAD_DONE_SHOWN = 2500;
-// A long bar at the bottom of the editor while the helper still loads things in the background; its space is always kept
+// Each job group's most work seen since everything was last loaded, the overall most, and when that loading began
+let LOAD_PEAKS = {}, LOAD_PEAK = 0, LOAD_START = 0, LOAD_SEEN = false;
+// A time left as words
+const etaText = (ms) => { const s = Math.round(ms / 1000); return s < 10 ? 'a few seconds left' : s < 60 ? `about ${Math.round(s / 5) * 5} s left` : `about ${Math.round(s / 60)} min left`; };
+// The loading strip under the editor: a long bar with the percentage and time left, what runs now, and every job's progress on hover
+function loadBarParts() {
+  const { jobs, now } = loadJobs(), left = jobs.reduce((n, j) => n + j.left, 0);
+  if (left && !LOAD_PEAK) { LOAD_START = Date.now(); LOAD_PEAKS = {}; }
+  jobs.forEach((j) => { LOAD_PEAKS[j.key] = Math.max(LOAD_PEAKS[j.key] || 0, j.left); });
+  LOAD_PEAK = left ? Math.max(LOAD_PEAK, left) : 0;
+  if (left) LOAD_SEEN = true;
+  const done = !left, frac = left ? 1 - left / Math.max(LOAD_PEAK, 1) : 1, pct = Math.round(frac * 100), spent = Date.now() - LOAD_START;
+  const eta = !left ? '' : frac > 0.02 && spent > 3000 ? ` · ${etaText(spent / frac - spent)}` : ' · working out the time left';
+  const what = done ? (LOAD_SEEN ? '✓ Everything is loaded' : '✓ Nothing to load') : now.length ? `${esc(now[0])}${now.length > 1 ? ` <small>+${now.length - 1} more</small>` : ''}` : 'Waiting for the helper…';
+  const rows = jobs.filter((j) => LOAD_PEAKS[j.key]).map((j) => {
+    const peak = LOAD_PEAKS[j.key], f = j.left ? 1 - j.left / peak : 1;
+    return `<li class="${j.left ? '' : 'done'}"><span>${esc(j.label)}</span><span class="load-mini"><i style="width:${Math.round(f * 100)}%"></i></span><small>${j.left ? `${peak - j.left} of ${peak}` : '✓'}</small></li>`;
+  }).join('');
+  return { done, html: `<span class="load-what">${what}</span><div class="load-track"><i style="width:${pct}%"></i><b>${pct}%${eta}</b></div>`
+    + `<div class="load-pop">${rows ? `<ul>${rows}</ul>` : '<p class="muted">Nothing is loading.</p>'}</div>` };
+}
 function loadBarHtml() {
-  const left = loadWork();
-  if (left) LOAD_PEAK = Math.max(LOAD_PEAK, left);
-  else if (LOAD_PEAK) { LOAD_PEAK = 0; LOAD_DONE = Date.now(); }
-  const done = !left && Date.now() - LOAD_DONE < LOAD_DONE_SHOWN;
-  if (!left && !done) return '<div class="load-bar off"></div>';
-  const pct = left ? Math.max(4, Math.round(100 * (1 - left / LOAD_PEAK))) : 100;
-  return `<div class="load-bar${done ? ' done' : ''}" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="load-track"><i style="width:${pct}%"></i></div><span>${done ? '✓ Everything is loaded' : `Loading ideas, images and clips · ${left} left`}</span></div>`;
+  if (!HELPER) return '<div class="load-bar off"></div>';
+  const { done, html } = loadBarParts();
+  return `<div class="load-bar${done ? ' done' : ''}" role="progressbar">${html}</div>`;
 }
-// Keeps the bar up to date between renders
-setInterval(() => { const el = ED && document.querySelector('.load-bar'); if (el) el.outerHTML = loadBarHtml(); }, 700);
+// Keeps the strip up to date between renders, keeping the element so its hover list stays open
+setInterval(() => {
+  const el = ED && HELPER && document.querySelector('.load-bar'); if (!el) return;
+  const { done, html } = loadBarParts();
+  el.classList.toggle('done', done); el.innerHTML = html;
+}, 700);
 // Asks for the open category's Jeopardy questions at every level the first time they show
 function fillJeopardy() {
   if (!btView()) return;
@@ -3479,6 +3571,37 @@ function panelQuestion(cat) {
   return !q.a || (!isClips(cat) && !isPictures(cat) && !q.q) ? null : q;
 }
 
+// The button that saves each kind of panel
+const PANEL_SAVE = { edit: 'ed-apply', write: 'bt-write-apply', cat: 'ed-cat-apply', picture: 'pic-apply', song: 'song-add' };
+// Whether the open panel has changes that closing would lose
+function panelDirty() {
+  const p = ED && ED.panel; if (!p) return false;
+  const cat = ED.cats[p.c], dom = (k) => { const el = document.querySelector(`.ed-panel [data-panel="${k}"]`); return !el ? null : el.type === 'checkbox' ? el.checked : el.value.trim(); };
+  const same = (k, v) => dom(k) === null || dom(k) === String(v || '').trim();
+  if (p.kind === 'cat') return !same('name', cat.name);
+  if (p.kind === 'edit') { const q = cat.qs[p.r]; return !same('q', q.q) || !same('a', q.a) || !same('h', q.h) || (dom('closest') !== null && dom('closest') !== !!q.closest); }
+  if (p.kind === 'write') return ['q', 'a', 'h'].some((k) => !!dom(k));
+  if (p.kind === 'song') { keepSongPanel(); return !!(String(p.a || '').trim() || String(p.h || '').trim()); }
+  if (p.kind === 'picture') {
+    const q = cat.qs[p.r], text = (k) => String(p[k] || '').trim() !== String(q[k] || '').trim();
+    return text('a') || text('q') || (hasDetails(cat) && text('h')) || JSON.stringify(q.img || null) !== p.imgStart;
+  }
+  return false;
+}
+// Keeps what was typed in a text panel, so drawing it again shows the same
+function keepPanelFields() {
+  const p = ED.panel, keep = {};
+  for (const k of ['q', 'a', 'h', 'name']) { const el = document.querySelector(`.ed-panel [data-panel="${k}"]`); if (el) keep[k] = el.value; }
+  const cl = document.querySelector('.ed-panel [data-panel="closest"]'); if (cl) keep.closest = cl.checked;
+  const pts = document.querySelector('.ed-panel [data-panel="points"]'); if (pts) keep.points = +pts.value;
+  if (p.kind === 'song') keepSongPanel(); else p.keep = keep;
+}
+// Asks whether to save or drop the open panel's changes
+const panelAskHtml = () => `<div class="panel-ask"><div class="modal fit confirm-modal">
+    <div class="qa-head"><h2>Save your changes?</h2></div>
+    <p class="ed-note">This question has changes that aren't saved yet.</p>
+    <div class="row modal-actions"><button class="btn del-soft" data-act="ed-panel-discard">Discard</button><span class="spacer"></span><button class="btn" data-act="ed-panel-stay">Keep editing</button><button class="btn primary" data-act="ed-panel-save">Save</button></div>
+  </div></div>`;
 // Side panel for changing or editing one question
 function panelHtml() {
   const p = ED.panel, cat = ED.cats[p.c];
@@ -3486,13 +3609,13 @@ function panelHtml() {
     return `
       <div class="ed-panel">
         <h3>Rename the category</h3>
-        <label class="ed-field">Category name <input type="text" data-panel="name" value="${esc(cat.name)}" maxlength="40"></label>
+        <label class="ed-field">Category name <input type="text" data-panel="name" value="${esc(p.keep && p.keep.name != null ? p.keep.name : cat.name)}" maxlength="40"></label>
         <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="ed-cat-apply">Save name</button></div>
       </div>`;
   }
   if (p.kind === 'song') return songPanelHtml(p, cat);
   if (p.kind === 'picture') return picturePanelHtml(p, cat);
-  const write = p.kind === 'write', q = write ? { a: '' } : cat.qs[p.r], music = cat.type === 'music', clips = isClips(cat), pics = isPictures(cat);
+  const write = p.kind === 'write', q = { ...(write ? { a: '' } : cat.qs[p.r]), ...(p.keep || {}) }, music = cat.type === 'music', clips = isClips(cat), pics = isPictures(cat);
   const where = write ? esc(cat.name) : `${esc(cat.name)} · ${VALUES[p.r]}`;
   return `
       <div class="ed-panel">
@@ -3500,7 +3623,7 @@ function panelHtml() {
         ${clips ? '' : `<label class="ed-field">${pics ? 'Question (optional)' : 'Question'} <textarea class="ed-grow" data-panel="q" rows="${pics ? 1 : 2}"${pics ? ` placeholder="${esc(PICTURE_PROMPTS[cat.type])}"` : ''}>${esc(q.q || '')}</textarea></label>`}
         <label class="ed-field">${music ? 'Song' : pics ? PICTURE_FIELDS[cat.type][0] : 'Answer'} <input type="text" data-panel="a" value="${esc(q.a)}"></label>
         ${hasDetails(cat) ? `<label class="ed-field">${music ? 'Artist' : DETAILS_LABEL} ${music ? `<input type="text" data-panel="h" value="${esc(q.h || '')}">` : `<textarea class="ed-grow" data-panel="h" rows="1">${esc(q.h || '')}</textarea>`}</label>` : ''}
-        ${write ? `<label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === (ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
+        ${write ? `<label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === ((p.keep && p.keep.points) || ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
         ${clips || pics || cat.type === 'ballpark' ? '' : `<label class="ed-check"><input type="checkbox" data-panel="closest" ${q.closest ? 'checked' : ''}> Closest answer wins (for years and big numbers)</label>`}
         <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="${write ? 'bt-write-apply' : 'ed-apply'}">${write ? 'Add idea' : 'Save question'}</button></div>
       </div>`;
@@ -3793,7 +3916,7 @@ function draftRow(d) {
     ? `<input type="text" class="ed-rename" data-rename value="${esc(name)}" maxlength="60"><button class="btn ed-mini" data-act="draft-rename-save" ${attrs}>✓ Save</button><button class="btn ed-mini" data-act="set-rename" data-id="">Cancel</button>`
     : SETS.deleting === `draft:${draftToken(d)}`
       ? `<span class="ed-warn-inline">Delete for good?</span><button class="btn ed-mini danger" data-act="draft-delete" ${attrs}>🗑 Delete</button><button class="btn ed-mini" data-act="set-delete" data-id="">Keep</button>`
-      : `<button class="btn ed-mini primary" data-act="draft-continue" ${attrs}>▶ Continue</button><button class="btn ed-mini" data-act="set-delete" data-id="draft:${esc(draftToken(d))}">🗑 Delete</button>`;
+      : `<button class="btn ed-mini primary" data-act="draft-continue" ${attrs}>▶ Continue</button><button class="btn ed-mini del-soft" data-act="set-delete" data-id="draft:${esc(draftToken(d))}">🗑 Delete</button>`;
   return `
       <div class="set-row draft">
         <span class="set-name"><b>📝 <span data-dbl="set-rename" data-id="${esc(draftToken(d))}">${esc(name || (group ? `“${group.length > 40 ? group.slice(0, 39) + '…' : group}”` : 'Unfinished question set'))}</span>${pencil('set-rename', `data-id="${esc(draftToken(d))}"`)}</b><small>${where ? `Left while ${where} · ` : ''}${esc(String(d.saved || '').replace('T', ' ').slice(0, 16))}</small></span>
@@ -3804,7 +3927,7 @@ function draftRow(d) {
 const SETS_HELPER = 'Start the quiz helper to delete question sets.';
 function setsHtml() {
   const drafts = draftList(), hasSets = drafts.length > 0 || SETS.list.some((x) => !x.draft);
-  const row = ({ id, name, updated, songs, pictures, web, copyOf }) => {
+  const row = ({ id, name, updated, web, copyOf }) => {
     const playing = (ACTIVE ? ACTIVE.id : null) === id;
     const tools = SETS.renaming === id
       ? `<input type="text" class="ed-rename" data-rename value="${esc(name)}" maxlength="60"><button class="btn ed-mini" data-act="set-rename-save" data-id="${id}">✓ Save</button><button class="btn ed-mini" data-act="set-rename" data-id="">Cancel</button>`
@@ -3812,10 +3935,8 @@ function setsHtml() {
         ? `<span class="ed-warn-inline">${setPlayed(id) ? 'Delete? Its games stay in the history.' : 'Delete for good?'}</span><button class="btn ed-mini danger" data-act="set-delete-yes" data-id="${id}">🗑 Delete</button><button class="btn ed-mini" data-act="set-delete" data-id="">Keep</button>`
         : `<button class="btn ed-mini" data-act="set-view" data-id="${id}">👁 View</button>
            <button class="btn ed-mini${editDraftOf(id) ? ' primary' : ''}" data-act="set-edit" data-id="${id}">${editDraftOf(id) ? '▶ Continue editing' : '✎ Edit'}</button>
-           ${songs && HELPER ? `<button class="btn ed-mini" data-act="set-trim" data-id="${id}">✂ Audio clipping</button>` : ''}
-           ${pictures ? `<button class="btn ed-mini" data-act="set-pics" data-id="${id}">🖼 Choose images</button>` : ''}
            <button class="btn ed-mini" data-act="set-export" data-id="${id}" title="Download the set as a .json file">${DL_ICON}Export</button>
-           ${!WEB || (web && !copyOf) ? `<button class="btn ed-mini" data-act="set-delete" data-id="${id}">🗑 Delete</button>` : ''}
+           ${!WEB || (web && !copyOf) ? `<button class="btn ed-mini del-soft" data-act="set-delete" data-id="${id}">🗑 Delete</button>` : ''}
            ${WEB && copyOf ? `<button class="btn ed-mini" data-act="set-original" data-id="${id}" title="Drop this browser's changes">↺ Original</button>` : ''}`;
     const saved = updated ? `Saved ${esc(updated.replace('T', ' ').slice(0, 16))}` : '';
     return `
@@ -4421,8 +4542,6 @@ const handlers = {
     const kept = editDraftOf(id);
     if (kept) {
       await continueDraft(kept.id, kept.key);
-      if (ED && b.dataset.pics) { const c = Math.max(0, ED.cats.findIndex(isPictures)); ED.pics = { c, back: 'sets' }; ED.tab = c; render(); }
-      if (ED && b.dataset.trim) openDraftTrim({ back: { tab: ED.tab || 0, sets: true } });
       return;
     }
     let set;
@@ -4440,10 +4559,7 @@ const handlers = {
     // Each chosen question in its suggestions, as the tabs list them
     ED.cats.forEach((_, c) => listChosen(c));
     ED.suggSaved = JSON.stringify(suggToStore(ED));
-    // The pictures window from the set list
-    if (b.dataset.pics) { const c = Math.max(0, ED.cats.findIndex(isPictures)); ED.pics = { c, back: 'sets' }; ED.tab = c; }
     qaModal = 3; render(); fillSuggestions();
-    if (b.dataset.trim) openDraftTrim({ back: { tab: ED.tab || 0, sets: true } });
   },
   // From the editor to audio clipping, which works on the editor's songs
   'ed-trim'() { openDraftTrim(); },
@@ -4681,6 +4797,8 @@ const handlers = {
   'bt-jeo-more'() { askJeopardy(ED.tab || 0, ED.ptab || VALUES[0]); },
   'bt-ptab'(b) { if (b.closest('.bt-ptabs')) stopPreview(); ED.ptab = +b.dataset.v; if (ED.fav) ED.fav[ED.tab || 0] = false; render(); fillJeopardy(); },
   'bt-preview'(b) { playPreview(b.dataset.song); },
+  'sum-all'(b) { SUM_OPEN.clear(); if (b.dataset.open) ED.cats.forEach((cat) => SUM_OPEN.add(cat.name)); render(); },
+  'sum-review'(b) { stopPreview(); ED.step = 'questions'; ED.tab = +b.dataset.c; ED.error = ''; render(); },
   'sum-clip'(b) { stopTrimSound(); playClipAt(+b.dataset.r, +b.dataset.c); },
   // Plays a viewed set's saved clip
   'view-clip'(b) {
@@ -4702,9 +4820,7 @@ const handlers = {
     SETS.busy = ''; render();
   },
   'set-import'() { const f = document.querySelector('[data-import]'); if (f) f.click(); },
-  'set-trim'(b) { return handlers['set-edit']({ dataset: { id: b.dataset.id, trim: '1' } }); },
-  // The pictures window, from the set list or the editor's category heading
-  'set-pics'(b) { return handlers['set-edit']({ dataset: { id: b.dataset.id, pics: '1' } }); },
+  // The pictures window, from the editor
   'ed-pics'() { ED.pics = { c: ED.tab || 0, back: 'editor' }; ED.panel = null; ED.copy = null; ED.error = ''; render(); },
   'pics-tab'(b) { ED.pics.c = ED.tab = +b.dataset.c; ED.panel = null; render(); const l = document.querySelector('.pics-list'); if (l) l.scrollTop = 0; },
   async 'pics-close'() {
@@ -4772,7 +4888,15 @@ const handlers = {
     ED.step = b.dataset.to; ED.panel = null; ED.error = ''; render(); fillCatTab();
   },
   'ed-edit'(b) { ED.panel = { kind: 'edit', c: +b.dataset.c, r: +b.dataset.r }; ED.error = ''; render(); },
-  'ed-panel-close'() { ED.panel = null; ED.error = ''; render(); },
+  // Closing a panel with changes asks first; the question stays as it was until it is saved
+  'ed-panel-close'() { if (panelDirty()) { keepPanelFields(); ED.panel.ask = true; render(); return; } ED.panel = null; ED.error = ''; render(); },
+  'ed-panel-stay'() { ED.panel.ask = false; render(); },
+  'ed-panel-save'() { ED.panel.ask = false; render(); const act = PANEL_SAVE[ED.panel.kind]; if (act) handlers[act](); },
+  'ed-panel-discard'() {
+    const p = ED.panel, q = p.kind === 'picture' && ED.cats[p.c].qs[p.r];
+    if (q && p.imgStart != null) { const img = JSON.parse(p.imgStart); if (img) q.img = img; else delete q.img; keepEditor(); }
+    ED.panel = null; ED.error = ''; render();
+  },
   'ed-cat'(b) { ED.panel = { kind: 'cat', c: +b.dataset.c }; ED.error = ''; render(); },
   'ed-cat-del'(b) { ED.delCat = b.dataset.c === '' ? null : +b.dataset.c; render(); },
   'ed-cat-del-yes'(b) { removeCategory(+b.dataset.c); render(); fillSuggestions(); },
@@ -4804,7 +4928,7 @@ const handlers = {
     const kept = picList(cat, q);
     if (!q.img && kept && kept.length) q.img = firstImg(cat, kept[0]);
     if (q.img) q.img.checked = true;
-    ED.panel = { kind: 'picture', c, r, a: q.a || '', h: q.h || '', q: q.q || '', link: '', ...(cat.type === 'still' ? { src: 'msdb' } : {}), errors: {}, searching: {} }; ED.error = '';
+    ED.panel = { kind: 'picture', c, r, a: q.a || '', h: q.h || '', q: q.q || '', link: '', ...(cat.type === 'still' ? { src: 'msdb' } : {}), errors: {}, searching: {}, imgStart: JSON.stringify(q.img || null) }; ED.error = '';
     openPicTab(ED.panel, ED.panel.src);
   },
   'pic-src'(b) { openPicTab(ED.panel, b.dataset.src); },
@@ -4818,6 +4942,17 @@ const handlers = {
     const src = edPicSrc(cat, q.img);
     if (src) PIC_SEEN[src] = true;
     keepEditor(); render();
+  },
+  'pic-hide'(b) {
+    const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r], u = picList(cat, q, p.src)[+b.dataset.i];
+    if (u) { q.imgsHidden = [...new Set([...(q.imgsHidden || []), u])]; keepEditor(); }
+    picRender();
+  },
+  'pic-unhide'() {
+    const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r], list = picList(cat, q, p.src) || [];
+    q.imgsHidden = (q.imgsHidden || []).filter((u) => !list.includes(u));
+    if (!q.imgsHidden.length) delete q.imgsHidden;
+    keepEditor(); picRender();
   },
   'pic-pick'(b) {
     const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r];
@@ -4871,7 +5006,7 @@ const handlers = {
     if (!a) { ED.error = `An image question needs its ${(PICTURE_FIELDS[cat.type] || ['answer'])[0].toLowerCase()}.`; render(); return; }
     const q = { ...(text ? { q: text } : {}), a, ...(h && hasDetails(cat) ? { h } : {}) };
     const changed = a.toLowerCase() !== String(old.a || '').trim().toLowerCase();
-    Object.assign(q, { ...(old.img ? { img: changed ? { ...old.img, checked: false } : old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}), ...(old.imgsBy ? { imgsBy: old.imgsBy } : {}) });
+    Object.assign(q, { ...(old.img ? { img: changed ? { ...old.img, checked: false } : old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}), ...(old.imgsBy ? { imgsBy: old.imgsBy } : {}), ...(old.imgsHidden ? { imgsHidden: old.imgsHidden } : {}) });
     cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
   },
   // Asks again for the pictures of a question or suggestion that got none
@@ -5310,7 +5445,7 @@ const handlers = {
 // Clicks that choose an option, and clicks whose action already plays its own sound
 const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-stab', 'bt-jeo-use', 'bt-tab', 'pic-pick', 'pic-src', 'piggy-pick', 'first', 'mark', 'use', 'pu-toggle', 'ed-pick', 'ed-jeo-pick', 'ed-slot-del', 'ed-ctab', 'ed-mode', 'ed-play', 'theme-use']);
 // Buttons with an effect of their own: popups opening and closing, stages, saving, removing and the game's marks
-const OPEN_ACTS = new Set(['ed-open', 'ed-pics', 'ed-trim', 'set-view', 'set-edit', 'set-pics', 'set-trim', 'game-open', 'pic-open', 'ed-edit', 'bt-write', 'ed-cat', 'theme-new', 'game-settings', 'pu-show', 'song-open']);
+const OPEN_ACTS = new Set(['ed-open', 'ed-pics', 'ed-trim', 'set-view', 'set-edit', 'game-open', 'pic-open', 'ed-edit', 'bt-write', 'ed-cat', 'theme-new', 'game-settings', 'pu-show', 'song-open']);
 const CLOSE_ACTS = new Set(['qa-hide', 'game-back', 'view-back', 'trim-back', 'pics-close', 'ed-panel-close', 'pu-hide', 'ed-leave-no', 'theme-new-close', 'game-delete-no', 'ed-close', 'piggy-close']);
 const ACT_SFX = {
   'ed-save': 'confirm', 'ed-leave-save': 'confirm', start: 'confirm', 'tmdb-save': 'confirm',
@@ -5328,7 +5463,8 @@ function actSfx(b) {
   if (CLOSE_ACTS.has(act) || act.endsWith('-close')) return 'close';
   return null;
 }
-const OWN_SOUND_ACTS = new Set(['clip-play', 'clip-nudge', 'clip-next', 'bt-preview', 'open', 'show-q', 'show-a', 'cards-done', 'done', 'results', 'draw', 'play-clip']);
+// Acts that make no click: their own sound, or a new tab that would cut it off
+const OWN_SOUND_ACTS = new Set(['rules-pdf', 'clip-play', 'clip-nudge', 'clip-next', 'bt-preview', 'open', 'show-q', 'show-a', 'cards-done', 'done', 'results', 'draw', 'play-clip']);
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
@@ -5505,7 +5641,7 @@ async function loadSet(id) {
   const set = kept ? JSON.parse(JSON.stringify(kept.set)) : (window.QUIZ_SETS || {})[id];
   if (set && set.draft === true) throw new Error("That question set isn't finished yet.");
   if (!set || !validCats(set.categories)) throw new Error('That question set file is incomplete.');
-  return set;
+  return { ...set, categories: set.categories.map(songCat) };
 }
 
 // A song's or theme's clip as the set keeps it: its preview, start and length, and the saved file
@@ -5534,10 +5670,11 @@ function cleanImg(img) {
 function cleanFound(q) {
   const links = (v) => Array.isArray(v) ? [...new Set(v.filter((u) => typeof u === 'string' && /^https?:\/\//.test(u)))].slice(0, 60) : [];
   const by = q.imgsBy && typeof q.imgsBy === 'object' ? Object.fromEntries(Object.entries(q.imgsBy).filter(([k, v]) => ['msdb', 'tmdb', 'web'].includes(k) && links(v).length).map(([k, v]) => [k, links(v)])) : {};
-  return { ...(links(q.imgs).length ? { imgs: links(q.imgs), ...(['msdb', 'tmdb', 'web'].includes(q.imgsFrom) ? { imgsFrom: q.imgsFrom } : {}) } : {}), ...(Object.keys(by).length ? { imgsBy: by } : {}) };
+  return { ...(links(q.imgs).length ? { imgs: links(q.imgs), ...(['msdb', 'tmdb', 'web'].includes(q.imgsFrom) ? { imgsFrom: q.imgsFrom } : {}) } : {}), ...(Object.keys(by).length ? { imgsBy: by } : {}),
+    ...(links(q.imgsHidden).length ? { imgsHidden: links(q.imgsHidden) } : {}) };
 }
 function cleanSet(data, found = true) {
-  const cats = data.categories.map((cat) => ({
+  const cats = data.categories.map(songCat).map((cat) => ({
     name: cat.name.trim(), ...(cat.type ? { type: cat.type } : {}),
     ...(typeof cat.jeopardy === 'string' && cat.jeopardy.trim() ? { jeopardy: cat.jeopardy.trim() } : {}),
     ...(isClips(cat) && cat.clips ? { clips: cat.clips } : {}),

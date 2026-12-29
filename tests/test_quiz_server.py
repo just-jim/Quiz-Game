@@ -651,15 +651,13 @@ class ClipTests(unittest.TestCase):
         self.assertEqual(clip(2, "theme")["len"], 2.0)
         self.assertNotIn("len", clip(5, "theme"))
 
-    def test_theme_categories_get_five_second_clips(self):
-        import wave
-        data = sample_set("Themes")
-        data["categories"][0]["type"] = "theme"
-        sid = self.app.save_set(data)["id"]
-        cat = self.app.store.get_set(sid)["categories"][0]
-        self.assertEqual((cat["type"], cat["clips"]), ("theme", "name-that-tune"))
-        with wave.open(str(self.dir / "question-sets" / sid / "name-that-tune" / "200.wav")) as w:
-            self.assertAlmostEqual(w.getnframes() / w.getframerate(), 5.0, places=2)
+    def test_older_theme_categories_become_song_clips_that_keep_five_seconds(self):
+        url = "https://audio.itunes.apple.com/a.m4a"
+        cat = {"name": "TV Themes", "type": "theme", "qs": [{"a": "Friends", "h": "TV series", "clip": {"url": url, "start": 1}}, {"a": "Jaws", "clip": {"url": url, "start": 0, "len": 4}}]}
+        out = qs.clean_category(cat)
+        self.assertEqual(out["type"], "music")
+        self.assertEqual([q["clip"].get("len") for q in out["qs"]], [5.0, 4.0])
+        self.assertEqual(out["qs"][0]["h"], "TV series")
 
     def test_themes_are_searched_as_themes(self):
         self.assertEqual(qs.search_term({"a": "Friends", "h": "TV series, 1994"}, "theme"), "Friends theme")
@@ -685,17 +683,6 @@ class ClipTests(unittest.TestCase):
         self.assertTrue(all(s <= 25 for s in starts), starts)
         out = self.app.pick_clip({"term": "Jaws theme", "type": "theme"})
         self.assertTrue(all(s <= 25 for s in out["starts"]), out["starts"])
-
-    def test_a_theme_hint_change_keeps_its_clip(self):
-        data = sample_set("Hint")
-        data["categories"][0]["type"] = "theme"
-        sid = self.app.save_set(data)["id"]
-        folder = self.dir / "question-sets" / sid / "name-that-tune"
-        (folder / "200.wav").write_bytes(b"RIFF kept")
-        data = self.app.store.get_set(sid)
-        data["categories"][0]["qs"][0]["h"] = "Film, 1975"
-        self.app.save_set(data, sid)
-        self.assertEqual((folder / "200.wav").read_bytes(), b"RIFF kept")
 
     def test_a_chosen_preview_without_a_start_gets_one(self):
         data = sample_set("Chosen")
@@ -1495,13 +1482,15 @@ class ClaudeTests(unittest.TestCase):
             plain = [{"name": f"Idea {i}", "example": {}} for i in range(15)]
             self.app._ask = lambda task, body, shape, quality=None: {"categories": special + plain}
             out = self.app.ai_categories({"group": "friends"})["categories"]
-            counts = [sum(c.get("type") == t for c in out) for t in set(kinds)]
+            out = [c for c in out if c["name"].startswith("Special")]
+            counts = [sum(c.get("type") == ("music" if t == "theme" else t) for c in out) for t in set(kinds)]
             self.assertTrue(max(counts) == 2, kinds)
-            self.assertEqual(sum(c.get("type") in qs.SPECIAL_TYPES for c in out), min(3, len(kinds) - 1), kinds)
+            self.assertEqual(len(out), min(3, len(kinds) - 1), kinds)
 
     def test_question_shape_offers_every_type(self):
-        for kind in ("theme", "still", "logo", "zoom", "figure", "choice"):
+        for kind in ("music", "still", "logo", "zoom", "figure", "choice"):
             self.assertIn(f'"{kind}"', qs.question_shape(6))
+        self.assertNotIn('"theme"', qs.question_shape(6))
 
     def test_extract_json_from_fenced_text(self):
         self.assertEqual(qs.extract_json('Sure!\n```json\n{"a": 1}\n```'), {"a": 1})
@@ -1730,7 +1719,8 @@ class ClaudeTests(unittest.TestCase):
         self.assertTrue(all(len(d) == 8 for d in draws))
         self.assertTrue(0.33 < flat.count(None) / len(flat) < 0.5)
         self.assertTrue(all(d.count("ballpark") <= 1 for d in draws))
-        self.assertTrue({"music", "theme", "still", "logo", "zoom", "figure", "ballpark"} <= set(flat))
+        self.assertTrue({"music", "still", "logo", "zoom", "figure", "ballpark"} <= set(flat))
+        self.assertNotIn("theme", flat)
 
     def test_surprise_tells_claude_each_categorys_type(self):
         prompts = []
@@ -2802,17 +2792,17 @@ class JeopardyTests(unittest.TestCase):
         self.reply = '{"categories": ["Gamma", "Made Up", "Gamma"]}'
         out = self.app.jeopardy_categories({"group": "friends", "wish": "words", "count": 3})
         names = [c["name"] for c in out["categories"]]
-        self.assertEqual((names[0], sorted(names), out["ai"]), ("Gamma", ["Alpha", "Beta Words", "Gamma"], True))
+        self.assertEqual((names, out["ai"]), (["Alpha", "Beta Words", "Gamma"], True))
         self.assertEqual({c["name"]: c["count"] for c in out["categories"]}, {"Alpha": 15, "Beta Words": 2, "Gamma": 1})
         prompt, kw = self.calls[0]
         self.assertIn("Beta Words", prompt)
         self.assertNotIn("A1?", prompt)
         self.assertEqual((kw["tier"], kw["effort"], kw.get("need", ())), ("small", "low", ()))
 
-    def test_jeopardy_categories_without_ai_are_random_and_skip_exclude(self):
+    def test_jeopardy_categories_without_ai_go_biggest_first_and_skip_exclude(self):
         qs.find_ai = lambda: None
-        out = self.app.jeopardy_categories({"exclude": ["alpha"], "count": 12})
-        self.assertEqual((sorted(c["name"] for c in out["categories"]), out["ai"]), (["Beta Words", "Gamma"], False))
+        out = self.app.jeopardy_categories({"exclude": ["gamma"], "count": 12})
+        self.assertEqual(([c["name"] for c in out["categories"]], out["ai"]), (["Alpha", "Beta Words"], False))
         self.assertEqual(self.calls, [])
 
     def test_jeopardy_categories_all_lists_every_name(self):
@@ -3347,15 +3337,16 @@ class FilmAnswerTests(unittest.TestCase):
         self.assertEqual(qs.clean_question(q, "zoom"), {"a": "Paris", "imgs": ["https://a.example/1.jpg"], "imgsFrom": "web"})
         still = qs.clean_question({"a": "Jaws (1975)", "imgsBy": {"msdb": ["https://m.example/a.jpg"], "tmdb": [], "evil": ["https://x.example/b.jpg"]}}, "still")
         self.assertEqual(still["imgsBy"], {"msdb": ["https://m.example/a.jpg"]})
+        self.assertEqual(qs.clean_question({"a": "X", "imgsHidden": ["https://a.example/bad.jpg", 3]}, "zoom")["imgsHidden"], ["https://a.example/bad.jpg"])
         self.assertNotIn("imgs", qs.clean_question({"q": "Q?", "a": "A", "imgs": ["https://a.example/1.jpg"]}, None))
         self.assertEqual(len(qs.clean_question({"a": "X", "imgs": [f"https://a.example/{i}.jpg" for i in range(99)]}, "logo")["imgs"]), qs.MAX_FOUND)
 
     def test_saved_sets_keep_their_category_ideas(self):
         data = {"name": "S", "categories": [], "catIdeas": {
-            "ai": [{"name": "Rivers", "type": "zoom", "example": {"q": "Q?", "a": "A"}, "extra": 1}, {"name": "Odd", "type": "nope"}, {"name": " "}, "x"],
+            "ai": [{"name": "Rivers", "type": "zoom", "example": {"q": "Q?", "a": "A"}, "extra": 1}, {"name": "Odd", "type": "nope"}, {"name": "TV", "type": "theme"}, {"name": " "}, "x"],
             "jeo": {"list": [{"name": "POTPOURRI", "count": 40}, {"name": "X", "count": True}, {}], "shown": ["POTPOURRI", 3]}}}
         out = qs.clean_set(data)["catIdeas"]
-        self.assertEqual(out["ai"], [{"name": "Rivers", "type": "zoom", "example": {"q": "Q?", "a": "A"}}, {"name": "Odd"}])
+        self.assertEqual(out["ai"], [{"name": "Rivers", "type": "zoom", "example": {"q": "Q?", "a": "A"}}, {"name": "Odd"}, {"name": "TV", "type": "music"}])
         self.assertEqual(out["jeo"], {"list": [{"name": "POTPOURRI", "count": 40}, {"name": "X", "count": 0}], "shown": ["POTPOURRI"]})
         self.assertNotIn("catIdeas", qs.clean_set({"name": "S", "categories": [], "catIdeas": {"ai": [], "jeo": {}}}))
 
