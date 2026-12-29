@@ -51,7 +51,7 @@ IDEA_TYPES = ("music", "ballpark", "choice", "still", "logo", "zoom", "figure")
 # How likely Surprise me makes each category type
 SURPRISE_WEIGHTS = {None: 40, "music": 15, "ballpark": 10, "still": 10, "logo": 10, "zoom": 10, "figure": 10}
 # How Surprise me names each type to the AI helper
-SURPRISE_LABELS = {None: "normal questions", "music": "song clips", "ballpark": "closest wins",
+SURPRISE_LABELS = {None: "normal questions", "music": "song clips", "ballpark": "closest wins", "choice": "multiple choice",
                    "still": "movie frames", "logo": "logos", "zoom": "zoomed photos", "figure": "silhouettes"}
 # Category types whose answers are titles that keep their brackets and dashes
 TITLE_TYPES = (*CLIP_TYPES, "still")
@@ -1593,7 +1593,10 @@ def photo_links(subject, kind):
 DDG_URL = "https://duckduckgo.com/"
 # New DuckDuckGo results checked per search, and the shortest side kept for zoom photos
 DDG_KEEP, DDG_MIN_SIDE = 20, 400
-DDG_TERMS = {"logo": "{a} logo", "zoom": "{a}", "figure": "{a} transparent png", "still": "{a} movie scene"}
+DDG_TERMS = {"logo": "{a} logo png", "zoom": "{a} macro close up photo", "figure": "{a} png transparent background",
+             "still": "{a} movie still iconic scene"}
+# Load-more presses that still use the search words above; later ones search the answer alone
+CLEVER_TRIES = 3
 
 
 # A period named by a logo category, such as 80s, 1990s or retro
@@ -1608,10 +1611,11 @@ def logo_period(category):
     return found.group(0) if found else ""
 
 
-def ddg_images(subject, kind, period=""):
+def ddg_images(subject, kind, period="", plain=False):
     """Image links from DuckDuckGo's image search, best first; PNGs first for silhouettes.
-    Logos ask for the period named, else put old versions last."""
-    term = f"{DDG_TERMS[kind].format(a=subject)} {period if kind == 'logo' else ''}".strip()
+    Logos ask for the period named, else put old versions last. Plain searches the subject alone."""
+    words = "{a}" if plain else DDG_TERMS[kind]
+    term = f"{words.format(a=subject)} {period if kind == 'logo' else ''}".strip()
     # A browser name gets a robot check, so the helper's own name is sent
     headers = {"Referer": DDG_URL}
     try:
@@ -1949,23 +1953,67 @@ ALT_QUALITY = (
 
 # What each special category type adds to a question prompt
 TYPE_NOTES = {
-    "music": (" It is a song clips category: give songs, or well-known film and series theme tunes, as answers, with the artist in h "
+    "music": (" It is a song clips category: give songs, or well-known film and series theme tunes, that most of the table has heard "
+        "many times (big hits, singalongs, songs from famous films and adverts) and would know from a few seconds, never album tracks "
+        "only fans know; easy at 200 and still famous but harder to place at 1000. Give the title as the answer, with the artist in h "
         "(for a theme tune, the film or series and its year), and no question text."),
     "choice": (" It is a multiple choice category: put the 3 or 4 options in the question text, for example \"Which of "
         "these is the largest: A, B or C?\", and give the right option as the answer. Never use only two options."),
-    "still": (" It is a movie frame category: give films with a memorable scene, place or object that can be recognised without seeing the stars' faces, well known at 200 and harder at 1000, "
-        "the film's title followed by its release year in brackets as the answer, for example \"Frozen (2013)\", "
-        "no extra details, and no question text."),
-    "logo": (" It is a logos category: give brands with a well-known logo, well known at 200 and harder at 1000. Prefer logos with a symbol "
-        "or shape, since any lettering naming the brand will be covered. Give the brand name only as the answer, "
-        "with no extra details and no question text."),
-    "zoom": (" It is a zoomed photos category: give subjects recognisable from a close-up of a photo (everyday objects, foods, animals, "
-        "landmarks, famous artworks, textures), easy at 200 and harder at 1000. Give only what the photo shows as the answer and the "
-        "context as the extra details (for example \"Paris landmark\"), with no question text."),
-    "figure": (" It is a silhouettes category: give characters or objects with a distinctive shape that can be recognised from their outline "
-        "alone (cartoon and game characters such as Pokémon, famous animals, landmarks, everyday objects), easy at 200 and harder at 1000. "
-        "Give the name only as the answer and the franchise or kind as the extra details (for example \"Pokémon\"), with no question text."),
+    "still": (" It is a movie frame category: give popular films most of the table has seen or at least heard of (big box-office hits, "
+        "family favourites, classics everyone quotes), never obscure, arthouse or little-seen ones. Each needs an iconic scene, place, "
+        "prop or costume that can be recognised without seeing the stars' faces: blockbusters everyone knows at 200, still famous films "
+        "with a subtler scene at 1000. Give the film's title followed by its release year in brackets as the answer, for example "
+        "\"Frozen (2013)\", no extra details, and no question text."),
+    "logo": (" It is a logos category: give brands people see in everyday life (shops, food and drink, cars, tech, apps, sport, TV), "
+        "whose logo is visually interesting and a fun challenge to name: a symbol, mascot, shape, colour scheme or lettering style that "
+        "people have seen many times but rarely looked at closely. Logos made of the brand's name are welcome too when their look is "
+        "distinctive, since the host will crop and cover whatever gives the brand away. Famous at 200, seen often but hard to place at "
+        "1000. Give the brand name only as the answer, with no extra details and no question text."),
+    "zoom": (" It is a zoomed photos category: give things everyone knows that look surprising, intriguing and a little confusing up close: "
+        "the texture, pattern or detail of an everyday object, food, animal, material, landmark or famous artwork (a strawberry's seeds, a "
+        "golf ball's dimples, a cat's tongue, the bristles of a toothbrush). Teams must have a real chance once they think about it: "
+        "fairly easy at 200, truly puzzling at 1000, never something nobody could name. Give only what the photo shows as the answer and "
+        "the context as the extra details (for example \"Paris landmark\"), with no question text."),
+    "figure": (" It is a silhouettes category: give characters, animals and objects whose outline alone is fun and intriguing to guess and "
+        "that the table has a real chance of naming: iconic shapes with telling details (ears, hair, tails, hats, weapons, poses), such as "
+        "famous cartoon, film and game characters, animals with an unmistakable profile, landmarks and everyday objects with a telling shape. "
+        "Never give things whose outline is a plain blob or looks like many others (a person in ordinary clothes, a round fruit, a generic "
+        "car). Easy at 200 and harder at 1000. Give the name only as the answer and the franchise or kind as the extra details "
+        "(for example \"Pokémon\"), with no question text."),
 }
+# Surprise me has no host to cover the brand's name, so its logos must not show it
+SURPRISE_NOTES = {
+    "logo": TYPE_NOTES["logo"].replace(
+        "Logos made of the brand's name are welcome too when their look is distinctive, since the host will crop and cover whatever "
+        "gives the brand away.",
+        "Nobody will cover anything, so only give logos whose picture contains neither the brand's name nor any word or letters that "
+        "give it away: pure symbols, mascots and shapes."),
+}
+# What quiz fans look for in each special type, for a web search before choosing
+INSPIRE_WORDS = {"music": "music rounds", "still": "movie stills rounds", "logo": "logo rounds",
+                 "zoom": "zoomed-in close-up picture rounds", "figure": "silhouette rounds"}
+
+
+def type_note(kind, surprise=False):
+    """What a special category type adds to a question prompt; Surprise me's logos leave out the brand's name."""
+    return (SURPRISE_NOTES if surprise else {}).get(str(kind)) or TYPE_NOTES.get(str(kind), "")
+
+
+def can_search():
+    """Whether the AI helper found can search the web."""
+    tool = find_ai()
+    return bool(tool) and "web" in AI_CAN.get(tool, ())
+
+
+def inspire_note(kinds):
+    """Asks the AI helper to look at what quiz communities enjoy for these types, when it can search the web."""
+    rounds = [INSPIRE_WORDS[k] for k in dict.fromkeys(map(str, kinds)) if k in INSPIRE_WORDS]
+    if not rounds or not can_search():
+        return ""
+    return (f"\nBefore choosing, search the web for what pub quiz hosts and quiz communities (for example on Reddit and quiz sites) say "
+            f"makes great {', '.join(rounds)}, and which picks players loved or found too hard, and take inspiration from them. "
+            "Keep the search short.")
+
 
 # How many ideas a type's column asks for at a time, and what each type of category is, for those requests
 TYPE_IDEA_COUNT = 5
@@ -1984,12 +2032,25 @@ TYPE_IDEA_TEXT = {
 SPECIAL_TYPES = ("still", "logo", "zoom", "figure")
 
 
-def question_shape(n):
+def question_shape(n, name_last=False):
     return (
-        '{"name": "<set name>", "categories": [' + str(n) + ' x {"name": "...", "type": "music" | "still" | "logo" | "zoom" | "figure" | "ballpark" | "choice" (omit for normal), '
+        ('{"categories": [' if name_last else '{"name": "<set name>", "categories": [') + str(n) + ' x {"name": "...", "type": "music" | "still" | "logo" | "zoom" | "figure" | "ballpark" | "choice" (omit for normal), '
         '"qs": [5 x {"q": "question (omit for music, still, logo, zoom and figure)", "a": "short answer, nothing else", "h": "optional extra details (an explanation, never alternatives; omit for still and logo)", '
-        '"closest": true (only for year or big-number answers outside the ballpark category)}]}]}'
+        '"closest": true (only for year or big-number answers outside the ballpark category)}]}]'
+        + (', "name": "<set name, chosen last>"}' if name_last else '}')
     )
+
+
+def chosen_types(types, rng=random):
+    """The host's chosen types for Surprise me in a shuffled order, with at most one closest-wins category; None when not valid."""
+    if not isinstance(types, list) or not MIN_CATS <= len(types) <= MAX_CATS:
+        return None
+    kinds = [t or None for t in types if t in ("", None) or t in SURPRISE_LABELS]
+    if len(kinds) != len(types):
+        return None
+    rng.shuffle(kinds)
+    first = kinds.index("ballpark") if "ballpark" in kinds else len(kinds)
+    return [None if k == "ballpark" and i > first else k for i, k in enumerate(kinds)]
 
 
 def surprise_types(count, rng=random):
@@ -2185,6 +2246,8 @@ class App:
         skip = {u for u in req.get("skip") or [] if isinstance(u, str)}
         seen = [u for u in req["seen"] if isinstance(u, str)][:100] if isinstance(req.get("seen"), list) else []
         source = req.get("source") if req.get("source") in ("msdb", "tmdb", "web") else "msdb"
+        tries = req.get("tries") if isinstance(req.get("tries"), int) else 0
+        plain = tries > CLEVER_TRIES
         rejected = []
 
         def look(links):
@@ -2195,7 +2258,7 @@ class App:
             source = "web"
             # Logos, zoom photos and silhouettes are looked up without the AI helper first
             period = logo_period(str(req.get("cat") or "")) if kind == "logo" else ""
-            images = look(ddg_images(title, kind, period)[:len(seen) + len(skip) + DDG_KEEP])
+            images = look(ddg_images(title, kind, period, plain)[:len(seen) + len(skip) + DDG_KEEP])
             if not images[0]:
                 images = look(logo_links(title, hint) if kind == "logo" else photo_links(title, kind))
             if not images[0]:
@@ -2213,7 +2276,7 @@ class App:
                 raise ApiError(400, "Add a TMDB key in ⚙️ → 🔑 TMDB key to search TMDB.")
             images = look(tmdb_stills(key, title, year))
         elif source == "web":
-            images = look(ddg_images(f"{title} {year}".strip(), kind)[:len(seen) + len(skip) + DDG_KEEP])
+            images = look(ddg_images(f"{title} {year}".strip(), kind, plain=plain)[:len(seen) + len(skip) + DDG_KEEP])
             if not images[0] and find_ai():
                 images = look(self.web_images(kind, title, context, seen))
         else:
@@ -2543,12 +2606,13 @@ class App:
                 used.add(key)
         return cats
 
-    def _ask(self, task, body, shape, quality=None):
+    def _ask(self, task, body, shape, quality=None, web=False):
         if quality is None:
             quality = QUALITY + "\n" + skill_rules()
         prompt = f"TASK: {task}\n{quality}\n{body}\nReply with JSON only, no other text, in exactly this shape:\n{shape}"
         tier, effort = TIERS.get(task, (None, None))
-        text = run_ai(prompt, tier=tier, effort=effort, system=JSON_SYSTEM)
+        # A prompt that asks for a web search gets the tool and more time
+        text = run_ai(prompt, need=("web",) if web else (), timeout=600 if web else 300, tier=tier, effort=effort, system=JSON_SYSTEM)
         try:
             return extract_json(text)
         except ValueError:
@@ -2621,9 +2685,12 @@ class App:
         if not MIN_CATS <= len(cats) <= MAX_CATS:
             raise ApiError(400, f"Choose {MIN_CATS} to {MAX_CATS} categories.")
         listing = "\n".join(f"- {c.get('name')}" + (f" (type {c['type']})" if c.get("type") else "") for c in cats)
+        kinds = [c.get("type") for c in cats if c.get("type") in TYPE_NOTES]
+        notes = "".join(f"\nFor the {SURPRISE_LABELS.get(k, k)} categories:{type_note(k)}" for k in dict.fromkeys(kinds))
+        inspire = inspire_note(kinds)
         body = (f"{describe_group(req)}\nWrite 5 questions worth 200, 400, 600, 800 and 1000 points for each of these "
-                f"{len(cats)} categories, in this order:\n{listing}{self.existing_note()}")
-        out = pure_answers(self._ask("questions", body, question_shape(len(cats))))
+                f"{len(cats)} categories, in this order:\n{listing}{notes}{inspire}{self.existing_note()}")
+        out = pure_answers(self._ask("questions", body, question_shape(len(cats)), web=bool(inspire)))
         out.setdefault("name", "New quiz")
         errors = validate_set(out)
         if not errors and len(out["categories"]) != len(cats):
@@ -2637,17 +2704,18 @@ class App:
         kind = cat.get("type")
         current = req.get("current") or {}
         avoid = [str(x) for x in req.get("avoid") or []]
+        inspire = inspire_note([kind])
         body = (
             f"{describe_group(req)}\nGive 10 different replacement questions for the category \"{cat.get('name')}\" at "
             f"{req.get('points')} points, where 200 is one most of the table knows and 1000 only the sharpest guess. "
             f"The current one is: {json.dumps(current, ensure_ascii=False)}. "
             "Make 3 of them fit the players described above; make the other 7 anything that suits the category and "
             "would be a great question at this party, beyond what the description mentions."
-            + TYPE_NOTES.get(str(kind), "")
+            + type_note(kind) + inspire
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
         )
         out = self._ask("alternatives", body, '{"options": [10 x {"q": "...", "a": "...", "h": "optional", "closest": true (optional)}]}',
-                        quality=ALT_QUALITY)
+                        quality=ALT_QUALITY, web=bool(inspire))
         options = [clean_question(answer_only(o, kind), kind) for o in out.get("options") or []
                    if isinstance(o, dict) and _text(o.get("a")) and (kind in CLIP_TYPES + PICTURE_TYPES or _text(o.get("q")))]
         if not options:
@@ -2670,6 +2738,7 @@ class App:
         kind = cat.get("type")
         avoid = [str(x) for x in req.get("avoid") or []]
         steer = str(req.get("steer") or "").strip()[:300]
+        inspire = inspire_note([kind])
         level = (f"All of them are for {points} points, " if points else
                  "Spread them across the difficulty levels and give each one the points it suits, ")
         body = (
@@ -2677,12 +2746,12 @@ class App:
             "where 200 is one most of the table knows and 1000 only the sharpest can guess. Make about a third of them "
             "fit the players described above; make the rest anything that suits the category and would be a great "
             "question at this party, beyond what the description mentions."
-            + TYPE_NOTES.get(str(kind), "")
+            + type_note(kind) + inspire
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
             + (f"\nThe host wants the questions to go in this direction, so follow it for every one: {steer}" if steer else "")
         )
         shape = '{"options": [' + str(count) + ' x {"points": 200 | 400 | 600 | 800 | 1000, "q": "...", "a": "...", "h": "optional", "closest": true (optional)}]}'
-        out = self._ask("suggestions", body, shape, quality=ALT_QUALITY)
+        out = self._ask("suggestions", body, shape, quality=ALT_QUALITY, web=bool(inspire))
         options = []
         for o in out.get("options") or []:
             if isinstance(o, dict) and _text(o.get("a")) and (kind in CLIP_TYPES + PICTURE_TYPES or _text(o.get("q"))):
@@ -2742,11 +2811,15 @@ class App:
         if kind not in (None, *IDEA_TYPES):
             raise ApiError(400, "Choose a category type.")
         count = max(1, min(10, int(req.get("count") or TYPE_IDEA_COUNT)))
+        inspire = inspire_note([kind])
         body = (f"{describe_group(req)}\nSuggest {count} new quiz categories, all of one kind: {TYPE_IDEA_TEXT[kind]}. "
                 "Every one must be this kind of category, never another kind, and they must be varied and different from each other."
+                + (f" Its questions will follow this:{type_note(kind)}" if kind in TYPE_NOTES else "")
+                + inspire
                 + (f" Follow the host's instructions too: {wish}" if wish else "")
                 + (f"\nDo not repeat these: {', '.join(exclude)}." if exclude else ""))
-        out = self._ask("categories", body, '{"categories": [' + str(count) + ' x {"name": "...", "example": {"q": "...", "a": "..."}}]}')
+        out = self._ask("categories", body, '{"categories": [' + str(count) + ' x {"name": "...", "example": {"q": "...", "a": "..."}}]}',
+                        web=bool(inspire))
         ideas, taken = [], {x.strip().lower() for x in exclude}
         for c in out.get("categories") or []:
             if not isinstance(c, dict) or not _text(c.get("name")) or c["name"].strip().lower() in taken or len(ideas) >= count:
@@ -2828,18 +2901,24 @@ class App:
         except (TypeError, ValueError):
             count = 6
         wish = str(req.get("wish") or "").strip()[:500]
-        kinds = surprise_types(count)
+        picked = chosen_types(req.get("types"))
+        kinds = picked or surprise_types(count)
+        count = len(kinds)
         listing = ", ".join(f"category {i}: {SURPRISE_LABELS[k]}" + (f' (type "{k}")' if k else "")
                             for i, k in enumerate(kinds, 1))
+        special = [k for k in kinds if k in TYPE_NOTES]
+        notes = "".join(f"\nFor the {SURPRISE_LABELS[k]} categories:{type_note(k, surprise=True)}" for k in dict.fromkeys(special))
+        inspire = inspire_note(special)
         body = (
             f"{describe_group(req)}\nChoose {count} varied categories yourself and write the whole quiz. Give the categories "
             f"these types, in this order: {listing}. These types override any limit on how many special categories a set "
-            "may have. Give the set a short, fun name."
-            + (f"\nThe host's extra instructions, which every category and question must follow, and which win over the "
-               f"types above if they name types: {wish}" if wish else "")
+            "may have. Once the categories and questions are written, give the set a short, fun name that fits them."
+            + notes + inspire
+            + (f"\nThe host's extra instructions, which every category and question must follow"
+               + ("" if picked else ", and which win over the types above if they name types") + f": {wish}" if wish else "")
             + self.existing_note()
         )
-        out = pure_answers(self._ask("surprise", body, question_shape(count)))
+        out = pure_answers(self._ask("surprise", body, question_shape(count, name_last=True), web=bool(inspire)))
         if not _text(out.get("name")):
             out["name"] = "Surprise quiz"
         errors = validate_set(out)

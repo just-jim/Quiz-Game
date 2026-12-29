@@ -60,9 +60,19 @@
       + '<i class="glow" style="right:-12vw;bottom:-25vh;width:55vw;height:55vw;background:#1f7a4d"></i>';
 
     // Flags hanging from one sagging string, each turned along it, redrawn when the window resizes
+    const W = 1000, H = 64, hook = 4, ctrl = 46;
+    // The string can be grabbed and stretched (themes/lib/rope.js)
+    const rope = () => {
+      const strip = top.querySelector('.bunting');
+      if (strip && window.QUIZ_ROPE) window.QUIZ_ROPE(strip, { hook, ctrl, W, H, turn: true });
+      else if (strip && !document.querySelector('script[data-rope]')) {
+        const s = document.createElement('script');
+        s.src = 'themes/lib/rope.js'; s.dataset.rope = '1'; s.onload = rope;
+        document.head.appendChild(s);
+      }
+    };
     const flags = (n, width) => {
       const colors = ['#c8323a', '#ffd166', '#1f7a4d', '#fffaf2', '#7fdcff', '#e8833a'];
-      const W = 1000, H = 64, hook = 4, ctrl = 46;
       const cableY = (t) => (1 - t) * (1 - t) * hook + 2 * t * (1 - t) * ctrl + t * t * hook;
       const slope = (t) => 2 * (1 - t) * (ctrl - hook) + 2 * t * (hook - ctrl);
       const d = `M0,${hook} Q${W / 2},${ctrl} ${W},${hook}`;
@@ -80,6 +90,7 @@
       if (n === count) return;
       count = n;
       top.innerHTML = flags(n, top.clientWidth);
+      rope();
     };
     draw();
     return { resize: draw };

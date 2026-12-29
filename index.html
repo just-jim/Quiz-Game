@@ -324,6 +324,13 @@
   .ed-field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; font-size: clamp(14px, 1vw, 20px); }
   .ed-field.ed-short { max-width: 28em; }
   .ed-mode-opts { align-items: flex-end; gap: 16px; }
+  .sur-way { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .sur-types { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 14px; }
+  .sur-type { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 2px solid transparent; }
+  .sur-type.on { border-color: var(--gold); }
+  .sur-step { display: flex; align-items: center; gap: 8px; }
+  .sur-step b { min-width: 1.4em; text-align: center; }
+  .sur-total { margin: 0; }
   /* Questions and hints show the line breaks they were written with */
   .question, .qa-q, .qa-a small, .bt-sugg > span, .gv-q small, #overlay .hint { white-space: pre-line; }
   .ed-mode-opts .ed-field.ed-short { flex: 1; }
@@ -1121,7 +1128,7 @@
   html.phone .stepper .step { font-size: 13px; padding: 4px 2px; }
   html.phone .stepper:has(.step:nth-of-type(4)) .step:not(.on) > span { display: none; }
   html.phone .stepper .step-line { min-width: 10px; }
-  html.phone .ed-modes { grid-template-columns: 1fr; }
+  html.phone .ed-modes, html.phone .sur-types { grid-template-columns: 1fr; }
   html.phone .ed-field.ed-short { max-width: none; }
   html.phone .ed-field, html.phone .ed-check, html.phone .ed-mode { font-size: 16px; }
   html.phone .ed-field input, html.phone .ed-field textarea, html.phone .ed-field select, html.phone .ed-rename, html.phone .ed-slot input, html.phone .bt-steer textarea, html.phone .song-find input, html.phone .setup input[type=text] { font-size: 16px; }
@@ -1366,7 +1373,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.5';
+const APP_VERSION = '1.6';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -2032,7 +2039,7 @@ function renderSetup() {
     </section>
 
     <div class="start-row">
-      <button class="btn big rules-btn" data-act="rules-pdf" ${catProblem() ? 'disabled' : ''} title="The rules for the players">${RULES_ICON}PDF</button>
+      <button class="btn big rules-btn" data-act="rules-pdf" ${catProblem() ? 'disabled' : ''} title="The rules for the players">${RULES_ICON}Rules</button>
       ${catProblem() || allPlaced() ? '' : `<span class="muted">Place all ${POWERUP_COUNT} power-ups to start</span>`}
       <button class="btn primary big" data-act="start" ${catProblem() || !allPlaced() ? 'disabled' : ''}>Start game ▶</button>
     </div>`}
@@ -2617,13 +2624,34 @@ function saveSummaryHtml() {
   return `<div class="row sum-stats"><p class="muted">${cats.length} categories · ${n} questions${ED.language ? ` · ${esc(ED.language)}` : ''}${missing ? ' · open a category to see what is missing' : ''}</p>${all}</div><div class="sum-box">${rows}</div>`;
 }
 
+// How many categories of each type Surprise me makes when the host chooses the types
+const surCounts = () => ED.surTypes || (ED.surTypes = {});
+const surTotal = () => Object.values(surCounts()).reduce((t, n) => t + n, 0);
+// Surprise me: fully random, or a number of categories of each type
+function surpriseWayHtml() {
+  const e = ED, way = e.surWay === 'types' ? 'types' : 'random', n = surCounts(), total = surTotal();
+  const row = ([v, label]) => {
+    const k = n[v] || 0, top = total >= SET_CAT_MAX || (v === 'ballpark' && k >= 1);
+    return `<div class="sur-type${k ? ' on' : ''}"><span>${label}</span><span class="sur-step"><button class="btn ed-mini" data-act="ed-sur-n" data-type="${v}" data-d="-1" ${k ? '' : 'disabled'} aria-label="One less">−</button><b>${k}</b><button class="btn ed-mini" data-act="ed-sur-n" data-type="${v}" data-d="1" ${top ? 'disabled' : ''} aria-label="One more">+</button></span></div>`;
+  };
+  return `<div class="sur-way">
+      <div class="bt-ptabs" role="tablist">
+        <button role="tab" aria-selected="${way === 'random'}" class="btn ed-mini bt-ptab${way === 'random' ? ' on' : ''}" data-act="ed-sur-way" data-way="random">🎲 Fully random</button>
+        <button role="tab" aria-selected="${way === 'types'}" class="btn ed-mini bt-ptab${way === 'types' ? ' on' : ''}" data-act="ed-sur-way" data-way="types">🧩 Choose the category types</button>
+      </div>
+      ${way === 'types' ? `<div class="sur-types">${CAT_TYPES.map(row).join('')}</div>
+      <p class="muted sur-total">${total} of ${SET_CAT_MIN} to ${SET_CAT_MAX} categories. The AI helper picks the categories and questions, and names the set.</p>`
+        : '<p class="muted sur-total">The AI helper picks the category types, the categories and the questions, and names the set.</p>'}
+    </div>`;
+}
+
 function editorHtml() {
   const e = ED;
   if (e.pics && e.cats) return picsHtml();
   let body = '', actions = '';
   if (e.step === 'mode') {
     body = `
-      <label class="ed-field ed-short">Set name <input type="text" data-ed="name" value="${esc(e.name)}" maxlength="60" placeholder="${e.mode === 'surprise' ? 'Leave empty to let the AI helper name it' : 'My quiz'}"></label>
+      ${e.mode === 'surprise' ? '' : `<label class="ed-field ed-short">Set name <input type="text" data-ed="name" value="${esc(e.name)}" maxlength="60" placeholder="My quiz"></label>`}
       <div class="ed-modes">
         <button class="ed-mode ${e.mode === 'together' ? 'on' : ''}" data-act="ed-mode" data-mode="together"><b>🛠️ Build from scratch</b><span>Pick the categories, then review and write every question.</span><span>With the AI helper available, it suggests categories and questions for you.</span></button>
         <button class="ed-mode ${e.mode === 'surprise' ? 'on' : ''}" data-act="ed-mode" data-mode="surprise" ${AI_OK() ? '' : 'disabled'}><b>🎁 Surprise me</b><span>The AI helper picks everything and you never see the questions, so you can play too.</span></button>
@@ -2637,9 +2665,11 @@ function editorHtml() {
       </label>
       <div class="row ed-mode-opts">
         <label class="ed-field ed-short">Language <span class="picker lang-picker"><input type="text" data-lang value="${esc(e.language)}" autocomplete="off" spellcheck="false"></span></label>
-        ${e.mode === 'surprise' ? `<label class="ed-field">Categories <select data-ed="catCount">${Array.from({ length: SET_CAT_MAX - SET_CAT_MIN + 1 }, (_, i) => SET_CAT_MIN + i).map((n) => `<option value="${n}"${n === +(e.catCount || 6) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
-      </div>`}`;
-    actions = `<span class="spacer"></span><button class="btn primary" data-act="ed-start">${e.mode === 'surprise' ? 'Make my surprise quiz ▶' : AI_OK() ? 'Suggest categories ▶' : 'Choose categories ▶'}</button>`;
+        ${e.mode === 'surprise' && e.surWay !== 'types' ? `<label class="ed-field">Categories <select data-ed="catCount">${Array.from({ length: SET_CAT_MAX - SET_CAT_MIN + 1 }, (_, i) => SET_CAT_MIN + i).map((n) => `<option value="${n}"${n === +(e.catCount || 6) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+      </div>
+      ${e.mode === 'surprise' ? surpriseWayHtml() : ''}`}`;
+    const short = e.mode === 'surprise' && e.surWay === 'types' && surTotal() < SET_CAT_MIN;
+    actions = `<span class="spacer"></span><button class="btn primary" data-act="ed-start" ${short ? `disabled title="Choose at least ${SET_CAT_MIN} categories"` : ''}>${e.mode === 'surprise' ? 'Make my surprise quiz ▶' : AI_OK() ? 'Suggest categories ▶' : 'Choose categories ▶'}</button>`;
   } else if (e.step === 'cats') {
     const tabs = catTabs(), tab = catTab(), st = tab === 'jeo' ? e.jeo || {} : e.aiTab || {};
     body = `
@@ -3209,8 +3239,8 @@ const picFull = () => picRunning() + picWaiting.length >= PIC_MAX;
 // Candidates for a question, the next ones after skip when given; wait queues it ahead of the background ones when 2 run
 // Searches a busy source made wait for, by term, and how often each was tried
 const PIC_LATER = {}, PIC_TRIES = {};
-async function findPictures(cat, q, skip, wait, source) {
-  const term = picTerm(cat, q, source), src = picSource(cat, source), key = skip ? `${term}|more|${skip.length}` : term;
+async function findPictures(cat, q, skip, wait, source, tries = 0) {
+  const term = picTerm(cat, q, source), src = picSource(cat, source), key = skip ? `${term}|more|${skip.length}|${tries}` : term;
   if (!skip && PIC_FOUND[term]) return PIC_FOUND[term];
   if (PIC_RUN[key]) return PIC_RUN[key];
   let woke = false;
@@ -3220,7 +3250,7 @@ async function findPictures(cat, q, skip, wait, source) {
   if (ready) { if (woke) picWaiting.shift()?.(); return ready; }
   // More from the web leaves out the links already listed
   const seen = skip && (cat.type !== 'still' || src === 'web') ? { seen: skip } : {};
-  PIC_RUN[key] = api('POST', 'images/find', { type: cat.type, a: q.a, ...(q.h ? { h: q.h } : {}), ...(cat.type === 'logo' && cat.name ? { cat: cat.name } : {}), ...(skip ? { skip } : {}), ...seen, ...(src ? { source: src } : {}) });
+  PIC_RUN[key] = api('POST', 'images/find', { type: cat.type, a: q.a, ...(q.h ? { h: q.h } : {}), ...(cat.type === 'logo' && cat.name ? { cat: cat.name } : {}), ...(skip ? { skip } : {}), ...seen, ...(src ? { source: src } : {}), ...(tries ? { tries } : {}) });
   try {
     const out = await PIC_RUN[key];
     if (!skip) PIC_FOUND[term] = out;
@@ -3509,7 +3539,7 @@ async function panelPictures(p, more) {
   if (!HELPER || !q || !q.a) return;
   p.searching = { ...(p.searching || {}), [src]: more ? 'more' : 'find' }; p.errors = { ...(p.errors || {}), [src]: '' }; picRender();
   try {
-    const out = await findPictures(cat, q, more ? picList(cat, q, src) || [] : null, true, src);
+    const out = await findPictures(cat, q, more ? picList(cat, q, src) || [] : null, true, src, more ? (p.tries || {})[src] || 0 : 0);
     if (ED === ed && cat.qs[p.r] === q) {
       const had = picList(cat, q, src) || [], fresh = out.images.filter((u) => !had.includes(u));
       setPicList(cat, q, src, more ? [...had, ...fresh] : out.images);
@@ -3556,9 +3586,12 @@ async function commonsImages(term, page) {
   return Object.values((d.query || {}).pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0)).map((x) => (x.imageinfo || [])[0])
     .filter((i) => i && /^image\/(jpeg|png|webp|gif|svg)/.test(i.mime || '')).map((i) => ({ url: i.thumburl || i.url, thumb: i.thumburl || i.url }));
 }
+// Search words for each picture type, used until the host pressed Load more 3 times
+const WEB_PIC_WORDS = { logo: '{a} logo', zoom: '{a} macro', figure: '{a} silhouette', still: '{a} film scene' };
+const WEB_CLEVER_TRIES = 3;
+const webPicQuery = (term, type, tries) => tries > WEB_CLEVER_TRIES || !WEB_PIC_WORDS[type] ? term : WEB_PIC_WORDS[type].replace('{a}', term);
 // One page of results from every source, mixed; a source that fails is left out
-async function webImageSearch(term, type, page) {
-  const what = type === 'logo' ? `${term} logo` : term;
+async function webImageSearch(what, page) {
   const lists = await Promise.all([openverseImages(what, page).catch(() => null), commonsImages(what, page).catch(() => null)]);
   if (lists.every((l) => l === null)) throw new Error("The image search couldn't be reached. Check the internet connection, or paste an image URL.");
   const [open, commons] = lists.map((l) => l || []), out = [];
@@ -3569,11 +3602,14 @@ async function webImageSearch(term, type, page) {
 async function panelWebSearch(p, more) {
   const ed = ED, cat = ED.cats[p.c], term = String(webPicTerm(p)).trim();
   if (!term || p.webBusy) return;
-  const page = more ? (p.webPage || 1) + 1 : 1;
+  p.webTries = more ? (p.webTries || 0) + 1 : 0;
+  // Words the host typed are searched as they are
+  const typed = p.webTerm != null && p.webTerm.trim() !== String(p.a || '').trim();
+  const what = typed ? term : webPicQuery(term, cat.type, p.webTries), page = more && what === p.webQuery ? (p.webPage || 1) + 1 : 1;
   p.webBusy = true; p.webError = ''; picRender();
   try {
-    const got = await webImageSearch(term, cat.type, page), had = more ? p.webList || [] : [], known = new Set(had.map((x) => x.url));
-    p.webList = [...had, ...got.filter((x) => !known.has(x.url))]; p.webPage = page; p.webFor = term;
+    const got = await webImageSearch(what, page), had = more ? p.webList || [] : [], known = new Set(had.map((x) => x.url));
+    p.webList = [...had, ...got.filter((x) => !known.has(x.url))]; p.webPage = page; p.webFor = term; p.webQuery = what;
     if (!got.length && !more) p.webError = 'No images found. Try other words, or paste an image URL.';
   } catch (err) { p.webError = err.message; }
   p.webBusy = false;
@@ -5415,6 +5451,13 @@ const handlers = {
     if (await leaveEditor()) openSets();
   },
   'ed-mode'(b) { ED.mode = b.dataset.mode; render(); },
+  'ed-sur-way'(b) { ED.surWay = b.dataset.way === 'types' ? 'types' : 'random'; render(); },
+  'ed-sur-n'(b) {
+    const n = surCounts(), v = b.dataset.type, k = (n[v] || 0) + +b.dataset.d;
+    if (k < 0 || (+b.dataset.d > 0 && (surTotal() >= SET_CAT_MAX || (v === 'ballpark' && k > 1)))) return;
+    if (k) n[v] = k; else delete n[v];
+    render();
+  },
   'ed-name'() {
     ED.naming = !ED.naming; render();
     setTimeout(() => { const f = document.querySelector('[data-ed-name]'); if (f) { f.focus(); f.select(); } });
@@ -5461,9 +5504,8 @@ const handlers = {
     }
     if (ED.mode === 'surprise') {
       return edBusy('The AI helper is writing your surprise quiz… this takes a few minutes, longer with image categories', async () => {
-        const result = await api('POST', 'ai/surprise', { ...edRequest(), count: +(ED.catCount || 6) }), name = (ED.name || '').trim();
-        // The host's name replaces the AI helper's
-        if (name && name !== result.name) { try { await api('POST', `sets/${result.id}/rename`, { name }); result.name = name; } catch (e) { /* Keeps the AI helper's name */ } }
+        const types = ED.surWay === 'types' ? Object.entries(surCounts()).flatMap(([v, k]) => Array(k).fill(v)) : null;
+        const result = await api('POST', 'ai/surprise', { ...edRequest(), count: +(ED.catCount || 6), ...(types ? { types } : {}) });
         ED.result = result; ED.step = 'surprise-done';
       });
     }
@@ -5779,8 +5821,13 @@ const handlers = {
     keepEditor(); picRender();
   },
   'pic-local'() { picFileInput().click(); },
-  'pic-refresh'() { panelPictures(ED.panel, false); },
-  'pic-more'() { const p = ED.panel, cat = ED.cats[p.c]; panelPictures(p, !!(picList(cat, cat.qs[p.r], p.src) || []).length); },
+  'pic-refresh'() { const p = ED.panel, src = picSource(ED.cats[p.c], p.src); p.tries = { ...(p.tries || {}), [src]: 0 }; panelPictures(p, false); },
+  'pic-more'() {
+    const p = ED.panel, cat = ED.cats[p.c], src = picSource(cat, p.src), more = !!(picList(cat, cat.qs[p.r], p.src) || []).length;
+    // Counts the presses, so the search can fall back to the answer alone
+    if (more) p.tries = { ...(p.tries || {}), [src]: ((p.tries || {})[src] || 0) + 1 };
+    panelPictures(p, more);
+  },
   // A pasted link is used once the helper, or on the web this browser, could load it as a picture
   async 'pic-link'() {
     const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r], url = (p.link || '').trim();
@@ -7176,13 +7223,33 @@ const newId = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().t
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const playerName = (id) => (SAVE.players.find((p) => p.id === id) || {}).name || '?';
 
+// The repo's save file on the web, read-only
+let FILE_SAVE = null;
+const SAVE_LISTS = ['players', 'teams', 'games'];
+
+// This browser's copy plus the file's entries it hasn't deleted
+function mergeSave(local, file) {
+  const out = JSON.parse(JSON.stringify(local)), dropped = new Set(local.dropped || []);
+  SAVE_LISTS.forEach((k) => {
+    const have = new Set(out[k].map((x) => x.id));
+    out[k] = out[k].concat(file[k].filter((x) => !have.has(x.id) && !dropped.has(x.id)));
+  });
+  return out;
+}
+
 async function loadSave() {
-  if (!WEB) { try { await loadScript('save_file.js'); } catch (e) { /* No save file yet */ } }
+  try { await loadScript('save_file.js'); } catch (e) { /* No save file yet */ }
   let local = null;
   try { local = JSON.parse(storeGet(SAVE_KEY)); } catch (e) { /* Nothing kept in this browser */ }
-  // The newer copy wins: this browser keeps its own when it can't write the file
-  const copies = [window.QUIZ_SAVE, local].filter(saveValid).sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
-  SAVE = copies[0] ? JSON.parse(JSON.stringify(copies[0])) : emptySave();
+  if (WEB) {
+    FILE_SAVE = saveValid(window.QUIZ_SAVE) ? window.QUIZ_SAVE : null;
+    const base = saveValid(local) ? local : FILE_SAVE;
+    SAVE = base ? (FILE_SAVE && base !== FILE_SAVE ? mergeSave(base, FILE_SAVE) : JSON.parse(JSON.stringify(base))) : emptySave();
+  } else {
+    // The newer copy wins: this browser keeps its own when it can't write the file
+    const copies = [window.QUIZ_SAVE, local].filter(saveValid).sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
+    SAVE = copies[0] ? JSON.parse(JSON.stringify(copies[0])) : emptySave();
+  }
   // Games recorded without players (rebuilt or played before teams had any) take the saved team's players
   SAVE.games.forEach((g) => g.teams.forEach((t) => {
     const team = !t.players.length && t.team && SAVE.teams.find((x) => x.id === t.team);
@@ -7208,6 +7275,11 @@ async function saveFileHandle() {
 // Writes the save data to save_file.js, keeping a copy in this browser too; on the web only in this browser
 async function writeSave() {
   SAVE.updated = localStamp();
+  if (WEB && FILE_SAVE) {
+    // Remembers the file's entries deleted on the web
+    const left = new Set(SAVE_LISTS.flatMap((k) => SAVE[k].map((x) => x.id)));
+    SAVE.dropped = [...new Set([...(SAVE.dropped || []), ...SAVE_LISTS.flatMap((k) => FILE_SAVE[k].map((x) => x.id)).filter((id) => !left.has(id))])];
+  }
   const kept = keepStore(SAVE_KEY, SAVE);
   if (WEB) { SAVE_STATUS = 'browser'; return kept; }
   try {

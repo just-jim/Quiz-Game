@@ -71,10 +71,20 @@
     }).join('');
 
     // String of twinkling lights on one arching cable, redrawn when the window resizes
+    const W = 1000, H = 58, hook = 4, ctrl = 44;
+    // The string can be grabbed and stretched (themes/lib/rope.js)
+    const rope = () => {
+      const strip = top.querySelector('.lights');
+      if (strip && window.QUIZ_ROPE) window.QUIZ_ROPE(strip, { hook, ctrl, W, H });
+      else if (strip && !document.querySelector('script[data-rope]')) {
+        const s = document.createElement('script');
+        s.src = 'themes/lib/rope.js'; s.dataset.rope = '1'; s.onload = rope;
+        document.head.appendChild(s);
+      }
+    };
     const lights = (n) => {
       const colors = ['#ff4d4d', '#ffd166', '#4cd98a', '#7fdcff', '#ff8fd8'];
       // One cable arching from edge to edge, in pixels of the 58px strip
-      const W = 1000, H = 58, hook = 4, ctrl = 44;
       const cableY = (t) => (1 - t) * (1 - t) * hook + 2 * t * (1 - t) * ctrl + t * t * hook;
       const d = `M0,${hook} Q${W / 2},${ctrl} ${W},${hook}`;
       const bulbs = Array.from({ length: n }, (_, i) => {
@@ -91,6 +101,7 @@
       if (n === count) return;
       count = n;
       top.innerHTML = lights(n);
+      rope();
     };
     draw();
     return { resize: draw };

@@ -1450,24 +1450,24 @@ class ClaudeTests(unittest.TestCase):
         self.assertNotIn("Hogwarts", qs.describe_group({"group": "friends", "language": "English"}))
 
     def test_category_ideas_still_drop_music_without_instructions(self):
-        self.app._ask = lambda task, body, shape, quality=None: {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": "Hits", "type": "music", "example": {}}]}
+        self.app._ask = lambda task, body, shape, quality=None, **k: {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": "Hits", "type": "music", "example": {}}]}
         out = self.app.ai_categories({"group": "friends"})["categories"]
         self.assertNotIn("Hits", [c["name"] for c in out])
 
     def test_still_suggestions_are_titles_with_the_year(self):
         prompts = []
-        self.app._ask = lambda task, body, shape, quality=None: prompts.append(body) or {"options": [{"a": "Jaws", "h": "1975", "points": 200}]}
+        self.app._ask = lambda task, body, shape, quality=None, **k: prompts.append(body) or {"options": [{"a": "Jaws", "h": "1975", "points": 200}]}
         out = self.app.ai_suggestions({"category": {"name": "Films", "type": "still"}, "count": 1, "points": 200})["options"][0]
         self.assertEqual((out["a"], out.get("h")), ("Jaws (1975)", None))
         self.assertNotIn("q", out)
         self.assertIn("movie frame", prompts[0].lower())
-        self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Alien", "h": "1979"}]}
+        self.app._ask = lambda task, body, shape, quality=None, **k: {"options": [{"a": "Alien", "h": "1979"}]}
         alt = self.app.ai_alternatives({"category": {"name": "Films", "type": "still"}, "points": 400})["options"]
         self.assertEqual([(o["a"], o.get("h")) for o in alt], [("Alien (1979)", None)])
 
     def test_clip_and_picture_ideas_need_no_question(self):
         for kind in ("music", "theme", "logo", "zoom", "figure"):
-            self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Shell", "h": "Oil company", "points": 200}]}
+            self.app._ask = lambda task, body, shape, quality=None, **k: {"options": [{"a": "Shell", "h": "Oil company", "points": 200}]}
             cat = {"name": "C", "type": kind}
             out = self.app.ai_suggestions({"category": cat, "count": 1, "points": 200})["options"]
             alt = self.app.ai_alternatives({"category": cat, "points": 400})["options"]
@@ -1477,7 +1477,7 @@ class ClaudeTests(unittest.TestCase):
 
     def test_a_type_column_asks_for_five_ideas_of_that_type(self):
         asked = []
-        def ask(task, body, shape, quality=None):
+        def ask(task, body, shape, quality=None, **k):
             asked.append(body)
             return {"categories": [{"name": "Old One", "example": {}}, *({"name": f"Logo Idea {i}", "type": "music", "example": {"q": "Q?", "a": "A"}} for i in range(7))]}
         self.app._ask = ask
@@ -1498,7 +1498,7 @@ class ClaudeTests(unittest.TestCase):
                       ("zoom",) * 3 + ("logo", "still"), ("figure",) * 3 + ("zoom", "logo")):
             special = [{"name": f"Special {i}", "type": t, "example": {}} for i, t in enumerate(kinds)]
             plain = [{"name": f"Idea {i}", "example": {}} for i in range(15)]
-            self.app._ask = lambda task, body, shape, quality=None: {"categories": special + plain}
+            self.app._ask = lambda task, body, shape, quality=None, **k: {"categories": special + plain}
             out = self.app.ai_categories({"group": "friends"})["categories"]
             out = [c for c in out if c["name"].startswith("Special")]
             counts = [sum(c.get("type") == ("music" if t == "theme" else t) for c in out) for t in set(kinds)]
@@ -1533,12 +1533,12 @@ class ClaudeTests(unittest.TestCase):
 
     def test_category_instructions_give_only_types_the_page_offers(self):
         ideas = [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": "Figures", "type": "weird", "example": {}}]
-        self.app._ask = lambda task, body, shape, quality=None: {"categories": ideas}
+        self.app._ask = lambda task, body, shape, quality=None, **k: {"categories": ideas}
         out = self.app.ai_categories({"group": "friends", "wish": "brands"})["categories"]
         self.assertFalse([c for c in out if c.get("type") == "weird"])
 
     def test_normal_suggestions_without_a_question_are_dropped(self):
-        self.app._ask = lambda task, body, shape, quality=None: {"options": [{"a": "Paris", "points": 200}, {"q": "Capital of Italy?", "a": "Rome", "points": 200}]}
+        self.app._ask = lambda task, body, shape, quality=None, **k: {"options": [{"a": "Paris", "points": 200}, {"q": "Capital of Italy?", "a": "Rome", "points": 200}]}
         out = self.app.ai_suggestions({"category": {"name": "Capitals"}, "count": 2, "points": 200})["options"]
         self.assertEqual([o["a"] for o in out], ["Rome"])
         alt = self.app.ai_alternatives({"category": {"name": "Capitals"}, "points": 200})["options"]
@@ -1547,7 +1547,7 @@ class ClaudeTests(unittest.TestCase):
     def test_category_instructions_go_in_the_prompt(self):
         seen = []
         run = self.app._ask
-        self.app._ask = lambda task, body, shape, quality=None: seen.append(body) or run(task, body, shape, quality)
+        self.app._ask = lambda task, body, shape, quality=None, **k: seen.append(body) or run(task, body, shape, quality)
         self.app.ai_categories({"group": "friends", "wish": "only music, different decades"})
         self.assertIn("only music, different decades", seen[0])
         self.assertNotIn("Don't suggest song", seen[0])
@@ -1644,7 +1644,7 @@ class ClaudeTests(unittest.TestCase):
     def test_ai_questions_asks_claude_for_the_chosen_count(self):
         prompts = []
         ask = self.app._ask
-        self.app._ask = lambda task, body, shape: prompts.append((body, shape)) or ask(task, body, shape)
+        self.app._ask = lambda task, body, shape, **k: prompts.append((body, shape)) or ask(task, body, shape)
         self.app.ai_questions({"group": "x", "language": "English", "categories": [{"name": f"C{i}"} for i in range(8)]})
         self.assertIn("these 8 categories", prompts[0][0])
         self.assertIn('"categories": [8 x', prompts[0][1])
@@ -1721,7 +1721,7 @@ class ClaudeTests(unittest.TestCase):
     def test_surprise_takes_a_number_of_categories_and_extra_instructions(self):
         prompts = []
         run = self.app._ask
-        self.app._ask = lambda task, body, shape, quality=None: prompts.append(body) or run(task, body, shape, quality)
+        self.app._ask = lambda task, body, shape, quality=None, **k: prompts.append(body) or run(task, body, shape, quality)
         out = self.app.ai_surprise({"group": "x", "count": 8, "wish": "only 90s pop culture"})
         self.assertEqual(len(out["categoryNames"]), 8)
         self.assertEqual(len(self.app.store.get_set(out["id"])["categories"]), 8)
@@ -1729,6 +1729,36 @@ class ClaudeTests(unittest.TestCase):
         # Out of range counts are kept within the limits
         shutil.rmtree(self.dir / "question-sets" / out["id"])
         self.assertEqual(len(self.app.ai_surprise({"count": 40})["categoryNames"]), qs.MAX_CATS)
+
+    def test_surprise_takes_the_hosts_chosen_types(self):
+        prompts, shapes = [], []
+        run = self.app._ask
+        self.app._ask = lambda task, body, shape, quality=None, **k: prompts.append(body) or shapes.append(shape) or run(task, body, shape, quality)
+        out = self.app.ai_surprise({"types": ["", "logo", "music", "", "choice"], "count": 9})
+        self.assertEqual(len(out["categoryNames"]), 5)
+        self.assertEqual(prompts[0].count('(type "logo")'), 1)
+        self.assertIn("contains neither the brand's name", prompts[0])
+        self.assertIn("name that fits them", prompts[0])
+        self.assertTrue(shapes[0].endswith('"name": "<set name, chosen last>"}'))
+
+    def test_chosen_types_are_shuffled_with_one_closest_wins(self):
+        kinds = qs.chosen_types(["ballpark", "ballpark", "logo", ""], random.Random(1))
+        self.assertEqual(sorted(map(str, kinds)), ["None", "None", "ballpark", "logo"])
+        self.assertIsNone(qs.chosen_types(["logo", "odd", ""]))
+        self.assertIsNone(qs.chosen_types(["logo"]))
+        self.assertIsNone(qs.chosen_types("logo"))
+
+    def test_logo_notes_keep_wordmarks_for_the_host_only(self):
+        self.assertIn("will crop and cover", qs.type_note("logo"))
+        self.assertNotIn("will crop and cover", qs.type_note("logo", surprise=True))
+        self.assertEqual(qs.type_note("zoom", surprise=True), qs.type_note("zoom"))
+
+    def test_inspiration_needs_a_tool_that_searches_the_web(self):
+        with mock.patch.object(qs, "find_ai", return_value="claude"):
+            self.assertIn("silhouette rounds", qs.inspire_note(["figure", None]))
+            self.assertEqual(qs.inspire_note([None, "ballpark"]), "")
+        with mock.patch.object(qs, "find_ai", return_value="copilot"):
+            self.assertEqual(qs.inspire_note(["figure"]), "")
 
     def test_surprise_types_follow_the_weights_and_allow_one_closest_wins(self):
         rng = random.Random(7)
@@ -1742,7 +1772,7 @@ class ClaudeTests(unittest.TestCase):
 
     def test_surprise_tells_claude_each_categorys_type(self):
         prompts = []
-        def ask(task, body, shape, quality=None):
+        def ask(task, body, shape, quality=None, **k):
             prompts.append(body)
             raise qs.ApiError(502, "stop")
         self.app._ask = ask
@@ -1762,7 +1792,7 @@ class ClaudeTests(unittest.TestCase):
         cats += [{"name": "Close Up", "type": "zoom", "qs": [{"a": f"Z{i}", "h": "Thing"} for i in range(5)]},
                  {"name": "Brands", "type": "logo", "qs": [{"a": f"L{i}", "h": "Company"} for i in range(5)]},
                  {"name": "Films", "type": "still", "qs": [{"a": f"S{i}", "h": "1975"} for i in range(5)]}]
-        self.app._ask = lambda task, body, shape, quality=None: {"name": "Pics", "categories": cats}
+        self.app._ask = lambda task, body, shape, quality=None, **k: {"name": "Pics", "categories": cats}
         self.app.find_images = find
         with mock.patch.object(qs, "surprise_types", lambda n, rng=random: [None, None, None, "zoom", "logo", "still"]):
             out = self.app.ai_surprise({"count": 6})
@@ -2380,19 +2410,27 @@ class ImageSearchTests(unittest.TestCase):
                 mock.patch.object(self.app, "msdb_links", side_effect=AssertionError("moviestillsdb asked")):
             out = self.app.find_images({"type": "still", "a": "Jaws (1975)", "source": "web"})
         self.assertEqual((out["source"], out["images"]), ("web", ["https://a.example/shark.jpg"]))
-        ddg.assert_called_once_with("Jaws 1975", "still")
+        ddg.assert_called_once_with("Jaws 1975", "still", plain=False)
         with mock.patch.object(qs, "ddg_images", return_value=[]), mock.patch.object(qs, "find_ai", return_value=None), \
                 mock.patch.object(self.app, "msdb_links", side_effect=AssertionError("moviestillsdb asked")), \
                 self.assertRaises(qs.ApiError) as ctx:
             self.app.find_images({"type": "still", "a": "Jaws", "source": "web"})
         self.assertEqual(ctx.exception.status, 502)
 
+    def test_searches_turn_plain_after_three_load_more_presses(self):
+        found = lambda kind, links, rejected: (list(links), [False] * len(links))
+        with mock.patch.object(qs, "ddg_images", return_value=["https://a.example/z.jpg"]) as ddg, \
+                mock.patch.object(self.app, "check_images", found):
+            for tries in (3, 4):
+                self.app.find_images({"type": "zoom", "a": "Strawberry", "tries": tries})
+        self.assertEqual([c.args[3] for c in ddg.call_args_list], [False, True])
+
     def test_movie_scene_searches_keep_large_pictures_only(self):
         results = [{"image": "https://a.example/s.jpg", "width": 300, "height": 200}, {"image": "https://a.example/b.jpg", "width": 1600, "height": 900}]
         asked = []
         with mock.patch.object(qs, "fetch", DuckDuckGoTests().answer(asked, results)):
             self.assertEqual(qs.ddg_images("Jaws 1975", "still"), ["https://a.example/b.jpg"])
-        self.assertIn("q=Jaws+1975+movie+scene", asked[1])
+        self.assertIn("q=Jaws+1975+movie+still+iconic+scene", asked[1])
 
     def test_the_search_bucket_makes_extra_requests_wait(self):
         now, slept = [0.0], []
@@ -2544,7 +2582,7 @@ class ContentRuleTests(unittest.TestCase):
         self.assertEqual(qs.clean_category({"name": "C", "type": "choice", "qs": [{"q": "A, B or C?", "a": "B"}]})["type"], "choice")
         self.assertIn("3 or 4 options", qs.QUALITY)
         # The page's ideas may be multiple choice, with or without instructions
-        self.app._ask = lambda task, body, shape, quality=None: {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)]
+        self.app._ask = lambda task, body, shape, quality=None, **k: {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)]
                                                                + [{"name": "Pick one", "type": "choice", "example": {"q": "A, B or C?", "a": "B"}}]}
         out = self.app.ai_categories({"group": "friends"})["categories"]
         self.assertIn(("Pick one", "choice"), [(c["name"], c.get("type")) for c in out])
@@ -2553,7 +2591,7 @@ class ContentRuleTests(unittest.TestCase):
 
     def test_quality_forbids_fifty_fifty(self):
         prompts = []
-        self.app._ask = lambda task, body, shape, quality=None: prompts.append(body) or {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)]}
+        self.app._ask = lambda task, body, shape, quality=None, **k: prompts.append(body) or {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)]}
         self.app.ai_categories({"group": "friends"})
         self.app.ai_categories({"group": "friends", "wish": "anything"})
         for text in (qs.QUALITY, qs.ALT_QUALITY, *prompts):
@@ -2589,7 +2627,7 @@ class ContentRuleTests(unittest.TestCase):
 
     def test_every_ai_answer_path_cleans_answers(self):
         dirty = lambda a: {"q": f"Question {a}?", "a": f"{a} (also accept X)", "h": "or Y"}
-        def ask(task, body, shape, quality=None):
+        def ask(task, body, shape, quality=None, **k):
             if task == "categories":
                 return {"categories": [{"name": f"Idea {i}", "example": dirty(f"Ex{i}")} for i in range(8)]}
             if task in ("alternatives", "suggestions"):
@@ -3164,7 +3202,7 @@ class PromptPieceTests(unittest.TestCase):
         self.assertEqual(set(qs.TYPE_NOTES), {"music", "choice", *qs.SPECIAL_TYPES})
         for kind, note in qs.TYPE_NOTES.items():
             bodies = []
-            def ask(task, body, shape, quality=None):
+            def ask(task, body, shape, quality=None, **k):
                 bodies.append(body)
                 return {"options": [{"q": "Q?", "a": "A", "points": 200}]}
             self.app._ask = ask
@@ -3174,7 +3212,7 @@ class PromptPieceTests(unittest.TestCase):
             for body in bodies:
                 self.assertIn(note, body)
                 self.assertEqual(sum(n in body for n in qs.TYPE_NOTES.values()), 1, kind)
-        self.app._ask = lambda task, body, shape, quality=None: {"options": [{"q": "Q?", "a": "A"}]}
+        self.app._ask = lambda task, body, shape, quality=None, **k: {"options": [{"q": "Q?", "a": "A"}]}
         self.app.ai_alternatives({"category": {"name": "C", "type": ["odd"]}, "points": 200})
 
     def test_skill_rules_leave_out_reading_the_sets(self):
@@ -3406,8 +3444,14 @@ class DuckDuckGoTests(unittest.TestCase):
             qs.ddg_images("Duracell", "logo")
             figure = qs.ddg_images("Pikachu", "figure")
         self.assertIn("q=Duracell+logo", asked[1])
-        self.assertIn("q=Pikachu+transparent+png", asked[3])
+        self.assertIn("q=Pikachu+png+transparent+background", asked[3])
         self.assertEqual(figure, ["https://a.example/cut.png", "https://a.example/small.jpg", "https://a.example/big.jpg"])
+
+    def test_a_plain_search_asks_for_the_subject_alone(self):
+        asked = []
+        with mock.patch.object(qs, "fetch", self.answer(asked)):
+            qs.ddg_images("Duracell", "logo", plain=True)
+        self.assertIn("q=Duracell&", asked[1])
 
     def test_logos_put_old_versions_last_unless_the_category_names_a_period(self):
         logos = [{"image": f"https://a.example/{n}", "width": 800, "height": 400}
@@ -3418,7 +3462,7 @@ class DuckDuckGoTests(unittest.TestCase):
             then = qs.ddg_images("Shell", "logo", qs.logo_period("80s Logos"))
         self.assertEqual(now[0], "https://a.example/Shell_logo.svg.png")
         self.assertEqual(then[0], "https://a.example/Shell-Logo-1971-1995.png")
-        self.assertIn("q=Shell+logo+80s", asked[3])
+        self.assertIn("q=Shell+logo+png+80s", asked[3])
         self.assertEqual([qs.logo_period(n) for n in ("Famous Logos", "Retro brands", "1990s logos", "Brands")], ["", "Retro", "1990s", ""])
 
     def test_no_token_or_no_answer_gives_nothing(self):
