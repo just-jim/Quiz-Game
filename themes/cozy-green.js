@@ -83,13 +83,16 @@
       }).join('')}</div>`;
     };
     const spacing = 46;
-    let count = 0;
+    let count = 0, width = 0;
     const draw = () => {
+      // Before the page has its size the strip has no width yet, so it waits a frame
+      const w = top.clientWidth;
+      if (!w) { requestAnimationFrame(draw); return; }
       const k = parseFloat(getComputedStyle(top).getPropertyValue('--k')) || 1;
-      const n = Math.max(8, Math.round(top.clientWidth / (spacing * k)));
-      if (n === count) return;
-      count = n;
-      top.innerHTML = flags(n, top.clientWidth);
+      const n = Math.max(8, Math.round(w / (spacing * k)));
+      if (n === count && w === width) return;
+      count = n; width = w;
+      top.innerHTML = flags(n, w);
       rope();
     };
     draw();

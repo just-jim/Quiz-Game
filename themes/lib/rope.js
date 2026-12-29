@@ -27,6 +27,8 @@
     Object.assign(hit.style, { stroke: 'transparent', strokeWidth: `${24 * k()}px`, pointerEvents: 'stroke', cursor: 'grab' });
     svg.appendChild(hit);
     items.forEach((el) => Object.assign(el.style, { pointerEvents: 'auto', cursor: 'grab', touchAction: 'none' }));
+    // On touch screens the whole band takes the finger, so the browser doesn't pull the page down to refresh
+    if (matchMedia('(pointer: coarse)').matches) Object.assign(strip.style, { pointerEvents: 'auto', touchAction: 'none' });
     const rest = { d: path.getAttribute('d'), items: items.map((el) => el.getAttribute('style')) };
     let sim = null, still = 0, box = null;
 

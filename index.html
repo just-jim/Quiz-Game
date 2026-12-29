@@ -1071,6 +1071,7 @@
 <style id="theme-css"></style>
 <style id="phone-css">
   /* Phones only: every rule starts with html.phone, so computers and TVs never see them */
+  html.phone { background-color: var(--bg1); }
   html.phone body { overflow-x: hidden; overflow-y: auto; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
   html.phone .btn { font-size: 15px; }
   html.phone button, html.phone .btn, html.phone [data-act] { touch-action: manipulation; }
@@ -1332,7 +1333,11 @@ function setScale() { document.documentElement.style.setProperty('--k', Math.max
 setScale();
 // Phones get their own layout: a touch screen with no mouse, at most 600px on its shorter side; ?phone shows it anywhere
 const IS_PHONE = /[?&]phone(=1)?(&|$)/.test(location.search) || (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches && Math.min(screen.width, screen.height) <= 600);
-if (IS_PHONE) document.documentElement.classList.add('phone');
+if (IS_PHONE) {
+  document.documentElement.classList.add('phone');
+  // The page also fills the strip behind Android's navigation bar
+  document.querySelector('meta[name="viewport"]').content = 'width=device-width, initial-scale=1, viewport-fit=cover';
+}
 document.getElementById('base-css').textContent = scalePx(flexVw(document.getElementById('base-css').textContent));
 window.addEventListener('resize', setScale);
 
@@ -1373,7 +1378,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.6';
+const APP_VERSION = '1.7';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
