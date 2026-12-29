@@ -664,10 +664,15 @@
   .set-row.playing { border-color: var(--gold); }
   .set-name { display: flex; flex-direction: column; }
   .set-name small { color: var(--muted); font-size: 0.75em; }
-  .set-row.has-types { grid-template-columns: 1fr auto auto auto; }
-  .set-types { display: grid; grid-template-columns: repeat(4, 1.5em); grid-auto-rows: 1.25em; gap: 1px 2px; font-size: 0.8em; }
-  .set-types i { display: flex; align-items: center; justify-content: center; font-style: normal; line-height: 1; border-radius: 4px; cursor: default; }
-  .set-types i:hover { background: rgba(255,255,255,0.1); }
+  /* The Use column keeps its width on every row, so the type icons all end at the same place */
+  .set-row.has-types { position: relative; grid-template-columns: 1fr auto 3.6em auto; }
+  .set-row .set-use { justify-self: stretch; justify-content: center; }
+  /* The set in use: a gold tag sitting on its row's top edge */
+  .set-active { position: absolute; top: 0; left: 14px; transform: translateY(-50%); padding: 0.15em 0.75em; border-radius: 999px; background: var(--gold); color: #1d1600; font-size: 0.68em; font-weight: 800; letter-spacing: 0.02em; line-height: 1.3; box-shadow: 0 2px 6px rgba(0,0,0,0.4); pointer-events: none; }
+  .set-types { display: flex; flex-wrap: nowrap; gap: 4px; }
+  .set-types .ed-badge { position: relative; margin: 0; padding: 0.2em 0.75em; font-style: normal; font-size: 0.95em; line-height: 1.2; cursor: default; }
+  /* The type's name, at once, over the icon the pointer is on */
+  .set-types .ed-badge:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 5; padding: 0.3em 0.7em; border-radius: 8px; background: var(--panel-2, #111); border: 1px solid rgba(255,209,102,0.5); color: var(--gold); font-size: 0.85em; font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 16px rgba(0,0,0,0.5); }
   .set-tools { display: flex; gap: 6px; align-items: center; }
   .set-tools .ed-rename { height: calc(2.1 * clamp(11px, 0.7vw, 14px)); padding: 0 0.6em; font-size: clamp(12px, 0.8vw, 16px); }
   .ed-warn-inline { color: #ffd0d0; font-size: 0.85em; }
@@ -4032,8 +4037,8 @@ function draftRow(d) {
 const SETS_HELPER = 'Start the quiz helper to delete question sets.';
 // Each kind of category a set has, once, in the type menu's order; normal questions are ''
 const setTypes = (cats) => { const kinds = new Set(cats.map((c) => c.type === 'theme' ? 'music' : c.type || '')); return CAT_TYPES.map(([v]) => v).filter((v) => kinds.has(v)); };
-// The set's kinds of category as small icons in a 4 × 2 grid, each named on hover
-const typeLabels = (types) => `<span class="set-types">${(Array.isArray(types) ? types : []).map((t) => { const [icon, ...name] = (CAT_TYPES.find(([v]) => v === t) || CAT_TYPES[0])[1].split(' '); return `<i title="${esc(name.join(' '))}" aria-label="${esc(name.join(' '))}">${icon}</i>`; }).join('')}</span>`;
+// The set's kinds of category as small icons in a row, each named on hover
+const typeLabels = (types) => `<span class="set-types">${(Array.isArray(types) ? types : []).map((t) => { const [icon, ...name] = (CAT_TYPES.find(([v]) => v === t) || CAT_TYPES[0])[1].split(' '); return `<i class="ed-badge" data-tip="${esc(name.join(' '))}" aria-label="${esc(name.join(' '))}">${icon}</i>`; }).join('')}</span>`;
 function setsHtml() {
   const drafts = draftList(), hasSets = drafts.length > 0 || SETS.list.some((x) => !x.draft);
   const row = ({ id, name, updated, web, copyOf, types }) => {
@@ -4052,7 +4057,7 @@ function setsHtml() {
       <div class="set-row has-types${playing ? ' playing' : ''}">
         <span class="set-name"><b><span data-dbl="set-rename" data-id="${id}">${esc(name)}</span>${pencil('set-rename', `data-id="${id}"`)}</b>${web || saved ? `<small>${web ? `💻 in this browser${saved ? ' · ' : ''}` : ''}${saved}</small>` : ''}</span>
         ${typeLabels(types)}
-        ${playing ? '<span class="ed-badge">▶ playing now</span>' : `<button class="btn ed-mini primary" data-act="ed-play" data-id="${id}">Use</button>`}
+        ${playing ? '<span class="set-active">▶ Active</span><span></span>' : `<button class="btn ed-mini primary set-use" data-act="ed-play" data-id="${id}">Use</button>`}
         <span class="set-tools">${tools}</span>
       </div>`;
   };
