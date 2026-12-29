@@ -1704,7 +1704,7 @@ function renderSetup() {
       ${MENU_SETTINGS ? `<button class="btn sub" data-act="tmdb-open">🔑 TMDB key</button>
       ${AI.tool ? '' : '<button class="btn sub" data-act="ai-open">🤖 AI helper</button>'}
       <button class="btn sub" data-act="clear-open">🗑 Clear all data</button>` : ''}` : '<button class="btn menu-group" data-act="clear-open">🗑 Clear all data</button>'}
-      <p class="menu-version">v${APP_VERSION} · ${BIG_DB ? 'IndexedDB' : 'localStorage'}${BIG_ERROR ? `<small>${esc(BIG_DB ? 'Some data stays in localStorage' : 'IndexedDB failed')}: ${esc(BIG_ERROR)}</small>` : ''}</p>
+      <p class="menu-version">v${APP_VERSION}${BIG_ERROR ? `<small>${esc(BIG_DB ? 'Some data stays in localStorage' : 'IndexedDB failed')}: ${esc(BIG_ERROR)}</small>` : ''}</p>
     </div>` : ''}
   </div>
   ${puModal ? `
