@@ -379,7 +379,6 @@
   .type-menu button:hover { background: rgba(255,255,255,0.08); }
   .type-menu button.on { color: var(--gold); }
   .type-menu button:disabled { opacity: 0.45; cursor: default; background: transparent; }
-  .type-menu .tm-note { margin: 4px 0.4em 2px; font-size: 0.85em; color: var(--muted); }
   .tm-check { display: inline-block; width: 1.4em; text-align: center; }
   .ed-badge { display: inline-block; font-size: 0.75em; font-weight: 600; color: var(--gold); background: rgba(255,209,102,0.12); border-radius: 20px; padding: 0.1em 0.6em; white-space: nowrap; }
   .btn.ed-mini { font-size: clamp(12px, 0.7vw, 14px); padding: 0 0.6em; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; height: 2.1em; line-height: 1; white-space: nowrap; }
@@ -521,7 +520,12 @@
   .btn.logo-tab.on { border-bottom-color: var(--gold); background: rgba(255,209,102,0.1); color: var(--gold); font-weight: 800; }
   .ed-note.logo-note { display: flex; align-items: center; gap: 8px; min-height: 2.2em; margin: 0; flex: none; }
   .pic-box.drawing .pic-cover { opacity: 0.5; }
-  .pic-box.drawing .pic-cover-del { display: none; }
+  .pic-box.drawing .pic-cover-del, .pic-box.drawing .pic-cover-move, .pic-box.drawing .pic-cover-size { display: none; }
+  /* A cover's corner handles: move at the top left, resize at the bottom right */
+  .pic-cover-move, .pic-cover-size { position: absolute; width: 18px; height: 18px; border-radius: 4px; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,209,102,0.7); box-sizing: border-box; }
+  .pic-cover-move { top: 2px; left: 2px; cursor: move; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffd166' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 1.5v13M1.5 8h13M8 1.5 6 3.5M8 1.5l2 2M8 14.5l-2-2M8 14.5l2-2M1.5 8l2-2M1.5 8l2 2M14.5 8l-2-2M14.5 8l-2 2'/%3E%3C/svg%3E"); background-size: 14px; background-position: center; background-repeat: no-repeat; }
+  .pic-cover-size { right: 2px; bottom: 2px; cursor: nwse-resize; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffd166' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 6v8H6M14 14 4 4'/%3E%3C/svg%3E"); background-size: 12px; background-position: center; background-repeat: no-repeat; }
+  .pic-cover-move:hover, .pic-cover-size:hover { border-color: var(--gold); background-color: rgba(0,0,0,0.8); }
   .pic-cover.new { outline: 2px dashed var(--gold); }
   .pic-cover-del { position: absolute; top: 2px; right: 2px; padding: 0 0.35em; border: none; border-radius: 4px; background: rgba(0,0,0,0.6); color: #fff; font-size: clamp(11px, 0.75vw, 15px); line-height: 1.35; cursor: pointer; }
   .pic-cover-del:hover { color: var(--gold); }
@@ -1361,25 +1365,28 @@ function easeAudio(audio, from, len) {
   audio.volume = 0;
   requestAnimationFrame(step);
 }
-// The saved clip of a song or theme question: question-sets/<set>/<category>/<file>
+// A song question's clip: its saved file, question-sets/<set>/<category>/<file>, else its part of Apple's preview, played from there
 function prepareClip(cat, q) {
   stopClip();
   clip.audio = null;
-  const file = q.clip && (q.clip.file || q.clip.was);
-  if (!cat.clips || !file) return;
-  const a = new Audio(`question-sets/${ACTIVE.id}/${cat.clips}/${file}`);
+  const cl = q.clip || {}, file = cl.file || cl.was, stream = !(cat.clips && file) && cl.url && cl.start != null;
+  if (!(cat.clips && file) && !stream) return;
+  const a = new Audio(stream ? cl.url : `question-sets/${ACTIVE.id}/${cat.clips}/${file}`);
   a.preload = 'auto';
-  clip.audio = a; clip.type = cat.type;
+  clip.audio = a; clip.type = cat.type; clip.start = stream ? cl.start : 0; clip.len = stream ? trimLen(cl, cat.type) : 0;
   a.addEventListener('loadedmetadata', () => { const b = $('#clipbtn'); if (b) b.classList.remove('hidden'); });
   // The timer starts when the clip first ends; playing it again doesn't touch the timer
-  a.addEventListener('ended', () => { if (clip.audio === a && S.current && !S.current.timerStarted) startQuestionTimer(); });
+  const ended = () => { if (clip.audio === a && S.current && !S.current.timerStarted) startQuestionTimer(); };
+  a.addEventListener('ended', ended);
+  // A part of a preview ends where its clip does
+  if (stream) a.addEventListener('timeupdate', () => { if (!a.paused && a.currentTime >= clip.start + clip.len) { a.pause(); ended(); } });
 }
 function playClip() {
   if (!clip.audio) return;
   stopClip();
-  clip.audio.currentTime = 0;
+  clip.audio.currentTime = clip.start || 0;
   clip.audio.play();
-  easeAudio(clip.audio, 0, clip.audio.duration || clipDefault(clip.type));
+  easeAudio(clip.audio, clip.start || 0, clip.len || clip.audio.duration || clipDefault(clip.type));
   if (S.current) { S.current.plays = (S.current.plays || 0) + 1; save(); drawPlays(); }
 }
 function drawPlays() {
@@ -1713,11 +1720,11 @@ function qaModalHtml() {
   </div>`;
 }
 
-// Category cards listing every question, with each image as a thumbnail and each saved clip to listen to
+// Category cards listing every question, with each image as a thumbnail and each clip to listen to
 function qaGrid(cats, setId) {
   const thumb = (cat, q) => { const src = isPictures(cat) && q.img ? pictureSrc(cat, q, setId) : ''; return src ? picThumb(cat, q.img, q, false, src) : ''; };
   const listen = (cat, q, c, r) => {
-    if (!isClips(cat) || !cat.clips || !q.clip || !(q.clip.file || q.clip.was)) return '';
+    if (!isClips(cat) || !q.clip || !((cat.clips && (q.clip.file || q.clip.was)) || (q.clip.url && q.clip.start != null))) return '';
     const on = PREVIEW.key === `view:${c}:${r}`;
     return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="view-clip" data-c="${c}" data-r="${r}" title="Play the clip" aria-label="Play the clip">${on ? '■' : '▶'}</button>`;
   };
@@ -1765,8 +1772,7 @@ function typeMenuHtml() {
   if (!ED || !ED.typeMenu) return '';
   const cur = typeMenuType(ED.typeMenu.target);
   // On the web songs can't be found or cut
-  const off = (v) => WEB && v === 'music' && v !== cur;
-  return `<div class="type-menu">${CAT_TYPES.map(([v, label]) => `<button class="${v === cur ? 'on' : ''}" data-act="type-pick" data-type="${v}" ${off(v) ? 'disabled' : ''}><span class="tm-check">${v === cur ? '✓' : ''}</span>${label}</button>`).join('')}${WEB ? '<p class="tm-note">Song clips need the quiz helper.</p>' : ''}</div>`;
+  return `<div class="type-menu">${CAT_TYPES.map(([v, label]) => `<button class="${v === cur ? 'on' : ''}" data-act="type-pick" data-type="${v}"><span class="tm-check">${v === cur ? '✓' : ''}</span>${label}</button>`).join('')}</div>`;
 }
 // Puts the type menu under its pill, or above it, inside the window
 function placeTypeMenu() {
@@ -1926,7 +1932,6 @@ async function askTypeIdeas(type) {
 function setIdeaType(i, type) {
   const idea = ED.ideas[i]; if (!idea) return;
   if (type === 'ballpark' && ED.chosen.includes(i) && ED.chosen.some((j) => j !== i && ED.ideas[j].type === 'ballpark')) { toast('Only one closest-wins category can be chosen'); return; }
-  if (WEB && type === 'music' && idea.type !== 'music') { toast("Song clips can't be found on the web"); return; }
   if (type) idea.type = type; else delete idea.type;
 }
 // The category idea being dragged to another type's column
@@ -2317,7 +2322,6 @@ function btHtml() {
   // A song in the quiz shows its 2-second clip, which can be heard, nudged earlier or later, or swapped for another part
   const clipTools = (q, r) => {
     if (!clips || !q.a) return '';
-    if (!HELPER) return listen(q);
     const cl = q.clip, key = `clip:${c}:${r}`, on = PREVIEW.key === key, fail = CLIP_FAIL[songTerm(q, cat.type)];
     if (needsClip(q)) return fail ? `<span class="bt-clip-none" title="${esc(fail)}">No clip</span><button class="btn ed-mini" data-act="clip-retry" data-r="${r}" title="Try again">↻ Try again</button>`
       : '<span class="bt-clip-none">Finding the clip…</span>';
@@ -2350,7 +2354,7 @@ function btHtml() {
             <span class="bt-end">${sameQuestion(o, chosenAt(o)) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : `<button class="btn ed-mini bt-hide" data-act="bt-hide" data-i="${i}" title="Not wanted" aria-label="Not wanted">✕</button>`}</span>
           </div>`;
   return `
-    <div class="bt-tabs" role="tablist">${e.cats.map((k, i) => `<button role="tab" aria-selected="${i === c ? 'true' : 'false'}" class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${k.name ? esc(k.name) : `<span class="qa-empty">Category ${i + 1}</span>`}${missMark(k)}${loadMark(catLoadState(i))}</button>`).join('')}<span class="bt-tab-tools">${HELPER && e.cats.some(isClips) ? '<button class="btn ed-mini" data-act="ed-trim" title="Trim the set\'s audio clips">✂ Audio clipping</button>' : ''}${e.cats.some(isPictures) ? '<button class="btn ed-mini" data-act="ed-pics" title="Choose the set\'s images">🖼 Choose images</button>' : ''}${e.cats.length < SET_CAT_MAX ? `<button class="btn ed-mini bt-add-cat" data-act="ed-step" data-to="cats" title="Choose more categories, with ideas">${PLUS}Add category</button>` : ''}</span></div>
+    <div class="bt-tabs" role="tablist">${e.cats.map((k, i) => `<button role="tab" aria-selected="${i === c ? 'true' : 'false'}" class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${k.name ? esc(k.name) : `<span class="qa-empty">Category ${i + 1}</span>`}${missMark(k)}${loadMark(catLoadState(i))}</button>`).join('')}<span class="bt-tab-tools">${e.cats.some(isClips) ? '<button class="btn ed-mini" data-act="ed-trim" title="Trim the set\'s audio clips">✂ Audio clipping</button>' : ''}${e.cats.some(isPictures) ? '<button class="btn ed-mini" data-act="ed-pics" title="Choose the set\'s images">🖼 Choose images</button>' : ''}${e.cats.length < SET_CAT_MAX ? `<button class="btn ed-mini bt-add-cat" data-act="ed-step" data-to="cats" title="Choose more categories, with ideas">${PLUS}Add category</button>` : ''}</span></div>
     <div class="bt-cols">
       <div class="bt-col">
         <h3><span data-dbl="ed-cat" data-c="${c}">${esc(caps(cat.name))}</span>${pencil('ed-cat', `data-c="${c}"`)} ${typeBadge(cat.type)}${removeHtml(c)}${HELPER ? ` <button class="btn ed-mini${e.copy && e.copy.c === c ? ' on' : ''}" data-act="ed-copy" data-c="${c}" title="Copy this category to another question set">⧉ Copy to…</button>` : ''}</h3>
@@ -2521,7 +2525,7 @@ function useSuggestion(i, list = suggState(ED.tab || 0).list, at) {
   cat.qs[r] = q;
 }
 
-// Song clips in the editor: the helper finds each song's preview and good 2-second starts in it.
+// Song clips in the editor: each song's preview and good 2-second starts in it, found by the helper or by this page.
 // Starts and length are kept on the question only while editing; the helper keeps just the chosen start.
 const CLIP_FAIL = {};
 let clipBusy = false, clipRetry = null, clipNow = '';
@@ -2596,7 +2600,7 @@ const pictureFrame = (src, { cover = [], plate = false, shape = false, cls = '',
   return `<div class="pic-box ${cls}">${frame}<img src="${esc(src)}" alt=""${imgStyle}${lazy ? ' loading="lazy"' : ''}`
     + ' onload="picLoaded(this)" onerror="this.parentNode.outerHTML=picNone">'
     + cover.map((b, i) => !(t ? b : cleanBox(b)) ? '' : `<div class="pic-cover" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%">`
-      + `${del ? `<button class="pic-cover-del" data-act="pic-cover-del" data-i="${i}" title="Remove this cover" aria-label="Remove this cover">✕</button>` : ''}</div>`).join('')
+      + `${del ? `<button class="pic-cover-del" data-act="pic-cover-del" data-i="${i}" title="Remove this cover" aria-label="Remove this cover">✕</button><i class="pic-cover-move" data-cover-move="${i}" title="Drag to move this cover"></i><i class="pic-cover-size" data-cover-size="${i}" title="Drag to resize this cover"></i>` : ''}</div>`).join('')
     + (o ? `<div class="pic-outline" style="left:${o.x * 100}%;top:${o.y * 100}%;width:${o.w * 100}%;height:${o.h * 100}%"></div>` : '')
     + inner + '</div></div>';
 };
@@ -2610,13 +2614,47 @@ const pictureHtml = (cat, q, cls, covered) => {
   });
 };
 const clipDefault = (type) => type === 'theme' ? 5 : 2;
-// What the helper searches for: the song and artist, or the title's theme
+// What the song search looks for: the song and artist, or the title's theme
 const songTerm = (q, type) => type === 'theme' ? `${q.a} theme` : `${q.a} ${q.h || ''}`.trim();
 // A clip still to be found: no clip yet, or a chosen preview without a start
 const needsClip = (q) => !q.clip || (q.clip.url && q.clip.start == null);
-// Asks the helper for the clip of one song at a time that has none yet, the open category first
+// Song previews decoded in this page, by link; Apple lets any website read them
+const PREVIEW_BUFFERS = {};
+function previewBuffer(url) {
+  if (!PREVIEW_BUFFERS[url]) {
+    PREVIEW_BUFFERS[url] = fetch(url).then((res) => { if (!res.ok) throw new Error(); return res.arrayBuffer(); }).then((data) => ac().decodeAudioData(data))
+      .catch(() => { delete PREVIEW_BUFFERS[url]; throw new Error("The song's preview couldn't be loaded."); });
+  }
+  return PREVIEW_BUFFERS[url];
+}
+// Where good clips of the given seconds start, best first, like the helper's: the liveliest stretches,
+// skipping the first 3 seconds and the end, at least 3 seconds apart
+function bufferStarts(buffer, seconds, count = 6) {
+  const data = buffer.getChannelData(0), rate = buffer.sampleRate, frame = Math.max(1, Math.floor(rate / 4)), energy = [];
+  for (let i = 0; i + frame <= data.length; i += frame) {
+    let sum = 0, n = 0;
+    for (let j = i; j < i + frame; j += 8) { sum += data[j] * data[j]; n++; }
+    energy.push(sum / Math.max(1, n));
+  }
+  const span = Math.round(seconds * 4), first = 12, last = energy.length - span - 2;
+  if (last < first) return [Math.round(Math.max(0, (buffer.duration - seconds) / 2) * 100) / 100];
+  const score = (k) => energy.slice(k, k + span).reduce((a, b) => a + b, 0);
+  const scored = Array.from({ length: last - first + 1 }, (_, i) => first + i).map((k) => [k, score(k)]).sort((a, b) => b[1] - a[1]);
+  const starts = [];
+  for (const [k] of scored) { if (starts.every((j) => Math.abs(k - j) >= 12)) starts.push(k); if (starts.length === count) break; }
+  return starts.map((k) => k / 4);
+}
+// A song's preview and where good clips start in it: from the helper when it runs, else worked out in this page
+async function clipPick({ term, len, url }) {
+  if (HELPER) return api('POST', 'clips/pick', { term, len, ...(url ? { url } : {}) });
+  const link = url || await findPreview(term);
+  if (!link) throw new Error('No preview of that song was found.');
+  const buffer = await previewBuffer(link), starts = bufferStarts(buffer, len);
+  return { url: link, start: starts[0], starts, duration: Math.round(buffer.duration * 100) / 100 };
+}
+// Finds the clip of one song at a time that has none yet, the open category first
 async function fillClips() {
-  if (clipBusy || !HELPER || !btView()) return;
+  if (clipBusy || !btView()) return;
   const order = [ED.tab || 0, ...ED.cats.map((_, c) => c).filter((c) => c !== (ED.tab || 0))];
   let want = null, term = '', len = 0;
   for (const c of order) {
@@ -2630,7 +2668,7 @@ async function fillClips() {
   clipBusy = true; clipNow = term;
   try {
     const chosen = want.clip && want.clip.url;
-    const out = await api('POST', 'clips/pick', { term, len, ...(chosen ? { url: chosen } : {}) });
+    const out = await clipPick({ term, len, url: chosen });
     // A save may have given the clip its start meanwhile
     if (needsClip(want) && (want.clip ? want.clip.url === chosen : !chosen)) want.clip = { url: out.url, start: out.start, ...(want.clip && want.clip.len ? { len: want.clip.len } : {}) };
     want.clipStarts = out.starts; want.clipLen = out.duration;
@@ -3028,7 +3066,7 @@ function picturePanelHtml(p, cat) {
           <div class="pic-main">
             ${cat.type === 'zoom' && src ? cropToolHtml(p, src, img) : cat.type === 'logo' && src ? `<div class="logo-tabs" role="tablist">${[['mask', 'Mask'], ['crop', 'Crop']].map(([k, label]) => `<button role="tab" aria-selected="${k === logoTab ? 'true' : 'false'}" class="btn logo-tab${k === logoTab ? ' on' : ''}" data-act="pic-logo-tab" data-t="${k}">${label}</button>`).join('')}</div>
             <div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: `edit${logoTab === 'crop' ? ' trim-mode' : ''}`, del: logoTab === 'mask', inner: logoCropHtml(img, logoTab === 'crop') })}</div>
-            <p class="ed-note logo-note">${logoTab === 'crop' ? `Drag the dashed edges to crop the image.${logoCrop(img.crop) ? ' <button class="btn ed-mini" data-act="pic-untrim">Reset ↺</button>' : ''}` : covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : 'Drag over any lettering that names the brand to cover it.'}</p>`
+            <p class="ed-note logo-note">${logoTab === 'crop' ? `Drag the dashed edges to crop the image.${logoCrop(img.crop) ? ' <button class="btn ed-mini" data-act="pic-untrim">Reset ↺</button>' : ''}` : covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : 'Drag over any lettering that names the brand to cover it; hold space while dragging to move the box.'}</p>`
       : figure && src ? `<div class="pic-big figure">${pictureFrame(src, { plate: true })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { plate: true, shape: true })}</div></div>
             <p class="ed-error${noAlpha(src) ? '' : ' pic-warn-off'}">This image has no transparent background, so players would see a black rectangle. Pick another.</p>`
       : `<div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No image yet'}</div>`}
@@ -3194,29 +3232,62 @@ document.addEventListener('pointerdown', (e) => {
     box.setPointerCapture(e.pointerId);
     return;
   }
+  // A cover's corner handles move it or resize it
+  const handle = e.target.closest('[data-cover-move], [data-cover-size]');
+  if (handle) {
+    const i = +(handle.dataset.coverMove ?? handle.dataset.coverSize), b = cleanBox((q.img.cover || [])[i]);
+    if (!b) return;
+    picDraw = { kind: 'cover', mode: handle.dataset.coverMove != null ? 'move' : 'size', i, q, rect, px: e.clientX, py: e.clientY, box0: b, box: b, el: handle.parentNode };
+    box.classList.add('drawing');
+    box.setPointerCapture(e.pointerId);
+    return;
+  }
   if (box.classList.contains('trim-mode') || (q.img.cover || []).length >= COVER_MAX) return;
   const at = picDrawAt(rect, e);
-  picDraw = { q, rect, x: at.x, y: at.y, box: { x: at.x, y: at.y, w: 0, h: 0 }, el: null };
+  picDraw = { q, rect, x: at.x, y: at.y, at, box: { x: at.x, y: at.y, w: 0, h: 0 }, el: null };
   box.setPointerCapture(e.pointerId);
   picDrawTo(e);
 });
 const picDrawAt = (rect, e) => ({ x: Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1), y: Math.min(Math.max((e.clientY - rect.top) / rect.height, 0), 1) });
 function picDrawTo(e) {
-  const d = picDraw, at = picDrawAt(d.rect, e);
-  d.box = { x: Math.min(d.x, at.x), y: Math.min(d.y, at.y), w: Math.abs(at.x - d.x), h: Math.abs(at.y - d.y) };
+  const d = picDraw, at = e ? picDrawAt(d.rect, e) : d.at;
+  // Holding space moves the whole box with the pointer instead of resizing it
+  if (d.space && e) {
+    const dx = clamp(at.x - d.at.x, -Math.min(d.x, d.at.x), 1 - Math.max(d.x, d.at.x)), dy = clamp(at.y - d.at.y, -Math.min(d.y, d.at.y), 1 - Math.max(d.y, d.at.y));
+    d.x += dx; d.y += dy; d.at = { x: d.at.x + dx, y: d.at.y + dy };
+  } else d.at = at;
+  const end = d.at;
+  d.box = { x: Math.min(d.x, end.x), y: Math.min(d.y, end.y), w: Math.abs(end.x - d.x), h: Math.abs(end.y - d.y) };
   const frame = picDrawFrame();
   if (!frame) return;
   if (!d.el || !d.el.isConnected) { d.el = document.createElement('div'); d.el.className = 'pic-cover new'; frame.appendChild(d.el); }
   frame.parentNode.classList.add('drawing');
   Object.assign(d.el.style, { left: `${d.box.x * 100}%`, top: `${d.box.y * 100}%`, width: `${d.box.w * 100}%`, height: `${d.box.h * 100}%` });
 }
-document.addEventListener('pointermove', (e) => { if (picDraw && picDraw.kind === 'crop') { if (picDraw.rect) cropDragTo(e); } else if (picDraw && picDraw.kind === 'trim') logoCropTo(e); else if (picDraw) picDrawTo(e); });
+// Moves or resizes a cover from its corner handle
+function coverDragTo(e) {
+  const d = picDraw, b = d.box0, dx = (e.clientX - d.px) / d.rect.width, dy = (e.clientY - d.py) / d.rect.height, min = 0.02;
+  d.box = d.mode === 'move' ? { ...b, x: clamp(b.x + dx, 0, 1 - b.w), y: clamp(b.y + dy, 0, 1 - b.h) }
+    : { ...b, w: clamp(b.w + dx, min, 1 - b.x), h: clamp(b.h + dy, min, 1 - b.y) };
+  if (d.el && d.el.isConnected) Object.assign(d.el.style, { left: `${d.box.x * 100}%`, top: `${d.box.y * 100}%`, width: `${d.box.w * 100}%`, height: `${d.box.h * 100}%` });
+}
+function coverDragEnd() {
+  const d = picDraw; picDraw = null;
+  const covers = d.q.img && d.q.img.cover, r = (v) => Math.round(v * 10000) / 10000;
+  if (ED && covers && covers[d.i]) { covers[d.i] = { x: r(d.box.x), y: r(d.box.y), w: r(d.box.w), h: r(d.box.h) }; d.q.img.checked = true; keepEditor(); }
+  picRender();
+}
+// Space held while drawing a cover moves it; let go, the drawing goes on from there
+document.addEventListener('keydown', (e) => { if (e.code === 'Space' && picDraw && !picDraw.kind) { e.preventDefault(); picDraw.space = true; } }, true);
+document.addEventListener('keyup', (e) => { if (e.code === 'Space' && picDraw && !picDraw.kind) { e.preventDefault(); picDraw.space = false; } }, true);
+document.addEventListener('pointermove', (e) => { if (picDraw && picDraw.kind === 'crop') { if (picDraw.rect) cropDragTo(e); } else if (picDraw && picDraw.kind === 'trim') logoCropTo(e); else if (picDraw && picDraw.kind === 'cover') coverDragTo(e); else if (picDraw) picDrawTo(e); });
 // A drag ends where the pointer is let go; a cancelled one keeps where it got to
 function picDrawEnd(e) {
   const d = picDraw; if (!d) return;
-  if (e && e.type === 'pointerup' && d.rect) { if (d.kind === 'crop') cropDragTo(e); else if (d.kind === 'trim') logoCropTo(e); else picDrawTo(e); }
+  if (e && e.type === 'pointerup' && d.rect) { if (d.kind === 'crop') cropDragTo(e); else if (d.kind === 'trim') logoCropTo(e); else if (d.kind === 'cover') coverDragTo(e); else picDrawTo(e); }
   if (d.kind === 'crop') { cropEnd(); return; }
   if (d.kind === 'trim') { logoCropEnd(); return; }
+  if (d.kind === 'cover') { coverDragEnd(); return; }
   picDraw = null;
   const { x, y, w, h } = d.box, r = (v) => Math.round(v * 10000) / 10000;
   if (w >= 0.02 && h >= 0.02 && ED && (d.q.img.cover || []).length < COVER_MAX) {
@@ -3802,12 +3873,15 @@ async function loadTrimAudio() {
     try {
       let url = q.clip && q.clip.url;
       if (!url || q.clip.start == null) {
-        const out = await api('POST', 'clips/pick', { term: songTerm(q, cat.type), len: trimLen(q.clip, cat.type), ...(url ? { url } : {}) });
+        const out = await clipPick({ term: songTerm(q, cat.type), len: trimLen(q.clip, cat.type), url });
         url = out.url; a.found = { url, start: out.start };
       }
-      const res = await fetch(`/api/clips/audio?url=${encodeURIComponent(url)}`, { headers: { 'X-Quiz': '1' } });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "The song's preview couldn't be loaded.");
-      const buffer = await ac().decodeAudioData(await res.arrayBuffer());
+      let buffer;
+      if (HELPER) {
+        const res = await fetch(`/api/clips/audio?url=${encodeURIComponent(url)}`, { headers: { 'X-Quiz': '1' } });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "The song's preview couldn't be loaded.");
+        buffer = await ac().decodeAudioData(await res.arrayBuffer());
+      } else buffer = await previewBuffer(url);
       Object.assign(a, { status: 'ready', buffer, url, duration: buffer.duration, peaks: wavePeaks(buffer, 400) });
     } catch (err) { Object.assign(a, { status: 'error', msg: err.message }); }
     if (TRIM === t && !trimDrag) render();
@@ -4920,12 +4994,19 @@ const handlers = {
     const c = +b.dataset.c, r = +b.dataset.r, cat = VIEW && VIEW.set.categories[c], q = cat && cat.qs[r], key = `view:${c}:${r}`;
     if (PREVIEW.key === key) { stopPreview(); previewRender(); return; }
     stopPreview();
-    const file = q && q.clip && (q.clip.file || q.clip.was);
-    if (!file) return;
-    const audio = new Audio(`question-sets/${VIEW.id}/${cat.clips}/${file}`);
+    const cl = (q && q.clip) || {}, file = cat && cat.clips && (cl.file || cl.was), stream = !file && cl.url && cl.start != null;
+    if (!file && !stream) return;
+    const audio = new Audio(stream ? cl.url : `question-sets/${VIEW.id}/${cat.clips}/${file}`);
     PREVIEW.key = key; PREVIEW.audio = audio;
     const end = () => { if (PREVIEW.audio === audio) { stopPreview(); previewRender(); } };
     audio.addEventListener('ended', end);
+    // A part of Apple's preview plays from its start for its length
+    if (stream) {
+      const len = trimLen(cl, cat.type);
+      audio.addEventListener('loadedmetadata', () => { audio.currentTime = cl.start; });
+      audio.addEventListener('playing', () => { easeAudio(audio, cl.start, len); }, { once: true });
+      audio.addEventListener('timeupdate', () => { if (audio.currentTime >= cl.start + len) end(); });
+    }
     audio.play().catch(() => { end(); toast("The clip couldn't play"); });
     previewRender();
   },
@@ -4975,7 +5056,7 @@ const handlers = {
     const r = +b.dataset.r, cat = ED.cats[ED.tab || 0], q = cat.qs[r];
     if (!q.clipStarts) {
       try {
-        const out = await api('POST', 'clips/pick', { term: songTerm(q, cat.type), len: trimLen(q.clip, cat.type), ...(q.clip && q.clip.url ? { url: q.clip.url } : {}) });
+        const out = await clipPick({ term: songTerm(q, cat.type), len: trimLen(q.clip, cat.type), url: q.clip && q.clip.url });
         q.clipStarts = out.starts; q.clipLen = out.duration;
         q.clip = { ...(q.clip || {}), url: out.url, start: q.clip && q.clip.url && q.clip.start != null ? q.clip.start : out.start };
       } catch (err) { toast(err.message); return; }
@@ -5191,9 +5272,9 @@ const handlers = {
       if (!HELPER) {
         // A draft with a file is finished in its place
         const saved = await saveSetLocally(id || ED.draftId, body);
-        // Without the helper no clips are cut, so new songs have none
+        // Without the helper no clips are cut, so new songs play from Apple's previews
         const unclipped = !WEB && ED.cats.some((cat) => isClips(cat) && cat.qs.some((q) => !(q.clip && q.clip.file)));
-        if (unclipped) saved.note = `${saved.note ? `${saved.note} ` : ''}Some songs have no clip yet: start the quiz helper and save the set again to cut them.`;
+        if (unclipped) saved.note = `${saved.note ? `${saved.note} ` : ''}Some songs play from Apple's previews, so they need the internet: start the quiz helper and save the set again to keep them as files.`;
         const unsaved = !WEB && ED.cats.some((cat) => isPictures(cat) && cat.qs.some((q) => !(q.img && q.img.file)));
         if (unsaved) saved.note = `${saved.note ? `${saved.note} ` : ''}Some images aren't saved yet: start the quiz helper and save the set again to download them.`;
         if (saved.downloaded) { openSets(saved.note); return; }

@@ -5,7 +5,7 @@ A Jeopardy-style quiz for a group of friends, played on a TV or laptop screen. T
 ## What you need
 
 - **To play:** a web browser. Chrome or Edge is best.
-- **For song clips, image search, Jeopardy ideas and keeping your sets and history in the project folder:** the quiz helper. It needs **Python 3**.
+- **For image search, Jeopardy ideas, song clips saved as files and keeping your sets and history in the project folder:** the quiz helper. It needs **Python 3**.
 - **To have an AI write questions or make themes (optional):** the quiz helper plus one of these, installed and signed in: [Claude Code](https://claude.com/claude-code), [ChatGPT's Codex CLI](https://github.com/openai/codex), [GitHub Copilot CLI](https://github.com/github/copilot-cli), [Gemini CLI](https://github.com/google-gemini/gemini-cli).
 
 ## Run it
