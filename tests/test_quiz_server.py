@@ -1475,6 +1475,24 @@ class ClaudeTests(unittest.TestCase):
                 self.assertEqual((o["a"], o.get("h")), ("Shell", None if kind == "logo" else "Oil company"), kind)
                 self.assertNotIn("q", o, kind)
 
+    def test_a_type_column_asks_for_five_ideas_of_that_type(self):
+        asked = []
+        def ask(task, body, shape, quality=None):
+            asked.append(body)
+            return {"categories": [{"name": "Old One", "example": {}}, *({"name": f"Logo Idea {i}", "type": "music", "example": {"q": "Q?", "a": "A"}} for i in range(7))]}
+        self.app._ask = ask
+        answer = self.app.ai_categories({"group": "friends", "type": "logo", "exclude": ["old one"], "wish": "90s only"})
+        self.assertEqual(answer["type"], "logo")
+        out = answer["categories"]
+        self.assertEqual([c["name"] for c in out], [f"Logo Idea {i}" for i in range(5)])
+        self.assertTrue(all(c["type"] == "logo" for c in out))
+        self.assertIn("5 new quiz categories", asked[0])
+        self.assertIn("90s only", asked[0])
+        plain = self.app.ai_categories({"group": "friends", "type": ""})["categories"]
+        self.assertTrue(all("type" not in c for c in plain))
+        with self.assertRaises(qs.ApiError):
+            self.app.ai_categories({"group": "friends", "type": "theme"})
+
     def test_category_ideas_keep_at_most_two_of_a_kind_and_three_special(self):
         for kinds in (("theme",) * 3, ("still",) * 3 + ("theme",) * 2, ("logo",) * 3 + ("still", "theme"),
                       ("zoom",) * 3 + ("logo", "still"), ("figure",) * 3 + ("zoom", "logo")):
@@ -3349,6 +3367,10 @@ class FilmAnswerTests(unittest.TestCase):
         self.assertEqual(out["ai"], [{"name": "Rivers", "type": "zoom", "example": {"q": "Q?", "a": "A"}}, {"name": "Odd"}, {"name": "TV", "type": "music"}])
         self.assertEqual(out["jeo"], {"list": [{"name": "POTPOURRI", "count": 40}, {"name": "X", "count": 0}], "shown": ["POTPOURRI"]})
         self.assertNotIn("catIdeas", qs.clean_set({"name": "S", "categories": [], "catIdeas": {"ai": [], "jeo": {}}}))
+
+    def test_set_types_lists_each_kind_once_in_order(self):
+        cats = [{"type": "logo"}, {}, {"type": "theme"}, {"type": "logo"}, {"type": "music"}, {"type": None}]
+        self.assertEqual(qs.set_types(cats), ["", "music", "logo"])
 
     def test_film_title_splits_title_and_year(self):
         self.assertEqual(qs.film_title("Mamma Mia! (2008)"), ("Mamma Mia!", "2008"))

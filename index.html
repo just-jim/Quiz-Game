@@ -312,6 +312,10 @@
   .ed-slot.edit input { min-width: 0; font-size: 1em; padding: 0.2em 0.4em; }
   .ed-slot.edit .row { gap: 4px; flex-wrap: nowrap; }
   .ed-slot.edit .type-pill { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* A small gold pill that adds the typed category, matching the type pill beside it */
+  .slot-add { flex: none; align-self: stretch; display: inline-flex; align-items: center; gap: 0.3em; padding: 0.2em 0.75em; border: 1px solid var(--gold); border-radius: 20px; background: var(--gold); color: #1d1600; font: inherit; font-size: 0.85em; font-weight: 800; white-space: nowrap; cursor: pointer; }
+  .slot-add svg { width: 0.85em; height: 0.85em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+  .slot-add:hover { filter: brightness(1.08); }
   /* Category suggestions, a list of fixed height under its tabs */
   /* The question set editor keeps one tall size on every step; its lists take the room left */
   .modal.qa.ed { height: 90vh; display: flex; flex-direction: column; }
@@ -320,20 +324,30 @@
   .set-icon { width: 1.1em; height: 1.1em; margin-right: 0.4em; vertical-align: -0.18em; fill: var(--panel); stroke: var(--gold); stroke-width: 1.7; stroke-linejoin: round; }
   /* The background loading bar, in the editor's bottom edge */
   /* The background loading strip, under the editor window */
-  .modal-backdrop.ed-backdrop { flex-direction: column; gap: 8px; }
-  .modal.qa.ed { position: relative; height: calc(90vh - 46px); }
-  .load-bar { position: relative; flex: none; box-sizing: border-box; width: min(1800px, 96vw); height: 38px; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: var(--panel); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; font-size: 13px; }
-  .load-bar.off { visibility: hidden; }
-  .load-what { flex: none; width: 34%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-  .load-what small { color: var(--muted); opacity: 0.8; }
-  .load-track { position: relative; flex: 1; height: 18px; border-radius: 9px; background: rgba(255,255,255,0.1); overflow: hidden; }
-  .load-track i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, rgba(255,209,102,0.55), var(--gold)); transition: width 0.5s ease-out; }
-  .load-track b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .modal-backdrop.ed-backdrop { flex-direction: column; }
+  .modal.qa.ed { position: relative; z-index: 2; height: calc(90vh - 28px); }
+  /* A second window behind the editor's bottom edge, pulled out like a drawer; slid back up it hides behind the editor */
+  .load-drawer { position: relative; z-index: 1; flex: none; box-sizing: border-box; width: calc(min(1800px, 96vw) - 48px); margin-top: -20px; padding-top: 20px; transform: translateY(calc(20px - 100%)); transition: transform 0.35s ease; }
+  .load-drawer::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 20px; bottom: 0; background: var(--panel-2, var(--panel)); border: 1px solid rgba(255,255,255,0.15); border-top: none; border-radius: 0 0 16px 16px; box-shadow: 0 16px 40px rgba(0,0,0,0.55); }
+  .load-drawer.open { transform: none; }
+  .load-bar { position: relative; box-sizing: border-box; height: 40px; display: flex; align-items: center; gap: 14px; padding: 0 22px; font-size: 12px; }
+  .load-drawer:not(.open) .load-bar { visibility: hidden; transition: visibility 0s 0.35s; }
+  .load-strap { position: absolute; left: 50%; top: 100%; width: 64px; height: 16px; margin: -1px 0 0 -32px; padding: 0; background: var(--panel-2, var(--panel)); border: 1px solid rgba(255,255,255,0.15); border-top: none; border-radius: 0 0 10px 10px; cursor: pointer; }
+  .load-strap i { position: absolute; left: 50%; top: 6px; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: var(--muted); }
+  .load-strap:hover i { background: var(--gold); }
+  .load-drawer.open .load-strap i { top: 5px; }
+  .load-what { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .load-track { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .load-track i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, rgba(255,209,102,0.55), var(--gold)); transition: width 0.5s ease-out; }
   .load-bar.done .load-track i { background: var(--ok); }
+  /* Moving stripes while something is being fetched right now */
+  .load-bar.active .load-track i { background: repeating-linear-gradient(-45deg, rgba(255,255,255,0.28) 0 6px, transparent 6px 12px), linear-gradient(90deg, rgba(255,209,102,0.55), var(--gold)); background-size: 17px 17px, 100% 100%; animation: load-stripes 0.8s linear infinite; }
+  .load-bar.active .load-track { background: repeating-linear-gradient(-45deg, rgba(255,209,102,0.16) 0 6px, rgba(255,255,255,0.06) 6px 12px); background-size: 17px 17px; animation: load-stripes 0.8s linear infinite; }
+  @keyframes load-stripes { to { background-position: 17px 0, 0 0; } }
   .load-bar.done .load-what { color: var(--ok); font-weight: 700; }
   /* Every job's progress, over the strip while the pointer is on it */
-  .load-pop { display: none; position: absolute; left: 16px; bottom: calc(100% + 6px); min-width: 420px; max-width: 60%; max-height: 50vh; overflow-y: auto; padding: 10px 14px; background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,0.5); z-index: 50; }
-  .load-bar:hover .load-pop { display: block; }
+  .load-pop { display: none; position: fixed; transform: translateX(-50%); font-size: 12px; min-width: 420px; max-width: 60vw; max-height: 50vh; overflow-y: auto; padding: 10px 14px; background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,0.5); z-index: 50; }
+  .load-pop.on { display: block; pointer-events: none; }
   .load-pop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .load-pop li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 4.5em; gap: 10px; align-items: center; }
   .load-pop li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -344,6 +358,16 @@
   .load-mini i { display: block; height: 100%; background: var(--gold); }
   .load-pop li.done .load-mini i { background: var(--ok); }
   .ed-sugg-list { flex: 1; min-height: 8em; overflow-y: auto; font-size: clamp(12px, 0.85vw, 17px); }
+  /* The AI helper's category ideas, a column per type */
+  .ed-type-cols { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; min-height: 100%; }
+  .ed-type-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 6px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 2px solid transparent; }
+  .ed-type-col.drop-on { border-color: var(--gold); border-style: dashed; background: rgba(255,209,102,0.08); }
+  .ed-type-col h4 { display: flex; align-items: center; gap: 6px; margin: 2px 4px 4px; font-size: 0.9em; color: var(--gold); }
+  .ed-type-col h4 > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn.ed-type-more { flex: none; justify-content: center; margin-top: 2px; font-size: 0.8em; padding: 0.35em 0.5em; border-style: dashed; background: transparent; }
+  .ed-type-col h4 small { color: var(--muted); font-weight: 400; margin-left: 0.3em; }
+  .ed-type-col .ed-idea[draggable="true"] { cursor: grab; }
+  .ed-type-empty { margin: 4px; padding: 14px 6px; border: 1px dashed rgba(255,255,255,0.15); border-radius: 8px; color: var(--muted); font-size: 0.8em; text-align: center; }
   .ed-idea-box { position: relative; display: flex; flex-direction: column; font-size: clamp(12px, 0.85vw, 17px); }
   .ed-idea-box .ed-idea { flex: 1; padding-bottom: 2.6em; }
   .ed-idea-box .type-pill { position: absolute; left: 10px; bottom: 8px; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; }
@@ -421,7 +445,9 @@
   /* Tabs: plain labels on a line, the open one underlined in gold */
   .bt-tabs, .bt-ptabs, .pic-tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid rgba(255,255,255,0.15); }
   .bt-tabs { margin-bottom: 12px; }
-  .bt-tabs .bt-add-cat { margin: 0 0 4px auto; align-self: center; border-color: rgba(255,209,102,0.55); color: var(--gold); }
+  /* Audio clipping, Choose images and Add category, at the right end of the category tabs */
+  .bt-tab-tools { display: flex; gap: 6px; margin: 0 0 4px auto; align-self: center; }
+  .bt-tabs .bt-add-cat { border-color: rgba(255,209,102,0.55); color: var(--gold); }
   .btn.bt-tab, .btn.bt-ptab { background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0; margin-bottom: -1px; color: var(--muted); }
   .btn.bt-tab { font-size: clamp(12px, 0.85vw, 17px); padding: 0.5em 0.9em 0.4em; }
   .btn.bt-tab:hover:not(:disabled), .btn.bt-ptab:hover:not(:disabled) { background: rgba(255,255,255,0.06); color: var(--ink); }
@@ -489,9 +515,10 @@
   .pic-box.edit { cursor: crosshair; touch-action: none; user-select: none; }
   .pic-box.edit.trim-mode { cursor: default; }
   /* Mask and Crop: two big halves across the logo */
-  .logo-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: none; }
-  .btn.logo-tab { justify-content: center; padding: 0.55em 1em; font-size: clamp(14px, 1vw, 19px); font-weight: 800; border-radius: 10px; }
-  .btn.logo-tab.on { background: var(--gold); border-color: var(--gold); color: #1d1600; }
+  .logo-tabs { display: grid; grid-template-columns: 1fr 1fr; flex: none; border-bottom: 1px solid rgba(255,255,255,0.15); }
+  .btn.logo-tab { justify-content: center; margin-bottom: -1px; padding: 0.55em 1em 0.45em; background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: 10px 10px 0 0; color: var(--muted); font-size: clamp(14px, 1vw, 19px); font-weight: 700; }
+  .btn.logo-tab:hover:not(.on) { background: rgba(255,255,255,0.06); color: var(--ink); }
+  .btn.logo-tab.on { border-bottom-color: var(--gold); background: rgba(255,209,102,0.1); color: var(--gold); font-weight: 800; }
   .ed-note.logo-note { display: flex; align-items: center; gap: 8px; min-height: 2.2em; margin: 0; flex: none; }
   .pic-box.drawing .pic-cover { opacity: 0.5; }
   .pic-box.drawing .pic-cover-del { display: none; }
@@ -565,11 +592,14 @@
   .modal a { color: var(--gold); }
   .modal.trim.single { width: min(1100px, 94vw); }
   .modal.trim .trim-list { max-height: 64vh; overflow-y: auto; padding-right: 6px; }
+  .modal.trim.ed-size { position: relative; z-index: 2; height: calc(90vh - 28px); display: flex; flex-direction: column; }
+  .modal.trim.ed-size .trim-list { flex: 1; min-height: 0; max-height: none; display: flex; flex-direction: column; justify-content: safe center; }
+  .load-drawer.room { visibility: hidden; }
   /* The pictures window: a category's five pictures, each row with Change */
   .modal.pics .pics-list { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }
   .pics-row { display: grid; grid-template-columns: 3.4em 1.4em minmax(0, 2fr) minmax(8em, 1fr) 7.5em auto; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
   .pics-row.lifted { background: rgba(255,209,102,0.1); border-radius: 8px; }
-  .pics-shots { display: flex; gap: 8px; height: max(10.6vh, calc((90vh - 216px) / 5 - 13px)); min-width: 0; }
+  .pics-shots { display: flex; gap: 8px; height: max(10.6vh, calc((90vh - 198px) / 5 - 13px)); min-width: 0; }
   .pics-shots > .pic-box { flex: 2 1 0; min-width: 0; height: 100%; border-radius: 8px; background: rgba(0,0,0,0.3); }
   .pics-shots .crop-prev .pic-box { flex: 1; height: auto; min-height: 0; border-radius: 8px; background: rgba(0,0,0,0.3); }
   .trim-row { display: grid; grid-template-columns: 3.4em 1fr; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
@@ -613,9 +643,8 @@
   .pic-side-head .spacer { flex: 1; }
   .pic-side-head { border-bottom: 1px solid rgba(255,255,255,0.15); align-items: flex-end; }
   .bt-sugg.chosen { border: 2px solid var(--gold); background: rgba(255,209,102,0.16); cursor: default; }
-  /* Marks a Jeopardy question mostly known in the US; hidden ones keep the rows lined up */
-  .us-pill { flex: none; font-size: 0.72em; font-weight: 700; white-space: nowrap; padding: 0.15em 0.6em; border-radius: 999px; background: rgba(127,180,255,0.18); border: 1px solid rgba(127,180,255,0.5); color: var(--ink); }
-  .us-pill.off { visibility: hidden; }
+  /* Marks a Jeopardy question mostly known in the US, after its text */
+  .us-pill { position: relative; top: -0.18em; display: inline-flex; align-items: center; box-sizing: border-box; height: 2.17em; margin: -0.72em 0 -0.72em 0.4em; padding: 0 0.6em; vertical-align: middle; font-size: 0.82em; font-weight: 700; line-height: 1; white-space: nowrap; border-radius: 999px; background: rgba(127,180,255,0.18); border: 1px solid rgba(127,180,255,0.5); color: var(--ink); }
   /* Ideas marked good, and question places an idea is dragged over */
   .bt-sugg-row.good .bt-sugg { box-shadow: inset 4px 0 0 var(--gold); background: rgba(255,209,102,0.1); }
   .btn.bt-good { color: var(--muted); background: transparent; border-color: transparent; font-size: 1em; padding: 0 0.35em; }
@@ -635,6 +664,10 @@
   .set-row.playing { border-color: var(--gold); }
   .set-name { display: flex; flex-direction: column; }
   .set-name small { color: var(--muted); font-size: 0.75em; }
+  .set-row.has-types { grid-template-columns: 1fr auto auto auto; }
+  .set-types { display: grid; grid-template-columns: repeat(4, 1.5em); grid-auto-rows: 1.25em; gap: 1px 2px; font-size: 0.8em; }
+  .set-types i { display: flex; align-items: center; justify-content: center; font-style: normal; line-height: 1; border-radius: 4px; cursor: default; }
+  .set-types i:hover { background: rgba(255,255,255,0.1); }
   .set-tools { display: flex; gap: 6px; align-items: center; }
   .set-tools .ed-rename { height: calc(2.1 * clamp(11px, 0.7vw, 14px)); padding: 0 0.6em; font-size: clamp(12px, 0.8vw, 16px); }
   .ed-warn-inline { color: #ffd0d0; font-size: 0.85em; }
@@ -1786,6 +1819,7 @@ function upgradeEditor(ed) {
   // Category suggestions that were on their way are asked again
   if (ed.jeo) ed.jeo = { ...ed.jeo, loading: false, error: '' };
   if (ed.aiTab) ed.aiTab = { ...ed.aiTab, loading: false, error: '' };
+  ed.typeAsk = {};
   ed.slotEdit = false;
   if (!ed.stab || typeof ed.stab !== 'object') ed.stab = {};
   return ed;
@@ -1832,7 +1866,7 @@ function slotsHtml() {
   const slots = Array.from({ length: Math.min(SET_CAT_MAX, Math.max(6, n + 1)) }, (_, k) => {
     if (k < n) { const idea = e.ideas[e.chosen[k]]; return `<div class="ed-slot on">${typeIcon(idea.type)} <b>${esc(idea.name)}</b><button class="slot-x ed-slot-x" data-act="ed-slot-del" data-k="${k}" title="Remove ${esc(idea.name)}" aria-label="Remove ${esc(idea.name)}">×</button></div>`; }
     if (k > n) return '<div class="ed-slot"></div>';
-    if (e.slotEdit) return `<div class="ed-slot edit"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40"><div class="row">${typePill('own', e.ownType)}<button class="btn ed-mini primary" data-act="ed-own-add">${PLUS}Add</button></div></div>`;
+    if (e.slotEdit) return `<div class="ed-slot edit"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40"><div class="row">${typePill('own', e.ownType)}<button class="slot-add" data-act="ed-own-add" title="Add this category"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8"/></svg>Add</button></div></div>`;
     return `<button class="ed-slot add" data-act="ed-slot-new" title="Your own category" aria-label="Your own category">${PLUS}</button>`;
   });
   return `<div class="ed-slots-box"><p class="muted">Categories: ${SET_CAT_MIN} to ${SET_CAT_MAX} · ${n} chosen</p><div class="ed-slots">${slots.join('')}</div></div>`;
@@ -1850,20 +1884,68 @@ function jeoIdeasHtml() {
         </div>`;
   }).join('')}</div>`;
 }
+// The AI helper's category ideas in a column for each type; dragging an idea to another column changes its type
 function aiIdeasHtml() {
-  const e = ED, full = e.chosen.length >= SET_CAT_MAX;
-  return `<div class="ed-ideas">${aiIdeas().map((i) => {
+  const e = ED, full = e.chosen.length >= SET_CAT_MAX, ideas = aiIdeas();
+  const card = (i) => {
     const idea = e.ideas[i], on = e.chosen.includes(i);
-    return `
-        <div class="ed-idea-box">
-        <button class="ed-idea ${on ? 'on' : ''}" data-act="ed-pick" data-i="${i}" ${full && !on ? 'disabled' : ''}>
+    return `<button class="ed-idea ${on ? 'on' : ''}" data-act="ed-pick" data-i="${i}" draggable="true" data-drag-cat="${i}" ${full && !on ? 'disabled' : ''}>
           <b>${esc(idea.name)}</b>
           ${idea.example && idea.example.q ? `<small>${esc(idea.example.q)} → ${esc(idea.example.a)}</small>` : ''}
-        </button>
-        ${typePill(`idea:${i}`, idea.type)}
-        </div>`;
+        </button>`;
+  };
+  return `<div class="ed-type-cols">${CAT_TYPES.map(([v, label]) => {
+    const here = ideas.filter((i) => (e.ideas[i].type || '') === v);
+    const ask = (e.typeAsk || {})[v] || {};
+    return `<div class="ed-type-col" data-type-col="${v}"><h4><span>${label} <small>${here.length}</small></span></h4>${here.map(card).join('')}${here.length || ask.loading ? '' : '<p class="ed-type-empty">Drag a category here</p>'}${errorNote(ask.error)}<button class="btn ed-mini ed-type-more" data-act="ed-type-more" data-type="${v}" ${ask.loading ? 'disabled' : ''} title="Ask the AI helper for ${TYPE_IDEA_COUNT} more ideas of this type">${ask.loading ? `${loadMark('run')} Thinking…` : `${AI_ICON}${TYPE_IDEA_COUNT} more ideas`}</button></div>`;
   }).join('')}</div>`;
 }
+// Ideas a type's column asks for at a time
+const TYPE_IDEA_COUNT = 5;
+// Asks the AI helper for a few more category ideas of one type, added to its column
+async function askTypeIdeas(type) {
+  const ed = ED, asks = ed.typeAsk = ed.typeAsk || {}, st = asks[type] = { loading: true, error: '' };
+  render();
+  try {
+    const out = await api('POST', 'ai/categories', { ...edRequest(), type, count: TYPE_IDEA_COUNT, exclude: ed.ideas.map((i) => i.name) });
+    // A helper started before ideas could be asked by type answers with a mixed list and no type
+    if (out.type !== type) throw new Error('The quiz helper is out of date. Close its window and double-click start-quiz.command again.');
+    const known = new Set(ed.ideas.map((i) => i.name.toLowerCase()));
+    ed.ideas.push(...out.categories.filter((i) => !known.has(i.name.toLowerCase())).slice(0, TYPE_IDEA_COUNT).map(({ type: was, ...i }) => ({ ...i, ...(type ? { type } : {}) })));
+  } catch (err) { st.error = err.message; }
+  st.loading = false;
+  if (ED !== ed) return;
+  keepEditor(); render();
+}
+// Gives an idea a type, keeping a single closest-wins category among the chosen ones
+function setIdeaType(i, type) {
+  const idea = ED.ideas[i]; if (!idea) return;
+  if (type === 'ballpark' && ED.chosen.includes(i) && ED.chosen.some((j) => j !== i && ED.ideas[j].type === 'ballpark')) { toast('Only one closest-wins category can be chosen'); return; }
+  if (WEB && type === 'music' && idea.type !== 'music') { toast("Song clips can't be found on the web"); return; }
+  if (type) idea.type = type; else delete idea.type;
+}
+// The category idea being dragged to another type's column
+let DRAG_CAT = null;
+document.addEventListener('dragstart', (e) => {
+  const card = ED && e.target.closest && e.target.closest('[data-drag-cat]');
+  if (!card) return;
+  DRAG_CAT = +card.dataset.dragCat;
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'category');
+});
+document.addEventListener('dragover', (e) => {
+  const col = DRAG_CAT != null && e.target.closest && e.target.closest('[data-type-col]');
+  document.querySelectorAll('.ed-type-col.drop-on').forEach((x) => { if (x !== col) x.classList.remove('drop-on'); });
+  if (!col) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = 'move'; col.classList.add('drop-on');
+});
+document.addEventListener('drop', (e) => {
+  const col = DRAG_CAT != null && e.target.closest && e.target.closest('[data-type-col]'), i = DRAG_CAT;
+  DRAG_CAT = null;
+  if (!col) return;
+  e.preventDefault();
+  setIdeaType(i, col.dataset.typeCol); keepEditor(); render();
+});
+document.addEventListener('dragend', () => { DRAG_CAT = null; document.querySelectorAll('.ed-type-col.drop-on').forEach((x) => x.classList.remove('drop-on')); });
 // The real Jeopardy questions file, read once by the page on the web
 let JEO_FILE = null;
 function pageJeopardy() {
@@ -2034,7 +2116,7 @@ function saveSummaryHtml() {
     const got = cat.qs.filter((q) => q.a).length, done = got === cat.qs.length;
     const review = isPictures(cat) ? cat.qs.filter((q) => q.img && !q.img.checked).length : 0, none = isPictures(cat) ? cat.qs.filter((q) => q.a && !q.img).length : 0;
     return `<details class="sum-cat${done ? ' done' : ''}" data-sum="${esc(cat.name)}"${(SUM_OPEN.has(cat.name)) ? ' open' : ''}><summary class="sum-row"><span>${typeIcon(cat.type)}</span><b>${esc(cat.name)}</b>${typeBadge(cat.type)}<span class="sum-count">${done ? '✓ ' : ''}${got} of ${cat.qs.length} questions</span>${review ? `<button class="pic-check" data-act="sum-review" data-c="${c}" title="Open the category to review its images">${review} need${review === 1 ? 's' : ''} review</button>` : ''}${none ? `<span class="ed-warn-inline">${none} without an image</span>` : ''}</summary>
-      <ol class="sum-qs">${cat.qs.map((q, r) => `<li><span class="qa-pts">${VALUES[r]}</span><span>${isPictures(cat) && q.img ? picThumb(cat, q.img, q) : ''}${listen(cat, q, c, r)}<span class="sum-said">${said(cat, q)}</span>${isPictures(cat) && q.img && !q.img.checked ? reviewMark(q.img, false, c, r) : ''}</span></li>`).join('')}</ol></details>`;
+      <ol class="sum-qs">${cat.qs.map((q, r) => `<li><span class="qa-pts">${VALUES[r]}</span><span>${isPictures(cat) && q.img ? picThumb(cat, q.img, q) : ''}${listen(cat, q, c, r)}<span class="sum-said">${said(cat, q)}</span>${isPictures(cat) && q.img && !q.img.checked ? reviewMark(q.img, false, c, r, '✓ Approve') : ''}</span></li>`).join('')}</ol></details>`;
   }).join('');
   const missing = cats.some((cat) => cat.qs.some((q) => !q.a));
   const all = `<span class="sum-all"><button class="btn ed-mini" data-act="sum-all" data-open="1" title="Expand all categories" aria-label="Expand all categories"><svg class="icon" viewBox="0 0 24 24"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg></button><button class="btn ed-mini" data-act="sum-all" data-open="" title="Collapse all categories" aria-label="Collapse all categories"><svg class="icon" viewBox="0 0 24 24"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg></button></span>`;
@@ -2075,9 +2157,7 @@ function editorHtml() {
     actions = stepNavHtml((!AI_OK() && tabs.length ? `<button class="btn" data-act="ed-more" ${st.loading ? 'disabled' : ''}>↻ More</button>` : '') + auto);
   } else if (e.step === 'questions') {
     body = btHtml() + (e.panel ? panelHtml() : '');
-    // The set's audio clipping and images pages, beside Back
-    const tools = `${HELPER && e.cats.some(isClips) ? '<button class="btn" data-act="ed-trim" title="Trim the set\'s audio clips">✂ Audio clipping</button>' : ''}${e.cats.some(isPictures) ? '<button class="btn" data-act="ed-pics" title="Choose the set\'s images">🖼 Choose images</button>' : ''}`;
-    actions = stepNavHtml(tools);
+    actions = stepNavHtml('');
   } else if (e.step === 'save') {
     body = `
       <label class="ed-field ed-short ed-inline">Question set name: <input type="text" data-ed="name" value="${esc(e.name)}" maxlength="60"></label>
@@ -2248,9 +2328,8 @@ function btHtml() {
   const jeoRow = (o, i) => `
           <div class="bt-sugg-row${o.good ? ' good' : ''}" draggable="true" data-drag-idea="${i}" data-jeo="1" data-v="${o.points}">
             <button class="ed-option bt-sugg${sameQuestion(o, chosenAt(o)) ? ' chosen' : ''}" data-act="bt-jeo-use" data-i="${i}" data-v="${o.points}">
-              <span class="qa-pts">${o.points}</span><span>${qText(o)}</span><b>${aText(o)}</b>
+              <span class="qa-pts">${o.points}</span><span>${qText(o)}${o.us ? ' <span class="us-pill" title="Mostly known in the US: check it suits the players">🇺🇸 US</span>' : ''}</span><b>${aText(o)}</b>
             </button>
-            <span class="us-pill${o.us ? '' : ' off'}" title="Mostly known in the US: check it suits the players">🇺🇸 US</span>
             ${goodStar(o, i, true)}
             <span class="bt-end">${sameQuestion(o, chosenAt(o)) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : ''}</span>
           </div>`;
@@ -2262,12 +2341,11 @@ function btHtml() {
             </button>
             ${listen(o)}
             ${pics && o.a && !o.img && !picList(cat, o) && picRetryable(cat, o) ? `<button class="btn ed-mini" data-act="pic-retry" data-i="${i}" title="${esc(PIC_FAIL[picTerm(cat, o)])}">↻ Try again</button>` : ''}
-            ${linked || Object.values(st.jeo || {}).some((lv) => lv && lv.list && lv.list.length) ? '<span class="us-pill off" aria-hidden="true">🇺🇸 US</span>' : ''}
             ${goodStar(o, i, false)}
             <span class="bt-end">${sameQuestion(o, chosenAt(o)) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : `<button class="btn ed-mini bt-hide" data-act="bt-hide" data-i="${i}" title="Not wanted" aria-label="Not wanted">✕</button>`}</span>
           </div>`;
   return `
-    <div class="bt-tabs" role="tablist">${e.cats.map((k, i) => `<button role="tab" aria-selected="${i === c ? 'true' : 'false'}" class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${k.name ? esc(k.name) : `<span class="qa-empty">Category ${i + 1}</span>`}${missMark(k)}${loadMark(catLoadState(i))}</button>`).join('')}${e.cats.length < SET_CAT_MAX ? `<button class="btn ed-mini bt-add-cat" data-act="ed-step" data-to="cats" title="Choose more categories, with ideas">${PLUS}Add category</button>` : ''}</div>
+    <div class="bt-tabs" role="tablist">${e.cats.map((k, i) => `<button role="tab" aria-selected="${i === c ? 'true' : 'false'}" class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}">${k.name ? esc(k.name) : `<span class="qa-empty">Category ${i + 1}</span>`}${missMark(k)}${loadMark(catLoadState(i))}</button>`).join('')}<span class="bt-tab-tools">${HELPER && e.cats.some(isClips) ? '<button class="btn ed-mini" data-act="ed-trim" title="Trim the set\'s audio clips">✂ Audio clipping</button>' : ''}${e.cats.some(isPictures) ? '<button class="btn ed-mini" data-act="ed-pics" title="Choose the set\'s images">🖼 Choose images</button>' : ''}${e.cats.length < SET_CAT_MAX ? `<button class="btn ed-mini bt-add-cat" data-act="ed-step" data-to="cats" title="Choose more categories, with ideas">${PLUS}Add category</button>` : ''}</span></div>
     <div class="bt-cols">
       <div class="bt-col">
         <h3><span data-dbl="ed-cat" data-c="${c}">${esc(caps(cat.name))}</span>${pencil('ed-cat', `data-c="${c}"`)} ${typeBadge(cat.type)}${removeHtml(c)}${HELPER ? ` <button class="btn ed-mini${e.copy && e.copy.c === c ? ' on' : ''}" data-act="ed-copy" data-c="${c}" title="Copy this category to another question set">⧉ Copy to…</button>` : ''}</h3>
@@ -2911,7 +2989,7 @@ function openPicTab(p, src) {
   if (q.a && !picList(cat, q, s) && !(p.searching || {})[s] && !(p.errors || {})[s] && !blocked) panelPictures(p, false);
 }
 // Whether a question's picture was looked at: a pill when it needs a review, a tick once it had one
-const reviewMark = (img, opaque, c, r) => !img ? '' : !img.checked || opaque ? `<button class="pic-check" data-act="pic-reviewed" data-c="${c}" data-r="${r}" title="Mark the image as reviewed">Needs review</button>` : '<span class="pic-ok" title="Reviewed">✓</span>';
+const reviewMark = (img, opaque, c, r, label = 'Needs review') => !img ? '' : !img.checked || opaque ? `<button class="pic-check" data-act="pic-reviewed" data-c="${c}" data-r="${r}" title="Mark the image as reviewed">${label}</button>` : '<span class="pic-ok" title="Reviewed">✓</span>';
 // Side panel for a picture question: the chosen picture, the candidates, a pasted link, and the question's text
 function picturePanelHtml(p, cat) {
   const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), from = picSource(cat, p.src), imgs = picList(cat, q, from) || [], searching = (p.searching || {})[from], covers = (img && img.cover) || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', DETAILS_LABEL];
@@ -3227,7 +3305,7 @@ const loadDraft = () => readStore(DRAFT_KEY);
 const newDraftKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // A new set as the helper saves it as a draft
 function draftBody(ed) {
-  const { panel, busy, error, result, typeMenu, aiHelp, sugg, cats, draftId, draftKey, naming, copy, leaveAsk, leaveOk, useAsk, ...editor } = ed;
+  const { panel, busy, error, result, typeMenu, aiHelp, sugg, cats, draftId, draftKey, naming, copy, leaveAsk, leaveOk, useAsk, typeAsk, ...editor } = ed;
   return { draft: true, name: ed.name || '', categories: cats || [], editor, suggestions: suggToStore(ed) };
 }
 // The new sets kept in this browser: { key, id (draft file or null), body, saved }
@@ -3458,7 +3536,9 @@ function loadJobs() {
   if (!HELPER || !ED) return { jobs, now };
   const ed = ED, add = (key, label, left) => jobs.push({ key, label, left });
   add('cat-jeo', 'Jeopardy categories', (ed.jeo || {}).loading ? 1 : 0);
-  add('cat-ai', 'Category ideas from the AI helper', (ed.aiTab || {}).loading ? 1 : 0);
+  const typeAsks = CAT_TYPES.filter(([v]) => ((ed.typeAsk || {})[v] || {}).loading);
+  add('cat-ai', 'Category ideas from the AI helper', ((ed.aiTab || {}).loading ? 1 : 0) + typeAsks.length);
+  typeAsks.forEach(([, label]) => now.push(`Asking the AI helper for ${label.replace(/^\S+\s/, '').toLowerCase()} ideas`));
   if ((ed.jeo || {}).loading) now.push('Finding Jeopardy categories');
   if ((ed.aiTab || {}).loading) now.push('Asking the AI helper for category ideas');
   if (ed.cats) {
@@ -3496,36 +3576,59 @@ function loadJobs() {
 }
 // Each job group's most work seen since everything was last loaded, the overall most, and when that loading began
 let LOAD_PEAKS = {}, LOAD_PEAK = 0, LOAD_START = 0, LOAD_SEEN = false;
+// When everything last finished loading, and the drawer's state the host chose with its strap ('open', 'closed' or null for automatic)
+let LOAD_DONE_AT = 0, LOAD_PIN = null;
+const LOAD_DONE_SHOWN = 1800;
 // A time left as words
 const etaText = (ms) => { const s = Math.round(ms / 1000); return s < 10 ? 'a few seconds left' : s < 60 ? `about ${Math.round(s / 5) * 5} s left` : `about ${Math.round(s / 60)} min left`; };
 // The loading strip under the editor: a long bar with the percentage and time left, what runs now, and every job's progress on hover
 function loadBarParts() {
   const { jobs, now } = loadJobs(), left = jobs.reduce((n, j) => n + j.left, 0);
-  if (left && !LOAD_PEAK) { LOAD_START = Date.now(); LOAD_PEAKS = {}; }
+  if (left && !LOAD_PEAK) { LOAD_START = Date.now(); LOAD_PEAKS = {}; LOAD_PIN = null; }
+  if (!left && LOAD_PEAK) LOAD_DONE_AT = Date.now();
   jobs.forEach((j) => { LOAD_PEAKS[j.key] = Math.max(LOAD_PEAKS[j.key] || 0, j.left); });
   LOAD_PEAK = left ? Math.max(LOAD_PEAK, left) : 0;
   if (left) LOAD_SEEN = true;
   const done = !left, frac = left ? 1 - left / Math.max(LOAD_PEAK, 1) : 1, pct = Math.round(frac * 100), spent = Date.now() - LOAD_START;
-  const eta = !left ? '' : frac > 0.02 && spent > 3000 ? ` · ${etaText(spent / frac - spent)}` : ' · working out the time left';
-  const what = done ? (LOAD_SEEN ? '✓ Everything is loaded' : '✓ Nothing to load') : now.length ? `${esc(now[0])}${now.length > 1 ? ` <small>+${now.length - 1} more</small>` : ''}` : 'Waiting for the helper…';
+  const eta = left && frac > 0.02 && spent > 3000 ? ` · ${etaText(spent / frac - spent)}` : '';
+  const what = done ? (LOAD_SEEN ? '✓ Everything is loaded' : '✓ Nothing to load') : `${now.length ? esc(now[0]) : 'Waiting for the helper…'} · ${left} left${eta}`;
   const rows = jobs.filter((j) => LOAD_PEAKS[j.key]).map((j) => {
     const peak = LOAD_PEAKS[j.key], f = j.left ? 1 - j.left / peak : 1;
     return `<li class="${j.left ? '' : 'done'}"><span>${esc(j.label)}</span><span class="load-mini"><i style="width:${Math.round(f * 100)}%"></i></span><small>${j.left ? `${peak - j.left} of ${peak}` : '✓'}</small></li>`;
   }).join('');
-  return { done, html: `<span class="load-what">${what}</span><div class="load-track"><i style="width:${pct}%"></i><b>${pct}%${eta}</b></div>`
-    + `<div class="load-pop">${rows ? `<ul>${rows}</ul>` : '<p class="muted">Nothing is loading.</p>'}</div>` };
+  const pop = rows ? `<ul>${rows}</ul>` : '<p class="muted">Nothing is loading.</p>';
+  // The drawer is out while loading and a moment after, unless the host pulled its strap
+  const open = LOAD_PIN ? LOAD_PIN === 'open' : !done || Date.now() - LOAD_DONE_AT < LOAD_DONE_SHOWN;
+  return { done, open, active: !done && now.length > 0, pct, what, pop,
+    html: `<div class="load-track"><i style="width:${pct}%"></i></div><span class="load-what">${what}</span>` };
 }
+// A drawer behind the bottom of the editor holding the strip; it slides up once everything is loaded, and its strap pulls it out or back
 function loadBarHtml() {
-  if (!HELPER) return '<div class="load-bar off"></div>';
-  const { done, html } = loadBarParts();
-  return `<div class="load-bar${done ? ' done' : ''}" role="progressbar">${html}</div>`;
+  if (!HELPER) return '';
+  const { done, open, active, html, pop } = loadBarParts(), was = document.getElementById('load-pop'), on = open && was && was.classList.contains('on');
+  return `<div class="load-drawer${open ? ' open' : ''}"><div class="load-bar${done ? ' done' : ''}${active ? ' active' : ''}" role="progressbar">${html}</div>`
+    + `<button class="load-strap" data-act="load-strap" title="Show or hide the loading progress" aria-label="Show or hide the loading progress"><i></i></button></div>`
+    + `<div class="load-pop${on ? ' on' : ''}" id="load-pop"${on ? ` style="${esc(was.getAttribute('style') || '')}"` : ''}>${pop}</div>`;
 }
-// Keeps the strip up to date between renders, keeping the element so its hover list stays open
-setInterval(() => {
-  const el = ED && HELPER && document.querySelector('.load-bar'); if (!el) return;
-  const { done, html } = loadBarParts();
-  el.classList.toggle('done', done); el.innerHTML = html;
-}, 700);
+// Keeps the strip up to date between renders, changing only its parts so the stripes keep moving, the drawer slides and the hover list stays open
+function loadBarUpdate() {
+  const d = ED && HELPER && document.querySelector('.load-drawer'), el = d && d.querySelector('.load-bar'); if (!el) return;
+  const { done, open, active, pct, what, pop } = loadBarParts(), fill = el.querySelector('.load-track i');
+  d.classList.toggle('open', open);
+  if (!open) { const lp = document.getElementById('load-pop'); if (lp) lp.classList.remove('on'); }
+  el.classList.toggle('done', done); el.classList.toggle('active', active);
+  if (fill) fill.style.width = `${pct}%`;
+  const w = el.querySelector('.load-what'); if (w && w.innerHTML !== what) w.innerHTML = what;
+  const p = document.getElementById('load-pop'); if (p && p.innerHTML !== pop) p.innerHTML = pop;
+}
+setInterval(loadBarUpdate, 700);
+// The job list over the editor, centred above the strip while the pointer is on the open drawer's strip; the drawer itself stays behind the editor
+document.addEventListener('mouseover', (e) => {
+  const pop = document.getElementById('load-pop'); if (!pop) return;
+  const bar = e.target.closest && e.target.closest('.load-drawer.open .load-bar');
+  pop.classList.toggle('on', !!bar);
+  if (bar) { const r = bar.getBoundingClientRect(); Object.assign(pop.style, { left: `${r.left + r.width / 2}px`, bottom: `${innerHeight - r.top + 6}px` }); }
+});
 // Asks for the open category's Jeopardy questions at every level the first time they show
 function fillJeopardy() {
   if (!btView()) return;
@@ -3744,9 +3847,10 @@ function trimHtml() {
         </div>
       </div>`;
   }).join('');
+  // The whole set's clipping takes the editor's place and size, with the drawer's room kept below it
   return `
-  <div class="modal-backdrop">
-    <div class="modal qa trim${t.only ? ' single' : ''}">
+  <div class="modal-backdrop${t.only ? '' : ' ed-backdrop'}">
+    <div class="modal qa trim${t.only ? ' single' : ' ed-size'}">
       <div class="qa-head">
         <h2>✂ Audio clipping${t.only && t.set ? ` · ${esc((trimSongs().find(([k]) => k === t.only) || [])[2]?.a || '')}` : t.set ? ` · ${esc(t.set.name)}` : ''}</h2>
         <div class="row">${closeX('trim-back')}</div>
@@ -3757,6 +3861,7 @@ function trimHtml() {
       <div class="trim-list">${rows || (t.set ? '<p class="muted">This set has no song or theme tune categories.</p>' : '')}</div>
       ${t.busy ? busyNote(t.busy) : ''}
     </div>
+    ${t.only || !HELPER ? '' : '<div class="load-drawer room" aria-hidden="true"><div class="load-bar"></div></div>'}
   </div>`;
 }
 // Draws the waveforms after each render, with the clip's part brighter
@@ -3925,9 +4030,13 @@ function draftRow(d) {
 }
 
 const SETS_HELPER = 'Start the quiz helper to delete question sets.';
+// Each kind of category a set has, once, in the type menu's order; normal questions are ''
+const setTypes = (cats) => { const kinds = new Set(cats.map((c) => c.type === 'theme' ? 'music' : c.type || '')); return CAT_TYPES.map(([v]) => v).filter((v) => kinds.has(v)); };
+// The set's kinds of category as small icons in a 4 × 2 grid, each named on hover
+const typeLabels = (types) => `<span class="set-types">${(Array.isArray(types) ? types : []).map((t) => { const [icon, ...name] = (CAT_TYPES.find(([v]) => v === t) || CAT_TYPES[0])[1].split(' '); return `<i title="${esc(name.join(' '))}" aria-label="${esc(name.join(' '))}">${icon}</i>`; }).join('')}</span>`;
 function setsHtml() {
   const drafts = draftList(), hasSets = drafts.length > 0 || SETS.list.some((x) => !x.draft);
-  const row = ({ id, name, updated, web, copyOf }) => {
+  const row = ({ id, name, updated, web, copyOf, types }) => {
     const playing = (ACTIVE ? ACTIVE.id : null) === id;
     const tools = SETS.renaming === id
       ? `<input type="text" class="ed-rename" data-rename value="${esc(name)}" maxlength="60"><button class="btn ed-mini" data-act="set-rename-save" data-id="${id}">✓ Save</button><button class="btn ed-mini" data-act="set-rename" data-id="">Cancel</button>`
@@ -3940,8 +4049,9 @@ function setsHtml() {
            ${WEB && copyOf ? `<button class="btn ed-mini" data-act="set-original" data-id="${id}" title="Drop this browser's changes">↺ Original</button>` : ''}`;
     const saved = updated ? `Saved ${esc(updated.replace('T', ' ').slice(0, 16))}` : '';
     return `
-      <div class="set-row ${playing ? 'playing' : ''}">
+      <div class="set-row has-types${playing ? ' playing' : ''}">
         <span class="set-name"><b><span data-dbl="set-rename" data-id="${id}">${esc(name)}</span>${pencil('set-rename', `data-id="${id}"`)}</b>${web || saved ? `<small>${web ? `💻 in this browser${saved ? ' · ' : ''}` : ''}${saved}</small>` : ''}</span>
+        ${typeLabels(types)}
         ${playing ? '<span class="ed-badge">▶ playing now</span>' : `<button class="btn ed-mini primary" data-act="ed-play" data-id="${id}">Use</button>`}
         <span class="set-tools">${tools}</span>
       </div>`;
@@ -4722,9 +4832,7 @@ const handlers = {
     ED.typeMenu = null;
     if (target === 'own') ED.ownType = type;
     else {
-      const i = target.startsWith('jeo:') ? jeoIdeaFor(target.slice(4)) : +target.split(':')[1], idea = ED.ideas[i];
-      if (type === 'ballpark' && ED.chosen.includes(i) && ED.chosen.some((j) => j !== i && ED.ideas[j].type === 'ballpark')) toast('Only one closest-wins category can be chosen');
-      else if (type) idea.type = type; else delete idea.type;
+      setIdeaType(target.startsWith('jeo:') ? jeoIdeaFor(target.slice(4)) : +target.split(':')[1], type);
     }
     render();
   },
@@ -4797,6 +4905,8 @@ const handlers = {
   'bt-jeo-more'() { askJeopardy(ED.tab || 0, ED.ptab || VALUES[0]); },
   'bt-ptab'(b) { if (b.closest('.bt-ptabs')) stopPreview(); ED.ptab = +b.dataset.v; if (ED.fav) ED.fav[ED.tab || 0] = false; render(); fillJeopardy(); },
   'bt-preview'(b) { playPreview(b.dataset.song); },
+  'ed-type-more'(b) { if (!((ED.typeAsk || {})[b.dataset.type] || {}).loading) askTypeIdeas(b.dataset.type); },
+  'load-strap'() { LOAD_PIN = document.querySelector('.load-drawer.open') ? 'closed' : 'open'; loadBarUpdate(); },
   'sum-all'(b) { SUM_OPEN.clear(); if (b.dataset.open) ED.cats.forEach((cat) => SUM_OPEN.add(cat.name)); render(); },
   'sum-review'(b) { stopPreview(); ED.step = 'questions'; ED.tab = +b.dataset.c; ED.error = ''; render(); },
   'sum-clip'(b) { stopTrimSound(); playClipAt(+b.dataset.r, +b.dataset.c); },
@@ -5715,7 +5825,7 @@ function webIndex(repo) {
   Object.entries(all).forEach(([id, { set, updated, copyOf }]) => {
     if (!set || !Array.isArray(set.categories)) return;
     const songs = set.categories.some(isClips), pictures = set.categories.some(isPictures);
-    list.push({ id, name: set.name, updated, web: true, ...(copyOf && repo.some((x) => x.id === copyOf) ? { copyOf } : {}), ...(songs ? { songs } : {}), ...(pictures ? { pictures } : {}) });
+    list.push({ id, name: set.name, updated, web: true, ...(copyOf && repo.some((x) => x.id === copyOf) ? { copyOf } : {}), ...(songs ? { songs } : {}), ...(pictures ? { pictures } : {}), types: setTypes(set.categories) });
   });
   return list.sort((x, y) => x.name.toLowerCase().localeCompare(y.name.toLowerCase()));
 }
@@ -5838,13 +5948,13 @@ async function saveSetLocally(id, data) {
   const set = cleanSet(data);
   if (!validCats(set.categories)) throw new Error('Every question needs a question and an answer.');
   if (WEB) { await loadIndex(); id = saveWebSet(id, set); await loadIndex(); return { id, note: '' }; }
-  const isNew = !id, entry = { name: set.name, updated: localStamp(), ...(set.categories.some(isClips) ? { songs: true } : {}), ...(set.categories.some(isPictures) ? { pictures: true } : {}) };
+  const isNew = !id, entry = { name: set.name, updated: localStamp(), ...(set.categories.some(isClips) ? { songs: true } : {}), ...(set.categories.some(isPictures) ? { pictures: true } : {}), types: setTypes(set.categories) };
   let index = await loadIndex();
   if (isNew) id = newSetId(set.name, index.map((x) => x.id));
   const was = index.find((x) => x.id === id);
   index = !was ? [...index, { id, ...entry }] : index.map((x) => { if (x.id !== id) return x; const { draft, songs, pictures, ...rest } = x; return { ...rest, ...entry }; });
   index.sort((x, y) => x.name.toLowerCase().localeCompare(y.name.toLowerCase()));
-  const renamed = !was || was.name !== set.name || !!was.draft || !!was.songs !== !!entry.songs || !!was.pictures !== !!entry.pictures;
+  const renamed = !was || was.name !== set.name || !!was.draft || !!was.songs !== !!entry.songs || !!was.pictures !== !!entry.pictures || String(was.types) !== String(entry.types);
   if (window.showDirectoryPicker) {
     const dir = await setsFolder();
     await writeFile(await dir.getDirectoryHandle(id, { create: true }), 'set.js', setFileText(id, set));

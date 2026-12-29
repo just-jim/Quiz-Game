@@ -126,6 +126,12 @@ def validate_set(data):
     return errors
 
 
+def set_types(cats):
+    """Each kind of category a set has, once, in the page's order; normal questions are ""."""
+    kinds = {"music" if c.get("type") == "theme" else c.get("type") or "" for c in cats if isinstance(c, dict)}
+    return [t for t in ("", "choice", "music", "ballpark", "still", "logo", "zoom", "figure") if t in kinds]
+
+
 def song_category(cat):
     """An older theme tune category as song clips, its clips keeping their length."""
     if cat.get("type") != "theme":
@@ -171,7 +177,7 @@ def clean_set(data):
 
 
 # Editor state that is not saved with a draft
-EDITOR_TRANSIENT = ("panel", "busy", "error", "result", "typeMenu", "aiHelp", "sugg", "cats")
+EDITOR_TRANSIENT = ("panel", "busy", "error", "result", "typeMenu", "aiHelp", "sugg", "cats", "typeAsk")
 # Most suggestions kept for a category
 MAX_SUGGESTIONS = 200
 
@@ -602,6 +608,7 @@ class Store:
                         entry["songs"] = True
                     if any(c.get("type") in PICTURE_TYPES for c in data["categories"]):
                         entry["pictures"] = True
+                    entry["types"] = set_types(data["categories"])
                 sets.append(entry)
         return sorted(sets, key=lambda s: s["name"].lower())
 
@@ -1960,6 +1967,19 @@ TYPE_NOTES = {
         "Give the name only as the answer and the franchise or kind as the extra details (for example \"Pokémon\"), with no question text."),
 }
 
+# How many ideas a type's column asks for at a time, and what each type of category is, for those requests
+TYPE_IDEA_COUNT = 5
+TYPE_IDEA_TEXT = {
+    None: "normal quiz questions, each with a written question and a short answer",
+    "choice": "multiple choice, where every question lists 3 or 4 options to choose from",
+    "music": "song clips, where teams hear a short clip of a song, or of a film or series theme tune, and name it",
+    "ballpark": "closest wins, where teams guess a number and the closest team wins",
+    "still": "movie frames, where teams see a frame from a film and name the title",
+    "logo": "logos, where teams see a brand's logo with its name covered and name the brand",
+    "zoom": "zoomed photos, where teams see a close-up of a photo and name what it shows",
+    "figure": "silhouettes, where teams see a character or object as a black outline and name it",
+}
+
 # Category types the AI helper may suggest a few of without a wish
 SPECIAL_TYPES = ("still", "logo", "zoom", "figure")
 
@@ -2537,6 +2557,8 @@ class App:
     def ai_categories(self, req):
         exclude = [str(x) for x in req.get("exclude") or []]
         wish = str(req.get("wish") or "").strip()[:500]
+        if "type" in req:
+            return self.ai_type_categories(req, exclude, wish)
         if wish:
             # The host's instructions decide the kinds of category, songs and estimation included
             body = (
@@ -2713,6 +2735,30 @@ class App:
             return extract_json(run_ai(prompt, tier=tier, effort=effort, system=JSON_SYSTEM))
         except (ApiError, ValueError):
             return None
+
+    def ai_type_categories(self, req, exclude, wish):
+        """A few category ideas of one type, for that type's column."""
+        kind = req.get("type") or None
+        if kind not in (None, *IDEA_TYPES):
+            raise ApiError(400, "Choose a category type.")
+        count = max(1, min(10, int(req.get("count") or TYPE_IDEA_COUNT)))
+        body = (f"{describe_group(req)}\nSuggest {count} new quiz categories, all of one kind: {TYPE_IDEA_TEXT[kind]}. "
+                "Every one must be this kind of category, never another kind, and they must be varied and different from each other."
+                + (f" Follow the host's instructions too: {wish}" if wish else "")
+                + (f"\nDo not repeat these: {', '.join(exclude)}." if exclude else ""))
+        out = self._ask("categories", body, '{"categories": [' + str(count) + ' x {"name": "...", "example": {"q": "...", "a": "..."}}]}')
+        ideas, taken = [], {x.strip().lower() for x in exclude}
+        for c in out.get("categories") or []:
+            if not isinstance(c, dict) or not _text(c.get("name")) or c["name"].strip().lower() in taken or len(ideas) >= count:
+                continue
+            ex = c.get("example") if isinstance(c.get("example"), dict) else {}
+            ex = answer_only({"q": str(ex.get("q", "")), "a": str(ex.get("a", ""))}, kind)
+            ideas.append({"name": c["name"].strip(), **({"type": kind} if kind else {}), "example": {"q": ex["q"], "a": ex["a"]}})
+            taken.add(c["name"].strip().lower())
+        if not ideas:
+            raise ApiError(502, "The AI helper suggested no new categories. Please try again.")
+        # The type answered for, so the page knows the helper understood the request
+        return {"categories": ideas, "type": kind or ""}
 
     def jeopardy_categories(self, req):
         data = self.jeopardy()
