@@ -1,0 +1,13 @@
+#!/bin/sh
+# Raises the minor number of APP_VERSION in index.html with every commit on main; only that line changes,
+# in the staged copy and in the working copy, so no other unstaged edit is committed
+[ "$(git rev-parse --abbrev-ref HEAD)" = "main" ] || exit 0
+file=index.html
+staged=$(git show ":$file" 2>/dev/null) || exit 0
+current=$(printf '%s\n' "$staged" | sed -n "s/^const APP_VERSION = '\([0-9]*\.[0-9]*\)';$/\1/p")
+[ -n "$current" ] || exit 0
+next=$(echo "$current" | awk -F. '{ printf "%d.%d", $1, $2 + 1 }')
+mode=$(git ls-files -s "$file" | cut -d' ' -f1)
+blob=$(git show ":$file" | sed "s/^const APP_VERSION = '$current';$/const APP_VERSION = '$next';/" | git hash-object -w --stdin)
+git update-index --cacheinfo "$mode,$blob,$file"
+sed -i.bak "s/^const APP_VERSION = '[0-9.]*';$/const APP_VERSION = '$next';/" "$file" && rm -f "$file.bak"
