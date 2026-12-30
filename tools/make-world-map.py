@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds map/world.js for the Find on Map category from Natural Earth (public domain): the map, the countries and the cities.
 
-Usage: python3 tools/make-world-map.py [folder with the four .geojson files]
+Usage: python3 tools/make-world-map.py [folder with the three .geojson files]
 Without a folder the files are downloaded from the natural-earth-vector repo.
 """
 import json
@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 
 SOURCE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
-FILES = ("ne_110m_land", "ne_110m_admin_0_countries", "ne_50m_admin_0_countries", "ne_50m_populated_places")
+FILES = ("ne_50m_land", "ne_50m_admin_0_countries", "ne_50m_populated_places")
 OUT = Path(__file__).resolve().parent.parent / "map" / "world.js"
 
 # Equal Earth, an equal-area projection, finds the countries' centres
@@ -135,8 +135,8 @@ def main():
         if not (folder / f"{f}.geojson").exists():
             urllib.request.urlretrieve(SOURCE + f + ".geojson", folder / f"{f}.geojson")
     load = lambda f: json.loads((folder / f"{f}.geojson").read_text(encoding="utf-8"))["features"]
-    land = "".join(geom_path(f["geometry"]) for f in load("ne_110m_land"))
-    shapes = {f["properties"]["ADM0_A3"]: geom_path(f["geometry"]) for f in load("ne_110m_admin_0_countries")}
+    land = "".join(geom_path(f["geometry"]) for f in load("ne_50m_land"))
+    shapes = {f["properties"]["ADM0_A3"]: geom_path(f["geometry"]) for f in load("ne_50m_admin_0_countries")}
     countries = []
     for f in sorted(load("ne_50m_admin_0_countries"), key=lambda f: f["properties"]["NAME"]):
         p = f["properties"]

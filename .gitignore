@@ -17,3 +17,6 @@ __pycache__/
 
 # TMDB key for movie stills
 tmdb-key.txt
+
+# This computer's own sets, saved questions, teams and games
+my-data/

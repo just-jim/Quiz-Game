@@ -7,14 +7,14 @@ description: Make a new visual theme for the quiz (birthday, Halloween, New Year
 
 The game is `index.html`. It is shown on a 65" TV and read from about 2.5 m away, and the host controls it with a mouse.
 
-Each theme is its own file, `themes/<id>.js`, listed in `themes/index.js`. The page loads the theme named in `question-sets/settings.js` (`"theme": "<id>"`), or `christmas` when none is set, and falls back to its own plain look if the file can't be loaded. **Don't edit `index.html` to make a theme.** Write a new theme file instead.
+Each theme is its own file, `themes/<id>.js`, listed in `themes/index.js`. The page loads the theme named in `my-data/sets/settings.js` (`"theme": "<id>"`), or `christmas` when none is set, and falls back to its own plain look if the file can't be loaded. **Don't edit `index.html` to make a theme.** Write a new theme file instead.
 
 ## 1. Agree on the theme
 
 Ask one question at a time:
 
 1. Which theme they want: an occasion (birthday, Halloween, New Year's Eve, summer, a sports night…) or a clean, modern look.
-2. Whether the quiz name should change too. It is stored in `question-sets/settings.js` as `"name"`. The host changes it by double-clicking the name on the setup screen, and the rules PDF uses it. Don't put the name in the theme file.
+2. Whether the quiz name should change too. It is stored in `my-data/sets/settings.js` as `"name"`. The host changes it by double-clicking the name on the setup screen, and the rules PDF uses it. Don't put the name in the theme file.
 
 Then propose the look in a few lines: the palette with its background, squares, accent and power-up colours, the decorations, and the icons. Wait for a yes before writing. If the user leaves it to you, say what you picked.
 
@@ -51,7 +51,7 @@ Every field except `name` and `css` is optional; a missing one keeps the page's 
 | Field | What it changes |
 |---|---|
 | `css` → `:root` | `--bg1`/`--bg2` page background, `--cell1`/`--cell2` setup grid squares, `--gold` numbers and accents, `--ink` text, `--muted`, `--ok`, `--bad`, `--pu` power-up colour, `--panel` popups and the settings menu, `--panel-2` the editor side panel, `--veil` busy cover, `--veil-strong` power-up banner |
-| `css` → selectors | `.cell` board squares (a game has 3 to 8 columns, so style a column with `[data-col="0"]` to `[data-col="5"]`, which repeat after 6, never with `nth-child`), `.cat` category headers (keep the 5px `border-top`, change only its colour), `#overlay` question screen background, `@keyframes flash` time-up flash, `.top-space` gap above the board, `.setup { padding-top }` and `.settings { top }` to make room for a top decoration |
+| `css` → selectors | `.cell` board squares (a game has 3 to 8 columns, so style a column with `[data-col="0"]` to `[data-col="5"]`, which repeat after 6, never with `nth-child`), `.cat` category headers (keep the 5px `border-top`, change only its colour), `#overlay` question screen background, `@keyframes flash` time-up flash, `.top-space` gap above the board, `.setup { padding-top }` and `.settings { top }` to make room for a top decoration, and `html[data-phase="setup"]` for decorations shown on the main menu only (`themes/christmas.js` hangs its side light strings this way) |
 | `icons` | `title` before the quiz name (empty for none), `winner` and `tie` on the winner screen. Power-up icons are the same in every theme (gold coins with two cards for Second guess, 🐷 for Piggy-back and ×2 for Double points; 🎁 for power-ups in general), so a theme doesn't set them |
 | `confetti` | colours of the winner-screen confetti |
 | `sounds` | `tone(freq, start, dur, type, vol)` and `bell(freq, start, dur)` are the page's synth helpers |
@@ -61,6 +61,7 @@ Every field except `name` and `css` is optional; a missing one keeps the page's 
 
 - **Only write `themes/<id>.js`.** Don't change `index.html`, the questions, scoring, power-up rules, the timer or the quiz name.
 - **Draw decorations once in `decorate`** and redraw only from `resize`.
+- **A string with things hanging from it** (lights, flags) across the top can be grabbed and stretched with `window.QUIZ_ROPE` (`themes/lib/rope.js`). On the main menu, also hang two strings of the same items down the left and right edges with `window.QUIZ_ROPE_HANG`. Each one starts exactly where the top string crosses the screen's edge, so the three look like one string, and is shown only under `html[data-phase="setup"]`. `themes/christmas.js` (lights) and `themes/cozy-green.js` (flags) do this.
 - **If there is a top decoration**, give it room with `.top-space`, `.setup { padding-top }` and `.settings { top }` as `themes/christmas.js` does. Without one, leave them alone.
 - **Keep the text sizes.** They are tuned for the TV with `clamp()`. Don't override `font-size`.
 - **Write sizes in `px` in `css`.** The page multiplies every `px` value in the theme's `css` by `var(--k)`, which grows on screens larger than 1920 × 1080 (2 on a 4K screen). Pixel sizes that `decorate` writes into inline styles aren't rewritten, so write them as `calc(<n>px * var(--k))`, as `themes/christmas.js` does for its snowflakes and bulbs. That includes custom properties that hold a length, such as `--r:calc(120px * var(--k))`. Measured sizes like `clientWidth` already include the scale, so multiply a fixed pixel spacing by `--k` (read with `getComputedStyle`) before dividing by it, as `themes/christmas.js` does for the bulb spacing.
@@ -71,7 +72,7 @@ Every field except `name` and `css` is optional; a missing one keeps the page's 
 - **Sounds:** use only public-domain melodies or simple original motifs.
 - **No network:** no web fonts, images or scripts from the internet. Use CSS, SVG and emoji.
 
-Then add the theme to `themes/index.js` (`[{ "id": "<id>", "name": "…" }]`, sorted by name). To use it, set `"theme": "<id>"` in `question-sets/settings.js`, keeping the other keys. The host can also switch from ☰ → 🎨 Themes….
+Then add the theme to `themes/index.js` (`[{ "id": "<id>", "name": "…" }]`, sorted by name). To use it, set `"theme": "<id>"` in `my-data/sets/settings.js`, keeping the other keys. The host can also switch from ☰ → 🎨 Themes….
 
 ## 4. Verify
 

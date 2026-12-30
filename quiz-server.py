@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local helper for the quiz.
 
-Serves the game on http://127.0.0.1:8765, stores question sets in question-sets/,
+Serves the game on http://127.0.0.1:8765, stores question sets in my-data/sets/ (the repo's question-sets/ holds the defaults),
 and runs an AI tool (Claude, ChatGPT, Copilot or Gemini) for the question editor and the theme changer.
 Start it with start-quiz.command or `python3 quiz-server.py`.
 """
@@ -45,6 +45,10 @@ CLIP_TYPES = ("music", "theme")
 PICTURE_TYPES = ("logo", "zoom", "still", "figure")
 # Category types whose questions are only the answer, with no question text
 ANSWER_TYPES = (*CLIP_TYPES, *PICTURE_TYPES, "map")
+# Categories whose questions may carry a picture file; a map question's photo is optional
+# Text categories whose questions may carry an optional picture
+TEXT_TYPES = (None, "choice", "ballpark")
+MEDIA_TYPES = (*PICTURE_TYPES, "map", *TEXT_TYPES)
 # Picture types saved as PNG
 PNG_TYPES = ("logo", "figure")
 TYPES = (None, "music", "theme", "ballpark", "choice", *PICTURE_TYPES, "map")
@@ -153,7 +157,7 @@ def clean_category(cat, tolerant=False):
         out["type"] = cat["type"]
     if cat.get("type") in CLIP_TYPES and isinstance(cat.get("clips"), str) and re.fullmatch(r"[a-z0-9-]+", cat["clips"]):
         out["clips"] = cat["clips"]
-    if cat.get("type") in PICTURE_TYPES and isinstance(cat.get("media"), str) and re.fullmatch(r"[a-z0-9-]+", cat["media"]):
+    if cat.get("type") in MEDIA_TYPES and isinstance(cat.get("media"), str) and re.fullmatch(r"[a-z0-9-]+", cat["media"]):
         out["media"] = cat["media"]
     if isinstance(cat.get("jeopardy"), str) and cat["jeopardy"].strip():
         out["jeopardy"] = cat["jeopardy"].strip()
@@ -310,6 +314,9 @@ def clean_clip(clip, kind=None):
     for field in ("file", "was"):
         if isinstance(clip.get(field), str) and re.fullmatch(r"[0-9]+\.(wav|mp3|m4a)", clip[field]):
             out[field] = clip[field]
+    # Played backwards in the game
+    if clip.get("rev") is True and out:
+        out["rev"] = True
     return out or None
 
 
@@ -348,7 +355,7 @@ def clean_img(img):
         return None
     out = {}
     url = img.get("url")
-    if isinstance(url, str) and (UPLOAD_URL.fullmatch(url) or DATA_URL.fullmatch(url)
+    if isinstance(url, str) and (UPLOAD_URL.fullmatch(url) or DATA_URL.fullmatch(url) or SAVED_URL.fullmatch(url)
                                  or (urlparse(url).scheme in ("http", "https") and urlparse(url).hostname)):
         out["url"] = url
     for field in ("file", "was"):
@@ -477,7 +484,7 @@ def clean_pin(p):
 
 def pin_shape(kind):
     """The pin field of a question's JSON shape, for map questions only."""
-    return '"pin": {"lat": number, "lon": number}, ' if kind == "map" else ""
+    return '"pin": {"lat": number, "lon": number}, "photo": true (only when a photo of the place helps), ' if kind == "map" else ""
 
 
 def clean_question(q, kind=None):
@@ -496,13 +503,16 @@ def clean_question(q, kind=None):
     clip = clean_clip(q.get("clip"), kind) if kind in CLIP_TYPES else None
     if clip:
         out["clip"] = clip
-    img = clean_img(q.get("img")) if kind in PICTURE_TYPES else None
+    img = clean_img(q.get("img")) if kind in MEDIA_TYPES else None
     if img:
         out["img"] = img
-    if kind in PICTURE_TYPES:
+    if kind in MEDIA_TYPES:
         out.update(clean_found(q))
     if kind == "map" and clean_pin(q.get("pin")):
         out["pin"] = clean_pin(q["pin"])
+    # The saved question it came from
+    if isinstance(q.get("bank"), str) and SAVED_ID.fullmatch(q["bank"]):
+        out["bank"] = q["bank"]
     return out
 
 
@@ -540,7 +550,7 @@ def file_kind(cat):
     """Where a song or picture category keeps its files: (folder field, item field, owner key), or None."""
     if cat.get("type") in CLIP_TYPES:
         return "clips", "clip", song_key
-    if cat.get("type") in PICTURE_TYPES:
+    if cat.get("type") in MEDIA_TYPES:
         return "media", "img", lambda q, kind=None: picture_key(q)
     return None
 
@@ -578,7 +588,7 @@ def clip_owners(data):
 
 def media_owners(data):
     """Which question each saved picture file belongs to, as {(category folder, file): answer}; None for a new set."""
-    return file_owners(data, PICTURE_TYPES)
+    return file_owners(data, MEDIA_TYPES)
 
 
 def used_files(data):
@@ -660,7 +670,7 @@ class Store:
                 else:
                     if any(c.get("type") in CLIP_TYPES for c in data["categories"]):
                         entry["songs"] = True
-                    if any(c.get("type") in PICTURE_TYPES for c in data["categories"]):
+                    if any(c.get("type") in PICTURE_TYPES or any(q.get("img") for q in c["qs"]) for c in data["categories"]):
                         entry["pictures"] = True
                     entry["types"] = set_types(data["categories"])
                 sets.append(entry)
@@ -1128,6 +1138,8 @@ def too_small(raw):
 
 # A picture from this computer, kept in question-sets/uploads/ by its contents
 UPLOAD_URL = re.compile(r"upload:([0-9a-f]{16})")
+# A saved question's picture kept in saved-questions/media/
+SAVED_URL = re.compile(r"saved:([a-z0-9-]+\.(?:jpg|png))")
 # A picture kept in a browser set
 DATA_URL = re.compile(r"data:image/(?:jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})")
 
@@ -1170,11 +1182,18 @@ def served_as_is(url):
     """Whether a picture link is served without downloading or saving anything."""
     if not isinstance(url, str):
         return False
-    return bool(UPLOAD_URL.fullmatch(url)) or (urlparse(url).scheme in ("http", "https") and cache_hit(url) is not None)
+    return bool(UPLOAD_URL.fullmatch(url) or SAVED_URL.fullmatch(url)) or (urlparse(url).scheme in ("http", "https") and cache_hit(url) is not None)
 
 
-def cached_image(url, uploads=None):
-    """Downloads a picture once and returns its cached file; an upload: or data:image link gives its file in uploads."""
+def cached_image(url, uploads=None, root=None):
+    """Downloads a picture once and returns its cached file; an upload: or data:image link gives its file in uploads,
+    a saved: link the file in saved-questions/media/."""
+    saved = SAVED_URL.fullmatch(url) if isinstance(url, str) else None
+    if saved:
+        found = Path(root or ROOT) / "saved-questions" / "media" / saved.group(1)
+        if not found.is_file():
+            raise ApiError(502, "That image couldn't be loaded.")
+        return found
     if isinstance(url, str) and DATA_URL.fullmatch(url) and uploads:
         url = store_upload(decode_picture(url), uploads)
     upload = UPLOAD_URL.fullmatch(url) if isinstance(url, str) else None
@@ -1647,7 +1666,7 @@ def photo_links(subject, kind):
 DDG_URL = "https://duckduckgo.com/"
 # New DuckDuckGo results checked per search, and the shortest side kept for zoom photos
 DDG_KEEP, DDG_MIN_SIDE = 20, 400
-DDG_TERMS = {"logo": "{a} logo png", "zoom": "{a} macro close up photo", "figure": "{a} png transparent background",
+DDG_TERMS = {"photo": "{a}", "logo": "{a} logo png", "zoom": "{a} macro close up photo", "figure": "{a} png transparent background",
              "still": "{a} movie still iconic scene"}
 # Load-more presses that still use the search words above; later ones search the answer alone
 CLEVER_TRIES = 3
@@ -1924,7 +1943,7 @@ def run_ai(prompt, need=(), timeout=300, cwd=ROOT, dirs=(), images=(), tier=None
 TIERS = {
     "categories": ("mid", "low"), "suggestions": ("strong", "low"), "alternatives": ("strong", "low"),
     "questions": ("strong", "low"), "surprise": ("strong", "low"),
-    "jeopardy_categories": ("small", "low"), "jeopardy_questions": ("small", "low"),
+    "jeopardy_categories": ("small", "low"), "jeopardy_questions": ("small", "low"), "tags": ("small", "low"),
 }
 # The short system prompt for requests that only need a JSON answer
 JSON_SYSTEM = "You write content for a party quiz game. Answer with the JSON you are asked for and nothing else."
@@ -2038,7 +2057,9 @@ TYPE_NOTES = {
         "borders, so the closest pin wins. Give countries everyone has heard of, or famous historic events that happened in one clear place "
         "(a battle, a disaster, a discovery, a first). Easy and large at 200, harder to place at 1000, never a place that can't be pinned. "
         "Give the country or the event as the answer, a short where-and-when as the extra details (for example \"Berlin, Germany, 1989\"), "
-        "\"pin\" as the latitude and longitude of the country's centre or of the event's place, and no question text."),
+        "\"pin\" as the latitude and longitude of the country's centre or of the event's place, and no question text. "
+        "Add \"photo\": true when a photo of the place would help the teams, as for a city, a building, a landmark or a natural wonder, "
+        "never for a country or an event."),
 }
 # Surprise me has no host to cover the brand's name, so its logos must not show it
 SURPRISE_NOTES = {
@@ -2158,8 +2179,22 @@ TMDB_KEY_FILE = ROOT / "tmdb-key.txt"
 # Files in the project folder the helper never serves
 PRIVATE_FILES = ("tmdb-key.txt",)
 # Files and folders the page loads, the only ones served
-SERVED_FILES = ("index.html", "save_file.js", "jeopardy_real_questions.json")
-SERVED_FOLDERS = ("themes", "question-sets", "sounds", "map")
+SERVED_FILES = ("index.html", "save_file.js", "jeopardy_real_questions.json", "CHANGELOG.md")
+SERVED_FOLDERS = ("themes", "question-sets", "sounds", "map", "saved-questions", "default-data")
+# This computer's own data, kept out of git; the repo's question-sets, saved-questions and default-data are the defaults
+PRIVATE = "my-data"
+
+
+def private_path(url_path):
+    """Where the page's question-sets/ and save_file.js addresses are kept on this computer, or None for other paths."""
+    path = unquote(urlparse(url_path).path)
+    if ".." in path.split("/"):
+        return None
+    if path == "/save_file.js":
+        return f"{PRIVATE}/save.js"
+    if path.startswith("/question-sets/"):
+        return f"{PRIVATE}/sets/{path[len('/question-sets/'):]}"
+    return None
 # Host names the page reaches the helper by
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]")
 # The real Jeopardy categories and questions
@@ -2179,12 +2214,179 @@ def jeopardy_match(name, data):
 class App:
     def __init__(self, root=ROOT):
         self.root = Path(root)
-        self.store = Store(self.root / "question-sets")
+        self.private = self.root / PRIVATE
+        self.store = Store(self.private / "sets")
+        self.defaults_dir = self.root / "question-sets"
+        self.save_path = self.private / "save.js"
+        self.bank_path = self.private / "saved-questions.js"
         # Pictures chosen on this computer, kept with the sets so drafts keep them
         self.uploads = self.store.root / "uploads"
+        self.seed()
         self.page = self.root / "index.html"
         self.themes = self.root / "themes"
         self._jeopardy = (None, {})
+
+    # Private data: the first run copies the default sets and saved questions
+
+    def seed(self):
+        """Copies the default sets, settings and saved questions into my-data the first time; never again after that."""
+        mark = self.private / ".seeded"
+        if mark.exists():
+            return {}
+        copied = 0
+        if self.defaults_dir.is_dir():
+            for d in sorted(self.defaults_dir.iterdir()):
+                if d.is_dir() and (d / SET_FILE).is_file() and self.store._path(d.name) and not (self.store.root / d.name).exists():
+                    shutil.copytree(d, self.store.root / d.name)
+                    copied += 1
+            if (self.defaults_dir / "settings.js").is_file() and not self.store.settings_file.exists():
+                shutil.copy2(self.defaults_dir / "settings.js", self.store.settings_file)
+        bank = self.root / "saved-questions" / "questions.js"
+        if bank.is_file() and not self.bank_path.exists():
+            shutil.copy2(bank, self.bank_path)
+        self.store.write_index()
+        mark.write_text("The default data was copied here once.\n", encoding="utf-8")
+        return {"sets": copied}
+
+    def saved(self):
+        """The saved questions kept on this computer."""
+        return {"questions": [q for q in map(clean_saved, read_saved(self.bank_path)) if q]}
+
+    def write_saved(self, questions):
+        """Keeps the saved questions, dropping invalid ones and repeated ids."""
+        if not isinstance(questions, list):
+            raise ApiError(400, "The saved questions are not valid.")
+        out, ids = [], set()
+        for q in map(clean_saved, questions):
+            if q and q["id"] not in ids:
+                out.append(q)
+                ids.add(q["id"])
+        write_atomic(self.bank_path, saved_file_text(out))
+        return {"ok": True, "questions": out}
+
+    # Default data: the repo's sets, saved questions, teams, players and games
+
+    def default_store(self):
+        return Store(self.defaults_dir) if self.defaults_dir.is_dir() else None
+
+    def default_save(self):
+        return read_save_file(self.root / "default-data" / "save.js")
+
+    def read_save(self):
+        return read_save_file(self.save_path)
+
+    def defaults_info(self):
+        """What the default data holds, and which of this computer's sets the defaults have too."""
+        default = self.default_store()
+        sets = [{"id": s["id"], "name": s["name"]} for s in (default.list_sets() if default else []) if not s.get("draft")]
+        mine = [s for s in self.store.list_sets() if not s.get("draft")]
+        mine_ids, default_ids = {s["id"] for s in mine}, {s["id"] for s in sets}
+        save = self.default_save()
+        same = lambda sid: sid in mine_ids and self.store.read_set(sid) == default.read_set(sid)
+        return {"sets": [{**s, "mine": s["id"] in mine_ids, "same": same(s["id"])} for s in sets],
+                "saved": len(read_saved(self.root / "saved-questions" / "questions.js")),
+                **{k: len(save[k]) for k in ("teams", "players", "games")},
+                "mine": {"sets": [{"id": s["id"], "name": s["name"], "inDefaults": s["id"] in default_ids} for s in mine],
+                         "saved": len([q for q in self.saved()["questions"] if not q.get("review")]),
+                         **{k: len(self.read_save()[k]) for k in ("teams", "players", "games")}}}
+
+    def _set_ids(self, req, source):
+        ids = req.get("ids")
+        if not isinstance(ids, list) or not ids:
+            raise ApiError(400, "Choose at least one question set.")
+        for sid in ids:
+            if not source or not isinstance(sid, str) or not source._path(sid) or not source.get_set(sid):
+                raise ApiError(400, "That question set wasn't found.")
+        return list(dict.fromkeys(ids))
+
+    def restore(self, req):
+        """Copies default sets over this computer's own, or adds the default saved questions or people that are missing."""
+        part = req.get("part")
+        if part == "sets":
+            default = self.default_store()
+            ids = self._set_ids(req, default)
+            for sid in ids:
+                shutil.rmtree(self.store.root / sid, ignore_errors=True)
+                shutil.copytree(default.root / sid, self.store.root / sid)
+            self.store.write_index()
+            return {"done": f"{len(ids)} {'set' if len(ids) == 1 else 'sets'} restored."}
+        if part == "saved":
+            mine = self.saved()["questions"]
+            have = {q["id"] for q in mine}
+            extra = [q for q in map(clean_saved, read_saved(self.root / "saved-questions" / "questions.js")) if q and q["id"] not in have]
+            self.write_saved(mine + extra)
+            return {"done": f"{len(extra)} saved {'question' if len(extra) == 1 else 'questions'} added."}
+        if part == "people":
+            mine, theirs = self.read_save(), self.default_save()
+            added = {}
+            for k in ("players", "teams", "games"):
+                have = {x.get("id") for x in mine[k]}
+                new = [x for x in theirs[k] if x.get("id") not in have]
+                mine[k] = mine[k] + new
+                added[k] = len(new)
+            mine["updated"] = datetime.now().isoformat(timespec="seconds")
+            self.write_save(mine)
+            n = lambda c, one, many: f"{c} {one if c == 1 else many}"
+            return {"done": f"Added {n(added['teams'], 'team', 'teams')}, {n(added['players'], 'player', 'players')} and {n(added['games'], 'game', 'games')}."}
+        raise ApiError(400, "Unknown part of the default data.")
+
+    def store_defaults(self, req):
+        """Writes this computer's sets, saved questions or people into the repo's default data."""
+        part = req.get("part")
+        if part == "sets":
+            ids = self._set_ids(req, self.store)
+            self.defaults_dir.mkdir(parents=True, exist_ok=True)
+            for sid in ids:
+                shutil.rmtree(self.defaults_dir / sid, ignore_errors=True)
+                shutil.copytree(self.store.root / sid, self.defaults_dir / sid)
+            Store(self.defaults_dir).write_index()
+            return {"done": f"{len(ids)} {'set' if len(ids) == 1 else 'sets'} stored in the default data."}
+        if part == "saved":
+            media = self.root / "saved-questions" / "media"
+            out, lost = [], 0
+            for q in self.saved()["questions"]:
+                if q.get("review"):
+                    continue
+                url = (q.get("img") or {}).get("url")
+                if isinstance(url, str) and (UPLOAD_URL.fullmatch(url) or DATA_URL.fullmatch(url)):
+                    try:
+                        src = cached_image(url, self.uploads, self.root)
+                        media.mkdir(parents=True, exist_ok=True)
+                        name = f"{q['id']}{'.png' if src.suffix == '.png' else '.jpg'}"
+                        shutil.copy2(src, media / name)
+                        q = {**q, "img": {**q["img"], "url": f"saved:{name}"}}
+                    except ApiError:
+                        q = {k: v for k, v in q.items() if k != "img"}
+                        lost += 1
+                out.append(q)
+            write_atomic(self.root / "saved-questions" / "questions.js", saved_file_text(out))
+            note = f" {lost} {'picture' if lost == 1 else 'pictures'} couldn't be kept." if lost else ""
+            return {"done": f"{len(out)} saved {'question' if len(out) == 1 else 'questions'} stored in the default data.{note}"}
+        if part == "people":
+            # Just_Jim's teams, players and games, as one user's lists
+            whole = read_save_file(self.save_path)
+            mine = (whole.get("data") or {}).get(REPO_USER) if isinstance(whole.get("data"), dict) else whole
+            if not isinstance(mine, dict):
+                raise ApiError(400, "Just_Jim has no teams or games on this computer yet.")
+            save = {"version": 1, **{k: [x for x in mine.get(k) or [] if isinstance(x, dict)] for k in ("players", "teams", "games")}}
+            body = json.dumps(save, indent=2, ensure_ascii=False)
+            write_atomic(self.root / "default-data" / "save.js", f"window.QUIZ_SAVE = {body};\n")
+            return {"done": f"{len(save['teams'])} teams, {len(save['players'])} players and {len(save['games'])} games stored in the default data."}
+        raise ApiError(400, "Unknown part of the default data.")
+
+    def ai_tags(self, req):
+        """A few short tags for a saved question, for finding it later."""
+        q = req.get("question") if isinstance(req.get("question"), dict) else {}
+        known = clean_tags(req.get("tags"), 60)
+        kind = SURPRISE_LABELS.get(q.get("type") or None, "questions")
+        body = (f"Give 3 to 5 short tags (one or two words, lowercase) for this saved party quiz question, so the host can "
+                f"find it later by topic, era, place or theme. Category type: {kind}.\n"
+                f"Question: {str(q.get('q') or '')[:300]}\nAnswer: {str(q.get('a') or '')[:200]}\nDetails: {str(q.get('h') or '')[:200]}"
+                + (f"\nPrefer these existing tags where they fit: {', '.join(known)}" if known else ""))
+        tags = clean_tags((self._ask("tags", body, '{"tags": ["...", "..."]}') or {}).get("tags"), 5)
+        if not tags:
+            raise ApiError(502, "The AI helper gave no tags. Please try again.")
+        return {"tags": tags}
 
     # Status and sets
 
@@ -2306,7 +2508,8 @@ class App:
             year = year.group() if year else ""
         hint = " ".join(str(req.get("h") or "").split())[:80]
         context = (f" ({year})" if year else "") if kind == "still" else (f" ({hint})" if hint else "")
-        if kind not in PICTURE_TYPES or not title:
+        # A text question's optional picture is a "photo" of its answer
+        if kind not in (*PICTURE_TYPES, "photo") or not title:
             raise ApiError(400, "Say what kind of image and what it shows.")
         skip = {u for u in req.get("skip") or [] if isinstance(u, str)}
         seen = [u for u in req["seen"] if isinstance(u, str)][:100] if isinstance(req.get("seen"), list) else []
@@ -2326,7 +2529,7 @@ class App:
             images = look(ddg_images(title, kind, period, plain)[:len(seen) + len(skip) + DDG_KEEP])
             if not images[0]:
                 images = look(logo_links(title, hint) if kind == "logo" else photo_links(title, kind))
-            if not images[0]:
+            if not images[0] and kind != "photo":
                 # Without an AI helper the search ends with what was found
                 try:
                     images = look(self.web_images(kind, title, context + (f" from the {period}" if period else ""), seen))
@@ -2471,7 +2674,7 @@ class App:
             name, n = f"{cat['name'].strip()} ({n})", n + 1
         cat["name"] = name
         # The category's clips or pictures go to a folder name the target doesn't use yet
-        field = "clips" if cat.get("type") in CLIP_TYPES else "media" if cat.get("type") in PICTURE_TYPES else None
+        field = "clips" if cat.get("type") in CLIP_TYPES else "media" if cat.get("type") in MEDIA_TYPES else None
         old, copied = cat.get(field) if field else None, None
         if old and re.fullmatch(r"[a-z0-9-]+", old) and (self.store.root / from_sid / old).is_dir():
             used = {c.get(f) for c in target["categories"] for f in ("clips", "media")}
@@ -2555,14 +2758,14 @@ class App:
         def download(cat, r, q, img, sub):
             if not img.get("url"):
                 return None
-            target = sub / f"{VALUES[r]}{'.png' if cat['type'] in PNG_TYPES else '.jpg'}"
+            target = sub / f"{VALUES[r]}{'.png' if cat.get('type') in PNG_TYPES else '.jpg'}"
             target.parent.mkdir(parents=True, exist_ok=True)
             # A picture kept in a browser set is kept as an upload
             if DATA_URL.fullmatch(img["url"]):
                 img["url"] = store_upload(decode_picture(img["url"]), self.uploads)
-            save_picture(cached_image(img["url"], self.uploads), target, cat["type"])
+            save_picture(cached_image(img["url"], self.uploads, self.root), target, cat.get("type"))
             return {**img, "file": target.name}
-        return self._save_files(sid, PICTURE_TYPES, owners, download, (OSError,))
+        return self._save_files(sid, MEDIA_TYPES, owners, download, (OSError,))
 
     def _save_files(self, sid, types, owners, make, errors):
         """Makes the files of a set's song or picture categories with make, reusing the unchanged ones; the questions that got none."""
@@ -2604,7 +2807,7 @@ class App:
                     except (ApiError, *errors):
                         missing.append(q["a"])
                     # A logo or zoomed photo whose new picture failed doesn't fall back to the old one
-                    if cat["type"] not in NO_FALLBACK_TYPES:
+                    if cat.get("type") not in NO_FALLBACK_TYPES:
                         saved = was.get((k, r))
                 if saved:
                     suffix, raw = saved
@@ -2819,13 +3022,30 @@ class App:
         )
         shape = '{"options": [' + str(count) + ' x {"points": 200 | 400 | 600 | 800 | 1000, "q": "...", "a": "...", "h": "optional", ' + pin_shape(kind) + '"closest": true (optional)}]}'
         out = self._ask("suggestions", body, shape, quality=ALT_QUALITY, web=bool(inspire))
-        options = []
+        options, photos = [], []
         for o in out.get("options") or []:
             if isinstance(o, dict) and _text(o.get("a")) and (kind in ANSWER_TYPES or _text(o.get("q"))):
                 q = clean_question(answer_only(o, kind), kind)
                 q["points"] = points or (o.get("points") if o.get("points") in VALUES else VALUES[len(options) % len(VALUES)])
                 options.append(q)
+                if kind == "map" and o.get("photo") is True:
+                    photos.append(q)
+        if photos:
+            self._idea_photos(photos)
         return options
+
+    def _idea_photos(self, ideas):
+        """Finds photos for map ideas of places worth seeing, the first one chosen; an idea whose search fails keeps none."""
+        def find(q):
+            try:
+                return q, (self.find_images({"type": "photo", "a": q["a"]}) or {}).get("images") or []
+            except (ApiError, OSError, ValueError):
+                return q, []
+        with ThreadPoolExecutor(max_workers=min(4, len(ideas))) as pool:
+            for q, found in pool.map(find, ideas):
+                links = [u for u in found if isinstance(u, str)][:MAX_FOUND]
+                if links:
+                    q["img"], q["imgs"] = {"url": links[0]}, links
 
     def ai_suggestions(self, req):
         """Questions for one category for the host to pick from: exactly count at the given points, or at every
@@ -3159,12 +3379,12 @@ class App:
     def played_sets(self):
         """Ids of the sets that finished games in the history were played with."""
         try:
-            text = (self.root / "save_file.js").read_text(encoding="utf-8")
+            text = self.save_path.read_text(encoding="utf-8")
             data = json.loads(text[text.index("= ") + 2: text.rindex("}") + 1])
         except (OSError, ValueError):
             return set()
-        games = data.get("games") if isinstance(data, dict) else None
-        return {g["set"]["id"] for g in games or [] if isinstance(g, dict) and isinstance(g.get("set"), dict) and g["set"].get("id")}
+        games = [g for part in save_parts(data) for g in part.get("games") or []]
+        return {g["set"]["id"] for g in games if isinstance(g, dict) and isinstance(g.get("set"), dict) and g["set"].get("id")}
 
     def upload_keys(self, sid):
         """The pictures from this computer a set file links to, finished, draft or kept for the history."""
@@ -3179,6 +3399,11 @@ class App:
         if not self.uploads.is_dir():
             return
         used = set().union(*(self.upload_keys(sid) for sid in self.store.ids()))
+        # Saved questions keep their pictures too
+        try:
+            used |= set(UPLOAD_URL.findall(self.bank_path.read_text(encoding="utf-8")))
+        except OSError:
+            pass
         for f in self.uploads.iterdir():
             found = re.fullmatch(r"([0-9a-f]{16})\.[a-z]+", f.name)
             if found and f.is_file() and found.group(1) not in used and (keys is None or found.group(1) in keys):
@@ -3211,15 +3436,107 @@ class App:
         return {"deleted": deleted, "kept": kept}
 
     def write_save(self, data):
-        if not isinstance(data, dict) or not all(isinstance(data.get(k), list) for k in ("players", "teams", "games")):
+        # One user's lists, or every user's: { version 2, users, current, data: { id: lists } }
+        parts = save_parts(data) if isinstance(data, dict) and (data.get("version") == 2 or "data" in data) else [data]
+        if not isinstance(data, dict) or not parts or not all(isinstance(p, dict) and all(isinstance(p.get(k), list) for k in ("players", "teams", "games")) for p in parts):
             raise ApiError(400, "The save data is not valid.")
         body = json.dumps(data, indent=2, ensure_ascii=False)
-        (self.root / "save_file.js").write_text(f"window.QUIZ_SAVE = {body};\n", encoding="utf-8")
+        self.save_path.parent.mkdir(parents=True, exist_ok=True)
+        self.save_path.write_text(f"window.QUIZ_SAVE = {body};\n", encoding="utf-8")
         return {"ok": True}
+
+
+SAVED_ID = re.compile(r"s-[a-z0-9]{6,20}")
+# Most tags a saved question keeps, and their longest length
+MAX_TAGS, TAG_LEN = 8, 24
+
+
+def clean_tags(tags, most=MAX_TAGS):
+    out = []
+    for t in tags if isinstance(tags, list) else []:
+        t = re.sub(r"\s+", " ", t).strip().lower() if isinstance(t, str) else ""
+        if t and len(t) <= TAG_LEN and t not in out:
+            out.append(t)
+    return out[:most]
+
+
+def clean_saved(q):
+    """A saved question: its id, category type, the question's own fields, tags, when it was added and whether it waits for review."""
+    if not isinstance(q, dict) or not isinstance(q.get("id"), str) or not SAVED_ID.fullmatch(q["id"]):
+        return None
+    kind = q.get("type") or None
+    if kind not in TYPES or not _text(q.get("a")) or (kind not in ANSWER_TYPES and not _text(q.get("q"))):
+        return None
+    out = {"id": q["id"], "type": kind or "", **clean_question(q, kind)}
+    # A set's own file names don't travel with a saved question
+    if out.get("img"):
+        out["img"] = {k: v for k, v in out["img"].items() if k not in ("file", "was")}
+        if not out["img"].get("url"):
+            del out["img"]
+    if q.get("points") in VALUES:
+        out["points"] = q["points"]
+    out["tags"] = clean_tags(q.get("tags"))
+    if isinstance(q.get("added"), str) and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?", q["added"]):
+        out["added"] = q["added"]
+    if q.get("review") is True:
+        out["review"] = True
+    return out
+
+
+def saved_file_text(questions):
+    return f"window.QUIZ_SAVED = {json.dumps(questions, indent=2, ensure_ascii=False)};\n"
+
+
+def write_atomic(path, text):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    work = path.with_name(f".{path.name}.part")
+    work.write_text(text, encoding="utf-8")
+    os.replace(work, path)
+
+
+# The user whose teams and games come with the quiz
+REPO_USER = "just_jim"
+
+
+def save_parts(data):
+    """Each user's lists in a save: the users' data, or the save itself in the older one-user form."""
+    if not isinstance(data, dict):
+        return []
+    if isinstance(data.get("data"), dict):
+        return list(data["data"].values())
+    if data.get("version") == 2:
+        return []
+    return [data]
+
+
+def read_save_file(path):
+    """Teams, players and games from a window.QUIZ_SAVE file, with empty lists when it is missing or broken."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+        data = json.loads(text[text.index("= ") + 2: text.rindex("}") + 1])
+    except (OSError, ValueError):
+        data = {}
+    data = data if isinstance(data, dict) else {}
+    return {**data, **{k: [x for x in data.get(k) or [] if isinstance(x, dict)] if isinstance(data.get(k), list) else [] for k in ("players", "teams", "games")}}
+
+
+def read_saved(path):
+    """Saved questions from a window.QUIZ_SAVED file; empty when it is missing or broken."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+        data = json.loads(text[text.index("= ") + 2: text.rindex("]") + 1])
+    except (OSError, ValueError):
+        return []
+    return [q for q in data if isinstance(q, dict)] if isinstance(data, list) else []
 
 
 class Handler(SimpleHTTPRequestHandler):
     app = None
+
+    def translate_path(self, path):
+        mapped = private_path(path)
+        return super().translate_path("/" + mapped if mapped else path)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(self.app.root), **kwargs)
@@ -3251,6 +3568,8 @@ class Handler(SimpleHTTPRequestHandler):
             return False
         if len(parts) == 1:
             return parts[0] in SERVED_FILES
+        if parts[0] == PRIVATE:
+            return (parts[1:] == ("save.js",) or parts[1] == "sets") and path.is_file()
         return parts[0] in SERVED_FOLDERS and path.is_file()
 
     def send_head(self):
@@ -3313,7 +3632,17 @@ class Handler(SimpleHTTPRequestHandler):
             # Downloading a new link or keeping a data: picture needs the page
             if not self._from_page() and not served_as_is(url):
                 raise ApiError(403, "missing X-Quiz header")
-            return cached_image(url, app.uploads)
+            return cached_image(url, app.uploads, app.root)
+        if route == ("GET", "defaults"):
+            return app.defaults_info()
+        if method == "POST" and parts == ["defaults", "restore"]:
+            return app.restore(self._body())
+        if method == "POST" and parts == ["defaults", "store"]:
+            return app.store_defaults(self._body())
+        if route == ("GET", "saved"):
+            return app.saved()
+        if route == ("PUT", "saved"):
+            return app.write_saved(self._body().get("questions"))
         if route == ("PUT", "tmdb-key"):
             return app.set_tmdb_key(self._body().get("key"))
         if parts[:1] == ["sets"]:
@@ -3340,7 +3669,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return app.delete_set(parts[1])
         if method == "POST" and parts[:1] == ["ai"] and len(parts) == 2:
             step = {"categories": app.ai_categories, "questions": app.ai_questions,
-                    "alternatives": app.ai_alternatives, "suggestions": app.ai_suggestions, "surprise": app.ai_surprise}.get(parts[1])
+                    "alternatives": app.ai_alternatives, "suggestions": app.ai_suggestions, "surprise": app.ai_surprise, "tags": app.ai_tags}.get(parts[1])
             if step:
                 return step(self._body())
         if method == "POST" and parts == ["jeopardy", "categories"]:

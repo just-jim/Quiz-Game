@@ -406,7 +406,7 @@ class ClipTests(unittest.TestCase):
         sid = self.app.save_set(sample_set("Party"))["id"]
         cat = self.app.store.get_set(sid)["categories"][0]
         self.assertEqual(cat["clips"], "name-that-tune")
-        files = sorted(p.name for p in (self.dir / "question-sets" / sid / "name-that-tune").iterdir())
+        files = sorted(p.name for p in (self.dir / "my-data" / "sets" / sid / "name-that-tune").iterdir())
         self.assertEqual(files, ["1000.wav", "200.wav", "400.wav", "600.wav", "800.wav"])
         self.assertTrue(all(q["clip"]["file"] and q["clip"]["url"] for q in cat["qs"]))
 
@@ -432,24 +432,24 @@ class ClipTests(unittest.TestCase):
         data = self.app.store.get_set(sid)
         data["categories"][0] = {"name": "Plain", "qs": [{"q": f"P{i}?", "a": "a"} for i in range(5)]}
         self.app.save_set(data, sid)
-        self.assertEqual([p.name for p in (self.dir / "question-sets" / sid).iterdir()], ["set.js"])
+        self.assertEqual([p.name for p in (self.dir / "my-data" / "sets" / sid).iterdir()], ["set.js"])
 
     def test_deleting_a_set_removes_its_clips(self):
         self.app.save_set(sample_set("Keep"))
         sid = self.app.save_set(sample_set("Bye"))["id"]
         self.app.store.delete(sid)
-        self.assertFalse((self.dir / "question-sets" / sid).exists())
+        self.assertFalse((self.dir / "my-data" / "sets" / sid).exists())
 
     def test_a_set_in_the_game_history_is_only_marked_deleted(self):
         self.app.save_set(sample_set("Keep"))
         sid = self.app.save_set(sample_set("Played"))["id"]
         self.app.write_save({"players": [], "teams": [], "games": [{"id": "g1", "set": {"id": sid, "name": "Played"}, "teams": []}]})
         self.assertEqual(self.app.delete_set(sid), {"ok": True, "kept": True})
-        folder = self.dir / "question-sets" / sid
+        folder = self.dir / "my-data" / "sets" / sid
         self.assertTrue((folder / "set.js").exists() and (folder / "name-that-tune" / "200.wav").exists())
         self.assertTrue(self.app.store.get_set(sid)["deleted"])
         self.assertNotIn(sid, [x["id"] for x in self.app.store.list_sets()])
-        self.assertNotIn(f'"{sid}"', (self.dir / "question-sets" / "index.js").read_text())
+        self.assertNotIn(f'"{sid}"', (self.dir / "my-data" / "sets" / "index.js").read_text())
         # It can't be deleted twice, and a new set with the same name gets its own folder
         with self.assertRaises(qs.ApiError):
             self.app.delete_set(sid)
@@ -460,7 +460,7 @@ class ClipTests(unittest.TestCase):
         sid = self.app.save_set(sample_set("Unplayed"))["id"]
         self.app.write_save({"players": [], "teams": [], "games": [{"id": "g1", "set": {"id": "other", "name": "x"}, "teams": []}]})
         self.assertEqual(self.app.delete_set(sid), {"ok": True, "kept": False})
-        self.assertFalse((self.dir / "question-sets" / sid).exists())
+        self.assertFalse((self.dir / "my-data" / "sets" / sid).exists())
 
     def test_last_set_can_be_deleted(self):
         sid = self.app.save_set(sample_set("Only"))["id"]
@@ -474,7 +474,7 @@ class ClipTests(unittest.TestCase):
         ids.append(self.app.save_set({**draft_body("Half"), "draft": True})["id"])
         self.assertEqual(self.app.delete_all_sets(), {"deleted": 3, "kept": 0})
         self.assertEqual(self.app.store.list_sets(), [])
-        self.assertFalse(any((self.dir / "question-sets" / sid).exists() for sid in ids))
+        self.assertFalse(any((self.dir / "my-data" / "sets" / sid).exists() for sid in ids))
 
     def test_delete_all_sets_keeps_sets_the_history_uses(self):
         used = self.app.save_set(sample_set("Played"))["id"]
@@ -482,7 +482,7 @@ class ClipTests(unittest.TestCase):
         self.app.write_save({"players": [], "teams": [], "games": [{"id": "g1", "set": {"id": used, "name": "Played"}, "teams": []}]})
         self.assertEqual(self.app.delete_all_sets(), {"deleted": 2, "kept": 1})
         self.assertTrue(self.app.store.get_set(used)["deleted"])
-        self.assertFalse((self.dir / "question-sets" / other).exists())
+        self.assertFalse((self.dir / "my-data" / "sets" / other).exists())
         self.assertEqual(self.app.store.list_sets(), [])
 
     def test_delete_all_sets_removes_sets_hidden_earlier(self):
@@ -491,12 +491,12 @@ class ClipTests(unittest.TestCase):
         self.assertTrue(self.app.delete_set(sid)["kept"])
         self.app.write_save({"players": [], "teams": [], "games": []})
         self.app.delete_all_sets()
-        self.assertFalse((self.dir / "question-sets" / sid).exists())
+        self.assertFalse((self.dir / "my-data" / "sets" / sid).exists())
 
     def test_a_kept_file_without_a_preview_stays(self):
         sid = self.app.save_set(sample_set("Old"))["id"]
         data = self.app.store.get_set(sid)
-        folder = self.dir / "question-sets" / sid / "name-that-tune"
+        folder = self.dir / "my-data" / "sets" / sid / "name-that-tune"
         (folder / "200.mp3").write_bytes(b"ID3 old clip")
         data["categories"][0]["qs"][0]["clip"] = {"file": "200.mp3"}
         # The set records the file, as a set with MP3 clips does
@@ -507,7 +507,7 @@ class ClipTests(unittest.TestCase):
 
     def test_an_old_file_name_is_not_used_for_another_song(self):
         sid = self.app.save_set(sample_set("Stale"))["id"]
-        folder = self.dir / "question-sets" / sid / "name-that-tune"
+        folder = self.dir / "my-data" / "sets" / sid / "name-that-tune"
         (folder / "200.wav").write_bytes(b"clip of song 0")
         (folder / "400.wav").write_bytes(b"clip of song 1")
         data = self.app.store.get_set(sid)
@@ -524,7 +524,7 @@ class ClipTests(unittest.TestCase):
 
     def test_unchanged_clips_are_kept_without_the_network(self):
         sid = self.app.save_set(sample_set("Twice"))["id"]
-        folder = self.dir / "question-sets" / sid / "name-that-tune"
+        folder = self.dir / "my-data" / "sets" / sid / "name-that-tune"
         (folder / "200.wav").write_bytes(b"RIFF kept")
         find = qs.find_preview
         qs.find_preview = lambda term: (_ for _ in ()).throw(qs.ApiError(502, "offline"))
@@ -537,7 +537,7 @@ class ClipTests(unittest.TestCase):
 
     def test_moved_clips_follow_their_song(self):
         sid = self.app.save_set(sample_set("Moved"))["id"]
-        folder = self.dir / "question-sets" / sid / "name-that-tune"
+        folder = self.dir / "my-data" / "sets" / sid / "name-that-tune"
         (folder / "200.wav").write_bytes(b"first")
         (folder / "400.wav").write_bytes(b"second")
         data = self.app.store.get_set(sid)
@@ -551,7 +551,7 @@ class ClipTests(unittest.TestCase):
 
     def test_a_song_moved_to_other_points_shifts_the_others(self):
         sid = self.app.save_set(sample_set("Shift"))["id"]
-        folder = self.dir / "question-sets" / sid / "name-that-tune"
+        folder = self.dir / "my-data" / "sets" / sid / "name-that-tune"
         for v in (200, 400, 600, 800, 1000):
             (folder / f"{v}.wav").write_bytes(f"clip {v}".encode())
         data = self.app.store.get_set(sid)
@@ -568,7 +568,7 @@ class ClipTests(unittest.TestCase):
         data["categories"][1] = {"name": "Hits", "type": "music", "qs": [{"a": f"Hit {i}"} for i in range(5)]}
         data["categories"][0]["name"] = "Tunes"
         sid = self.app.save_set(data)["id"]
-        base = self.dir / "question-sets" / sid
+        base = self.dir / "my-data" / "sets" / sid
         for folder, tag in (("tunes", b"tunes"), ("hits", b"hits")):
             for v in (200, 400, 600, 800, 1000):
                 (base / folder / f"{v}.wav").write_bytes(tag + str(v).encode())
@@ -580,7 +580,7 @@ class ClipTests(unittest.TestCase):
 
     def test_a_failed_new_cut_keeps_the_old_clip(self):
         sid = self.app.save_set(sample_set("Nudged"))["id"]
-        folder = self.dir / "question-sets" / sid / "name-that-tune"
+        folder = self.dir / "my-data" / "sets" / sid / "name-that-tune"
         (folder / "200.wav").write_bytes(b"RIFF before")
         data = self.app.store.get_set(sid)
         clip = data["categories"][0]["qs"][0]["clip"]
@@ -623,7 +623,7 @@ class ClipTests(unittest.TestCase):
         sid = self.app.save_set(data)["id"]
         clip = self.app.store.get_set(sid)["categories"][0]["qs"][0]["clip"]
         self.assertEqual(clip["len"], 3.5)
-        with wave.open(str(self.dir / "question-sets" / sid / "name-that-tune" / "200.wav")) as w:
+        with wave.open(str(self.dir / "my-data" / "sets" / sid / "name-that-tune" / "200.wav")) as w:
             self.assertAlmostEqual(w.getnframes() / w.getframerate(), 3.5, places=2)
 
     def test_a_clip_eases_in_and_out(self):
@@ -853,11 +853,11 @@ class PictureTests(unittest.TestCase):
         cat = self.app.store.get_set(sid)["categories"][1]
         self.assertEqual(cat["media"], "movie-stills")
         self.assertEqual([q["img"]["file"] for q in cat["qs"]], ["200.jpg", "400.jpg", "600.jpg", "800.jpg", "1000.jpg"])
-        self.assertTrue((self.dir / "question-sets" / sid / "movie-stills" / "200.jpg").read_bytes().startswith(b"\xff\xd8"))
+        self.assertTrue((self.dir / "my-data" / "sets" / sid / "movie-stills" / "200.jpg").read_bytes().startswith(b"\xff\xd8"))
 
     def test_a_dead_picture_link_keeps_the_old_file(self):
         sid = self.app.save_set(still_set())["id"]
-        path = self.dir / "question-sets" / sid / "movie-stills" / "200.jpg"
+        path = self.dir / "my-data" / "sets" / sid / "movie-stills" / "200.jpg"
         old = path.read_bytes()
         data = self.app.store.get_set(sid)
         data["categories"][1]["qs"][0]["img"] = {"url": "https://image.tmdb.org/t/p/original/dead.jpg", "was": "200.jpg", "checked": True}
@@ -870,7 +870,7 @@ class PictureTests(unittest.TestCase):
     def test_a_dead_logo_link_drops_the_old_file(self):
         sid = self.app.save_set(logo_set())["id"]
         cat = self.app.store.get_set(sid)["categories"][1]
-        path = self.dir / "question-sets" / sid / cat["media"] / "200.png"
+        path = self.dir / "my-data" / "sets" / sid / cat["media"] / "200.png"
         self.assertTrue(path.is_file())
         data = self.app.store.get_set(sid)
         data["categories"][1]["qs"][0]["img"] = {"url": "https://img.example/dead.png", "was": "200.png", "checked": True}
@@ -985,7 +985,7 @@ class PictureTests(unittest.TestCase):
         self._serve()
         out = self.app.upload_image({"data": base64.b64encode(STILL_JPEG).decode(), "name": "frame.jpg"})
         self.assertRegex(out["url"], r"^upload:[0-9a-f]{16}$")
-        uploads = self.dir / "question-sets" / "uploads"
+        uploads = self.dir / "my-data" / "sets" / "uploads"
         path = qs.cached_image(out["url"], uploads)
         self.assertEqual((path.parent, path.suffix, path.read_bytes()), (uploads, ".jpg", STILL_JPEG))
         # Uploads are kept with the sets, not in the picture cache
@@ -999,7 +999,7 @@ class PictureTests(unittest.TestCase):
         sid = self.app.save_set(data)["id"]
         img = self.app.store.get_set(sid)["categories"][1]["qs"][0]["img"]
         self.assertEqual((img["url"], img["file"]), (out["url"], "200.jpg"))
-        self.assertTrue((self.dir / "question-sets" / sid / "movie-stills" / "200.jpg").read_bytes().startswith(b"\xff\xd8"))
+        self.assertTrue((self.dir / "my-data" / "sets" / sid / "movie-stills" / "200.jpg").read_bytes().startswith(b"\xff\xd8"))
         # A picture kept in the browser is saved too, and kept as an upload
         data = self.app.store.get_set(sid)
         data["categories"][1]["qs"][1]["img"] = {"url": "data:image/png;base64," + base64.b64encode(BIG_PNG).decode(), "checked": True}
@@ -1046,11 +1046,11 @@ class PictureTests(unittest.TestCase):
                 self.app.upload_image({"data": b64(STILL_JPEG)})
         self.assertIn("too big", str(ctx.exception))
         self.assertEqual(list(qs.IMAGE_CACHE.glob("*")), [])
-        self.assertFalse((self.dir / "question-sets" / "uploads").exists())
+        self.assertFalse((self.dir / "my-data" / "sets" / "uploads").exists())
         # Unknown and malformed upload links
         for url in ("upload:0123456789abcdef", "upload:../../x", "data:text/html;base64,aGk="):
             with self.assertRaises(qs.ApiError):
-                qs.cached_image(url, self.dir / "question-sets" / "uploads")
+                qs.cached_image(url, self.dir / "my-data" / "sets" / "uploads")
         self.assertIsNone(qs.clean_img({"url": "upload:../../x"}))
         self.assertEqual(qs.clean_img({"url": "upload:0123456789abcdef"}), {"url": "upload:0123456789abcdef"})
 
@@ -1061,7 +1061,7 @@ class PictureTests(unittest.TestCase):
                                                                     "crop": {"x": 0.1, "y": 0.1, "w": 0.5, "h": 0.4}}} for i in range(5)]}
         sid = self.app.save_set(data)["id"]
         cat = self.app.store.get_set(sid)["categories"][1]
-        path = self.dir / "question-sets" / sid / cat["media"] / "200.jpg"
+        path = self.dir / "my-data" / "sets" / sid / cat["media"] / "200.jpg"
         self.assertTrue(path.is_file())
         data = self.app.store.get_set(sid)
         data["categories"][1]["qs"][0]["img"] = {"url": "https://img.example/dead.jpg", "was": "200.jpg", "checked": True,
@@ -1092,7 +1092,7 @@ class PictureTests(unittest.TestCase):
 
     def test_removing_a_still_category_removes_its_pictures(self):
         sid = self.app.save_set(still_set())["id"]
-        folder = self.dir / "question-sets" / sid / "movie-stills"
+        folder = self.dir / "my-data" / "sets" / sid / "movie-stills"
         self.assertTrue(folder.is_dir())
         data = self.app.store.get_set(sid)
         data["categories"][1] = {"name": "Plain", "qs": [{"q": f"P{i}?", "a": "a"} for i in range(5)]}
@@ -1101,7 +1101,7 @@ class PictureTests(unittest.TestCase):
 
     def test_a_moved_question_keeps_its_picture(self):
         sid = self.app.save_set(still_set())["id"]
-        folder = self.dir / "question-sets" / sid / "movie-stills"
+        folder = self.dir / "my-data" / "sets" / sid / "movie-stills"
         first = (folder / "200.jpg").read_bytes()
         data = self.app.store.get_set(sid)
         qs_ = data["categories"][1]["qs"]
@@ -1123,7 +1123,7 @@ class PictureTests(unittest.TestCase):
         q = self.app.store.get_set(sid)["categories"][1]["qs"][0]
         self.assertNotIn("file", q["img"])
         self.assertNotIn("was", q["img"])
-        self.assertFalse((self.dir / "question-sets" / sid / "movie-stills" / "200.jpg").exists())
+        self.assertFalse((self.dir / "my-data" / "sets" / sid / "movie-stills" / "200.jpg").exists())
 
     def test_a_song_and_a_still_category_with_one_name_get_their_own_folders(self):
         data = still_set("Same")
@@ -1131,7 +1131,7 @@ class PictureTests(unittest.TestCase):
         sid = self.app.save_set(data)["id"]
         cats = self.app.store.get_set(sid)["categories"]
         self.assertEqual((cats[0]["clips"], cats[1]["media"]), ("films", "films-2"))
-        folder = self.dir / "question-sets" / sid
+        folder = self.dir / "my-data" / "sets" / sid
         self.assertTrue((folder / "films" / "200.wav").exists() and (folder / "films-2" / "200.jpg").exists())
         # Saving again keeps both
         self.app.save_set(self.app.store.get_set(sid), sid)
@@ -1324,7 +1324,7 @@ class PictureTests(unittest.TestCase):
         sid = self.app.save_set(logo_set())["id"]
         cat = self.app.store.get_set(sid)["categories"][1]
         self.assertEqual([q["img"]["file"] for q in cat["qs"]], ["200.png", "400.png", "600.png", "800.png", "1000.png"])
-        self.assertTrue((self.dir / "question-sets" / sid / cat["media"] / "200.png").read_bytes().startswith(b"\x89PNG"))
+        self.assertTrue((self.dir / "my-data" / "sets" / sid / cat["media"] / "200.png").read_bytes().startswith(b"\x89PNG"))
         self.assertEqual(cat["qs"][0]["img"]["cover"], [{"x": 0.1, "y": 0.6, "w": 0.8, "h": 0.3}])
 
     def test_claude_places_a_zoom_crop(self):
@@ -1453,6 +1453,22 @@ class ClaudeTests(unittest.TestCase):
         self.app._ask = lambda task, body, shape, quality=None, **k: {"categories": [{"name": f"Idea {i}", "example": {}} for i in range(8)] + [{"name": "Hits", "type": "music", "example": {}}]}
         out = self.app.ai_categories({"group": "friends"})["categories"]
         self.assertNotIn("Hits", [c["name"] for c in out])
+
+    def test_map_ideas_that_suit_a_photo_come_with_images(self):
+        shapes = []
+        self.app._ask = lambda task, body, shape, quality=None, **k: shapes.append(shape) or {"options": [
+            {"a": "Eiffel Tower", "pin": {"lat": 48.86, "lon": 2.29}, "photo": True, "points": 200},
+            {"a": "Battle of Hastings", "pin": {"lat": 50.91, "lon": 0.49}, "points": 200}]}
+        asked = []
+        self.app.find_images = lambda req: asked.append(req) or {"images": ["https://a.example/1.jpg", "https://a.example/2.jpg"]}
+        out = self.app.ai_suggestions({"category": {"name": "Landmarks", "type": "map"}, "count": 2, "points": 200})["options"]
+        tower, battle = out
+        self.assertEqual(tower["img"], {"url": "https://a.example/1.jpg"})
+        self.assertEqual(tower["imgs"], ["https://a.example/1.jpg", "https://a.example/2.jpg"])
+        self.assertNotIn("img", battle)
+        self.assertNotIn("photo", tower)
+        self.assertEqual(asked, [{"type": "photo", "a": "Eiffel Tower"}])
+        self.assertIn('"photo"', shapes[0])
 
     def test_still_suggestions_are_titles_with_the_year(self):
         prompts = []
@@ -1727,7 +1743,7 @@ class ClaudeTests(unittest.TestCase):
         self.assertEqual(len(self.app.store.get_set(out["id"])["categories"]), 8)
         self.assertIn("only 90s pop culture", prompts[0])
         # Out of range counts are kept within the limits
-        shutil.rmtree(self.dir / "question-sets" / out["id"])
+        shutil.rmtree(self.dir / "my-data" / "sets" / out["id"])
         self.assertEqual(len(self.app.ai_surprise({"count": 40})["categoryNames"]), qs.MAX_CATS)
 
     def test_surprise_takes_the_hosts_chosen_types(self):
@@ -1745,7 +1761,7 @@ class ClaudeTests(unittest.TestCase):
         named = self.app.ai_surprise({"count": 3, "name": "  Cousins   Night "})
         self.assertEqual(named["name"], "Cousins Night")
         self.assertEqual(self.app.store.get_set(named["id"])["name"], "Cousins Night")
-        shutil.rmtree(self.dir / "question-sets" / named["id"])
+        shutil.rmtree(self.dir / "my-data" / "sets" / named["id"])
         self.assertEqual(self.app.ai_surprise({"count": 3})["name"], "Surprise Quiz")
 
     def test_chosen_types_are_shuffled_with_one_closest_wins(self):
@@ -1932,7 +1948,7 @@ class ClaudeTests(unittest.TestCase):
     def test_save_file_is_written_as_a_script(self):
         data = {"version": 1, "players": [{"id": "p1", "name": "Νάζετ"}], "teams": [], "games": []}
         self.app.write_save(data)
-        text = (self.dir / "save_file.js").read_text(encoding="utf-8")
+        text = (self.dir / "my-data" / "save.js").read_text(encoding="utf-8")
         self.assertTrue(text.startswith("window.QUIZ_SAVE = {"))
         self.assertEqual(json.loads(text[text.index("= ") + 2: text.rindex("}") + 1]), data)
         with self.assertRaises(qs.ApiError):
@@ -3040,7 +3056,7 @@ class HttpTests(unittest.TestCase):
         status, out = self.call("POST", "/api/images/upload", body)
         self.assertEqual(status, 200)
         self.assertRegex(out["url"], r"^upload:[0-9a-f]{16}$")
-        self.assertTrue(list((self.dir / "question-sets" / "uploads").glob(out["url"][7:] + ".jpg")))
+        self.assertTrue(list((self.dir / "my-data" / "sets" / "uploads").glob(out["url"][7:] + ".jpg")))
         with urllib.request.urlopen(self.base + "/api/images/file?url=" + out["url"]) as res:
             self.assertEqual((res.headers["Content-Type"], res.read()), ("image/jpeg", STILL_JPEG))
         status, out = self.call("POST", "/api/images/upload", {"data": base64.b64encode(b"text").decode()})
@@ -3310,12 +3326,12 @@ class HostCheckTests(unittest.TestCase):
         import threading
         cls.dir = Path(tempfile.mkdtemp())
         cls.addClassCleanup(shutil.rmtree, cls.dir)
-        files = {"index.html": "<title>Quiz</title>", "save_file.js": "window.QUIZ_SAVE = {};",
+        files = {"index.html": "<title>Quiz</title>", "my-data/save.js": "window.QUIZ_SAVE = {};",
                  "jeopardy_real_questions.json": "[]", "themes/christmas.js": "x", "themes/index.js": "x", "sounds/ui-sounds.js": "x",
-                 "question-sets/index.js": "x", "question-sets/a/set.js": "x", "question-sets/a/pics/200.jpg": "x",
+                 "my-data/sets/index.js": "x", "my-data/sets/a/set.js": "x", "my-data/sets/a/pics/200.jpg": "x",
                  ".git/config": "secret", ".claude/settings.local.json": "secret", "quiz-server.py": "secret",
                  "README.md": "secret", "backups/old.js": "secret", "docs/plan.md": "secret", "tmdb-key.txt": "secret",
-                 "question-sets/.hidden": "secret", "question-sets/tmdb-key.txt": "secret", "themes/.env": "secret"}
+                 "my-data/sets/.hidden": "secret", "my-data/sets/tmdb-key.txt": "secret", "themes/.env": "secret"}
         for name, text in files.items():
             (cls.dir / name).parent.mkdir(parents=True, exist_ok=True)
             (cls.dir / name).write_text(text)
@@ -3356,7 +3372,7 @@ class HostCheckTests(unittest.TestCase):
             self.assertEqual(self.call("/index.html", host, method="HEAD")[0], 403, host)
             self.assertEqual(self.call("/api/settings/name", host, method="PUT", headers={"X-Quiz": "1"})[0], 403, host)
             self.assertEqual(self.call("/api/sets", host, method="DELETE", headers={"X-Quiz": "1"})[0], 403, host)
-        self.assertTrue((self.dir / "question-sets" / "a" / "set.js").exists())
+        self.assertTrue((self.dir / "my-data" / "sets" / "a" / "set.js").exists())
 
     def test_only_the_game_files_are_served(self):
         for path in ("/", "/index.html", "/save_file.js?v=1", "/jeopardy_real_questions.json", "/themes/christmas.js",
@@ -3407,7 +3423,7 @@ class FilmAnswerTests(unittest.TestCase):
         self.assertEqual(still["imgsBy"], {"msdb": ["https://m.example/a.jpg"]})
         self.assertEqual(qs.clean_question({"a": "X", "imgsHidden": ["https://a.example/bad.jpg", 3]}, "zoom")["imgsHidden"], ["https://a.example/bad.jpg"])
         self.assertEqual(qs.clean_question({"a": "X", "imgsFav": ["https://a.example/good.jpg", "ftp://x", 3]}, "zoom")["imgsFav"], ["https://a.example/good.jpg"])
-        self.assertNotIn("imgs", qs.clean_question({"q": "Q?", "a": "A", "imgs": ["https://a.example/1.jpg"]}, None))
+        self.assertNotIn("imgs", qs.clean_question({"a": "Song", "h": "Artist", "imgs": ["https://a.example/1.jpg"]}, "music"))
         self.assertEqual(len(qs.clean_question({"a": "X", "imgs": [f"https://a.example/{i}.jpg" for i in range(99)]}, "logo")["imgs"]), qs.MAX_FOUND)
 
     def test_saved_sets_keep_their_category_ideas(self):
@@ -3539,7 +3555,264 @@ class PhotoLinkTests(unittest.TestCase):
             self.assertEqual(qs.photo_links("Eifel towr", "zoom"), ["https://upload.wikimedia.org/a/Found.jpg"])
 
 
+class PrivateDataTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        sets = self.dir / "question-sets"
+        qs.Store(sets).save_set(sample_set("Mock One"))
+        (sets / "settings.js").write_text('window.QUIZ_SETTINGS = {"theme": "generic"};\n')
+        (self.dir / "saved-questions").mkdir()
+        (self.dir / "saved-questions" / "questions.js").write_text('window.QUIZ_SAVED = [{"id": "s-abc123", "type": "", "q": "Q?", "a": "A", "tags": []}];\n')
+
+    def test_first_run_copies_defaults(self):
+        app = qs.App(self.dir)
+        self.assertEqual([s["id"] for s in app.store.list_sets()], ["mock-one"])
+        self.assertTrue((self.dir / "my-data" / "sets" / "settings.js").exists())
+        self.assertEqual([q["id"] for q in app.saved()["questions"]], ["s-abc123"])
+        self.assertFalse((self.dir / "my-data" / "save.js").exists())
+
+    def test_seed_runs_once(self):
+        app = qs.App(self.dir)
+        app.delete_set("mock-one")
+        app = qs.App(self.dir)
+        self.assertEqual(app.store.list_sets(), [])
+
+    def test_save_goes_to_private(self):
+        app = qs.App(self.dir)
+        app.write_save({"players": [], "teams": [], "games": []})
+        self.assertTrue((self.dir / "my-data" / "save.js").exists())
+        self.assertFalse((self.dir / "save_file.js").exists())
+
+    def test_served_paths_map_to_private(self):
+        self.assertEqual(qs.private_path("/question-sets/x/set.js"), "my-data/sets/x/set.js")
+        self.assertEqual(qs.private_path("/save_file.js?v=1"), "my-data/save.js")
+        self.assertIsNone(qs.private_path("/themes/a.js"))
+        self.assertIsNone(qs.private_path("/question-sets/../tmdb-key.txt"))
+
+
+class DefaultDataTests(PrivateDataTests):
+    def setUp(self):
+        super().setUp()
+        (self.dir / "default-data").mkdir()
+        (self.dir / "default-data" / "save.js").write_text("window.QUIZ_SAVE = " + json.dumps({"version": 1, "players": [{"id": "p-1", "name": "Theirs"}, {"id": "p-2", "name": "Two"}],
+            "teams": [{"id": "t-1", "name": "Team", "members": []}], "games": [{"id": "g-1"}]}) + ";\n")
+
+    def test_info(self):
+        info = qs.App(self.dir).defaults_info()
+        self.assertEqual(info["sets"], [{"id": "mock-one", "name": "Mock One", "mine": True, "same": True}])
+        self.assertEqual((info["saved"], info["teams"], info["players"], info["games"]), (1, 1, 2, 1))
+
+    def test_info_says_whether_my_copy_has_edits(self):
+        app = qs.App(self.dir)
+        self.assertTrue(app.defaults_info()["sets"][0]["same"])
+        data = app.store.get_set("mock-one")
+        data["categories"][1]["qs"][0]["a"] = "Changed"
+        app.store.save_set(data, "mock-one")
+        self.assertFalse(app.defaults_info()["sets"][0]["same"])
+
+    def test_restore_set_after_delete(self):
+        app = qs.App(self.dir)
+        app.delete_set("mock-one")
+        out = app.restore({"part": "sets", "ids": ["mock-one"]})
+        self.assertIn("1 set restored", out["done"])
+        self.assertEqual([s["id"] for s in app.store.list_sets()], ["mock-one"])
+
+    def test_restore_replaces_my_copy(self):
+        app = qs.App(self.dir)
+        data = app.store.get_set("mock-one")
+        data["name"] = "Mine"
+        app.store.save_set(data, "mock-one")
+        app.restore({"part": "sets", "ids": ["mock-one"]})
+        self.assertEqual(app.store.get_set("mock-one")["name"], "Mock One")
+
+    def test_restore_unknown_set_refused(self):
+        app = qs.App(self.dir)
+        with self.assertRaises(qs.ApiError):
+            app.restore({"part": "sets", "ids": ["nope"]})
+        with self.assertRaises(qs.ApiError):
+            app.restore({"part": "sets", "ids": ["../x"]})
+
+    def test_restore_people_skips_same_ids(self):
+        app = qs.App(self.dir)
+        app.write_save({"players": [{"id": "p-1", "name": "Mine"}], "teams": [], "games": []})
+        out = app.restore({"part": "people"})
+        save = app.read_save()
+        self.assertEqual([p["name"] for p in save["players"]], ["Mine", "Two"])
+        self.assertEqual((len(save["teams"]), len(save["games"])), (1, 1))
+        self.assertIn("1 team", out["done"])
+
+    def test_restore_saved_adds_missing(self):
+        app = qs.App(self.dir)
+        app.write_saved([{"id": "s-zzz999", "type": "", "q": "Mine?", "a": "M"}])
+        app.restore({"part": "saved"})
+        self.assertEqual(sorted(q["id"] for q in app.saved()["questions"]), ["s-abc123", "s-zzz999"])
+
+    def test_store_overwrites_and_skips_review(self):
+        app = qs.App(self.dir)
+        data = app.store.get_set("mock-one")
+        data["name"] = "Mock Edited"
+        app.store.save_set(data, "mock-one")
+        app.store_defaults({"part": "sets", "ids": ["mock-one"]})
+        self.assertEqual(qs.Store(self.dir / "question-sets").get_set("mock-one")["name"], "Mock Edited")
+        self.assertIn('"Mock Edited"', (self.dir / "question-sets" / "index.js").read_text())
+        app.write_saved([{"id": "s-new111", "type": "", "q": "Q", "a": "A", "review": True}, {"id": "s-ok2222", "type": "", "q": "Q2", "a": "B"}])
+        app.store_defaults({"part": "saved"})
+        text = (self.dir / "saved-questions" / "questions.js").read_text()
+        self.assertIn("s-ok2222", text)
+        self.assertNotIn("s-new111", text)
+
+    def test_store_saved_keeps_uploaded_picture(self):
+        app = qs.App(self.dir)
+        url = qs.store_upload(make_png(120, 120), app.uploads)
+        app.write_saved([{"id": "s-pic333", "type": "logo", "a": "Brand", "img": {"url": url}}])
+        app.store_defaults({"part": "saved"})
+        q = qs.read_saved(self.dir / "saved-questions" / "questions.js")[0]
+        self.assertEqual(q["img"]["url"], "saved:s-pic333.png")
+        self.assertTrue((self.dir / "saved-questions" / "media" / "s-pic333.png").is_file())
+
+    def test_saved_question_keeps_its_upload_when_sets_go(self):
+        app = qs.App(self.dir)
+        url = qs.store_upload(make_png(120, 120), app.uploads)
+        app.write_saved([{"id": "s-pic444", "type": "logo", "a": "Brand", "img": {"url": url}}])
+        app.delete_all_sets()
+        self.assertTrue(any(app.uploads.glob(url.split(":")[1] + ".*")))
+
+    def test_store_saved_says_which_pictures_were_lost(self):
+        app = qs.App(self.dir)
+        app.write_saved([{"id": "s-pic555", "type": "logo", "a": "Brand", "img": {"url": "upload:0123456789abcdef"}}])
+        self.assertIn("1 picture couldn't be kept", app.store_defaults({"part": "saved"})["done"])
+
+    def test_store_people(self):
+        app = qs.App(self.dir)
+        app.write_save({"players": [{"id": "p-9", "name": "Nine"}], "teams": [], "games": []})
+        app.store_defaults({"part": "people"})
+        self.assertIn("Nine", (self.dir / "default-data" / "save.js").read_text())
+
+    def test_store_unknown_set_refused(self):
+        with self.assertRaises(qs.ApiError):
+            qs.App(self.dir).store_defaults({"part": "sets", "ids": ["nope"]})
+
+
+class UserSaveTests(unittest.TestCase):
+    def users(self):
+        return {"version": 2, "current": "u-abc", "users": [{"id": "u-abc", "name": "User"}, {"id": "just_jim", "name": "Just_Jim", "repo": True}],
+                "data": {"u-abc": {"players": [], "teams": [], "games": [{"set": {"id": "kept-set"}}]},
+                         "just_jim": {"players": [{"id": "p-9", "name": "Nine"}], "teams": [], "games": []}}}
+
+    def test_write_save_accepts_users(self):
+        app = qs.App(Path(tempfile.mkdtemp()))
+        app.write_save(self.users())
+        self.assertEqual(app.played_sets(), {"kept-set"})
+        with self.assertRaises(qs.ApiError):
+            app.write_save({"version": 2, "users": [], "data": {"x": {"players": "no"}}})
+
+    def test_store_people_writes_just_jim(self):
+        root = Path(tempfile.mkdtemp())
+        app = qs.App(root)
+        app.write_save(self.users())
+        app.store_defaults({"part": "people"})
+        stored = qs.read_save_file(root / "default-data" / "save.js")
+        self.assertEqual([p["name"] for p in stored["players"]], ["Nine"])
+        self.assertNotIn("users", stored)
+
+    def test_default_data_is_served(self):
+        self.assertIn("default-data", qs.SERVED_FOLDERS)
+        self.assertIn("CHANGELOG.md", qs.SERVED_FILES)
+
+
+class SavedQuestionTests(unittest.TestCase):
+    def test_clean_saved(self):
+        q = qs.clean_saved({"id": "s-abc123", "type": "map", "a": "Paris", "pin": {"lat": 48.86, "lon": 2.35}, "tags": ["Cities", "cities", "x" * 40], "review": True, "junk": 1})
+        self.assertEqual(q["tags"], ["cities"])
+        self.assertTrue(q["review"])
+        self.assertNotIn("junk", q)
+        self.assertEqual(q["pin"], {"lat": 48.86, "lon": 2.35})
+        self.assertIsNone(qs.clean_saved({"id": "bad id", "a": "x"}))
+        self.assertIsNone(qs.clean_saved({"id": "s-abc123", "type": "nope", "a": "x"}))
+        self.assertIsNone(qs.clean_saved({"id": "s-abc123", "type": "", "a": "x"}))
+        clip = qs.clean_saved({"id": "s-abc124", "type": "music", "a": "Song", "h": "Artist", "clip": {"url": "https://audio-ssl.itunes.apple.com/a.m4a", "start": 3, "rev": True}})
+        self.assertTrue(clip["clip"]["rev"])
+        pic = qs.clean_saved({"id": "s-abc125", "type": "logo", "a": "Nike", "img": {"url": "saved:s-abc125.png"}, "points": 400})
+        self.assertEqual((pic["img"]["url"], pic["points"]), ("saved:s-abc125.png", 400))
+
+    def test_saved_keeps_found_images_and_crop(self):
+        q = qs.clean_saved({"id": "s-pic666", "type": "zoom", "a": "Owl", "img": {"url": "https://a.example/1.jpg", "file": "200.jpg", "crop": {"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2}},
+                            "imgs": ["https://a.example/1.jpg", "https://a.example/2.jpg"], "imgsFav": ["https://a.example/2.jpg"]})
+        self.assertEqual(q["img"], {"url": "https://a.example/1.jpg", "crop": {"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2}})
+        self.assertEqual(len(q["imgs"]), 2)
+        self.assertEqual(q["imgsFav"], ["https://a.example/2.jpg"])
+
+    def test_write_and_read(self):
+        app = qs.App(Path(tempfile.mkdtemp()))
+        out = app.write_saved([{"id": "s-abc123", "type": "", "q": "Q?", "a": "A"}, {"id": "s-abc123", "type": "", "q": "dup", "a": "B"}, "junk"])
+        self.assertEqual(len(out["questions"]), 1)
+        self.assertEqual(app.saved()["questions"][0]["a"], "A")
+        with self.assertRaises(qs.ApiError):
+            app.write_saved("nope")
+
+    def test_ai_tags(self):
+        app = qs.App(Path(tempfile.mkdtemp()))
+        app._ask = lambda task, body, shape, **k: {"tags": ["Geography", "europe", "capitals", "a", "b", "c", "d"]}
+        self.assertEqual(app.ai_tags({"question": {"type": "map", "a": "Paris"}})["tags"], ["geography", "europe", "capitals", "a", "b"])
+
+    def test_clean_question_keeps_bank(self):
+        self.assertEqual(qs.clean_question({"q": "Q", "a": "A", "bank": "s-abc123"})["bank"], "s-abc123")
+        self.assertNotIn("bank", qs.clean_question({"q": "Q", "a": "A", "bank": "../x"}))
+
+    def test_saved_picture_file_is_read(self):
+        root = Path(tempfile.mkdtemp())
+        (root / "saved-questions" / "media").mkdir(parents=True)
+        (root / "saved-questions" / "media" / "s-abc125.png").write_bytes(make_png(4, 4))
+        self.assertEqual(qs.cached_image("saved:s-abc125.png", None, root).name, "s-abc125.png")
+        with self.assertRaises(qs.ApiError):
+            qs.cached_image("saved:../x.png", None, root)
+
+
+class PlainImageTests(unittest.TestCase):
+    def test_plain_question_keeps_an_image_and_found_ones(self):
+        q = qs.clean_question({"q": "Which planet?", "a": "Saturn", "img": {"url": "https://a.example/s.jpg", "checked": True}, "imgs": ["https://a.example/s.jpg"]})
+        self.assertEqual(q["img"]["url"], "https://a.example/s.jpg")
+        self.assertEqual(q["imgs"], ["https://a.example/s.jpg"])
+        self.assertEqual(qs.file_kind({"name": "Plain", "qs": []})[0], "media")
+
+    def test_plain_category_saves_its_pictures(self):
+        root = Path(tempfile.mkdtemp())
+        app = qs.App(root)
+        url = qs.store_upload(make_png(200, 200), app.uploads)
+        data = sample_set("Pics")
+        data["categories"][1]["qs"][0]["img"] = {"url": url, "checked": True}
+        out = app.save_set(data)
+        cat = out["set"]["categories"][1]
+        self.assertTrue(cat.get("media"))
+        self.assertEqual(cat["qs"][0]["img"]["file"], "200.jpg")
+        self.assertTrue((app.store.root / out["id"] / cat["media"] / "200.jpg").is_file())
+
+    def test_find_images_accepts_photo(self):
+        app = qs.App(Path(tempfile.mkdtemp()))
+        with mock.patch.object(qs, "ddg_images", return_value=["https://a.example/1.jpg"]), mock.patch.object(app, "check_images", side_effect=lambda kind, c, r: (c, [])):
+            self.assertEqual(app.find_images({"type": "photo", "a": "Saturn"})["images"], ["https://a.example/1.jpg"])
+
+
 class MapTests(unittest.TestCase):
+    def test_map_question_keeps_found_images(self):
+        q = qs.clean_question({"a": "Eiffel Tower", "pin": {"lat": 48.86, "lon": 2.29}, "imgs": ["https://a.example/1.jpg", "https://a.example/1.jpg", "ftp://x/y.jpg"]}, "map")
+        self.assertEqual(q["imgs"], ["https://a.example/1.jpg"])
+        saved = qs.clean_saved({"id": "s-abc123", "type": "map", "a": "Eiffel Tower", "pin": {"lat": 48.86, "lon": 2.29}, "imgs": ["https://a.example/1.jpg"]})
+        self.assertEqual(saved["imgs"], ["https://a.example/1.jpg"])
+
+    def test_map_question_keeps_photo(self):
+        q = qs.clean_question({"a": "Eiffel Tower", "pin": {"lat": 48.86, "lon": 2.29}, "img": {"url": "https://example.com/a.jpg", "file": "200.jpg", "checked": True}}, "map")
+        self.assertEqual(q["img"], {"url": "https://example.com/a.jpg", "file": "200.jpg", "checked": True})
+        cat = qs.clean_category({"name": "Where", "type": "map", "media": "where", "qs": [{"a": "x", "pin": {"lat": 1, "lon": 2}}] * 5})
+        self.assertEqual(cat.get("media"), "where")
+        self.assertEqual(qs.file_kind({"type": "map"})[0], "media")
+
+    def test_clip_keeps_backwards(self):
+        url = "https://audio-ssl.itunes.apple.com/itunes-assets/a.m4a"
+        self.assertTrue(qs.clean_clip({"url": url, "start": 3, "rev": True}, "music").get("rev"))
+        self.assertNotIn("rev", qs.clean_clip({"url": url, "start": 3, "rev": "yes"}, "music"))
+        self.assertIsNone(qs.clean_clip({"rev": True}, "music"))
+
     def test_clean_pin(self):
         self.assertEqual(qs.clean_pin({"lat": 47.123, "lon": 106.9}), {"lat": 47.12, "lon": 106.9})
         for bad in ({"lat": 91, "lon": 0}, {"lat": True, "lon": 0}, {"lat": "1", "lon": 2}, {"lat": 0, "lon": 181}, None):

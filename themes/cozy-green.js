@@ -39,6 +39,20 @@
     filter: drop-shadow(0 3px 3px rgba(0,0,0,0.35));
   }
   #decor-top { left: -40px; right: -40px; }
+  /* Two more strings of flags hanging down the sides, on the main menu only */
+  .bunting-side { display: none; position: absolute; width: 40px; pointer-events: none; }
+  html[data-phase="setup"] .bunting-side { display: block; }
+  .bunting-side.left { left: 20px; --turn: -90deg; }
+  .bunting-side.right { right: 20px; --turn: 90deg; }
+  .bunting-side svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .bunting-side path { fill: none; stroke: #e9dcc0; stroke-opacity: 0.55; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+  .bunting-side i {
+    position: absolute; width: 30px; height: 34px; margin-left: -15px;
+    transform-origin: 50% 0; transform: rotate(calc(var(--a, 0deg) + var(--turn)));
+    background: linear-gradient(180deg, rgba(255,255,255,0.18), transparent 60%), var(--c);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,0.35));
+  }
 `,
   icons: { title: "🎲", winner: "🏆", tie: "🤝" },
   confetti: ["#c8323a", "#1f7a4d", "#ffd166", "#fffaf2", "#7fdcff"],
@@ -64,7 +78,10 @@
     // The string can be grabbed and stretched (themes/lib/rope.js)
     const rope = () => {
       const strip = top.querySelector('.bunting');
-      if (strip && window.QUIZ_ROPE) window.QUIZ_ROPE(strip, { hook, ctrl, W, H, turn: true });
+      if (strip && window.QUIZ_ROPE) {
+        window.QUIZ_ROPE(strip, { hook, ctrl, W, H, turn: true });
+        if (window.QUIZ_ROPE_HANG) top.querySelectorAll('.bunting-side').forEach((side) => window.QUIZ_ROPE_HANG(side, { W: 20, H: 1000 }));
+      }
       else if (strip && !document.querySelector('script[data-rope]')) {
         const s = document.createElement('script');
         s.src = 'themes/lib/rope.js'; s.dataset.rope = '1'; s.onload = rope;
@@ -82,6 +99,12 @@
         return `<i style="left:${t * 100}%;--y:calc(${cableY(t).toFixed(1)}px * var(--k));--a:${a.toFixed(1)}deg;--c:${colors[i % colors.length]}"></i>`;
       }).join('')}</div>`;
     };
+    // A string of flags hanging down one side from where the top string crosses the screen's edge (y, in px of the strip)
+    const sideFlags = (n, side, y) => {
+      const colors = ['#ffd166', '#1f7a4d', '#c8323a', '#7fdcff', '#fffaf2', '#e8833a'];
+      const items = Array.from({ length: n }, (_, i) => `<i style="top:${(((i + 0.5) / n) * 100).toFixed(2)}%;left:50%;--c:${colors[(i + (side === 'right' ? 3 : 0)) % colors.length]}"></i>`).join('');
+      return `<div class="bunting-side ${side}" style="top:calc(${y.toFixed(1)}px * var(--k));height:calc(100vh - ${(y + 44).toFixed(1)}px * var(--k))"><svg viewBox="0 0 20 1000" preserveAspectRatio="none"><path d="M10,0 L10,1000"/></svg>${items}</div>`;
+    };
     const spacing = 46;
     let count = 0, width = 0;
     const draw = () => {
@@ -89,10 +112,12 @@
       const w = top.clientWidth;
       if (!w) { requestAnimationFrame(draw); return; }
       const k = parseFloat(getComputedStyle(top).getPropertyValue('--k')) || 1;
-      const n = Math.max(8, Math.round(w / (spacing * k)));
-      if (n === count && w === width) return;
-      count = n; width = w;
-      top.innerHTML = flags(n, w);
+      const n = Math.max(8, Math.round(w / (spacing * k))), m = Math.max(4, Math.round(innerHeight / (spacing * 1.4 * k)));
+      // The top string runs 40px past each edge, so it crosses the screen's edge at t = 40px of its width
+      const t = (40 * k) / w, edgeY = (1 - t) * (1 - t) * hook + 2 * t * (1 - t) * ctrl + t * t * hook;
+      if (`${n}|${m}|${edgeY.toFixed(1)}` === count && w === width) return;
+      count = `${n}|${m}|${edgeY.toFixed(1)}`; width = w;
+      top.innerHTML = flags(n, w) + sideFlags(m, 'left', edgeY) + sideFlags(m, 'right', edgeY);
       rope();
     };
     draw();

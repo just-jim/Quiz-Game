@@ -29,7 +29,7 @@ Ask the user which way they want to do it:
    - every question has exactly one right answer
 5. **Never reveal the content.** Don't put questions, answers or extra details in your messages, in summaries or in output you print while editing and verifying. Don't paste parts of `index.html`.
 6. Tell the user only the 6 category names, which they will see on the board anyway, unless they ask for a full surprise.
-7. Remind the user that the answers now sit in the set's `set.js` in `question-sets/<id>/`, so they shouldn't open it or choose 👁 View before the game.
+7. Remind the user that the answers now sit in the set's `set.js` in `my-data/sets/<id>/`, so they shouldn't open it or choose 👁 View before the game.
 
 ## 1. Understand the group
 
@@ -71,7 +71,7 @@ For each chosen category show a table with the points, the question and the answ
   - **Avoid** pure recall with nothing to reason from (such as "What is the 47th element?"), more than one trick question per quiz, questions about the host's own life unless the group all knows it, anything that could upset someone, and records ("tallest", "fastest", "oldest") or "currently" facts that may have changed since.
 - Music: list the songs with the artist, ordered from most to least well-known.
 - Estimation: give approximate answers with `~`.
-- **No repeats:** read every set in `question-sets/` first and don't reuse any of their questions (or songs), even reworded. The same goes for surprise mode. The suggestions skip this check so they come quickly.
+- **No repeats:** read every set in `my-data/sets/` first and don't reuse any of their questions (or songs), even reworded. The same goes for surprise mode. The suggestions skip this check so they come quickly.
 - **Other languages:** write the questions in the chosen language, but keep names in their original language and spelling instead of translating or transliterating them: people, characters, fictional places and things (Hogwarts, Middle-earth, Gandalf), titles of films, books and songs, brands, spells and breeds. Use the local word only for real places and things that have a well-known local name, such as countries, planets or stars.
 
 ## 4. Revise
@@ -84,14 +84,14 @@ For each chosen category show a table with the points, the question and the answ
 
 ## 5. Apply the changes
 
-1. **Question set** — each set has its own folder in `question-sets/`, holding its script file `set.js`, its song clips and its pictures. The page loads these files directly, so they work with or without the helper.
-   - Save the new set as `question-sets/<id>/set.js`, where `<id>` is a short lowercase name with dashes, for example `office-party`. The file assigns one JSON object:
+1. **Question set** — each set has its own folder in `my-data/sets/` (this computer's own sets, kept out of git; the repo's `question-sets/` holds the default sets and is only written from ☰ → 📦 Default data → Store), holding its script file `set.js`, its song clips and its pictures. The page loads these files directly, so they work with or without the helper.
+   - Save the new set as `my-data/sets/<id>/set.js`, where `<id>` is a short lowercase name with dashes, for example `office-party`. The file assigns one JSON object:
 
      ```js
      (window.QUIZ_SETS = window.QUIZ_SETS || {})["office-party"] = { "name": "Office Party Quiz", "categories": [...] };
      ```
 
-   - Add the set to `question-sets/index.js`, which lists every set: `window.QUIZ_SET_INDEX = [{ "id": "office-party", "name": "Office Party Quiz", "updated": "2026-12-24T20:00:00" }, ...];`
+   - Add the set to `my-data/sets/index.js`, which lists every set: `window.QUIZ_SET_INDEX = [{ "id": "office-party", "name": "Office Party Quiz", "updated": "2026-12-24T20:00:00" }, ...];`
    - Sets whose file has `"draft": true` are the host's unfinished work: leave them, and their index entries, as they are.
    - The host picks the set to play from ☰ → 📋 Question sets… on the setup screen. The page plays only the set chosen with Use; with no set in use the game can't start.
    - The categories follow these rules:
@@ -102,14 +102,14 @@ For each chosen category show a table with the points, the question and the answ
    - Keep category names short enough for the board headers (about 25 characters at most).
    - Keep 3 to 12 categories, 6 unless the user asked for another number.
    - **Special categories are switched on only by their `type`.** If no category has `type: 'music'`, none of the song features are used: clip playback, the play counter, the Song and Artist buttons and the artist points. Likewise, without `type: 'ballpark'` nothing uses closest-team-wins, the missing penalty or the exact-answer bonus. **Never remove that code.** Only leave the type out of the set, so the features can come back later.
-2. **Song clips** — nothing to cut by hand. When the set is saved with the helper running (`start-quiz.command`), the helper cuts a 2-second clip of each song from its Apple preview into `question-sets/<set id>/<category>/<points>.wav`, one folder per song category. Tell the user to open the set in the question editor and listen to each clip: the automatic pick can't hear the lyrics, so they should move any clip that gives the song away or sings the title. A song without a clip has no Play clip button in the game, and the host plays it from a phone.
-3. **Pictures** — movie frame, logo, zoomed photo and silhouette questions leave out `q` and have `img: { url, checked?, crop?, cover? }`. `url` is a direct link to the picture file, or an `upload:` link for a picture from this computer, which the helper keeps in `question-sets/uploads/`. When the set is saved with the helper running, it downloads each picture into `question-sets/<set id>/<folder>/<points>.jpg` (`.png` for logos and silhouettes), one folder per picture category, and writes the folder into the category's `media` and the file into the question's `img.file`. Leave `media` and `file` out of a new set; the helper fills them in. A zoomed photo shows only its `crop` (`{ x, y, w, h }` as fractions of the picture, sides 0.05 to 0.8; a small box in the middle when there is none). A logo's `cover` is up to 8 such boxes hidden over any lettering that names the brand. `checked: true` means the host has looked at the picture. Tell the user to open the set in the question editor and check each picture, crop and covers there: unchecked pictures are listed when the set is saved and marked "check" in the editor.
+2. **Song clips** — nothing to cut by hand. When the set is saved with the helper running (`start-quiz.command`), the helper cuts a 2-second clip of each song from its Apple preview into `my-data/sets/<set id>/<category>/<points>.wav`, one folder per song category. Tell the user to open the set in the question editor and listen to each clip: the automatic pick can't hear the lyrics, so they should move any clip that gives the song away or sings the title. A song without a clip has no Play clip button in the game, and the host plays it from a phone.
+3. **Pictures** — movie frame, logo, zoomed photo and silhouette questions leave out `q` and have `img: { url, checked?, crop?, cover? }`. `url` is a direct link to the picture file, or an `upload:` link for a picture from this computer, which the helper keeps in `my-data/sets/uploads/`. When the set is saved with the helper running, it downloads each picture into `my-data/sets/<set id>/<folder>/<points>.jpg` (`.png` for logos and silhouettes), one folder per picture category, and writes the folder into the category's `media` and the file into the question's `img.file`. Leave `media` and `file` out of a new set; the helper fills them in. A zoomed photo shows only its `crop` (`{ x, y, w, h }` as fractions of the picture, sides 0.05 to 0.8; a small box in the middle when there is none). A logo's `cover` is up to 8 such boxes hidden over any lettering that names the brand. `checked: true` means the host has looked at the picture. Tell the user to open the set in the question editor and check each picture, crop and covers there: unchecked pictures are listed when the set is saved and marked "check" in the editor.
 4. **Rules PDF** — nothing to build. The PDF button (rules icon) next to Start game on the setup screen draws the players' rules in the page (`rulesPdfLayout()` in `index.html`) and opens them as a PDF in a new tab. It uses the current setup: the quiz name, the teams, the categories chosen for the game and the timer. It reads the category names and special categories by itself:
    - It shows the song bullet only when there is a music category, and the estimation bullet only when there is an estimation category.
    - It shows the "Year questions" bullet when any question has `closest`, without naming the categories.
    - Keep the rules short: say only what isn't obvious. Power-ups work in every kind of question, so the rules don't mention them there.
-5. **Saved games** — the browser keeps game progress in `localStorage` under `dinnerQuiz.v1`. The chosen set, theme and quiz name are in `question-sets/settings.js`. Teams, players and finished games are in `save_file.js`. Choosing a different set starts a new game.
-6. **From the page** — with the helper running (`start-quiz.command`), the host can do all of this without Claude Code: ☰ → 📋 Question sets… → + Create new Question Set. The helper (`quiz-server.py`) follows this skill's quality rules through the AI helper, whichever of Claude, ChatGPT (Codex), Copilot or Gemini is installed, and it writes the set file and the index itself. Without the helper, the host can still make a set by hand (+ Create new Question Set → 🛠️ Build from scratch) or edit, rename or delete an existing one (✎ Edit, the ✎ next to its name, 🗑 Delete in the set's row). Chrome and Edge save it straight into `question-sets/`; other browsers download the files to move there.
+5. **Saved games** — the browser keeps game progress in `localStorage` under `dinnerQuiz.v1`. The chosen set, theme and quiz name are in `my-data/sets/settings.js`. Teams, players and finished games are in `my-data/save.js`. Choosing a different set starts a new game.
+6. **From the page** — with the helper running (`start-quiz.command`), the host can do all of this without Claude Code: ☰ → 📋 Question sets… → + Create new Question Set. The helper (`quiz-server.py`) follows this skill's quality rules through the AI helper, whichever of Claude, ChatGPT (Codex), Copilot or Gemini is installed, and it writes the set file and the index itself. Without the helper, the host can still make a set by hand (+ Create new Question Set → 🛠️ Build from scratch) or edit, rename or delete an existing one (✎ Edit, the ✎ next to its name, 🗑 Delete in the set's row). Without the helper the browser keeps those sets itself.
 
 ## 6. Verify
 

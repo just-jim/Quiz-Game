@@ -1,0 +1,79 @@
+# Changelog
+
+The main features added between the tagged versions. Smaller fixes and visual polish are left out.
+
+## Next
+
+- **Saved questions:**
+  - keep questions of any category type for later, with tags, search (with typo-tolerant fuzzy search), filters and sorting
+  - used counts are worked out from your sets
+  - AI helper suggestions and auto-tags, both only on demand
+  - imports wait in a swipe-style To review tab
+  - a Saved tab and a 💾 save button in the set editor
+- **Default data:**
+  - the repo holds the default sets, saved questions, teams and games
+  - your own data is kept privately in `my-data/` (in the browser on the website)
+  - a first run starts clean with the default sets and saved questions
+  - ☰ → 📦 Default data restores the defaults, and stores your data into them
+- **Find on Map:**
+  - Second guess gives a team two pins
+  - an optional photo on map questions
+  - the reveal zooms to fit the guesses and the answer
+  - a landscape layout for phones
+- **Song clips** can be played backwards.
+- **Up to 6 teams**, and a new −/+ control you can hold down or type into.
+- **Users:** each user has their own teams, players and game history, picked from the avatar in the top-left corner. Just_Jim comes with the quiz.
+- **Pictures on text questions**, found from the answer on demand. Saved questions can also be dragged into a set, and only into categories of the right type.
+- **Point on map** has a zoom slider.
+- **The game history chart** shows the power-ups played and found.
+- **Hanging side strings** of lights or flags on the main menu, which follow the phone's tilt.
+- **📰 Changelog** in the menu.
+
+## v1.14 (2026-12-30)
+
+- **Find on Map**, a new category type:
+  - players pin a country, city or event on a world map, and the closest pin wins
+  - the host places the team pins on the TV before the answer pin drops in
+  - auto-placement for countries and cities
+- **Point on map**, a full-screen phone page for the players, with its own timer, reached by a QR code.
+- **A QR code for the rules**, with a PDF download on phones.
+- A Helpers group in the menu.
+
+## v1.0 (2026-12-29)
+
+- **Picture categories:**
+  - movie frames (MovieStillsDB, TMDB, web search)
+  - logos with movable covers and cropping
+  - zoomed photos with free crops
+  - silhouettes
+  - the AI helper suggests images, crops and covers
+- **Theme tune** categories, and a song clip page to trim each clip on its waveform. Clips also play without the helper, straight from Apple's previews.
+- **Multiple choice** categories, and copying categories between sets.
+- **Real Jeopardy questions**, as an extra source of ideas.
+- **Surprise me:** the AI helper builds a whole set, choosing the category types.
+- **Unfinished sets:** saved drafts, and a loading strip that shows the jobs in progress.
+- **Clear all data**, and a Delete all for each list.
+- **The website version** (GitHub Pages): sets, images and game history are kept in the browser.
+- **A phone layout:** one scrolling column, full-screen popups and touch-sized controls.
+- **More themes** (Generic, Cozy Green), stretchy light and flag strings, and an in-game menu with Exit and Resume.
+- **Power-up squares** with a menu for each square, and a new statistics page.
+
+## v0.3 (2026-12-26)
+
+- **New power-ups** (Second guess, Piggy-back, Double points), with a power-up check before each answer.
+- **Game history and player statistics**, kept in a save file with the teams and players.
+- **Choosable categories** for each game, and sets of 3 to 12 categories.
+- **A "Who plays first?" wheel**, and an in-game timer setting.
+- Scaling up on screens larger than 1920 × 1080.
+
+## v0.2 (2026-12-25)
+
+- **Question sets**, and the quiz helper (`start-quiz.command`) that runs the AI helper.
+- **A settings menu, a set editor and theme switching**, with saved themes.
+- Song clips included with the sets.
+
+## v0.1 (2026-12-24)
+
+- **The first Christmas Dinner Quiz:** the board, teams, scores and the timer.
+- A rules PDF for the players, and Claude Code skills for new questions and themes.
+- Closest-answer questions.
