@@ -3587,6 +3587,12 @@ class MapTests(unittest.TestCase):
         self.assertIn("pin", q[1])
         self.assertNotIn("pin", q[2])
 
+    def test_city_pin_filled_when_missing(self):
+        q = qs.pure_answers({"categories": [{"name": "Where", "type": "map", "qs": [{"a": "Paris"}, {"a": "Θεσσαλονίκη"}, {"a": "Georgia"}]}]})["categories"][0]["qs"]
+        self.assertTrue(48 < q[0]["pin"]["lat"] < 49.5 and 2 < q[0]["pin"]["lon"] < 3)
+        self.assertTrue(40 < q[1]["pin"]["lat"] < 41 and 22 < q[1]["pin"]["lon"] < 23.5)
+        self.assertTrue(41 < q[2]["pin"]["lat"] < 43.5 and 42 < q[2]["pin"]["lon"] < 46)
+
     def test_clean_pin_refuses_nan(self):
         self.assertIsNone(qs.clean_pin({"lat": float("nan"), "lon": 0}))
 

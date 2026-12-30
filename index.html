@@ -1243,11 +1243,18 @@
   html.phone .title-pencil { visibility: visible; position: static; transform: none; vertical-align: middle; }
   html.phone .members .picker input { font-size: 16px !important; width: 7em; }
   html.phone .pchip { font-size: 14px; }
+  /* Small icon buttons get a finger-sized target on phones */
+  html.phone .title-pencil { min-width: 36px; min-height: 36px; }
+  html.phone .slot-x { min-width: 36px; min-height: 36px; font-size: 22px; }
+  html.phone .btn.pencil { min-width: 34px; min-height: 34px; }
+  html.phone .btn.ed-mini.bt-good, html.phone .btn.ed-mini.bt-unpick, html.phone .btn.ed-mini.bt-hide { min-width: 40px; min-height: 40px; font-size: 20px; }
+  html.phone .pchip button { min-width: 30px; min-height: 30px; font-size: 18px; }
+  html.phone .members .picker input { min-height: 34px; }
   html.phone .qa-grid { grid-template-columns: 1fr; }
   html.phone .qa-row { grid-template-columns: 2.6em 1.4fr 1fr; }
   html.phone .btn.big { font-size: 17px; }
   /* Main page: one column that scrolls, the menu button beside the title */
-  html.phone .setup { overflow: clip; max-width: none; min-height: 100dvh; padding-left: 12px; padding-right: 12px; padding-bottom: 20px; }
+  html.phone .setup { overflow: clip; max-width: none; min-height: 100dvh; padding-left: 12px; padding-right: 12px; padding-bottom: 0; }
   html.phone .setup h1 { font-size: 30px; padding-right: 50px; }
   html.phone .setup > p.muted, html.phone .setup section { font-size: 16px; }
   html.phone .setup section { padding: 0.65em 0.9em; margin-top: 10px; }
@@ -1546,7 +1553,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.12';
+const APP_VERSION = '1.13';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -1817,14 +1824,16 @@ function kmBetween(a, b) {
 }
 // A place name compared loosely: no case, accents, punctuation or leading "the"
 const normName = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^the /, '');
-// The country a name means, or null
-function findCountry(name) {
+// The country or city a name means, or null: countries first, then the biggest city of that name
+function findPlace(name) {
   if (!WORLD) return null;
   const n = normName(name);
-  return n ? WORLD.countries.find((c) => c.keys.includes(n)) || null : null;
+  return (n && WORLD.lookup.get(n)) || null;
 }
 // Names, label sizes and the merged lookups, worked out once
 function worldPrep() {
+  WORLD.lookup = new Map();
+  for (const p of [...WORLD.countries, ...(WORLD.cities || [])]) for (const k of [p.n, ...p.al].map(normName)) if (k && !WORLD.lookup.has(k)) WORLD.lookup.set(k, p);
   for (const c of WORLD.countries) {
     c.keys = [...new Set([c.n, ...c.al].map(normName).filter(Boolean))];
     const nums = c.d ? c.d.match(/-?\d+\.?\d*/g).map(Number) : [];
@@ -2316,8 +2325,25 @@ function enterAnimations() {
   if (SEEN.phase && S.phase !== SEEN.phase && app.firstElementChild) app.firstElementChild.classList.add('screen-in');
   SEEN.phase = S.phase;
 }
+// Which screen is showing; a click that keeps it keeps every scroll position on it
+const screenKey = () => JSON.stringify([S.phase, qaModal, !!S.current && S.current.id, ED && ED.step, ED && ED.tab, ED && ED.panel && ED.panel.kind, VIEW && VIEW.id, PAD && PAD.step, !!HISTORY, !!GAME, !!STATS, !!PEOPLE, !!THEME, !!TRIM && TRIM.tab]);
+// The page's and every scrolled box's position, taken before a render
+function scrollsBefore() {
+  const kept = new Set(KEPT_SCROLLS.flatMap(([sel]) => [...document.querySelectorAll(sel)]));
+  const boxes = [...document.body.querySelectorAll('*')].filter((el) => (el.scrollTop > 0 || el.scrollLeft > 0) && !kept.has(el)).map((el) => [scrollKey(el), el.scrollTop, el.scrollLeft]);
+  return { screen: screenKey(), x: window.scrollX, y: window.scrollY, boxes };
+}
+function scrollsAfter(was) {
+  if (was.screen !== screenKey()) return;
+  for (const [key, top, left] of was.boxes) {
+    const [sel, i] = key.split('|'), el = document.querySelectorAll(sel)[+i];
+    if (el && (el.scrollTop !== top || el.scrollLeft !== left)) { el.scrollTop = top; el.scrollLeft = left; }
+  }
+  if (window.scrollX !== was.x || window.scrollY !== was.y) window.scrollTo(was.x, was.y);
+}
 function render() {
   if (SUGGEST) SUGGEST.classList.remove('open');
+  const scrolls = scrollsBefore();
   if (ED) edMapPins();
   // The picture grid, kept when it holds the same pictures, so its images don't load again
   const grid = document.querySelector('.pic-scroll[data-key]');
@@ -2338,6 +2364,7 @@ function render() {
   mapsBind();
   padRender();
   mapsBind();
+  scrollsAfter(scrolls);
   picHoverCheck();
   saveNote();
   enterAnimations();
@@ -4898,15 +4925,15 @@ document.addEventListener('mouseover', (e) => {
   box.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
   box.style.top = `${r.top - h - 10 > 8 ? r.top - h - 10 : r.bottom + 10}px`;
 });
-// Find on Map questions: the prompt players see, whether a question is ready, and the pin a country answer gets by itself
+// Find on Map questions: the prompt players see, whether a question is ready, and the pin a country or city answer gets by itself
 const MAP_PROMPT = 'Where is it?';
 const qDone = (cat, q) => !!q.a && (!isMap(cat) || validPin(q.pin));
 function autoPin(q) {
   if (validPin(q.pin) || !WORLD) return;
-  const c = findCountry(q.a);
+  const c = findPlace(q.a);
   if (c) q.pin = { lat: c.lat, lon: c.lon };
 }
-// Country answers in the editor's map categories and their ideas get their pin once the map is loaded
+// Country and city answers in the editor's map categories and their ideas get their pin once the map is loaded
 function edMapPins() {
   if (!ED.cats || !ED.cats.some(isMap)) return;
   if (!WORLD) { loadWorld(); return; }
@@ -4914,7 +4941,7 @@ function edMapPins() {
 }
 // The place window: what to find on the left, the world map with borders and names on the right
 function placePanelHtml(p, cat) {
-  const country = findCountry(p.a), pin = validPin(p.pin) ? p.pin : null;
+  const place = findPlace(p.a), pin = validPin(p.pin) ? p.pin : null;
   const map = mapSvg({ key: 'place', borders: true, names: true, pins: pin ? [{ id: 'a', ...pin, star: true }] : [],
     on: { onTap: (ll) => { p.pin = cleanPin(ll); render(); }, onPin: (id, ll) => { p.pin = cleanPin(ll); render(); } } });
   return `
@@ -4922,8 +4949,8 @@ function placePanelHtml(p, cat) {
         <h3>${p.write ? 'Write an idea' : 'Edit the question'} <small class="muted">· ${esc(cat.name)}${p.write ? '' : ` · ${VALUES[p.r]}`}</small></h3>
         <div class="place-layout">
           <div class="place-fields">
-            <label class="ed-field">Find this <input type="text" data-panel="a" value="${esc(p.a)}" placeholder="A country or a historic event"></label>
-            <div class="row"><button class="btn ed-mini" data-act="place-country" ${country ? '' : 'disabled'} title="Put the pin in the middle of the country named above">🗺️ Country centre</button></div>
+            <label class="ed-field">Find this <input type="text" data-panel="a" value="${esc(p.a)}" placeholder="A country, a city or a historic event"></label>
+            <div class="row"><button class="btn ed-mini" data-act="place-auto" ${place ? '' : 'disabled'} title="Put the pin on the country or city named above">📍 Auto-placement</button></div>
             <label class="ed-field">${DETAILS_LABEL} <textarea class="ed-grow" data-panel="h" rows="1">${esc(p.h)}</textarea></label>
             <label class="ed-field">Question (optional) <textarea class="ed-grow" data-panel="q" rows="1" placeholder="${MAP_PROMPT}">${esc(p.q)}</textarea></label>
             ${p.write ? `<label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === +p.points ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
@@ -6570,14 +6597,14 @@ const handlers = {
     delete MAP_VIEWS.place;
     ED.panel = { kind: 'place', c, r, a: q.a || '', h: q.h || '', q: q.q || '', pin: validPin(q.pin) ? { ...q.pin } : null }; ED.error = ''; render();
   },
-  'place-country'() {
-    const p = ED.panel, country = findCountry(p.a); if (!country) return;
-    p.pin = { lat: country.lat, lon: country.lon };
+  'place-auto'() {
+    const p = ED.panel, place = findPlace(p.a); if (!place) return;
+    p.pin = { lat: place.lat, lon: place.lon };
     render();
   },
   'place-apply'() {
     const p = ED.panel, cat = ED.cats[p.c], a = String(p.a || '').replace(/\s*\n\s*/g, ' ').trim(), h = String(p.h || '').trim(), text = String(p.q || '').trim();
-    ED.error = !a ? 'Write the country or the event to find.' : !validPin(p.pin) ? 'Place the answer pin on the map.' : '';
+    ED.error = !a ? 'Write the place or the event to find.' : !validPin(p.pin) ? 'Place the answer pin on the map.' : '';
     if (ED.error) { panelRefused(a ? undefined : 'a'); return; }
     const q = { ...(text ? { q: text } : {}), a, ...(h ? { h } : {}), pin: cleanPin(p.pin) };
     if (p.write) {
@@ -7215,7 +7242,7 @@ document.addEventListener('input', (e) => {
     ED.panel[t.dataset.panel] = t.value;
   } else if (t.dataset.panel !== undefined && ED && ED.panel && ED.panel.kind === 'place') {
     ED.panel[t.dataset.panel] = t.value;
-    const cb = document.querySelector('[data-act="place-country"]'); if (cb) cb.disabled = !findCountry(ED.panel.a);
+    const cb = document.querySelector('[data-act="place-auto"]'); if (cb) cb.disabled = !findPlace(ED.panel.a);
   } else if (t.dataset.theme !== undefined && THEME) {
     THEME[t.dataset.theme] = t.value;
   }

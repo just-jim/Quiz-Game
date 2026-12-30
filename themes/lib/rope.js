@@ -114,12 +114,11 @@
       requestAnimationFrame(tick);
     }
 
-    // The pointer inside the strip, kept within reach so the string can't be pulled across the whole screen
+    // The pointer inside the strip, which can be pulled down to the bottom of the screen
     function follow(e) {
       if (!sim) return;
-      const reach = innerHeight * 0.4;
       sim.mouse.x = Math.min(box.width, Math.max(0, e.clientX - box.left));
-      sim.mouse.y = Math.min(reach, Math.max(-reach * 0.25, e.clientY - box.top));
+      sim.mouse.y = Math.min(innerHeight - box.top, Math.max(-innerHeight * 0.1, e.clientY - box.top));
     }
 
     function grab(e) {

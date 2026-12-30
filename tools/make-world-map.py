@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Builds map/world.js for the Find on Map category from Natural Earth (public domain).
+"""Builds map/world.js for the Find on Map category from Natural Earth (public domain): the map, the countries and the cities.
 
-Usage: python3 tools/make-world-map.py [folder with the three .geojson files]
+Usage: python3 tools/make-world-map.py [folder with the four .geojson files]
 Without a folder the files are downloaded from the natural-earth-vector repo.
 """
 import json
@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 
 SOURCE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
-FILES = ("ne_110m_land", "ne_110m_admin_0_countries", "ne_50m_admin_0_countries")
+FILES = ("ne_110m_land", "ne_110m_admin_0_countries", "ne_50m_admin_0_countries", "ne_50m_populated_places")
 OUT = Path(__file__).resolve().parent.parent / "map" / "world.js"
 
 # Equal Earth, an equal-area projection, finds the countries' centres
@@ -114,6 +114,10 @@ def geom_path(g):
     return "".join(ring_path(r) for poly in polys for r in poly)
 
 
+# The city names kept for finding a city: its own, plain-letter and English names, and a few languages the quiz is played in
+CITY_NAMES = ("NAMEASCII", "NAME_EN", "NAME_EL", "NAME_DE", "NAME_FR", "NAME_ES", "NAME_IT", "NAME_NL", "NAME_PT")
+
+
 def aliases(p, a3):
     keys = ["NAME_LONG", "ADMIN", "FORMAL_EN", "NAME_EN", "NAME_SORT"] + sorted(k for k in p if k.startswith("NAME_") and len(k) in (7, 8))
     names = [p.get(k) for k in keys] + EXTRA.get(a3, [])
@@ -141,12 +145,19 @@ def main():
         a3 = p["ADM0_A3"]
         lon, lat = centre(f["geometry"]) or (p["LABEL_X"], p["LABEL_Y"])
         countries.append({"n": p["NAME"], "al": aliases(p, a3), "lat": round(lat, 2), "lon": round(lon, 2), "d": shapes.get(a3)})
-    data = {"W": W, "H": H, "land": land, "countries": countries}
+    # Cities, biggest first, only for finding a pin by name; the map never draws them
+    cities = []
+    for f in sorted(load("ne_50m_populated_places"), key=lambda f: -(f["properties"].get("POP_MAX") or 0)):
+        p = f["properties"]
+        names = [p.get(k) for k in CITY_NAMES] + [f"{p['NAME']} {p.get('ADM0NAME') or ''}".strip()]
+        al = list(dict.fromkeys(n.strip() for n in names if isinstance(n, str) and n.strip() and n.strip().lower() != p["NAME"].lower()))
+        cities.append({"n": p["NAME"], "al": al, "c": p.get("ADM0NAME") or "", "lat": round(p["LATITUDE"], 2), "lon": round(p["LONGITUDE"], 2)})
+    data = {"W": W, "H": H, "land": land, "countries": countries, "cities": cities}
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text("// World map for Find on Map, made from Natural Earth (public domain, naturalearthdata.com) by tools/make-world-map.py\n"
                    "// Mercator projection from " + f"{LAT_MAX}° N to {-LAT_MIN}° S; paths in a {W} x {H}" + " box\n"
                    "window.WORLD_MAP = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
-    print(f"{OUT}: {OUT.stat().st_size // 1024} KB, {len(countries)} countries, {sum(1 for c in countries if not c['d'])} without a shape")
+    print(f"{OUT}: {OUT.stat().st_size // 1024} KB, {len(countries)} countries, {sum(1 for c in countries if not c['d'])} without a shape, {len(cities)} cities")
 
 
 if __name__ == "__main__":

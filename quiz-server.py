@@ -412,14 +412,14 @@ def answer_only(q, kind=None):
 
 
 def pure_answers(data):
-    """answer_only for every question of a set the AI helper wrote; a map question naming a country without a pin gets its centre."""
+    """answer_only for every question of a set the AI helper wrote; a map question naming a country or city without a pin gets its place."""
     for cat in (data.get("categories") or []) if isinstance(data, dict) else []:
         if isinstance(cat, dict) and isinstance(cat.get("qs"), list):
             cat["qs"] = [answer_only(q, cat.get("type")) if isinstance(q, dict) else q for q in cat["qs"]]
             if cat.get("type") == "map":
                 for q in cat["qs"]:
-                    if isinstance(q, dict) and not clean_pin(q.get("pin")) and country_pin(q.get("a")):
-                        q["pin"] = country_pin(q.get("a"))
+                    if isinstance(q, dict) and not clean_pin(q.get("pin")) and place_pin(q.get("a")):
+                        q["pin"] = place_pin(q.get("a"))
     return data
 
 
@@ -430,23 +430,23 @@ def place_name(s):
     return s[4:] if s.startswith("the ") else s
 
 
-_COUNTRIES = None
+_PLACES = None
 
 
-def country_pin(name):
-    """The centre of the country a name means, from map/world.js, or None."""
-    global _COUNTRIES
-    if _COUNTRIES is None:
-        _COUNTRIES = {}
+def place_pin(name):
+    """Where the country or city a name means is, from map/world.js: countries first, then the biggest city; or None."""
+    global _PLACES
+    if _PLACES is None:
+        _PLACES = {}
         try:
             text = (ROOT / "map" / "world.js").read_text(encoding="utf-8")
             world = json.loads(text[text.index("{"):text.rindex("}") + 1])
-            for c in world["countries"]:
+            for c in world["countries"] + world.get("cities", []):
                 for n in [c["n"], *c["al"]]:
-                    _COUNTRIES.setdefault(place_name(n), {"lat": c["lat"], "lon": c["lon"]})
+                    _PLACES.setdefault(place_name(n), {"lat": c["lat"], "lon": c["lon"]})
         except (OSError, ValueError, KeyError):
             pass
-    pin = _COUNTRIES.get(place_name(name))
+    pin = _PLACES.get(place_name(name))
     return dict(pin) if pin else None
 
 
