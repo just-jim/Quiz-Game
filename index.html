@@ -1255,7 +1255,7 @@
   html.phone .setup h2 .cat-warn { flex-basis: 100%; margin: 4px 0 0; padding: 0; font-size: 0.65em; white-space: normal; }
   html.phone .cat-set { flex: 1; }
   html.phone .team-inputs { grid-template-columns: 1fr; }
-  html.phone .app-version { position: static; text-align: right; padding: 0 14px calc(10px + env(safe-area-inset-bottom)); }
+  html.phone .app-version { right: calc(8px + env(safe-area-inset-right)); bottom: calc(6px + env(safe-area-inset-bottom)); font-size: 10px; z-index: 30; }
   html.phone .start-row { flex-wrap: wrap; position: sticky; bottom: 0; z-index: 3; margin: 14px -12px 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg1) 30%); }
   html.phone .start-row > .muted { order: -1; flex-basis: 100%; text-align: center; font-size: 14px; }
   html.phone .start-row .btn.primary { flex: 1; }
@@ -1546,7 +1546,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.11';
+const APP_VERSION = '1.12';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
