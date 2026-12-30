@@ -985,6 +985,13 @@
   .qr-dark { fill: #121c24; }
   .qr-cap { margin: 0; font-size: clamp(20px, 2.4vw, 52px); font-weight: 700; }
   .qr-url { margin: 0; font-size: clamp(14px, 1.3vw, 28px); opacity: 0.75; }
+  .qr-pdf { margin-top: 0.6vh; font-size: clamp(16px, 1.4vw, 30px); background: #17222b; color: #f3eee2; border-color: #17222b; }
+  .qr-pdf:hover { background: #23323d; }
+  /* The rules a phone opens from the QR code */
+  #rules-root .rules-view { position: fixed; inset: 0; z-index: 60; background: var(--bg1); overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); }
+  .rules-view-head { width: 100%; max-width: 900px; align-items: center; }
+  .rules-page { width: 100%; max-width: 900px; border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+  .rules-view-pdf { position: sticky; bottom: 0; }
   /* Point on map: the phone's full-screen pad */
   #pad-root .pad { position: fixed; inset: 0; z-index: 60; background: var(--bg1); display: flex; flex-direction: column; touch-action: none; overscroll-behavior: none; }
   .pad-ready { align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 40%, var(--bg2), var(--bg1)); }
@@ -1553,7 +1560,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.13';
+const APP_VERSION = '1.14';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -2363,6 +2370,7 @@ function render() {
   KEPT_SCROLLS.forEach(([sel, what], i) => { const el = document.querySelector(sel); if (el && scrolled[i] && scrolled[i][1] === what()) el.scrollTop = scrolled[i][0]; });
   mapsBind();
   padRender();
+  rulesViewRender();
   mapsBind();
   scrollsAfter(scrolls);
   picHoverCheck();
@@ -2437,7 +2445,7 @@ function renderSetup() {
     </section>
 
     <div class="start-row">
-      <button class="btn big rules-btn" data-act="rules-pdf" ${catProblem() ? 'disabled' : ''} title="The rules for the players">${RULES_ICON}Rules</button>
+      <button class="btn big rules-btn" data-act="rules-qr" ${catProblem() ? 'disabled' : ''} title="The rules for the players">${RULES_ICON}Rules</button>
       ${CATS.some(isMap) ? `<button class="btn big qr-btn" data-act="qr-show" title="Show the QR code for 🗺️ Point on map" aria-label="Show the QR code for Point on map">${QR_ICON}Map</button>` : ''}
       ${catProblem() || allPlaced() ? '' : `<span class="muted">Place all ${POWERUP_COUNT} power-ups to start</span>`}
       <button class="btn primary big" data-act="start" ${catProblem() || !allPlaced() ? 'disabled' : ''}>Start game ▶</button>
@@ -5679,27 +5687,71 @@ function loadQr() {
   return QR_LOADING;
 }
 // The code's dark squares, or null until the QR library has loaded
-function qrModules(text) {
+function qrModules(text, ecc = 'M') {
   if (!window.qrcode) return null;
-  const q = window.qrcode(0, 'M'); q.addData(text); q.make();
+  const q = window.qrcode(0, ecc); q.addData(text); q.make();
   return { n: q.getModuleCount(), dark: (r, c) => q.isDark(r, c) };
 }
 // The code as SVG with its quiet margin; the colours come from CSS
-function qrSvg(text) {
-  const m = qrModules(text);
+function qrSvg(text, ecc = 'M') {
+  const m = qrModules(text, ecc);
   if (!m) { loadQr().then(render, () => {}); return ''; }
   let d = '';
   for (let r = 0; r < m.n; r++) for (let c = 0; c < m.n; c++) if (m.dark(r, c)) d += `M${c} ${r}h1v1h-1z`;
-  return `<svg class="qr-svg" viewBox="-4 -4 ${m.n + 8} ${m.n + 8}" shape-rendering="crispEdges" role="img" aria-label="QR code for ${POINT_URL_TEXT}"><rect class="qr-bg" x="-4" y="-4" width="${m.n + 8}" height="${m.n + 8}"/><path class="qr-dark" d="${d}"/></svg>`;
+  return `<svg class="qr-svg" viewBox="-4 -4 ${m.n + 8} ${m.n + 8}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect class="qr-bg" x="-4" y="-4" width="${m.n + 8}" height="${m.n + 8}"/><path class="qr-dark" d="${d}"/></svg>`;
 }
-// The QR code filling most of the screen, on a soft background that doesn't glare on a TV
-const qrBigHtml = () => `<div class="qr-big" data-act="qr-hide">
+// The QR code filling most of the screen, on a soft background that doesn't glare on a TV: Point on map, or the rules
+function qrBigHtml() {
+  const rules = QR_BIG === 'rules', svg = qrSvg(rules ? rulesUrl() : POINT_URL, rules ? 'L' : 'M');
+  return `<div class="qr-big" data-act="qr-hide">
     <div class="qr-card">
-      <div class="qr-code">${qrSvg(POINT_URL) || '<p class="muted">Loading…</p>'}</div>
-      <p class="qr-cap">📱 Scan for <b>🗺️ Point on map</b></p>
-      <p class="qr-url">${POINT_URL_TEXT}</p>
+      <div class="qr-code">${svg || '<p class="muted">Loading…</p>'}</div>
+      <p class="qr-cap">📱 Scan for <b>${rules ? '📄 the rules' : '🗺️ Point on map'}</b></p>
+      ${rules ? '<button class="btn qr-pdf" data-act="rules-pdf">📄 Download PDF</button>' : `<p class="qr-url">${POINT_URL_TEXT}</p>`}
     </div>
   </div>`;
+}
+// The rules on a phone: this game's set-up travels in the link, as base64 JSON after #rules=
+const RULES_URL = 'https://just-jim.github.io/Quiz-Game/#rules=';
+function rulesUrl() {
+  const data = { n: QUIZ_NAME, t: S.timer, tl: rulesTeamsLine(), c: CATS.map((c) => [c.name, c.type || '', c.qs.some((q) => q.closest) ? 1 : 0]) };
+  return RULES_URL + btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+// The game set-up a rules link carries, or null when it can't be read
+function rulesFromHash() {
+  const m = location.hash.match(/^#rules=([\w-]+)$/); if (!m) return null;
+  try {
+    const d = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
+    if (!Array.isArray(d.c) || !d.c.length) return null;
+    return { title: String(d.n || QUIZ_NAME), timer: +d.t || 30, teams: Array.isArray(d.tl) ? d.tl.map(String) : ['We play in teams.'],
+      cats: d.c.map(([name, type, closest]) => ({ name: String(name), ...(type ? { type: String(type) } : {}), qs: [closest ? { closest: true } : {}] })) };
+  } catch (e) { return null; }
+}
+let RULES_VIEW = null;
+// The rules page a phone opens from the QR code: the rules drawn as a picture, and the PDF to download
+async function rulesViewOpen(view) {
+  RULES_VIEW = { ...view, img: '' }; render();
+  if (view.cats.some((c) => c.type === 'map')) await loadQr().catch(() => {});
+  const scale = 2, canvas = document.createElement('canvas');
+  canvas.width = Math.round(595.28 * scale); canvas.height = Math.round(841.89 * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.scale(scale, scale);
+  const probe = document.createElement('canvas').getContext('2d');
+  const fit = Math.min(1, (841.89 - 40) / rulesPdfLayout(probe, view.cats, view.title, view.timer, view.teams));
+  if (fit < 1) { ctx.translate((595.28 * (1 - fit)) / 2, 0); ctx.scale(fit, fit); }
+  rulesPdfLayout(ctx, view.cats, view.title, view.timer, view.teams);
+  if (RULES_VIEW) { RULES_VIEW.img = canvas.toDataURL('image/png'); render(); }
+}
+function rulesViewRender() {
+  let root = document.getElementById('rules-root');
+  if (!RULES_VIEW) { if (root) root.remove(); return; }
+  if (!root) { root = document.createElement('div'); root.id = 'rules-root'; document.body.appendChild(root); }
+  root.innerHTML = `<div class="rules-view">
+      <div class="row rules-view-head"><b>📄 ${esc(RULES_VIEW.title)}</b><span class="spacer"></span><button class="btn" data-act="rules-view-close">☰ Main menu</button></div>
+      ${RULES_VIEW.img ? `<img class="rules-page" src="${RULES_VIEW.img}" alt="The rules">` : '<p class="muted">Drawing the rules…</p>'}
+      <button class="btn primary big rules-view-pdf" data-act="rules-view-pdf">📄 Download PDF</button>
+    </div>`;
+}
 
 // Point on map: a team's own full-screen map on a phone, with a pin that locks when the time is up
 const PAD_KEY = 'dinnerQuiz.padSecs';
@@ -7063,7 +7115,10 @@ const handlers = {
   'pad-start'() { padStart(); },
   'pad-again'() { padStart(); },
   'pad-finish'() { if (PAD && PAD.step === 'live') { PAD.ends = Date.now(); padTick(); } },
-  'qr-show'() { QR_BIG = true; render(); },
+  'qr-show'() { QR_BIG = 'map'; render(); },
+  'rules-qr'() { if (!catProblem()) { QR_BIG = 'rules'; render(); } },
+  'rules-view-close'() { RULES_VIEW = null; history.replaceState(null, '', location.pathname + location.search); render(); },
+  'rules-view-pdf'() { const v = RULES_VIEW; if (v) openPdf(() => rulesPdf({ categories: v.cats }, v), "Couldn't make the rules", 'quiz-rules.pdf'); },
   'qr-hide'() { QR_BIG = false; render(); },
   'pad-menu'() { PAD.menu = !PAD.menu; render(); },
   'pad-secs'(b) { PAD_SECS = Math.min(300, Math.max(5, PAD_SECS + +b.dataset.d)); try { localStorage.setItem(PAD_KEY, String(PAD_SECS)); } catch (e) { /* Private mode: the time isn't kept */ } render(); },
@@ -7763,7 +7818,8 @@ function pdfFromJpegs(pages, title) {
 const canvasJpeg = async (canvas) => ({ jpeg: new Uint8Array(await (await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))).arrayBuffer()), w: canvas.width, h: canvas.height });
 
 // Draws the rules for the given categories and returns them as a PDF
-async function rulesPdf(set) {
+async function rulesPdf(set, view = null) {
+  const title = view ? view.title : QUIZ_NAME, timer = view ? view.timer : S.timer, teams = view ? view.teams : rulesTeamsLine();
   if (set.categories.some((c) => c.type === 'map')) await loadQr().catch(() => {});
   const scale = 4, canvas = document.createElement('canvas');
   canvas.width = Math.round(595.28 * scale); canvas.height = Math.round(841.89 * scale);
@@ -7772,11 +7828,11 @@ async function rulesPdf(set) {
   ctx.scale(scale, scale);
   // Rules that run past the bottom margin are drawn smaller, centred on the page
   const probe = document.createElement('canvas').getContext('2d');
-  const need = rulesPdfLayout(probe, set.categories, QUIZ_NAME, S.timer, rulesTeamsLine());
+  const need = rulesPdfLayout(probe, set.categories, title, timer, teams);
   const fit = Math.min(1, (841.89 - 40) / need);
   if (fit < 1) { ctx.translate((595.28 * (1 - fit)) / 2, 0); ctx.scale(fit, fit); }
-  rulesPdfLayout(ctx, set.categories, QUIZ_NAME, S.timer, rulesTeamsLine());
-  return pdfFromJpegs([await canvasJpeg(canvas)], `${QUIZ_NAME} – How to play`);
+  rulesPdfLayout(ctx, set.categories, title, timer, teams);
+  return pdfFromJpegs([await canvasJpeg(canvas)], `${title} – How to play`);
 }
 
 // Opens this game's rules as a PDF in a new tab, ready to print or download:
@@ -8756,7 +8812,8 @@ async function boot() {
   render();
   if (S.current && S.current.step === 'question') timerDraw();
   if (location.hash === '#point') padOpen();
-  window.addEventListener('hashchange', () => { if (location.hash === '#point' && !PAD) padOpen(); });
+  if (rulesFromHash()) rulesViewOpen(rulesFromHash());
+  window.addEventListener('hashchange', () => { if (location.hash === '#point' && !PAD) padOpen(); if (rulesFromHash()) rulesViewOpen(rulesFromHash()); });
   // The helper's Jeopardy names load after the first screen
   const jeoNames = HELPER && JEO_OK ? api('POST', 'jeopardy/categories', { all: true }).catch(() => null) : null;
   moveOldDraft();
