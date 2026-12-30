@@ -985,7 +985,6 @@
   .qr-dark { fill: #121c24; }
   .qr-cap { margin: 0; font-size: clamp(20px, 2.4vw, 52px); font-weight: 700; }
   .qr-url { margin: 0; font-size: clamp(14px, 1.3vw, 28px); opacity: 0.75; }
-  .qr-x { position: absolute; top: 20px; right: 20px; }
   /* Point on map: the phone's full-screen pad */
   #pad-root .pad { position: fixed; inset: 0; z-index: 60; background: var(--bg1); display: flex; flex-direction: column; touch-action: none; overscroll-behavior: none; }
   .pad-ready { align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 40%, var(--bg2), var(--bg1)); }
@@ -993,8 +992,8 @@
   .pad-center h2 { margin: 0; font-size: clamp(26px, 3vw, 48px); }
   .pad-start { font-size: clamp(24px, 2.4vw, 40px); padding: 0.5em 1.4em; }
   .pad-start small { font-size: 0.6em; opacity: 0.75; margin-left: 0.3em; }
-  .pad-turn { display: none; margin: 0; }
-  @media (orientation: portrait) { .pad-turn { display: block; } }
+  /* A phone held upright shows the map sideways, as if turned to landscape */
+  @media (orientation: portrait) { #pad-root .pad.pad-map { inset: auto; top: 0; left: 0; width: 100vh; height: 100vw; width: 100dvh; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); } }
   .pad-burger { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); width: 48px; height: 48px; padding: 0; background: transparent; border-color: transparent; }
   .pad-burger svg { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   .pad-menu { position: absolute; top: calc(66px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); z-index: 2; background: var(--panel); border: 1px solid rgba(255,255,255,0.18); border-radius: 14px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 16px 40px rgba(0,0,0,0.5); }
@@ -1547,7 +1546,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.10';
+const APP_VERSION = '1.11';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -1877,9 +1876,9 @@ function mapSvg({ key, borders = false, names = false, pins = [], answer = null,
 }
 // Pin and label sizes follow the map's size on screen
 function mapFit(svg) {
-  const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
-  if (!r.width || !r.height) return;
-  svg.style.setProperty('--u', Math.max(vb.width / r.width, vb.height / r.height).toFixed(4));
+  const w = svg.clientWidth, h = svg.clientHeight, vb = svg.viewBox.baseVal;
+  if (!w || !h) return;
+  svg.style.setProperty('--u', Math.max(vb.width / w, vb.height / h).toFixed(4));
 }
 const MAP_RO = typeof ResizeObserver === 'function' ? new ResizeObserver((es) => es.forEach((e) => mapFit(e.target))) : null;
 // A point on screen in map units
@@ -2134,6 +2133,8 @@ let qaModal = 0;
 let MENU = false;
 // Whether the menu's Settings group is open
 let MENU_SETTINGS = false;
+// Whether the menu's Helpers group is open
+let MENU_HELPERS = false;
 function stopClip() {
   if (clip.audio) clip.audio.pause();
 }
@@ -2422,8 +2423,9 @@ function renderSetup() {
       <button class="btn" data-act="sets-open">📋 Question sets</button>
       <button class="btn" data-act="history-open">📜 Game history</button>
       <button class="btn" data-act="stats-open">📊 Player statistics</button>
-      <button class="btn" data-act="pad-open">🗺️ Point on map</button>
       <button class="btn" data-act="theme-open">🎨 Themes</button>
+      <button class="btn menu-group" data-act="menu-helpers">🧰 Helpers<span class="menu-arrow">${MENU_HELPERS ? '▾' : '▸'}</span></button>
+      ${MENU_HELPERS ? '<button class="btn sub" data-act="pad-open">🗺️ Point on map</button>' : ''}
       ${HELPER ? `<button class="btn menu-group" data-act="menu-settings">${GEAR_ICON}Settings<span class="menu-arrow">${MENU_SETTINGS ? '▾' : '▸'}</span></button>
       ${MENU_SETTINGS ? `<button class="btn sub" data-act="tmdb-open">🔑 TMDB key</button>
       ${AI.tool ? '' : '<button class="btn sub" data-act="ai-open">🤖 AI helper</button>'}
@@ -5670,7 +5672,6 @@ const qrBigHtml = () => `<div class="qr-big" data-act="qr-hide">
       <p class="qr-cap">📱 Scan for <b>🗺️ Point on map</b></p>
       <p class="qr-url">${POINT_URL_TEXT}</p>
     </div>
-    <button class="btn modal-x qr-x" data-act="qr-hide" title="Close" aria-label="Close">✕</button>
   </div>`;
 
 // Point on map: a team's own full-screen map on a phone, with a pin that locks when the time is up
@@ -5680,13 +5681,16 @@ let PAD_SECS = (() => { try { return Math.min(300, Math.max(5, +localStorage.get
 function padOpen() { PAD = { step: 'ready', pin: null, ends: 0, menu: false }; MENU = false; render(); }
 function padClose() {
   clearInterval(PAD_TICK); PAD = null;
+  if (screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch (e) { /* Not locked */ }
   if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
   if (location.hash === '#point') history.replaceState(null, '', location.pathname + location.search);
   render();
 }
 function padStart() {
   const el = document.documentElement;
-  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+  // Full screen, then landscape where the phone allows it; elsewhere the map is turned sideways by CSS
+  const landscape = () => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); };
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(landscape, () => {}); else landscape();
   delete MAP_VIEWS.pad;
   PAD = { step: 'live', pin: null, ends: Date.now() + PAD_SECS * 1000, menu: false };
   clearInterval(PAD_TICK); PAD_TICK = setInterval(padTick, 250);
@@ -5722,7 +5726,6 @@ function padHtml() {
       <div class="pad-center">
         <h2>🗺️ Point on map</h2>
         <button class="btn primary big pad-start" data-act="pad-start">Start ▶ <small>${PAD_SECS} s</small></button>
-        <p class="pad-turn muted">Turn your phone sideways for a bigger map</p>
       </div>
     </div>`;
   }
@@ -6032,8 +6035,9 @@ const handlers = {
     if (kind) S.squares[id] = kind; else delete S.squares[id];
     PU_PICK = null; save(); render();
   },
-  menu() { MENU = !MENU; MENU_SETTINGS = false; render(); },
+  menu() { MENU = !MENU; MENU_SETTINGS = false; MENU_HELPERS = false; render(); },
   'menu-settings'() { MENU_SETTINGS = !MENU_SETTINGS; render(); },
+  'menu-helpers'() { MENU_HELPERS = !MENU_HELPERS; render(); },
   'pu-show'() { if (!ACTIVE) return; puModal = true; render(); },
   'pu-hide'() { puModal = false; PU_PICK = null; render(); },
   async 'qa-hide'() { stopTrimSound(); if (ED && !await leaveEditor()) return; qaModal = 0; ED = null; VIEW = null; TRIM = null; render(); },
@@ -7077,7 +7081,7 @@ const OWN_SOUND_ACTS = new Set(['rules-pdf', 'clip-play', 'bt-preview', 'open', 
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
-  if (MENU && (!b || (b.dataset.act !== 'menu' && b.dataset.act !== 'menu-settings'))) { MENU = false; MENU_SETTINGS = false; if (!b || b.disabled) render(); }
+  if (MENU && (!b || (b.dataset.act !== 'menu' && b.dataset.act !== 'menu-settings' && b.dataset.act !== 'menu-helpers'))) { MENU = false; MENU_SETTINGS = false; MENU_HELPERS = false; if (!b || b.disabled) render(); }
   // A click outside a square's power-up menu closes it
   if (PU_PICK && !e.target.closest('.pu-pick') && !(b && b.dataset.act === 'pu-cell')) { PU_PICK = null; if (!b || b.disabled) render(); }
   // A click outside the new category's box, or its type menu, closes it
