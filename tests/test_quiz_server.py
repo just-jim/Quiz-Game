@@ -3796,6 +3796,15 @@ class PlainImageTests(unittest.TestCase):
             self.assertEqual(app.find_images({"type": "photo", "a": "Saturn"})["images"], ["https://a.example/1.jpg"])
 
 
+class CategoryNameTests(unittest.TestCase):
+    def test_category_names_lose_their_emoji(self):
+        self.assertEqual(qs.plain_name("🔢 Pick the Odd One ✨"), "Pick the Odd One")
+        self.assertEqual(qs.plain_name("Rock 'n' Roll 🎸🎶"), "Rock 'n' Roll")
+        self.assertEqual(qs.plain_name("Ελληνικά & Café №1"), "Ελληνικά & Café №1")
+        cat = qs.clean_category({"name": "🔢 Which One?", "type": "choice", "qs": [{"q": "A, B or C?", "a": "A"}] * 5})
+        self.assertEqual(cat["name"], "Which One?")
+
+
 class JeopardyMixTests(unittest.TestCase):
     class Rng:
         def __init__(self, roll):

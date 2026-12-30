@@ -62,7 +62,12 @@
   }
   /* The easter egg page: bulbs on dark cables around the tree */
   #egg { --egg-cord: #1c221e; }
-  .egg-art { filter: drop-shadow(0 0 50px rgba(255,209,102,0.55)); }
+  .egg-art { filter: drop-shadow(0 0 50px rgba(255,209,102,0.45)); }
+  .xt-star { transform-origin: 100px 34px; animation: xtStar 2.4s ease-in-out infinite; }
+  @keyframes xtStar { 50% { transform: scale(1.12) rotate(8deg); filter: brightness(1.25); } }
+  .xt-balls circle { animation: twinkle 1.6s ease-in-out infinite alternate; }
+  .xt-balls circle:nth-child(2n) { animation-delay: -0.8s; }
+  .xt-balls circle:nth-child(3n) { animation-delay: -0.4s; }
   #egg .egg-side i {
     width: 20px; height: 20px; border-radius: 50%; transform: translate(-50%, -50%) rotate(calc(var(--a, 0deg) + var(--turn, -90deg))) translateY(13px);
     background: var(--c); box-shadow: 0 0 16px 4px var(--c); animation: twinkle 1.4s ease-in-out infinite alternate; animation-delay: var(--d);
@@ -77,7 +82,15 @@
   // Pulling the string of lights down to the bottom of the screen opens a page with a big tree
   egg: {
     hint: "Grab the string of lights at the top of the screen and pull it all the way down to the bottom.",
-    art: "🎄",
+    riddle: "Stars on a wire dream of sleeping on the floor. Tuck them in, and a tree will open the door.",
+    art: '<svg viewBox="0 0 200 250" class="xt-tree" aria-label="Christmas tree"><defs><linearGradient id="xtG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fd18a"/><stop offset="0.55" stop-color="#1f8a4f"/><stop offset="1" stop-color="#0c4d2c"/></linearGradient><radialGradient id="xtS" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fffbe0"/><stop offset="0.6" stop-color="#ffd54a"/><stop offset="1" stop-color="#e09a00"/></radialGradient></defs><rect x="87" y="208" width="26" height="32" rx="4" fill="#7a4a24"/><rect x="87" y="208" width="10" height="32" rx="3" fill="#94603a"/><path d="M100 38 L146 102 L126 102 L166 158 L140 158 L186 214 L14 214 L60 158 L34 158 L74 102 L54 102 Z" fill="url(#xtG)" stroke="#0c4d2c" stroke-width="3" stroke-linejoin="round"/><path d="M100 38 L74 102 L54 102 L100 50Z M60 158 L34 158 L74 108Z M14 214 L60 164 L44 214Z" fill="#ffffff" opacity="0.12"/><path d="M62 104 Q100 124 140 100" fill="none" stroke="#ffd166" stroke-width="3.5" stroke-linecap="round" opacity="0.85"/><path d="M44 160 Q100 186 158 156" fill="none" stroke="#ffd166" stroke-width="3.5" stroke-linecap="round" opacity="0.85"/><path d="M26 210 Q100 236 176 206" fill="none" stroke="#ffd166" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/><g class="xt-balls"><circle cx="82" cy="94" r="6" fill="#ff4d4d"/><circle cx="118" cy="112" r="6" fill="#7fdcff"/><circle cx="70" cy="146" r="7" fill="#ffd166"/><circle cx="128" cy="168" r="7" fill="#ff8fd8"/><circle cx="98" cy="174" r="6" fill="#4cd98a"/><circle cx="56" cy="196" r="7" fill="#7fdcff"/><circle cx="150" cy="198" r="7" fill="#ff4d4d"/><circle cx="102" cy="138" r="6" fill="#ff8fd8"/></g><path class="xt-star" d="M100 6 L108 26 L129 27 L113 40 L118 61 L100 49 L82 61 L87 40 L71 27 L92 26Z" fill="url(#xtS)" stroke="#c98c11" stroke-width="2" stroke-linejoin="round"/></svg>',
+    symbols: ["🎄", "🎅", "⛄", "🎁", "🔔", "⭐"],
+    drop: "🎁",
+    artifact: { icon: "🔔", name: "The golden bell" },
+    lures: ["🦌", "🐧", "⛄", "🧝", "🐿️", "🦉"],
+    words: ["snow", "gift", "tree", "star", "bell", "elf", "candy", "reindeer", "sleigh", "holly"],
+    ground: ["#d9e8f2", "#f4fbff"],
+    props: ["🌲", "⛄", "🎄", "🌲", "🎁", "🌲"],
     colors: ["#ff4d4d", "#ffd166", "#4cd98a", "#7fdcff", "#ff8fd8"],
   },
   confetti: ["#c8323a", "#1f7a4d", "#ffd166", "#ffffff", "#7fdcff"],

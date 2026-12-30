@@ -57,7 +57,9 @@
   }
   /* The easter egg page: strings of flags around a big die */
   #egg { --egg-cord: rgba(233,220,192,0.55); }
-  .egg-art { filter: drop-shadow(0 0 50px rgba(255,209,102,0.4)); }
+  .egg-art { filter: drop-shadow(0 0 50px rgba(255,209,102,0.35)); }
+  .cz-die { animation: czRoll 7s ease-in-out infinite; }
+  @keyframes czRoll { 0%, 80%, 100% { transform: rotate(0); } 86% { transform: rotate(-10deg) translateY(-12px); } 92% { transform: rotate(6deg); } }
   #egg .egg-side i {
     width: 30px; height: 34px; margin-left: -15px;
     transform-origin: 50% 0; transform: rotate(calc(var(--a, 0deg) + var(--turn, -90deg)));
@@ -71,7 +73,15 @@
   // Pulling the flags down to the bottom of the screen opens a page with a big die
   egg: {
     hint: "Grab the string of flags at the top of the screen and pull it all the way down to the bottom.",
-    art: "🎲",
+    riddle: "Colours in a row flutter far up high. Some secrets are only found when you aim low.",
+    art: '<svg viewBox="0 0 200 200" class="cz-die" aria-label="Die"><g stroke-linejoin="round" stroke-width="12"><path d="M100 20 L180 62 L100 104 L20 62Z" fill="#fffaf0" stroke="#fffaf0"/><path d="M20 62 L100 104 L100 190 L20 148Z" fill="#e6dac3" stroke="#e6dac3"/><path d="M100 104 L180 62 L180 148 L100 190Z" fill="#cdbd9f" stroke="#cdbd9f"/></g><path d="M20 62 L100 104 L180 62" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.6"/><ellipse cx="100" cy="62" rx="15" ry="8.5" fill="#c8323a"/><g fill="#2a2a2a"><ellipse cx="44" cy="100" rx="8" ry="10" transform="rotate(27 44 100)"/><ellipse cx="76" cy="152" rx="8" ry="10" transform="rotate(27 76 152)"/><ellipse cx="120" cy="115" rx="8" ry="10" transform="rotate(-27 120 115)"/><ellipse cx="140" cy="126" rx="8" ry="10" transform="rotate(-27 140 126)"/><ellipse cx="160" cy="137" rx="8" ry="10" transform="rotate(-27 160 137)"/></g></svg>',
+    symbols: ["🎲", "☕", "🧸", "🍪", "🕯️", "🧶"],
+    drop: "🍪",
+    artifact: { icon: "🕯️", name: "The everlasting candle" },
+    lures: ["🐈", "🐕", "🦔", "🐌", "🐇", "🦊"],
+    words: ["dice", "tea", "cozy", "board", "cards", "blanket", "cookie", "candle", "game", "friends"],
+    ground: ["#2f6b45", "#3f8a58"],
+    props: ["🌳", "🍄", "🪨", "🌼", "🌳", "🍂"],
     colors: ["#c8323a", "#ffd166", "#1f7a4d", "#fffaf2", "#7fdcff", "#e8833a"],
   },
   confetti: ["#c8323a", "#1f7a4d", "#ffd166", "#fffaf2", "#7fdcff"],

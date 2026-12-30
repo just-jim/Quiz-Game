@@ -149,10 +149,19 @@ def song_category(cat):
     return {**cat, "type": "music", "qs": qs}
 
 
+# Emoji and their joiners, which category names leave out: the game shows each category's type icon before its name
+EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u2300-\u23FF\uFE0F\u200D\u20E3]+")
+
+
+def plain_name(name):
+    """A category name without emoji."""
+    return " ".join(EMOJI.sub(" ", str(name or "")).split())
+
+
 def clean_category(cat, tolerant=False):
     """Keeps only the category fields the game understands; tolerant fills missing question and answer text."""
     cat = song_category(cat)
-    out = {"name": cat["name"].strip()}
+    out = {"name": plain_name(cat["name"]) or cat["name"].strip()}
     if cat.get("type"):
         out["type"] = cat["type"]
     if cat.get("type") in CLIP_TYPES and isinstance(cat.get("clips"), str) and re.fullmatch(r"[a-z0-9-]+", cat["clips"]):
@@ -262,7 +271,7 @@ def clean_cat_ideas(value):
     for idea in value.get("ai") if isinstance(value.get("ai"), list) else []:
         if not isinstance(idea, dict) or not _text(idea.get("name")) or len(ai) >= MAX_CAT_IDEAS:
             continue
-        entry = {"name": idea["name"].strip()}
+        entry = {"name": plain_name(idea["name"]) or idea["name"].strip()}
         if idea.get("type") in TYPES and idea.get("type"):
             entry["type"] = "music" if idea["type"] == "theme" else idea["type"]
         ex = idea.get("example")
@@ -2970,7 +2979,7 @@ class App:
                 continue
             ex = c.get("example") if isinstance(c.get("example"), dict) else {}
             ex = answer_only({"q": str(ex.get("q", "")), "a": str(ex.get("a", ""))}, kind)
-            ideas.append({"name": c["name"].strip(), **({"type": kind} if kind else {}),
+            ideas.append({"name": plain_name(c["name"]) or c["name"].strip(), **({"type": kind} if kind else {}),
                           "example": {"q": ex["q"], "a": ex["a"]}})
             taken.add(c["name"].strip().lower())
         if len(ideas) < 6:
@@ -3144,7 +3153,7 @@ class App:
                 continue
             ex = c.get("example") if isinstance(c.get("example"), dict) else {}
             ex = answer_only({"q": str(ex.get("q", "")), "a": str(ex.get("a", ""))}, kind)
-            ideas.append({"name": c["name"].strip(), **({"type": kind} if kind else {}), "example": {"q": ex["q"], "a": ex["a"]}})
+            ideas.append({"name": plain_name(c["name"]) or c["name"].strip(), **({"type": kind} if kind else {}), "example": {"q": ex["q"], "a": ex["a"]}})
             taken.add(c["name"].strip().lower())
         if not ideas:
             raise ApiError(502, "The AI helper suggested no new categories. Please try again.")

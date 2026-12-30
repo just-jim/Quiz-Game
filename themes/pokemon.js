@@ -72,14 +72,25 @@
   .egg-ball::after { box-shadow: 0 0 0 calc(min(44vh, 58vw) * 0.035) #1a1a1a, 0 0 24px #fff8; }
   @keyframes eggWobble { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-12deg); } 80% { transform: rotate(10deg); } 90% { transform: rotate(-5deg); } }
   #egg .egg-side i { width: 26px; height: 26px; }
+  /* A capture ball before the quiz name */
+  .pk-title-ball { position: relative; display: inline-block; width: 0.8em; height: 0.8em; vertical-align: -0.04em; border-radius: 50%; background: linear-gradient(180deg, #e3350d 0 45%, #1a1a1a 45% 55%, #f4f4f4 55% 100%); box-shadow: inset 0 0 0 0.07em #1a1a1a; }
+  .pk-title-ball::after { content: ''; position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; transform: translate(-50%, -50%); border-radius: 50%; background: #f4f4f4; box-shadow: 0 0 0 0.06em #1a1a1a; }
   /* Electric sparks twinkling here and there */
   #decor-back .spark { position: absolute; font-style: normal; animation: zap 2.6s ease-in-out infinite; }
   @keyframes zap { 0%, 70%, 100% { opacity: 0; transform: scale(0.6); } 80% { opacity: 0.35; transform: scale(1.1); } 90% { opacity: 0.15; transform: scale(0.9); } }
 `,
-  icons: { title: "⚡", winner: "🏆", tie: "⚡" },
-  // Swirling one of the floating capture balls round and round opens a page with a giant one
+  icons: { title: '<span class="pk-title-ball" aria-hidden="true"></span>', winner: "🏆", tie: "⚡" },
+  // Swirling one of the floating capture balls round six times opens a page with a giant one
   egg: {
-    hint: "Grab one of the faint capture balls floating up in the background and swirl it round in circles, twice.",
+    hint: "Grab one of the faint capture balls floating up in the background and swirl it round in circles, six times.",
+    riddle: "Round and round the drifting one goes. Six times dizzy, and the secret shows.",
+    symbols: ["⚡", "🔥", "💧", "🌿", "⭐", "🥚"],
+    drop: "⚡",
+    artifact: { icon: "🥇", name: "The champion medal" },
+    lures: ["🐛", "🐦", "🐭", "🐢", "🦎", "🐸"],
+    words: ["catch", "trainer", "spark", "thunder", "battle", "evolve", "berry", "badge", "journey", "rival"],
+    ground: ["#3f8f3a", "#58b04a"],
+    props: ["🌳", "🌿", "🪨", "🌸", "🌳", "🌾"],
     art: '<span class="egg-ball" aria-label="Capture ball"></span>',
   },
   confetti: ["#e3350d", "#ffffff", "#ffd21f", "#3f9bff", "#4fd26a", "#ff6fc0"],
@@ -113,7 +124,7 @@
     const sparks = Array.from({ length: 12 }, () => `<i class="spark" style="left:${(Math.random() * 96).toFixed(1)}%;top:${(Math.random() * 92).toFixed(1)}%;font-size:calc(${(18 + Math.random() * 22).toFixed(0)}px * var(--k));animation-delay:${(-Math.random() * 2.6).toFixed(2)}s;animation-duration:${(2.2 + Math.random() * 2).toFixed(1)}s">⚡</i>`).join('');
     back.innerHTML = balls + sparks;
 
-    // A ball under the pointer can be held and swirled; two full turns open the easter egg
+    // A ball under the pointer can be held and swirled; six full turns open the easter egg
     if (!egg) return;
     let held = null;
     const ballAt = (x, y) => [...back.querySelectorAll('.ball')].find((b) => {
@@ -138,7 +149,7 @@
       const dir = Math.atan2(dy, dx);
       if (held.dir !== null) { let d = dir - held.dir; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; held.turn += d; }
       held.dir = dir; held.x = e.clientX; held.y = e.clientY;
-      if (Math.abs(held.turn) >= Math.PI * 4) { drop(); egg.open(); }
+      if (Math.abs(held.turn) >= Math.PI * 12) { drop(); egg.open(); }
     });
     egg.on('pointerup', drop);
     egg.on('pointercancel', drop);

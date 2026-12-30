@@ -45,13 +45,25 @@
   @keyframes nyeTick { from { transform: scale(1.8); opacity: 0; } }
   /* The easter egg page: glasses raised, with golden stars on the strings */
   #egg { --egg-cord: rgba(245,196,81,0.45); background: radial-gradient(ellipse at 50% 55%, #1b2358, #04050d 75%); }
-  .egg-art { filter: drop-shadow(0 0 50px rgba(245,196,81,0.6)); }
+  .egg-art { filter: drop-shadow(0 0 40px rgba(245,196,81,0.55)); }
+  .ny-bub circle { animation: nyBub 2.6s linear infinite; }
+  @keyframes nyBub { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-70px); opacity: 0; } }
+  .ny-clink { transform-origin: 120px 22px; animation: nyClink 1.6s ease-in-out infinite; }
+  @keyframes nyClink { 50% { transform: scale(1.4) rotate(20deg); opacity: 0.6; } }
   #egg .egg-side i { color: var(--c); font-size: 26px; text-shadow: 0 0 14px var(--c); animation: nyeTwinkle 1.2s ease-in-out infinite alternate; animation-delay: var(--d); }
 `,
   // Holding an empty spot through a countdown to midnight opens a page with raised glasses
   egg: {
     hint: "Press and hold an empty spot of the screen, keeping still, and count down to midnight: it takes ten seconds.",
-    art: "🥂",
+    riddle: "Patience is golden as the old year ends. Keep perfectly still, and midnight lets you in.",
+    art: '<svg viewBox="0 0 240 250" class="ny-glasses" aria-label="Two glasses"><defs><linearGradient id="nyL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset="1" stop-color="#e8a72a"/></linearGradient></defs><g transform="translate(18 0) rotate(-14 60 250)"><path d="M38 20 L82 20 C84 70 78 120 60 140 C42 120 36 70 38 20Z" fill="rgba(255,255,255,0.16)" stroke="#e9f2ff" stroke-width="3"/><path d="M41 52 L79 52 C80 84 75 118 60 134 C45 118 40 84 41 52Z" fill="url(#nyL)"/><g class="ny-bub" fill="#fff8d6"><circle cx="52" cy="120" r="2" style="animation-delay:-0s"/><circle cx="62" cy="110" r="1.6" style="animation-delay:-0.6s"/><circle cx="68" cy="124" r="1.8" style="animation-delay:-1.1s"/><circle cx="56" cy="100" r="1.4" style="animation-delay:-1.6s"/><circle cx="64" cy="128" r="2" style="animation-delay:-2.1s"/></g><path d="M60 140 L60 228" stroke="#e9f2ff" stroke-width="4"/><ellipse cx="60" cy="232" rx="28" ry="7" fill="rgba(255,255,255,0.25)" stroke="#e9f2ff" stroke-width="3"/><path d="M44 26 C44 60 46 92 52 110" stroke="#ffffff" stroke-width="3" opacity="0.45" fill="none" stroke-linecap="round"/></g><g transform="translate(102 0) rotate(14 60 250)"><path d="M38 20 L82 20 C84 70 78 120 60 140 C42 120 36 70 38 20Z" fill="rgba(255,255,255,0.16)" stroke="#e9f2ff" stroke-width="3"/><path d="M41 52 L79 52 C80 84 75 118 60 134 C45 118 40 84 41 52Z" fill="url(#nyL)"/><g class="ny-bub" fill="#fff8d6"><circle cx="52" cy="120" r="2" style="animation-delay:-0s"/><circle cx="62" cy="110" r="1.6" style="animation-delay:-0.6s"/><circle cx="68" cy="124" r="1.8" style="animation-delay:-1.1s"/><circle cx="56" cy="100" r="1.4" style="animation-delay:-1.6s"/><circle cx="64" cy="128" r="2" style="animation-delay:-2.1s"/></g><path d="M60 140 L60 228" stroke="#e9f2ff" stroke-width="4"/><ellipse cx="60" cy="232" rx="28" ry="7" fill="rgba(255,255,255,0.25)" stroke="#e9f2ff" stroke-width="3"/><path d="M44 26 C44 60 46 92 52 110" stroke="#ffffff" stroke-width="3" opacity="0.45" fill="none" stroke-linecap="round"/></g><path class="ny-clink" d="M120 6 L124 18 L136 20 L126 27 L129 39 L120 32 L111 39 L114 27 L104 20 L116 18Z" fill="#fff3c4"/></svg>',
+    symbols: ["🥂", "🎆", "🍾", "🕛", "🎉", "✨"],
+    drop: "🍾",
+    artifact: { icon: "🕛", name: "The midnight clock" },
+    lures: ["🦉", "🐈‍⬛", "🎩", "🦋", "🐞", "🪄"],
+    words: ["midnight", "toast", "cheers", "fireworks", "sparkle", "countdown", "party", "confetti", "bubbly", "wishes"],
+    ground: ["#1b2358", "#0c1233"],
+    props: ["🏙️", "🌃", "🏢", "🌉", "🏙️", "🎪"],
     colors: ["#f5c451", "#ff9ec4", "#a8e8ff", "#fff3c4", "#b9a6ff"],
     item: () => "✦",
   },

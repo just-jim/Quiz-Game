@@ -67,7 +67,15 @@
   // Clicking the four corners of the screen in turn, clockwise, opens a page with a glowing orb
   egg: {
     hint: "Click the four corners of the screen in turn, clockwise from the top left, within eight seconds.",
+    riddle: "Follow the clock's own path, from where every story starts, and visit all four of its far-off parts.",
     art: '<span class="egg-orb" aria-label="Orb"></span>',
+    symbols: ["🔷", "🟣", "🟢", "🟠", "⭐", "💠"],
+    drop: "⭐",
+    artifact: { icon: "💎", name: "The perfect diamond" },
+    lures: ["🐞", "🦋", "🐌", "🐝", "🐢", "🦔"],
+    words: ["quiz", "smart", "answer", "puzzle", "secret", "clever", "bright", "winner", "riddle", "trivia"],
+    ground: ["#26304f", "#323d63"],
+    props: ["🪴", "🪨", "🌵", "🪴", "🗿", "🌾"],
     colors: ["#7aa2f7", "#bb9af7", "#7dcfff", "#9ece6a", "#e0af68"],
   },
   icons: { title: "", winner: "🏆", tie: "🤝" },

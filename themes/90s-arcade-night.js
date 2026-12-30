@@ -47,7 +47,10 @@
   @keyframes arcadeZap { 0% { opacity: 1; transform: scale(1.6); filter: drop-shadow(0 0 14px #fff); } 100% { opacity: 0; transform: scale(0.2); } }
   /* The easter egg page: a giant invader with neon sprites on the strings */
   #egg { --egg-cord: rgba(61,242,255,0.45); background: radial-gradient(ellipse at 50% 55%, #2b0d63, #07031a 75%); }
-  .egg-art { filter: drop-shadow(0 0 30px #ff3cc8) drop-shadow(0 0 70px rgba(61,242,255,0.6)); }
+  .egg-art { filter: drop-shadow(0 0 24px #ff3cc8) drop-shadow(0 0 60px rgba(61,242,255,0.55)); }
+  .ar-alien { animation: arStep 1s steps(2) infinite; }
+  @keyframes arStep { 50% { transform: translateX(3%) skewX(-3deg); } }
+  .ar-eyes { animation: arcadeBlink 2.2s steps(2) infinite; }
   #egg .egg-side i { color: var(--c); font-size: 26px; text-shadow: 0 0 12px var(--c); animation: arcadeBlink 1.1s steps(2) infinite; animation-delay: var(--d); }
   @keyframes arcadeBlink { 50% { opacity: 0.45; } }
 `,
@@ -55,7 +58,15 @@
   // Zapping the three space invaders in the background, quickly, opens a page with a giant one
   egg: {
     hint: "Three faint space invaders 👾 float in the background. Click all three, one after another, within ten seconds.",
-    art: "👾",
+    riddle: "Three visitors from far away hide where the neon plays. Send them all home before ten ticks slip away.",
+    art: '<svg viewBox="-0.5 -0.5 14 10" class="ar-alien" shape-rendering="crispEdges" aria-label="Pixel alien"><defs><linearGradient id="arG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7be0"/><stop offset="1" stop-color="#9b6bff"/></linearGradient></defs><g fill="url(#arG)"><rect x="4" y="0" width="1.02" height="1.02"/><rect x="5" y="0" width="1.02" height="1.02"/><rect x="6" y="0" width="1.02" height="1.02"/><rect x="7" y="0" width="1.02" height="1.02"/><rect x="8" y="0" width="1.02" height="1.02"/><rect x="2" y="1" width="1.02" height="1.02"/><rect x="3" y="1" width="1.02" height="1.02"/><rect x="4" y="1" width="1.02" height="1.02"/><rect x="5" y="1" width="1.02" height="1.02"/><rect x="6" y="1" width="1.02" height="1.02"/><rect x="7" y="1" width="1.02" height="1.02"/><rect x="8" y="1" width="1.02" height="1.02"/><rect x="9" y="1" width="1.02" height="1.02"/><rect x="10" y="1" width="1.02" height="1.02"/><rect x="1" y="2" width="1.02" height="1.02"/><rect x="2" y="2" width="1.02" height="1.02"/><rect x="3" y="2" width="1.02" height="1.02"/><rect x="4" y="2" width="1.02" height="1.02"/><rect x="5" y="2" width="1.02" height="1.02"/><rect x="6" y="2" width="1.02" height="1.02"/><rect x="7" y="2" width="1.02" height="1.02"/><rect x="8" y="2" width="1.02" height="1.02"/><rect x="9" y="2" width="1.02" height="1.02"/><rect x="10" y="2" width="1.02" height="1.02"/><rect x="11" y="2" width="1.02" height="1.02"/><rect x="0" y="3" width="1.02" height="1.02"/><rect x="1" y="3" width="1.02" height="1.02"/><rect x="2" y="3" width="1.02" height="1.02"/><rect x="5" y="3" width="1.02" height="1.02"/><rect x="6" y="3" width="1.02" height="1.02"/><rect x="7" y="3" width="1.02" height="1.02"/><rect x="10" y="3" width="1.02" height="1.02"/><rect x="11" y="3" width="1.02" height="1.02"/><rect x="12" y="3" width="1.02" height="1.02"/><rect x="0" y="4" width="1.02" height="1.02"/><rect x="1" y="4" width="1.02" height="1.02"/><rect x="2" y="4" width="1.02" height="1.02"/><rect x="5" y="4" width="1.02" height="1.02"/><rect x="6" y="4" width="1.02" height="1.02"/><rect x="7" y="4" width="1.02" height="1.02"/><rect x="10" y="4" width="1.02" height="1.02"/><rect x="11" y="4" width="1.02" height="1.02"/><rect x="12" y="4" width="1.02" height="1.02"/><rect x="0" y="5" width="1.02" height="1.02"/><rect x="1" y="5" width="1.02" height="1.02"/><rect x="2" y="5" width="1.02" height="1.02"/><rect x="3" y="5" width="1.02" height="1.02"/><rect x="4" y="5" width="1.02" height="1.02"/><rect x="5" y="5" width="1.02" height="1.02"/><rect x="6" y="5" width="1.02" height="1.02"/><rect x="7" y="5" width="1.02" height="1.02"/><rect x="8" y="5" width="1.02" height="1.02"/><rect x="9" y="5" width="1.02" height="1.02"/><rect x="10" y="5" width="1.02" height="1.02"/><rect x="11" y="5" width="1.02" height="1.02"/><rect x="12" y="5" width="1.02" height="1.02"/><rect x="2" y="6" width="1.02" height="1.02"/><rect x="3" y="6" width="1.02" height="1.02"/><rect x="4" y="6" width="1.02" height="1.02"/><rect x="8" y="6" width="1.02" height="1.02"/><rect x="9" y="6" width="1.02" height="1.02"/><rect x="10" y="6" width="1.02" height="1.02"/><rect x="1" y="7" width="1.02" height="1.02"/><rect x="2" y="7" width="1.02" height="1.02"/><rect x="5" y="7" width="1.02" height="1.02"/><rect x="6" y="7" width="1.02" height="1.02"/><rect x="7" y="7" width="1.02" height="1.02"/><rect x="10" y="7" width="1.02" height="1.02"/><rect x="11" y="7" width="1.02" height="1.02"/><rect x="0" y="8" width="1.02" height="1.02"/><rect x="1" y="8" width="1.02" height="1.02"/><rect x="11" y="8" width="1.02" height="1.02"/><rect x="12" y="8" width="1.02" height="1.02"/></g><g fill="#3df2ff" class="ar-eyes"><rect x="3.3" y="3.3" width="1.4" height="1.4"/><rect x="8.3" y="3.3" width="1.4" height="1.4"/></g></svg>',
+    symbols: ["👾", "🕹️", "🍒", "💎", "🚀", "⭐"],
+    drop: "🍒",
+    artifact: { icon: "🕹️", name: "The golden joystick" },
+    lures: ["👻", "🛸", "🤖", "🐛", "🍒", "🚀"],
+    words: ["pixel", "arcade", "joystick", "score", "coin", "level", "retro", "neon", "bonus", "player"],
+    ground: ["#2b0d63", "#140533"],
+    props: ["🌴", "🏢", "🌴", "🗼", "🌴", "🏙️"],
     colors: ["#ff3cc8", "#3df2ff", "#ffe94d", "#4dffa6", "#9b6bff"],
     item: (i) => ["◆", "▲", "●", "■"][i % 4],
   },

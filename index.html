@@ -361,6 +361,31 @@
   .ed-error { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255,107,107,0.16); color: #ffd0d0; font-size: clamp(13px, 0.9vw, 18px); }
   .ed-done { font-size: clamp(15px, 1.1vw, 22px); margin: 0 0 12px; }
   .clear-list { padding-left: 1.4em; }
+  .sv-tabs { display: flex; gap: 8px; margin-left: 14px; }
+  .btn.sv-tab { font-size: clamp(15px, 1vw, 20px); padding: 0.45em 1.1em; border-radius: 999px; background: rgba(255,255,255,0.06); }
+  .btn.sv-tab.on { background: var(--gold); color: #1d1600; border-color: var(--gold); }
+  .btn.sv-tab.waiting:not(.on) { border-color: var(--gold); color: var(--gold); animation: svWait 1.6s ease-in-out infinite; }
+  @keyframes svWait { 50% { box-shadow: 0 0 0 5px rgba(255,209,102,0.18), 0 0 18px rgba(255,209,102,0.45); } }
+  .sv-types { display: flex; flex-wrap: wrap; gap: 4px; }
+  .sv-types .bt-ptab.empty { opacity: 0.45; }
+  .sv-prev { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; margin-right: 0.5em; }
+  .sv-prev:empty { display: none; }
+  .sv-prev .bt-thumb { width: 3.6em; }
+  .sv-mapico { font-size: 1.2em; }
+  .sv-tag-at { position: relative; display: inline-flex; }
+  .btn.sv-tagbtn { opacity: 0.4; }
+  .btn.sv-tagbtn.has, .btn.sv-tagbtn.on, .btn.sv-tagbtn:hover { opacity: 1; }
+  .btn.sv-tagbtn small { margin-left: 2px; font-size: 0.75em; color: var(--gold); }
+  .sv-tagpop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 6; width: 260px; padding: 10px; border-radius: 12px; background: var(--panel); border: 1px solid rgba(255,209,102,0.45); box-shadow: 0 12px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 8px; }
+  .sv-tagpop-list { display: flex; flex-wrap: wrap; gap: 5px; }
+  .sv-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 9px; border-radius: 999px; background: rgba(255,255,255,0.1); font-size: 0.9em; }
+  .sv-chip button { width: 18px; height: 18px; padding: 0; border: none; border-radius: 50%; background: rgba(0,0,0,0.35); color: var(--ink); font-size: 10px; cursor: pointer; }
+  .sv-chip button:hover { background: var(--bad); }
+  .sv-tagpop .row { gap: 6px; flex-wrap: nowrap; }
+  .sv-tagpop input { flex: 1; min-width: 0; font: inherit; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.25); color: var(--ink); }
+  .settings-menu .btn.menu-glow { color: var(--gold); animation: menuGlow 1.8s ease-in-out infinite; }
+  @keyframes menuGlow { 50% { background: rgba(255,209,102,0.16); box-shadow: inset 0 0 0 1px rgba(255,209,102,0.5), 0 0 16px rgba(255,209,102,0.35); } }
+  .menu-badge { margin-left: auto; min-width: 1.5em; padding: 0 0.4em; border-radius: 999px; background: var(--gold); color: #1d1600; font-size: 0.75em; font-weight: 900; text-align: center; }
   .modal.saved-modal { width: min(1200px, 96vw); height: min(860px, 92vh); display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
   .saved-modal .qa-head { display: flex; align-items: center; gap: 16px; }
   .saved-modal .qa-head h2 { margin: 0; }
@@ -722,6 +747,7 @@
   .btn.bt-tab, .btn.bt-ptab { background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0; margin-bottom: -1px; color: var(--muted); }
   .btn.bt-tab { font-size: clamp(12px, 0.85vw, 17px); padding: 0.5em 0.9em 0.4em; }
   .bt-tab-ico { margin-right: 0.4em; }
+  .cat-ico { margin-right: 0.35em; font-size: 0.9em; }
   .btn.bt-tab:hover:not(:disabled), .btn.bt-ptab:hover:not(:disabled) { background: rgba(255,255,255,0.06); color: var(--ink); }
   .btn.bt-tab.on, .btn.bt-ptab.on { border-bottom-color: var(--gold); background: rgba(255,209,102,0.08); color: var(--gold); font-weight: 700; }
   .bt-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1; min-height: 0; }
@@ -1422,20 +1448,332 @@
   /* The easter egg page */
   #egg { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 55%, var(--bg2), var(--bg1) 75%); animation: eggIn 0.9s ease-out both; touch-action: none; user-select: none; -webkit-user-select: none; }
   @keyframes eggIn { from { opacity: 0; transform: scale(1.08); filter: blur(8px); } }
-  .egg-side { position: absolute; top: 0; width: 40px; margin: 0 -20px; pointer-events: none; }
+  .egg-side { position: absolute; top: 0; width: 40px; margin: 0 -20px; pointer-events: none; z-index: 1; }
   .egg-side svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .egg-side path { fill: none; stroke: var(--egg-cord, rgba(255,255,255,0.45)); stroke-width: 2px; vector-effect: non-scaling-stroke; }
   .egg-side i { position: absolute; transform: translate(-50%, -50%) rotate(var(--a, 0deg)); font-style: normal; }
-  .egg-art { position: relative; z-index: 1; padding: 0; border: none; background: none; cursor: pointer; font-size: min(46vh, 60vw); line-height: 1; filter: drop-shadow(0 0 40px rgba(255,220,140,0.45)); animation: eggFloat 5s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
+  .egg-art { position: relative; z-index: 2; padding: 0; border: none; background: none; cursor: pointer; font-size: min(42vh, 56vw); line-height: 1; filter: drop-shadow(0 0 40px rgba(255,220,140,0.45)); animation: eggFloat 5s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
+  .egg-art svg { display: block; width: min(46vh, 60vw); height: auto; }
   .egg-art:hover { filter: drop-shadow(0 0 60px rgba(255,220,140,0.7)); }
+  .egg-art:active { transform: scale(0.94); }
   @keyframes eggFloat { 50% { transform: translateY(-2vh) rotate(-2deg); } }
-  .egg-note { position: absolute; bottom: 4vh; left: 0; right: 0; margin: 0; text-align: center; color: var(--muted); font-size: clamp(14px, 1.2vw, 26px); pointer-events: none; }
-  .egg-ask-at { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; }
+  .egg-note { position: absolute; top: 3vh; left: 0; right: 0; z-index: 2; margin: 0; text-align: center; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 0.1em; }
+  .egg-note b { font-size: clamp(30px, 3.6vw, 76px); font-weight: 900; color: var(--gold); text-shadow: 0 0 30px rgba(255,209,102,0.55), 0 4px 0 rgba(0,0,0,0.25); animation: eggCongrats 2.4s ease-in-out infinite; }
+  .egg-note span { font-size: clamp(16px, 1.5vw, 32px); font-weight: 700; color: var(--ink); }
+  @keyframes eggCongrats { 50% { transform: scale(1.06) rotate(-1.5deg); } }
+  .egg-progress { position: absolute; top: calc(3vh + clamp(70px, 7.2vw, 150px)); left: 50%; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.14); font-size: clamp(13px, 0.9vw, 19px); color: var(--muted); }
+  .egg-progress i { font-style: normal; width: 1.6em; height: 1.6em; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,0.08); color: var(--muted); font-weight: 800; }
+  .egg-progress i.on { background: rgba(255,209,102,0.22); box-shadow: 0 0 0 1px var(--gold); }
+  .egg-progress span { margin-left: 4px; }
+  .egg-ask-at { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; }
   .egg-ask { padding: 18px 26px; border-radius: 16px; background: var(--panel); border: 1px solid rgba(255,209,102,0.5); box-shadow: 0 20px 50px rgba(0,0,0,0.6); text-align: center; animation: fadeIn .2s; }
   .egg-ask p { margin: 0 0 12px; font-size: clamp(18px, 1.5vw, 32px); font-weight: 800; }
   .egg-ask .row { justify-content: center; gap: 10px; }
-  .modal.egg-hint-modal { width: min(560px, 92vw); }
-  .egg-hint-modal p { font-size: clamp(15px, 1.05vw, 22px); line-height: 1.45; }
+  /* Toys: sparkles, bouncy things, the found-secret banner and the artifact */
+  .egg-toys, .egg-eco { position: absolute; inset: 0; pointer-events: none; }
+  .egg-toys { z-index: 4; } .egg-eco { z-index: 5; }
+  .egg-toys > *, .egg-eco > * { pointer-events: auto; }
+  .egg-toys > .egg-spark, .egg-toys > .egg-trail, .egg-toys > .egg-kal, .egg-toys > canvas, .egg-toys > svg, .egg-toys > .egg-flake, .egg-toys > .egg-fly, .egg-toys > .egg-rain, .egg-toys > .egg-lantern, .egg-toys > .egg-mini-heart, .egg-toys > .egg-flower, .egg-toys > .egg-magnet, .egg-toys > .egg-swim { pointer-events: none; }
+  .egg-spark { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); font-style: normal; font-size: 18px; line-height: 10px; text-align: center; animation: eggSpark 1s cubic-bezier(.2,.8,.3,1) forwards; }
+  .egg-spark:not(:empty) { background: none; box-shadow: none; }
+  @keyframes eggSpark { to { transform: translate(var(--dx), var(--dy)) scale(var(--s)); opacity: 0; } }
+  .egg-ball-toy { position: absolute; left: 0; top: 0; width: 60px; height: 60px; display: grid; place-items: center; font-style: normal; font-size: 46px; cursor: grab; touch-action: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,0.4)); }
+  .egg-banner { position: absolute; top: 18vh; left: 50%; z-index: 9; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 12px 26px; border-radius: 16px; background: linear-gradient(180deg, #ffe58a, #f0b400); color: #3a2600; box-shadow: 0 16px 40px rgba(0,0,0,0.5); animation: eggBanner 3.2s ease-in-out forwards; pointer-events: none; }
+  .egg-banner b { font-size: clamp(16px, 1.2vw, 26px); }
+  .egg-banner span { font-size: clamp(20px, 1.7vw, 36px); font-weight: 900; }
+  @keyframes eggBanner { 0% { opacity: 0; transform: translate(-50%, -30px) scale(0.8); } 10%, 85% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -20px); } }
+  .egg-progress i.art { background: rgba(255,209,102,0.08); }
+  .egg-gold-mini { position: absolute; bottom: 3vh; left: 50%; z-index: 6; transform: translateX(-50%); border: none; background: none; cursor: pointer; font-size: 46px; filter: drop-shadow(0 0 16px #ffd54a); animation: eggFloat 3s ease-in-out infinite; }
+  .egg-gold-mini[hidden] { display: none; }
+  .egg-golden { position: absolute; inset: 0; z-index: 12; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; background: rgba(10,8,0,0.84); cursor: pointer; animation: fadeIn .4s; }
+  .eg-rays { position: absolute; left: 50%; top: 45%; width: 200vmax; height: 200vmax; margin: -100vmax 0 0 -100vmax; background: repeating-conic-gradient(rgba(255,213,74,0.16) 0 8deg, transparent 8deg 20deg); -webkit-mask: radial-gradient(circle, #000, transparent 40%); mask: radial-gradient(circle, #000, transparent 40%); animation: endRays 40s linear infinite; opacity: 0; transition: opacity 1s; }
+  .egg-golden.open .eg-rays { opacity: 1; }
+  .eg-artifact { position: relative; font-size: min(30vh, 46vw); line-height: 1; filter: drop-shadow(0 0 50px rgba(255,213,74,0.8)); transform: scale(0.2) rotate(-30deg); opacity: 0; transition: transform 1.2s cubic-bezier(.2,1.5,.4,1), opacity .6s; }
+  .egg-golden.open .eg-artifact { transform: none; opacity: 1; animation: eggFloat 3s ease-in-out 1.2s infinite; }
+  .egg-golden p { position: relative; margin: 0; display: flex; flex-direction: column; align-items: center; opacity: 0; transition: opacity .8s .6s; text-align: center; }
+  .egg-golden.open p { opacity: 1; }
+  .egg-golden p b { font-size: clamp(34px, 4vw, 84px); color: #ffd54a; text-shadow: 0 0 30px rgba(255,213,74,0.7); }
+  .egg-golden p span { font-size: clamp(16px, 1.5vw, 30px); color: #fff3c4; }
+  .egg-dark::after { content: ''; position: absolute; inset: 0; z-index: 3; background: rgba(0,0,0,0.6); pointer-events: none; }
+  /* The landscape at the bottom of the secret page */
+  .egg-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 22vh; z-index: 2; pointer-events: none; }
+  .egg-ground svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .eg-prop { position: absolute; transform: translateX(-50%); font-style: normal; line-height: 1; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.35)); }
+  .egg-lure.walker span { animation: lureWalk 0.5s ease-in-out infinite; transform-origin: 50% 100%; }
+  .egg-lure.walker.still span { animation: lureLook 3s ease-in-out infinite; }
+  @keyframes lureWalk { 50% { transform: translateY(-6px) rotate(4deg); } }
+  @keyframes lureLook { 0%, 40%, 100% { transform: none; } 50%, 80% { transform: scaleX(-1); } }
+  .egg-gold-mini { bottom: 9vh !important; display: flex; flex-direction: column; align-items: center; animation: none !important; filter: none !important; }
+  .egg-gold-mini span { font-size: 52px; filter: drop-shadow(0 0 18px #ffd54a); animation: eggFloat 3s ease-in-out infinite; }
+  .eg-pedestal { width: 64px; height: 22px; margin-top: -6px; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #e8d9b0, #a89060); box-shadow: 0 6px 10px rgba(0,0,0,0.4), inset 0 2px 0 rgba(255,255,255,0.5); }
+  /* The creatures that hide the games */
+  .egg-lure { position: absolute; left: 0; top: 0; margin: -24px; width: 48px; height: 48px; padding: 0; border: none; background: none; cursor: pointer; font-size: 34px; line-height: 48px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4)); transition: filter .2s; -webkit-tap-highlight-color: transparent; }
+  .egg-lure span { display: inline-block; animation: lureBob 1.6s ease-in-out infinite; }
+  @keyframes lureBob { 50% { transform: translateY(-5px) rotate(-6deg); } }
+  .egg-lure:hover { filter: drop-shadow(0 0 14px rgba(255,220,140,0.9)); }
+  .egg-lure.solved::after { content: '✓'; position: absolute; right: -4px; top: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--ok); color: #062; font-size: 11px; line-height: 16px; font-weight: 900; }
+  .egg-lure.nope span { animation: lureNope .4s; }
+  @keyframes lureNope { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .egg-lure.sleepy:not(.awake) span { animation: none; filter: grayscale(0.4) brightness(0.8); transform: rotate(80deg); }
+  .egg-lure .zz { position: absolute; right: -14px; top: -16px; font-size: 18px; font-style: normal; animation: lureZz 2s ease-in-out infinite; }
+  .egg-lure.awake .zz { display: none; }
+  @keyframes lureZz { 50% { transform: translate(4px, -8px); opacity: 0.4; } }
+  .egg-lure.peek { transition: margin .5s cubic-bezier(.3,1.4,.5,1); }
+  .egg-lure.peek.west { margin-left: -90px; } .egg-lure.peek.east { margin-left: 50px; }
+  .egg-lure.peek.west.out { margin-left: -10px; } .egg-lure.peek.east.out { margin-left: -40px; }
+  /* A game's window, opened from its creature */
+  .egg-window { position: absolute; left: 50%; top: 52%; z-index: 7; transform: translate(-50%, -50%); display: none; }
+  .egg-window.open { display: block; }
+  .egg-card { width: min(380px, 92vw); max-height: 86vh; overflow: auto; padding: 12px 14px 14px; border-radius: 18px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid rgba(255,209,102,0.45); box-shadow: 0 24px 60px rgba(0,0,0,0.6); animation: eggPop .35s cubic-bezier(.2,1.4,.4,1); }
+  .egg-card[hidden] { display: none; }
+  @keyframes eggPop { from { transform: scale(0.6); opacity: 0; } }
+  .egg-card h4 { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; font-size: clamp(16px, 1.1vw, 23px); }
+  .egg-x { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.06); color: var(--ink); cursor: pointer; }
+  .eg-how { margin: 0 0 10px; color: var(--muted); font-size: clamp(12px, 0.8vw, 17px); }
+  .eg-body { display: flex; flex-direction: column; gap: 8px; }
+  .eg-note { margin: 0; font-size: clamp(12px, 0.8vw, 17px); color: var(--muted); }
+  .eg-b { justify-content: center; }
+  .eg-big { font-size: 28px; }
+  .eg-opts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .eg-word { text-align: center; font-size: clamp(26px, 2.2vw, 46px); font-weight: 900; letter-spacing: 0.08em; min-height: 1.3em; }
+  .eg-q { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 22px; }
+  .eg-input { font: inherit; font-size: 20px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,0,0.3); color: var(--ink); text-align: center; }
+  .eg-grid { display: grid; gap: 5px; }
+  .eg-grid.g3 { grid-template-columns: repeat(3, 1fr); } .eg-grid.g4 { grid-template-columns: repeat(4, 1fr); } .eg-grid.g6 { grid-template-columns: repeat(6, 1fr); } .eg-grid.g7 { grid-template-columns: repeat(7, 1fr); }
+  .eg-cell { aspect-ratio: 1; border-radius: 8px; border: none; background: rgba(255,255,255,0.08); cursor: pointer; transition: background .15s, box-shadow .15s; }
+  .eg-cell.lit { background: var(--c); box-shadow: 0 0 14px var(--c); }
+  .eg-grid.small .eg-cell { border-radius: 4px; }
+  .eg-tile { aspect-ratio: 1; border-radius: 10px; border: none; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 80%, #fff), var(--gold)); color: #3a2600; font-size: 26px; font-weight: 900; cursor: pointer; display: grid; place-items: center; }
+  .eg-tile.empty { background: rgba(255,255,255,0.05); }
+  .eg-tile.sel { box-shadow: 0 0 0 3px var(--ink); }
+  .eg-tile.gone { visibility: hidden; }
+  .eg-sym { aspect-ratio: 1; border: none; border-radius: 6px; background: rgba(255,255,255,0.07); font-size: 20px; cursor: pointer; padding: 0; color: var(--ink); }
+  .eg-sym.small { font-size: 13px; font-weight: 700; }
+  .eg-sym:disabled { opacity: 0.25; cursor: default; }
+  .eg-field { position: relative; height: 200px; border-radius: 12px; background: rgba(0,0,0,0.25); overflow: hidden; }
+  .eg-field i { position: absolute; font-style: normal; font-size: 26px; }
+  .eg-field.crowd { height: 240px; }
+  .eg-crowd { position: absolute; cursor: pointer; user-select: none; }
+  .eg-num { position: absolute; width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--gold); color: #3a2600; font-weight: 900; font-size: 18px; cursor: pointer; }
+  .eg-num.done { opacity: 0.2; }
+  .eg-target { position: absolute; width: 44px; height: 44px; border-radius: 50%; border: none; cursor: crosshair; background: radial-gradient(circle, #fff 0 18%, #ff5a5a 19% 38%, #fff 39% 58%, #ff5a5a 59%); animation: egShrink 1.3s linear forwards; }
+  @keyframes egShrink { to { transform: scale(0.2); } }
+  .eg-balloon { position: absolute; bottom: -50px; border: none; background: none; font-size: 34px; cursor: pointer; animation: egRise linear forwards; }
+  @keyframes egRise { to { transform: translateY(-260px); } }
+  .eg-holes .eg-hole { aspect-ratio: 1.3; border-radius: 50%; border: none; background: radial-gradient(ellipse at 50% 70%, #000 0 45%, rgba(0,0,0,0.3) 46%); font-size: 28px; cursor: pointer; }
+  .eg-hole.up { animation: egUp .15s ease-out; }
+  @keyframes egUp { from { transform: translateY(14px); } }
+  .eg-react { width: 100%; min-height: 70px; font-size: 22px; }
+  .eg-react.wait { background: #a33; color: #fff; } .eg-react.go { background: var(--ok); color: #062; }
+  .eg-pump { position: relative; height: 26px; border-radius: 13px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .eg-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, var(--gold), #ff8a3d); }
+  .eg-zone { position: absolute; top: 0; bottom: 0; background: rgba(76,217,138,0.45); z-index: 1; }
+  .eg-lamp { width: 70px; height: 70px; margin: 0 auto; border-radius: 50%; background: rgba(255,255,255,0.1); transition: background .08s; }
+  .eg-lamp.on { background: var(--gold); box-shadow: 0 0 30px var(--gold); }
+  .eg-hanoi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .eg-peg { height: 130px; display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 3px; padding: 6px 0; border-radius: 10px; border: none; background: linear-gradient(90deg, transparent 47%, rgba(255,255,255,0.3) 47% 53%, transparent 53%), rgba(0,0,0,0.25); cursor: pointer; }
+  .eg-peg.held { box-shadow: 0 0 0 2px var(--gold); }
+  .eg-peg i { height: 18px; border-radius: 6px; }
+  .eg-maze { display: grid; grid-template-columns: repeat(7, 1fr); width: 100%; aspect-ratio: 1; border: 2px solid var(--ink); border-radius: 4px; }
+  .eg-maze i { border-style: solid; border-color: var(--ink); display: grid; place-items: center; font-style: normal; font-size: 18px; cursor: pointer; }
+  .eg-dials { display: flex; justify-content: center; gap: 12px; }
+  .eg-dial { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .eg-dial b { font-size: 34px; width: 52px; text-align: center; border-radius: 10px; background: rgba(0,0,0,0.35); }
+  .eg-dial button { border: none; background: rgba(255,255,255,0.1); color: var(--ink); border-radius: 8px; width: 40px; cursor: pointer; }
+  .eg-dial small { color: var(--gold); font-weight: 900; height: 1.2em; }
+  .eg-rows { display: flex; flex-direction: column; gap: 4px; max-height: 200px; overflow: auto; }
+  .eg-row { display: flex; align-items: center; gap: 5px; }
+  .eg-row i, .eg-peg-c { width: 26px; height: 26px; border-radius: 50%; border: none; }
+  .eg-peg-c { cursor: pointer; }
+  .eg-row small { margin-left: 8px; letter-spacing: 2px; }
+  .eg-cups { position: relative; height: 110px; }
+  .eg-cup { position: absolute; top: 20px; width: 28%; border: none; background: none; font-size: 54px; cursor: pointer; transition: left .35s; }
+  .eg-cup i { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); font-size: 24px; font-style: normal; }
+  .eg-spin { position: relative; width: 170px; height: 170px; margin: 0 auto; border-radius: 50%; background: rgba(0,0,0,0.3); border: 3px solid rgba(255,255,255,0.2); }
+  .eg-gold { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from var(--z, 0deg), var(--gold) 0 40deg, transparent 40deg); }
+  .eg-needle { position: absolute; left: 50%; top: 8px; width: 4px; height: 77px; margin-left: -2px; background: var(--ink); transform-origin: 50% 77px; border-radius: 2px; }
+  .eg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .eg-swatch { aspect-ratio: 0.6; border: none; border-radius: 8px; cursor: pointer; }
+  .eg-swatch.sel { box-shadow: 0 0 0 3px var(--ink); }
+  .eg-snake { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; aspect-ratio: 1; }
+  .eg-snake i { background: rgba(255,255,255,0.06); border-radius: 3px; font-style: normal; font-size: 13px; display: grid; place-items: center; }
+  .eg-snake i.on { background: var(--ok); }
+  .eg-stack { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .eg-stack i { aspect-ratio: 1; border-radius: 4px; background: rgba(255,255,255,0.06); }
+  .eg-stack i.on { background: var(--c); box-shadow: 0 0 8px var(--c); }
+  .eg-mouth { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); font-size: 64px; }
+  .eg-treat { position: absolute; font-size: 28px; cursor: grab; touch-action: none; }
+  .eg-pond { position: relative; height: 120px; border-radius: 12px; background: linear-gradient(180deg, #1c5a8a, #0d2f52); overflow: hidden; }
+  .eg-hook { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font-style: normal; font-size: 30px; }
+  .eg-fish { position: absolute; top: 64px; font-style: normal; font-size: 32px; }
+  .eg-bubbles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; touch-action: none; }
+  .eg-bubbles i { aspect-ratio: 1; border-radius: 50%; cursor: pointer; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.95) 0 10%, rgba(255,255,255,0.25) 22%, rgba(200,230,255,0.08) 60%, rgba(200,230,255,0.2)); border: 1px solid rgba(255,255,255,0.4); box-shadow: inset -3px -4px 6px rgba(255,255,255,0.12), 0 2px 6px rgba(0,0,0,0.3); transition: transform .12s; }
+  .eg-bubbles i.popped { background: rgba(255,255,255,0.08); box-shadow: inset 0 2px 4px rgba(0,0,0,0.35); transform: scale(0.82); cursor: default; }
+  .eg-memory { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; perspective: 600px; }
+  .eg-mcard { position: relative; aspect-ratio: 3 / 4; padding: 0; border: none; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform .35s; }
+  .eg-mcard.up { transform: rotateY(180deg); }
+  .eg-mcard span { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 8px; backface-visibility: hidden; -webkit-backface-visibility: hidden; font-size: clamp(20px, 1.6vw, 34px); }
+  .eg-mcard .b { background: linear-gradient(135deg, var(--gold), color-mix(in srgb, var(--gold) 60%, #000)); color: rgba(0,0,0,0.45); font-weight: 900; }
+  .eg-mcard .f { background: rgba(255,255,255,0.9); transform: rotateY(180deg); }
+  .eg-mcard.match .f { box-shadow: 0 0 0 3px var(--ok), 0 0 14px var(--ok); }
+  .eg-echo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .eg-echo button { aspect-ratio: 1.4; border-radius: 14px; border: none; cursor: pointer; background: color-mix(in srgb, var(--c) 45%, #000); box-shadow: inset 0 -4px 0 rgba(0,0,0,0.3); }
+  .eg-echo button.lit, .eg-echo button:active { background: var(--c); box-shadow: 0 0 24px var(--c); }
+  .eg-catch { position: absolute; inset: 0; z-index: 10; background: rgba(0,0,0,0.45); cursor: none; touch-action: none; }
+  .eg-hud { position: absolute; top: 3vh; left: 50%; transform: translateX(-50%); font-size: clamp(22px, 2vw, 44px); font-weight: 900; color: var(--gold); }
+  .eg-basket { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); font-size: 64px; pointer-events: none; }
+  .eg-drop { position: absolute; top: 0; font-style: normal; font-size: 44px; pointer-events: none; }
+  .eg-quit { position: absolute; top: 3vh; right: 3vw; }
+  .eg-over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: fadeIn .3s; }
+  .eg-over b { font-size: clamp(40px, 5vw, 100px); color: var(--gold); }
+  /* The toys */
+  .egg-spot { position: absolute; z-index: 4; width: clamp(150px, 12vw, 240px); height: clamp(120px, 10vw, 190px); display: grid; place-items: center; }
+  .egg-spot.l1 { left: 2vw; top: 22vh; } .egg-spot.r1 { right: 2vw; top: 22vh; }
+  .egg-spot.l2 { left: 2vw; top: 46vh; } .egg-spot.r2 { right: 2vw; top: 46vh; }
+  .egg-spot.l3 { left: 2vw; bottom: 3vh; } .egg-spot.r3 { right: 2vw; bottom: 3vh; }
+  .egg-spot.b1 { left: 24vw; bottom: 2vh; } .egg-spot.b2 { right: 24vw; bottom: 2vh; }
+  .egg-trail { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px var(--c); animation: eggTrail .7s ease-out forwards; }
+  @keyframes eggTrail { to { transform: scale(0.1); opacity: 0; } }
+  .egg-fly { position: absolute; left: 0; top: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px 3px var(--c); animation: twinkleFly 1.2s ease-in-out infinite alternate; }
+  @keyframes twinkleFly { from { opacity: 0.3; } }
+  .egg-swim, .egg-magnet, .egg-flake, .egg-cloud { position: absolute; left: 0; top: 0; font-style: normal; }
+  .egg-swim { font-size: 30px; } .egg-magnet { font-size: 30px; } .egg-flake { color: rgba(255,255,255,0.7); font-size: 14px; } .egg-cloud { font-size: 64px; cursor: grab; touch-action: none; opacity: 0.85; }
+  .egg-rise { position: absolute; bottom: -40px; width: var(--s); height: var(--s); border-radius: 50%; border: 1px solid rgba(255,255,255,0.5); background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.7), rgba(255,255,255,0.05) 60%); animation: eggRise linear forwards; }
+  @keyframes eggRise { to { transform: translateY(-115vh); } }
+  .egg-rise.pop { animation: none; transform: scale(1.6); opacity: 0; transition: .2s; }
+  .egg-jelly { width: 110px; height: 90px; border: none; cursor: pointer; border-radius: 50% 50% 42% 42%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.7), var(--c) 45%, color-mix(in srgb, var(--c) 60%, #000)); box-shadow: 0 10px 20px rgba(0,0,0,0.35); }
+  .egg-jelly.wob { animation: eggWob 0.9s cubic-bezier(.3,1.8,.4,1); }
+  @keyframes eggWob { 15% { transform: scale(1.3, 0.7); } 35% { transform: scale(0.8, 1.2); } 55% { transform: scale(1.12, 0.9); } 75% { transform: scale(0.95, 1.05); } }
+  .egg-cradle { position: relative; width: 170px; height: 120px; display: flex; justify-content: center; gap: 0; border-top: 4px solid rgba(255,255,255,0.5); cursor: pointer; }
+  .egg-cradle i { width: 30px; height: 100px; transform-origin: 50% 0; background: linear-gradient(rgba(255,255,255,0.5), rgba(255,255,255,0.5)) 50% 0 / 1px 70px no-repeat; transition: transform .17s ease-out; }
+  .egg-cradle i::after { content: ''; position: absolute; left: 0; bottom: 0; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #b8c4d6 40%, #5a667a); }
+  .egg-cradle i { position: relative; } .egg-cradle i.left { transform: rotate(35deg); } .egg-cradle i.right { transform: rotate(-35deg); }
+  .egg-spinner { position: relative; width: 130px; height: 130px; cursor: grab; touch-action: none; }
+  .egg-spinner i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: radial-gradient(circle, #222 0 30%, var(--gold) 32%); box-shadow: 0 0 0 4px rgba(0,0,0,0.3); }
+  .egg-spinner i:nth-child(1) { transform: translateY(-40px); } .egg-spinner i:nth-child(2) { transform: rotate(120deg) translateY(-40px); } .egg-spinner i:nth-child(3) { transform: rotate(240deg) translateY(-40px); }
+  .egg-spinner::after { content: ''; position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; background: radial-gradient(circle, #fff 0 25%, var(--gold) 27%); }
+  .egg-lamp { display: flex; flex-direction: column; align-items: center; border: none; background: none; cursor: pointer; }
+  .egg-lamp .bulb { font-style: normal; font-size: 46px; }
+  .egg-lamp .cord { width: 2px; height: 60px; background: rgba(255,255,255,0.5); }
+  .egg-lamp.pull { animation: eggPull .4s; }
+  @keyframes eggPull { 40% { transform: translateY(14px); } }
+  .egg-rain { position: absolute; top: -40px; font-style: normal; font-size: 26px; animation: eggFall linear forwards; }
+  @keyframes eggFall { to { transform: translateY(112vh) rotate(200deg); } }
+  .egg-paint, .egg-sand { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .egg-sand { image-rendering: pixelated; }
+  .egg-floaty { position: absolute; bottom: -60px; border: none; background: none; cursor: pointer; font-size: 42px; animation: eggFloatUp linear forwards; }
+  @keyframes eggFloatUp { to { transform: translateY(-120vh) rotate(8deg); } }
+  .egg-dominoes { display: flex; gap: 10px; cursor: pointer; padding: 10px; }
+  .egg-dominoes i { width: 10px; height: 54px; border-radius: 3px; background: var(--ink); transform-origin: 100% 100%; transition: transform .25s ease-in; }
+  .egg-dominoes i.fall { transform: rotate(68deg); }
+  .egg-piano { display: flex; gap: 3px; }
+  .egg-piano button { width: 22px; height: 100px; border: none; border-radius: 0 0 6px 6px; background: #fdfbf6; box-shadow: inset 0 -6px 0 rgba(0,0,0,0.12); cursor: pointer; }
+  .egg-piano button.on { background: var(--c); box-shadow: 0 0 14px var(--c); }
+  .egg-stars { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .egg-stars circle { fill: #fff8d0; filter: drop-shadow(0 0 4px #fff); }
+  .egg-stars line { stroke: rgba(255,248,208,0.5); stroke-width: 1.5; }
+  .egg-kal { position: absolute; font-style: normal; font-size: 26px; animation: eggKal 1.2s ease-out forwards; }
+  @keyframes eggKal { from { transform: translate(-50%, -50%) rotate(var(--r)) translateY(0) scale(0.3); } to { transform: translate(-50%, -50%) rotate(var(--r)) translateY(-120px) scale(1.2); opacity: 0; } }
+  .egg-orbit { position: relative; width: 160px; height: 120px; display: grid; place-items: center; cursor: pointer; }
+  .egg-orbit b { font-size: 40px; } .egg-orbit i { position: absolute; left: 50%; top: 50%; margin: -12px; font-style: normal; font-size: 22px; }
+  .egg-spring { position: relative; width: 100px; height: 190px; }
+  .egg-spring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .egg-spring path { fill: none; stroke: rgba(255,255,255,0.6); stroke-width: 3; }
+  .egg-spring i { position: absolute; left: 50%; top: 0; font-style: normal; font-size: 40px; cursor: grab; touch-action: none; }
+  .egg-flower { position: absolute; bottom: 0; font-style: normal; font-size: 40px; transform-origin: 50% 100%; animation: eggGrow .8s cubic-bezier(.2,1.6,.4,1); transition: transform 1s, opacity 1s; }
+  .egg-flower.wilt { transform: rotate(30deg) scale(0.6); opacity: 0; }
+  @keyframes eggGrow { from { transform: scale(0); } }
+  .egg-cannon { border: none; background: none; font-size: 54px; cursor: pointer; }
+  .egg-cannon.kick { animation: eggKick .3s; }
+  @keyframes eggKick { 30% { transform: translateY(10px) scale(0.9); } }
+  .egg-duck { border: none; background: none; font-size: 60px; cursor: pointer; }
+  .egg-duck.sq { animation: eggSquash .35s; }
+  @keyframes eggSquash { 30% { transform: scale(1.3, 0.7); } 60% { transform: scale(0.9, 1.15); } }
+  .egg-dandelion { position: relative; width: 120px; height: 150px; }
+  .egg-dandelion b { position: absolute; left: 50%; top: 44px; bottom: 0; width: 3px; background: #6aa84f; }
+  .egg-dandelion i { position: absolute; left: 50%; top: 44px; width: 2px; height: 34px; margin-left: -1px; transform-origin: 50% 0; transform: rotate(var(--a)) translateY(-34px); background: linear-gradient(rgba(255,255,255,0.9), rgba(255,255,255,0.2)); transition: transform 3s ease-out, opacity 3s; }
+  .egg-dandelion i::before { content: ''; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle, #fff, transparent 70%); }
+  .egg-dandelion i.fly { transform: translate(var(--dx), var(--dy)) rotate(var(--a)); opacity: 0; }
+  .egg-gears { position: relative; width: 170px; height: 130px; cursor: grab; touch-action: none; }
+  .egg-gears i { position: absolute; font-style: normal; } .egg-gears .g1 { left: 0; top: 10px; font-size: 80px; } .egg-gears .g2 { left: 74px; top: 0; font-size: 56px; } .egg-gears .g3 { left: 86px; top: 56px; font-size: 64px; }
+  .egg-tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; width: 160px; perspective: 400px; }
+  .egg-tiles i { aspect-ratio: 1; border-radius: 4px; background: color-mix(in srgb, var(--c) 40%, transparent); }
+  .egg-tiles i.flip { animation: eggFlip .6s; }
+  @keyframes eggFlip { 50% { transform: rotateY(180deg); background: var(--c); box-shadow: 0 0 10px var(--c); } }
+  .egg-lantern { position: absolute; font-style: normal; font-size: 40px; animation: eggLantern 7s ease-in forwards; filter: drop-shadow(0 0 14px #ff9a3d); }
+  @keyframes eggLantern { to { transform: translate(40px, -110vh) rotate(10deg); opacity: 0.2; } }
+  .egg-drums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .egg-drums button { width: 64px; height: 64px; border-radius: 16px; border: none; background: rgba(255,255,255,0.1); font-size: 32px; cursor: pointer; }
+  .egg-drums button.hit { animation: eggSquash .25s; background: rgba(255,209,102,0.35); }
+  .egg-letters { display: flex; gap: 2px; font-size: 34px; font-weight: 900; color: var(--gold); }
+  .egg-letters i { font-style: normal; display: inline-block; }
+  .egg-orbs { display: flex; gap: 10px; }
+  .egg-orbs i { width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--c) 50%, #000); }
+  .egg-orbs i.glow { animation: eggGlow 1s; }
+  @keyframes eggGlow { 20% { background: var(--c); box-shadow: 0 0 24px 6px var(--c); transform: scale(1.3); } }
+  .egg-boing { border: none; background: none; cursor: pointer; font-size: 40px; font-weight: 900; color: var(--gold); letter-spacing: 0.05em; }
+  .egg-boing.go { animation: eggBoing .8s cubic-bezier(.3,1.8,.4,1); }
+  @keyframes eggBoing { 20% { transform: scale(1.5, 0.6); } 45% { transform: scale(0.8, 1.4) translateY(-30px); } 70% { transform: scale(1.1, 0.9); } }
+  .egg-meteor { position: absolute; right: -60px; border: none; background: none; font-size: 40px; cursor: pointer; animation: eggMeteor 3s linear forwards; }
+  @keyframes eggMeteor { to { transform: translate(-115vw, 30vh); } }
+  .egg-shaker { position: relative; width: 120px; height: 150px; }
+  .egg-shaker i { position: absolute; inset: 0; font-style: normal; font-size: 120px; line-height: 150px; text-align: center; opacity: 0.6; }
+  .egg-shaker b { position: absolute; width: 9px; height: 9px; margin: -4px; border-radius: 50%; }
+  .egg-heart { border: none; background: none; font-size: 64px; cursor: pointer; }
+  .egg-heart.beat { animation: eggBeat .5s; }
+  @keyframes eggBeat { 15% { transform: scale(1.3); } 30% { transform: scale(1); } 45% { transform: scale(1.2); } }
+  .egg-mini-heart { position: absolute; font-style: normal; font-size: 22px; animation: eggHeartUp 1.5s ease-out forwards; }
+  @keyframes eggHeartUp { to { transform: translateY(-140px) scale(1.4); opacity: 0; } }
+  @media (max-width: 51.25rem), (max-height: 32.5rem) {
+    .egg-progress { font-size: 12px; }
+    #egg .egg-side i { scale: 0.65; }
+    .egg-spot { scale: 0.62; }
+    .egg-spot.l1, .egg-spot.r1 { top: 17vh; }
+    .egg-spot.b1, .egg-spot.b2 { display: none; }
+    .egg-window { top: 50%; }
+  }
+  /* The secrets window: a showcase per theme */
+  .modal.egg-hint-modal { width: min(980px, 95vw); max-height: 90vh; overflow-y: auto; }
+  .egg-hint-modal h3 { margin: 1em 0 0.5em; font-size: clamp(15px, 1vw, 21px); color: var(--muted); }
+  .egg-riddle { padding: 12px 16px; border-radius: 12px; background: rgba(255,209,102,0.08); border: 1px dashed rgba(255,209,102,0.45); }
+  .er-label { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .egg-riddle p { margin: 6px 0 0; font-size: clamp(16px, 1.15vw, 24px); font-style: italic; line-height: 1.45; }
+  .egg-riddle .er-how { font-style: normal; font-size: 0.9em; color: var(--ink); }
+  .er-reveal { margin-top: 10px; }
+  .egg-count { margin: 12px 0 10px; }
+  .egg-count b { color: var(--gold); }
+  .egg-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .egg-case { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, #3b2a1a, #24180e); box-shadow: inset 0 0 0 2px #6b4e2e, 0 10px 24px rgba(0,0,0,0.45); }
+  .sc-glass { position: relative; margin: 10px 10px 0; padding: 14px 10px 10px; border-radius: 10px 10px 4px 4px; background: linear-gradient(160deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03) 40%, rgba(255,255,255,0.08)), radial-gradient(ellipse at 50% 100%, rgba(255,209,102,0.12), transparent 70%), #120c06; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18), inset 0 -10px 20px rgba(0,0,0,0.5); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .sc-glass::before { content: ''; position: absolute; left: 12%; top: 6px; width: 30%; height: 70%; background: linear-gradient(110deg, rgba(255,255,255,0.12), transparent 60%); border-radius: 50%; pointer-events: none; }
+  .sc-artifact { font-size: 64px; line-height: 1.1; border: none; background: none; padding: 0 0 8px; filter: brightness(0) opacity(0.35); position: relative; }
+  .sc-artifact::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 80px; height: 10px; margin-left: -40px; border-radius: 50%; background: rgba(0,0,0,0.6); }
+  .sc-artifact.on { filter: drop-shadow(0 0 18px rgba(255,213,74,0.8)); cursor: pointer; animation: eggFloat 4s ease-in-out infinite; }
+  .sc-trophies { display: flex; gap: 6px; }
+  .sc-trophy { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px dashed rgba(255,255,255,0.25); background: rgba(0,0,0,0.4); color: rgba(255,255,255,0.35); font-weight: 900; font-size: 18px; padding: 0; }
+  .sc-trophy.on { border: 1px solid var(--gold); background: radial-gradient(circle, rgba(255,209,102,0.3), rgba(0,0,0,0.3)); color: var(--ink); cursor: pointer; box-shadow: 0 0 10px rgba(255,209,102,0.3); }
+  .sc-plaque { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 10px 10px; background: linear-gradient(180deg, #7a5a33, #5a4024); margin-top: 8px; }
+  .sc-room { border: none; background: none; color: #f6e7c8; font: inherit; font-weight: 800; padding: 0; }
+  button.sc-room { cursor: pointer; text-decoration: underline dotted; }
+  .sc-plaque small { color: #e0c99a; font-size: 0.78em; }
+  .egg-case:not(.found) .sc-plaque { filter: saturate(0.4) brightness(0.8); }
+  .egg-case.owned { box-shadow: inset 0 0 0 2px #d4a63a, 0 0 24px rgba(255,209,102,0.25), 0 10px 24px rgba(0,0,0,0.45); }
+  .egg-jim { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.04); }
+  .egg-jim p { margin: 6px 0; font-size: 0.9em; line-height: 1.5; }
+  .egg-rooms { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .egg-room { border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); }
+  .egg-room summary { display: flex; align-items: center; gap: 8px; padding: 8px 12px; cursor: pointer; list-style: none; }
+  .egg-room summary::-webkit-details-marker { display: none; }
+  .egg-room summary::after { content: '▸'; margin-left: auto; color: var(--muted); }
+  .egg-room[open] summary::after { content: '▾'; }
+  .egg-room summary small { color: var(--muted); }
+  .egg-room ul { list-style: none; margin: 0; padding: 0 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+  .egg-room li { display: grid; grid-template-columns: 1.6em 10em 1fr; gap: 6px; align-items: baseline; font-size: 0.92em; }
+  .egg-room li small { color: var(--muted); }
+  .egg-room li.done b::after { content: ' ✓'; color: var(--ok); }
+  .egg-users { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+  .egg-users li { display: flex; align-items: center; gap: 8px; }
+  .egg-users li .eu-name { flex: 1; }
   #decor-top { position: fixed; top: 0; left: 0; right: 0; z-index: 2; pointer-events: none; }
   .top-space { height: 2vh; }
   .setup { position: relative; overflow: hidden; }
@@ -1481,7 +1819,10 @@
   .mz-track { position: relative; flex: 1; width: 6px; border-radius: 3px; background: rgba(255,255,255,0.22); cursor: pointer; }
   .mz-track::before { content: ''; position: absolute; inset: -6px -16px; }
   .mz-thumb { position: absolute; left: 50%; bottom: calc(var(--f) * 100%); width: 22px; height: 22px; transform: translate(-50%, 50%); border-radius: 50%; background: var(--gold); box-shadow: 0 2px 6px rgba(0,0,0,0.5); pointer-events: none; }
-  .map-reset { position: absolute; right: 10px; bottom: 10px; padding: 0.15em 0.5em; font-size: 22px; background: var(--panel); border-color: rgba(255,255,255,0.35); }
+  .map-reset { position: absolute; right: 10px; bottom: 10px; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; background: var(--panel); border-color: rgba(255,255,255,0.35); }
+  .map-reset svg { width: 62%; height: 62%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  /* Point on map keeps the bottom-right corner for Finish */
+  .pad .map-reset { top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); bottom: auto; }
 
 </style>
 <style id="theme-css"></style>
@@ -1584,7 +1925,7 @@
   html.phone .bt-sugg > b { grid-column: 2; }
   /* Side panels cover the whole screen */
   html.phone .ed-panel.place-panel .place-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(55vh, 1fr); }
-  html.phone .map-reset { font-size: 30px; min-width: 52px; min-height: 52px; padding: 0.1em 0.4em; }
+  html.phone .map-reset { width: 52px; height: 52px; }
   html.phone .pins-layout { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
   html.phone .pins-layout.revealed { grid-template-rows: auto minmax(0, 1fr) auto; }
   html.phone .ed-panel, html.phone .ed-panel.pic-panel { position: fixed; inset: 0; width: auto; border-radius: 0; border: none; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); overflow-y: auto; z-index: 35; }
@@ -1844,7 +2185,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.16';
+const APP_VERSION = '1.17';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -2137,7 +2478,9 @@ function worldPrep() {
 }
 // The view of each map, kept across draws: centre and zoom
 const MAP_VIEWS = {};
-const MAP_ZMAX = 12;
+const MAP_ZMAX = 60;
+// Four arrows pointing out to the corners: the whole map again
+const MAP_RESET_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/></svg>';
 // What each drawn map does with taps and pin drags
 const MAP_OPTS = {};
 function mapView(key) {
@@ -2183,7 +2526,7 @@ function mapSvg({ key, borders = false, names = false, pins = [], answer = null,
       ${placed.map((p) => pinHtml(p.star ? 'map-answer movable' : `team${winners.includes(String(p.id)) ? ' map-win' : ''}`, p.id, p, p.color, p.label)).join('')}
       ${answer ? pinHtml(`map-answer${answerDrop ? ' drop' : ''}`, null, answer) : ''}
     </svg>
-    ${v.z > 1 ? `<button class="btn map-reset" data-act="map-reset" data-key="${key}" title="Show the whole world">⤢</button>` : ''}
+    ${v.z > 1 ? `<button class="btn map-reset" data-act="map-reset" data-key="${key}" title="Show the whole world" aria-label="Show the whole world">${MAP_RESET_ICON}</button>` : ''}
     ${slider ? zoomSliderHtml(key, v.z) : ''}
   </div>`;
 }
@@ -2214,7 +2557,7 @@ function mapApply(key, svg) {
   svg.dataset.z = v.z < 2 ? 1 : v.z < 4.5 ? 2 : 3;
   mapFit(svg);
   const wrap = svg.closest('.map-wrap'), btn = wrap && wrap.querySelector('.map-reset');
-  if (wrap && !btn && v.z > 1) wrap.insertAdjacentHTML('beforeend', `<button class="btn map-reset" data-act="map-reset" data-key="${key}" title="Show the whole world">⤢</button>`);
+  if (wrap && !btn && v.z > 1) wrap.insertAdjacentHTML('beforeend', `<button class="btn map-reset" data-act="map-reset" data-key="${key}" title="Show the whole world" aria-label="Show the whole world">${MAP_RESET_ICON}</button>`);
   if (btn && v.z <= 1) btn.remove();
   const thumb = wrap && wrap.querySelector('.mz-thumb'); if (thumb) thumb.style.setProperty('--f', zoomFrac(v.z).toFixed(3));
 }
@@ -2704,38 +3047,70 @@ function applyTheme(id, theme) {
   try { if (LOOK.decorate) DECOR = LOOK.decorate({ back: $('#decor-back'), top: $('#decor-top'), egg: EGG_KIT }) || {}; } catch (e) { DECOR = {}; }
 }
 
-// The theme's easter egg: a secret page with its main element in the middle and strings hanging around it.
+// The theme's easter egg: a secret page with its main element in the middle, strings hanging all around and toys to play with.
 // A theme opens it with egg.open() from its own trick; egg.on() listens on the page until the theme changes.
 const EGG_OFF = [];
 const EGG_KIT = {
-  open: () => eggOpen(),
+  open: () => eggOpen(true),
   on(type, fn, opts) { document.addEventListener(type, fn, opts); EGG_OFF.push(() => document.removeEventListener(type, fn, opts)); },
   // Whether a press lands on the page's own background, not on a button, a field or a window
   free: (e) => !(e.target.closest && e.target.closest('button, a, input, textarea, select, label, summary, [data-act], [contenteditable], .modal, .settings-menu, .map-wrap, #egg')),
 };
-let EGG_ASK = false;
-function eggOpen() {
+// The secrets: one for each theme's page (theme:<id>) and one for each of its five games (game:<id>:<game>); finishing all five wins its artifact (artifact:<id>)
+const eggFound = (u = currentUser()) => { const d = USERS.data[u.id]; return new Set(d && Array.isArray(d.eggs) ? d.eggs : []); };
+async function eggUnlock(id) {
+  const found = eggFound(); if (found.has(id)) return false;
+  SAVE.eggs = [...found, id];
+  await writeSave();
+  return true;
+}
+let EGG_ASK = false, EGG_PREV = null;
+function eggOpen(trick = false) {
   const egg = LOOK.egg; if (!egg || $('#egg')) return;
+  if (trick && THEME_ID) eggUnlock(`theme:${THEME_ID}`);
   const colors = egg.colors || ['#ffd166'];
-  // Four strings: a long and a short one on each side of the main element
-  const strings = [['left', 9, 84], ['left', 22, 58], ['right', 22, 64], ['right', 9, 88]].map(([side, at, len], s) => {
-    const n = Math.max(4, Math.round(len / 9));
-    const items = Array.from({ length: n }, (_, i) => `<i class="${i % 2 ? 'odd' : 'even'}" style="top:${(((i + 0.5) / n) * 100).toFixed(2)}%;left:50%;--c:${colors[(i + s * 2) % colors.length]};--d:${(i % 4) * -0.35}s">${egg.item ? egg.item(i, side) : ''}</i>`).join('');
-    return `<div class="egg-side ${side}" style="${side}:${at}vw;height:${len}vh"><svg viewBox="0 0 20 1000" preserveAspectRatio="none"><path d="M10,0 L10,1000"/></svg>${items}</div>`;
+  // Strings all across the page, each of its own length
+  const n = Math.max(8, Math.min(16, Math.round(innerWidth / 120)));
+  const strings = Array.from({ length: n }, (_, s) => {
+    const at = 3 + (94 * s) / (n - 1), len = 30 + ((s * 37) % 11) * 6 + (s % 2 ? 0 : 6), m = Math.max(3, Math.round(len / 9));
+    const items = Array.from({ length: m }, (_, i) => `<i class="${i % 2 ? 'odd' : 'even'}" style="top:${(((i + 0.5) / m) * 100).toFixed(2)}%;left:50%;--c:${colors[(i + s * 2) % colors.length]};--d:${(i % 4) * -0.35}s">${egg.item ? egg.item(i, s) : ''}</i>`).join('');
+    return `<div class="egg-side" style="left:${at.toFixed(2)}vw;height:${len}vh"><svg viewBox="0 0 20 1000" preserveAspectRatio="none"><path d="M10,0 L10,1000"/></svg>${items}</div>`;
   }).join('');
   const page = document.createElement('div');
   page.id = 'egg';
-  page.innerHTML = `${strings}<button class="egg-art" data-act="egg-art" title="Back">${egg.art || ICONS.winner}</button><p class="egg-note">🥚 You found the secret page</p><div class="egg-ask-at"></div>`;
+  page.innerHTML = `${strings}<button class="egg-art" data-act="egg-art" title="Back">${egg.art || ICONS.winner}</button><h2 class="egg-note"><b>Congrats!!</b><span>You found the secret!</span></h2><div class="egg-ask-at"></div>`;
   document.body.appendChild(page);
   EGG_ASK = false;
-  const hang = () => page.querySelectorAll('.egg-side').forEach((side) => window.QUIZ_ROPE_HANG(side, { W: 20, H: 1000 }));
-  if (window.QUIZ_ROPE_HANG) hang(); else loadScript('themes/lib/rope.js').then(hang, () => {});
+  const ready = (src, name) => window[name] ? Promise.resolve() : loadScript(src);
+  ready('themes/lib/rope.js', 'QUIZ_ROPE_HANG').then(() => { if (page.isConnected) page.querySelectorAll('.egg-side').forEach((side) => window.QUIZ_ROPE_HANG(side, { W: 20, H: 1000 })); }, () => {});
+  ready('themes/lib/egg-toys.js', 'QUIZ_EGG_TOYS').then(() => {
+    if (!page.isConnected) return;
+    page.eggApi = window.QUIZ_EGG_TOYS(page, { theme: THEME_ID || 'page', colors, symbols: egg.symbols, drop: egg.drop, words: egg.words, lures: egg.lures, artifact: egg.artifact, ground: egg.ground, props: egg.props, tone, bell,
+      has: (id) => eggFound().has(id), unlock: (id) => { if (eggFound().has(id)) return false; eggUnlock(id); return true; }, strings: [...page.querySelectorAll('.egg-side')] });
+  }, () => {});
 }
 function eggClose() { const page = $('#egg'); if (page) page.remove(); EGG_ASK = false; }
+// Leaving the page; a page opened from the secrets window for another theme puts the own theme back
+function eggLeave() {
+  eggClose();
+  if (EGG_PREV) { const p = EGG_PREV; EGG_PREV = null; applyTheme(p.id, p.theme); render(); }
+}
 function eggAsk(on) {
   EGG_ASK = on;
   const at = $('#egg .egg-ask-at'); if (!at) return;
   at.innerHTML = on ? `<div class="egg-ask" role="dialog"><p>${S.phase === 'setup' ? 'Back to the main menu?' : 'Back to the game?'}</p><div class="row"><button class="btn primary" data-act="egg-leave">Yes</button><button class="btn" data-act="egg-stay">Stay</button></div></div>` : '';
+}
+// Opens an unlocked secret from the secrets window: a theme's page, or this theme's page for a game's secret
+async function eggVisit(id) {
+  const theme = id.split(':')[1] || THEME_ID;
+  if (!theme) return;
+  EGG_HINT = null; render();
+  if (theme !== THEME_ID) {
+    try { const t = (window.QUIZ_THEMES || {})[theme] || await loadTheme(theme); EGG_PREV = { id: THEME_ID, theme: LOOK }; applyTheme(theme, t); } catch (e) { toast("That theme couldn't be loaded"); return; }
+  }
+  if (!LOOK.egg) { toast('This theme has no secret page'); return; }
+  eggOpen(false);
+  if (id.startsWith('artifact:')) setTimeout(() => { const g = document.querySelector('#egg .egg-gold-mini'); if (g) g.click(); }, 1200);
 }
 
 // Lists whose scroll a render keeps while they show the same thing: the picture panel and a difficulty's suggestions
@@ -2886,16 +3261,16 @@ function renderSetup() {
       <button class="btn" data-act="history-open">📜 Game history</button>
       <button class="btn" data-act="stats-open">📊 Player statistics</button>
       <button class="btn" data-act="theme-open">🎨 Themes</button>
-      <button class="btn" data-act="saved-open">🗃️ Saved questions</button>
-      <button class="btn" data-act="defaults-open">📦 Default data</button>
+      <button class="btn${(SAVED_ALL || []).some((x) => x.review) ? ' menu-glow' : ''}" data-act="saved-open" ${(SAVED_ALL || []).some((x) => x.review) ? 'title="Questions are waiting for your review"' : ''}>🗃️ Saved questions${(SAVED_ALL || []).some((x) => x.review) ? `<span class="menu-badge">${SAVED_ALL.filter((x) => x.review).length}</span>` : ''}</button>
+      <button class="btn" data-act="egg-hint">🥚 Easter eggs</button>
       <button class="btn menu-group" data-act="menu-helpers">🧰 Helpers<span class="menu-arrow">${MENU_HELPERS ? '▾' : '▸'}</span></button>
       ${MENU_HELPERS ? '<button class="btn sub" data-act="pad-open">🗺️ Point on map</button>' : ''}
       ${HELPER ? `<button class="btn menu-group" data-act="menu-settings">${GEAR_ICON}Settings<span class="menu-arrow">${MENU_SETTINGS ? '▾' : '▸'}</span></button>
       ${MENU_SETTINGS ? `<button class="btn sub" data-act="tmdb-open">🔑 TMDB key</button>
       ${AI.tool ? '' : '<button class="btn sub" data-act="ai-open">🤖 AI helper</button>'}
       <button class="btn sub" data-act="changelog-open">📰 Changelog</button>
-      <button class="btn sub" data-act="egg-hint">🥚 Easter egg hint</button>
-      <button class="btn sub" data-act="clear-open">🗑 Clear all data</button>` : ''}` : '<button class="btn menu-group" data-act="changelog-open">📰 Changelog</button><button class="btn menu-group" data-act="egg-hint">🥚 Easter egg hint</button><button class="btn menu-group" data-act="clear-open">🗑 Clear all data</button>'}
+      <button class="btn sub" data-act="defaults-open">📦 Default data</button>
+      <button class="btn sub" data-act="clear-open">🗑 Clear all data</button>` : ''}` : '<button class="btn menu-group" data-act="changelog-open">📰 Changelog</button><button class="btn menu-group" data-act="defaults-open">📦 Default data</button><button class="btn menu-group" data-act="clear-open">🗑 Clear all data</button>'}
       <p class="menu-version menu-ver">v${APP_VERSION}</p>
       ${BIG_ERROR ? `<p class="menu-version"><small>${esc(BIG_DB ? 'Some data stays in localStorage' : 'IndexedDB failed')}: ${esc(BIG_ERROR)}</small></p>` : ''}
     </div>` : ''}
@@ -3107,6 +3482,7 @@ function qaModalHtml() {
 
 // Category cards listing every question, with each image as a thumbnail and each clip to listen to
 function qaGrid(cats, setId, canSave = false) {
+  if (cats.some(isMap) && !WORLD) loadWorld();
   // 💾 shows on the row under the pointer; a saved one keeps its check
   const save = (cat, q, c, r) => {
     if (!canSave || !q.a) return canSave ? '<span></span>' : '';
@@ -3128,7 +3504,7 @@ function qaGrid(cats, setId, canSave = false) {
           ${cat.qs.map((q, r) => `
           <div class="qa-row">
             <span class="qa-pts">${VALUES[r]}</span>
-            <span class="qa-q">${thumb(cat, q)}${listen(cat, q, c, r)}${cat.type === 'music' ? '🎵 Song clip' : cat.type === 'theme' ? '🎼 Theme tune' : isPictures(cat) ? `${PICTURE_ICONS[cat.type]} ${esc(q.q || PICTURE_PROMPTS[cat.type])}` : isMap(cat) ? `🗺️ ${esc(q.q || MAP_PROMPT)}` : q.q ? esc(q.q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
+            <span class="qa-q">${thumb(cat, q)}${listen(cat, q, c, r)}${cat.type === 'music' ? '🎵 Song clip' : cat.type === 'theme' ? '🎼 Theme tune' : isPictures(cat) ? `${PICTURE_ICONS[cat.type]} ${esc(q.q || PICTURE_PROMPTS[cat.type])}` : isMap(cat) ? `<span class="map-ico"${validPin(q.pin) ? ` data-map-pin="${q.pin.lat},${q.pin.lon}"` : ''}>🗺️</span> ${esc(q.q || MAP_PROMPT)}` : q.q ? esc(q.q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
             <span class="qa-a">${q.a ? esc(q.a) : '<span class="qa-empty">—</span>'}${q.h && hasDetails(cat) ? `<small>${esc(q.h)}</small>` : ''}</span>
             ${save(cat, q, c, r)}
           </div>`).join('')}
@@ -3152,6 +3528,8 @@ const AI_TOOL_LIST = "<ul class=\"ai-tools\"><li><b>Claude Code</b> (Anthropic)<
 const aiInstallHtml = () => `<p>The quiz helper is running, but no AI helper was found on this computer. Install one of these and sign in to it:</p>${AI_TOOL_LIST}
       <p>Then close the helper's window and start <b>start-quiz.command</b> again.</p>`;
 const CAT_TYPES = [['', '📝 Questions'], ['choice', '🔢 Multiple choice'], ['music', '🎵 Song clips'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie frame'], ['logo', '🏷️ Logos'], ['zoom', '🔍 Zoomed photo'], ['figure', '👤 Silhouette'], ['map', '🗺️ Find on Map']];
+// A category name without emoji, since its type icon goes before it
+const plainName = (name) => String(name || '').replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]+/gu, ' ').replace(/\s+/g, ' ').trim() || String(name || '');
 // A category type's icon, shown before its name in the editor's tabs
 const tabIcon = (cat) => `<span class="bt-tab-ico" aria-hidden="true">${typeIcon(cat.type)}</span>`;
 // A category's type as a button that opens the type menu
@@ -3902,17 +4280,18 @@ function savedKick(counts) {
 }
 // The Saved tab beside a category's questions: every saved question, or only this category's type; used ones hidden until asked
 function btSavedHtml(c) {
-  const e = ED, cat = e.cats[c], type = cat.type || '', pt = e.ptab || VALUES[0], only = e.savedOnly !== false, used = USED || {};
+  const e = ED, cat = e.cats[c], type = cat.type || '', used = USED || {};
   if (SAVED_ERR) return `${errorNote(SAVED_ERR)}<button class="btn ed-mini" data-act="bt-saved-retry">↻ Try again</button>`;
   if (!SAVED_ALL || !USED) { savedKick(true); return '<p class="muted bt-wait">Loading the saved questions…</p>'; }
-  const label = (CAT_TYPES.find(([v]) => v === type) || CAT_TYPES[0])[1].replace(/^\S+ /, '');
-  const list = SAVED_ALL.filter((x) => !x.review && (!only || x.type === type || (type === 'theme' && x.type === 'music')) && savedMatch(x, e.savedQ || '', !!e.savedFuzzy))
+  // Only saved questions of this category's type, songs and theme tunes together
+  const clip = ['music', 'theme'], same = (x) => (x.type || '') === type || (clip.includes(type) && clip.includes(x.type));
+  const list = SAVED_ALL.filter((x) => !x.review && same(x) && savedMatch(x, e.savedQ || '', !!e.savedFuzzy))
     .sort((a, b) => (a.points || 9999) - (b.points || 9999) || String(b.added || '').localeCompare(String(a.added || '')));
   const ask = e.savedAsk;
   return `<div class="bt-saved-head"><div class="row bt-saved-bar">${findBox(`data-bt-saved-find value="${esc(e.savedQ || '')}" placeholder="Search saved questions"`, 'bt-saved-fuzzy', !!e.savedFuzzy)}</div>
-    <div class="bt-ptabs" role="tablist">${[[true, `Only ${label}`], [false, 'All']].map(([o, l]) => `<button role="tab" aria-selected="${o === only}" class="btn ed-mini bt-ptab${o === only ? ' on' : ''}" data-act="bt-saved-only" data-o="${o ? 1 : ''}">${esc(l)}</button>`).join('')}</div></div>
+    </div>
     ${ask ? `<div class="def-ask"><span>Replace the ${VALUES[ask.r]} question?</span><button class="btn ed-mini danger" data-act="bt-saved-yes">Replace</button><button class="btn ed-mini" data-act="bt-saved-no">Cancel</button></div>` : ''}
-    <div id="bt-saved-list">${btSavedRows(list, used, !only, cat)}</div>`;
+    <div id="bt-saved-list">${btSavedRows(list, used, false, cat)}</div>`;
 }
 // Whether a saved question is already in the set being edited
 const inThisSet = (x) => !!ED && ED.cats.some((c) => c.qs.some((q) => q.a && (q.bank === x.id || savedKey(q) === savedKey(x))));
@@ -3921,6 +4300,7 @@ const usedBox = (n) => `<span class="used-box${n ? '' : ' none'}"${n ? ` title="
 const typeName = (t) => (CAT_TYPES.find(([v]) => v === (t || '')) || CAT_TYPES[0])[1].replace(/^\S+ /, '');
 const btSavedRows = (list, used, icons, cat) => list.length ? list.map((x) => { const here = inThisSet(x), fits = fitsCat(x, cat); return `
           <div class="bt-sugg-row${fits ? '' : ' bt-nofit'}"${fits ? ` draggable="true" data-drag-saved="${x.id}"` : ''}>
+            <span class="sv-prev">${savedPreview(x)}</span>
             <button class="ed-option bt-sugg${here ? ' chosen' : ''}" data-act="bt-saved-use" data-id="${x.id}" ${fits ? '' : 'disabled'} title="${fits ? (used[x.id] ? `Used in ${plural(used[x.id], 'set', 'sets')}` : 'Click or drag it to a question') : `A ${esc(typeName(x.type))} question can't go in a ${esc(typeName(cat.type))} category`}">
               <span class="qa-pts">${x.points || ''}</span><span>${icons ? `<span title="${esc((CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0])[1])}">${typeIcon(x.type)}</span> ` : ''}${esc(savedQText(x))}</span><b>${esc(x.a)}</b>
             </button>
@@ -4304,7 +4684,7 @@ function ideaAlts(cat, o) {
   return urls.length > 1 ? ` data-alts="${esc(urls.map((u) => edPicSrc(cat, { url: u })).join('\n'))}"${cat.type === 'figure' ? ' data-shape' : ''}` : '';
 }
 // The hover preview: the whole picture of the editor thumbnail or candidate under the pointer, silhouettes in colour
-const PIC_HOVER = '.modal.ed .bt-thumb, .modal.qa .bt-thumb';
+const PIC_HOVER = '.modal.ed .bt-thumb, .modal.qa .bt-thumb, .saved-modal .bt-thumb';
 let picHoverFrom = null, picPointer = null;
 function picHoverHide() {
   picHoverFrom = null;
@@ -4982,7 +5362,7 @@ async function findPreview(term) {
   if (!(term in previewCache)) previewCache[term] = ((await itunesSearch(term, 3)) || []).map((x) => x.preview).find(Boolean) || '';
   return previewCache[term];
 }
-const previewRender = () => { if ((ED && !ED.panel) || (qaModal === 2 && VIEW)) render(); };
+const previewRender = () => { if ((ED && !ED.panel) || (qaModal === 2 && VIEW) || SAVED) render(); };
 async function playPreview(key) {
   if (PREVIEW.key === key) { stopPreview(); previewRender(); return; }
   stopPreview();
@@ -6212,7 +6592,7 @@ function renderBoard() {
       </div>
     </header>
     <div class="board" style="--cols: ${CATS.length}">
-      ${CATS.map((c, k) => `<div class="cat" data-col="${k % 6}">${esc(caps(c.name))}</div>`).join('')}
+      ${CATS.map((c, k) => `<div class="cat" data-col="${k % 6}"><span class="cat-ico" aria-hidden="true">${typeIcon(c.type)}</span>${esc(caps(plainName(c.name)))}</div>`).join('')}
       ${VALUES.map((v, r) => CATS.map((_, c) => {
         const id = `${c}-${r}`, done = !!S.played[id];
         if (found && found.id === id) return `<button class="cell pu-found" data-col="${c % 6}" disabled><span class="gift">${powerIcon(foundOf(found))}</span>${sparkles()}</button>`;
@@ -6650,7 +7030,7 @@ function renderOverlay() {
   }
 
   ov.innerHTML = `
-    <div class="ov-head"><span class="ov-cat">${esc(caps(cat.name))}</span><span class="ov-val">${v}</span><span class="ov-by">Chosen by ${esc(picker.name)}</span></div>
+    <div class="ov-head"><span class="ov-cat"><span class="cat-ico" aria-hidden="true">${typeIcon(cat.type)}</span>${esc(caps(plainName(cat.name)))}</span><span class="ov-val">${v}</span><span class="ov-by">Chosen by ${esc(picker.name)}</span></div>
     <div class="ov-body"><div class="ov-fit${(pics && cur.step !== 'cards') || (photo && cur.step === 'question') ? ' pic' : ''}${cur.step === 'pins' ? ' pins' : ''}">${body}</div></div>
     <div class="ov-actions">${actions}</div>
     ${PIGGY !== null && (cur.step === 'cards' || cur.step === 'answer' || cur.step === 'pins') ? piggyHtml(cur) : ''}`;
@@ -6852,7 +7232,7 @@ const handlers = {
     if (kind) S.squares[id] = kind; else delete S.squares[id];
     PU_PICK = null; save(); render();
   },
-  menu() { MENU = !MENU; MENU_SETTINGS = false; MENU_HELPERS = false; USER_MENU = null; render(); },
+  menu() { if (!MENU && !SAVED_ALL) savedEnsure().then(() => { if (MENU) render(); }, () => {}); MENU = !MENU; MENU_SETTINGS = false; MENU_HELPERS = false; USER_MENU = null; render(); },
   'user-menu'() { USER_MENU = {}; MENU = false; render(); },
   'user-close'() { USER_MENU = null; render(); },
   'user-pick'(b) { if (b.dataset.id === USERS.current) { USER_MENU = null; render(); } else selectUser(b.dataset.id); },
@@ -7183,6 +7563,23 @@ const handlers = {
   'sum-review'(b) { stopPreview(); ED.step = 'questions'; ED.tab = +b.dataset.c; ED.error = ''; render(); },
   'sum-clip'(b) { stopTrimSound(); playClipAt(+b.dataset.r, +b.dataset.c); },
   // Plays a viewed set's saved clip
+  // A saved question's clip, or a preview of its song when it has no clip
+  'saved-clip'(b) {
+    const x = (SAVED_ALL || []).find((y) => y.id === b.dataset.id); if (!x) return;
+    const key = `saved:${x.id}`, cl = x.clip || {};
+    if (PREVIEW.key === key) { stopPreview(); previewRender(); return; }
+    stopPreview();
+    if (!cl.url || cl.start == null) { playPreview(songTerm(x, x.type)).then(() => { if (PREVIEW.key) PREVIEW.key = key; previewRender(); }); return; }
+    const audio = new Audio(cl.url), len = trimLen(cl, x.type);
+    PREVIEW.key = key; PREVIEW.audio = audio;
+    const end = () => { if (PREVIEW.audio === audio) { stopPreview(); previewRender(); } };
+    audio.addEventListener('ended', end);
+    audio.addEventListener('loadedmetadata', () => { audio.currentTime = cl.start; });
+    audio.addEventListener('playing', () => { easeAudio(audio, cl.start, len); }, { once: true });
+    setTimeout(end, (len + 1.5) * 1000);
+    audio.play().catch(() => { end(); toast("The clip couldn't play"); });
+    previewRender();
+  },
   'view-clip'(b) {
     const c = +b.dataset.c, r = +b.dataset.r, cat = VIEW && VIEW.set.categories[c], q = cat && cat.qs[r], key = `view:${c}:${r}`;
     if (PREVIEW.key === key) { stopPreview(); previewRender(); return; }
@@ -7658,10 +8055,19 @@ const handlers = {
   'def-tab'(b) { DEFAULTS.tab = b.dataset.t; DEFAULTS.ask = null; DEFAULTS.done = ''; DEFAULTS.error = ''; render(); },
   'saved-open'() { MENU = false; savedOpen(); },
   'egg-art'() { eggAsk(!EGG_ASK); },
-  'egg-leave'() { eggClose(); },
+  'egg-leave'() { eggLeave(); },
   'egg-stay'() { eggAsk(false); },
-  'egg-hint'() { EGG_HINT = true; MENU = false; render(); },
-  'egg-hint-close'() { EGG_HINT = false; render(); },
+  async 'egg-hint'() {
+    MENU = false;
+    const themes = await loadThemeIndex(), looks = {};
+    await Promise.all([window.QUIZ_EGG_PICK ? null : loadScript('themes/lib/egg-toys.js').catch(() => {}),
+      ...themes.map(async (t) => { try { looks[t.id] = (window.QUIZ_THEMES || {})[t.id] || await loadTheme(t.id); } catch (e) { /* A broken theme shows no artifact */ } })]);
+    EGG_HINT = { themes, looks, reveal: false, games: false }; render();
+  },
+  'egg-reveal'() { EGG_HINT.reveal = !EGG_HINT.reveal; render(); },
+  'egg-games'() { EGG_HINT.games = !EGG_HINT.games; render(); },
+  'egg-hint-close'() { EGG_HINT = null; render(); },
+  'egg-badge'(b) { eggVisit(b.dataset.id); },
   async 'changelog-open'() {
     MENU = false; CHANGELOG = { text: '', error: '' }; render();
     try { const res = await fetch(`CHANGELOG.md?v=${Date.now()}`); if (!res.ok) throw new Error(); CHANGELOG.text = await res.text(); } catch (e) { if (CHANGELOG) CHANGELOG.error = "The changelog couldn't be loaded."; }
@@ -7706,6 +8112,17 @@ const handlers = {
     if (await savedChange((list) => old.id ? list.map((x) => x.id === old.id ? item : x) : [item, ...list])) SAVED.edit = null;
     render();
   },
+  'sv-tags'(b) {
+    const x = (SAVED_ALL || []).find((y) => y.id === b.dataset.id); if (!x) return;
+    if (!(x.tags || []).length && AI_OK() && SAVED.tagPop !== x.id) { handlers['sv-tag'](b); return; }
+    SAVED.tagPop = SAVED.tagPop === x.id ? null : x.id; render();
+    const f = document.querySelector('[data-sv-newtag]'); if (f) f.focus();
+  },
+  'sv-tag-add'(b) {
+    const f = document.querySelector(`[data-sv-newtag="${b.dataset.id}"]`), t = f ? f.value.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 24) : '';
+    if (!t) return;
+    savedChange((list) => list.map((y) => y.id === b.dataset.id ? { ...y, tags: [...new Set([...(y.tags || []), t])].slice(0, 8) } : y));
+  },
   async 'sv-tag'(b) {
     const x = (SAVED_ALL || []).find((y) => y.id === b.dataset.id); if (!x || SAVED.tagging) return;
     SAVED.tagging = x.id; render();
@@ -7716,6 +8133,7 @@ const handlers = {
     } catch (err) { if (SAVED) SAVED.error = err.message; }
     if (SAVED) SAVED.tagging = null; render();
   },
+  'sv-type'(b) { SAVED.type = b.dataset.t === '*' ? null : b.dataset.t; SAVED.tagPop = null; render(); },
   'sv-sugg-open'() { SAVED.sugg = { type: SAVED.type === null ? '' : SAVED.type, forType: '', steer: '', list: [], loading: false, error: '' }; render(); },
   'sv-sugg-close'() { SAVED.sugg = null; render(); },
   async 'sv-sugg-go'() {
@@ -8074,6 +8492,7 @@ document.addEventListener('click', (e) => {
   // A click outside the new category's box, or its type menu, closes it
   if (ED && ED.slotEdit && ED.step === 'cats' && !e.target.closest('.slot-pop, .type-menu') && !(b && ['ed-slot-new', 'ed-own-add', 'type-pick', 'type-menu'].includes(b.dataset.act))) { ED.slotEdit = false; if (!b || b.disabled) render(); }
   // A click outside the picture panel's small box closes it
+  if (SAVED && SAVED.tagPop && !e.target.closest('.sv-tag-at')) { SAVED.tagPop = null; if (!b || b.disabled) render(); }
   if (ED && ED.panel && ED.panel.pop && !e.target.closest('.pic-pop') && !(b && b.dataset.act === 'pic-pop')) { if (ED.panel.kind === 'edit') keepPanelFields(); ED.panel.pop = null; if (!b || b.disabled) render(); }
   // A click outside the type menu closes it
   const typeMenuOff = ED && ED.typeMenu && !e.target.closest('.type-menu') && !(b && b.dataset.act === 'type-menu');
@@ -8112,7 +8531,7 @@ document.addEventListener('focusout', (e) => { const t = e.target; if (t.dataset
 document.addEventListener('mousedown', (e) => { if (e.target.closest('.suggest')) e.preventDefault(); });
 document.addEventListener('keydown', (e) => {
   const t = e.target;
-  if (e.key === 'Escape' && $('#egg')) { e.preventDefault(); eggAsk(!EGG_ASK); return; }
+  if (e.key === 'Escape' && $('#egg') && !$('#egg .eg-catch')) { e.preventDefault(); eggAsk(!EGG_ASK); return; }
   if (e.key === 'Escape' && ED && ED.typeMenu) { e.preventDefault(); ED.typeMenu = null; render(); return; }
   if (e.key === 'Escape' && ED && ED.aiHelp) { e.preventDefault(); ED.aiHelp = false; render(); return; }
   if (e.key === 'Escape' && ED && ED.copy) { e.preventDefault(); ED.copy = null; render(); return; }
@@ -8130,6 +8549,7 @@ document.addEventListener('keydown', (e) => {
   if (t.dataset.panel === 'link') { e.preventDefault(); handlers['pic-link'](); return; }
   if (t.dataset.panel === 'photoLink') { e.preventDefault(); placePhotoLink(); return; }
   if (t.dataset.panel === 'findTerm') { e.preventDefault(); qImgFind(ED.panel); return; }
+  if (t.dataset.svNewtag) { e.preventDefault(); handlers['sv-tag-add']({ dataset: { id: t.dataset.svNewtag } }); return; }
   if (t.dataset.panel === 'webTerm') { e.preventDefault(); handlers['pic-web-search'](); return; }
   if (t.dataset.tmdbKey !== undefined) { e.preventDefault(); handlers['tmdb-save'](); return; }
   if (t.dataset.playerFor !== undefined || t.dataset.team !== undefined) {
@@ -9511,13 +9931,41 @@ document.addEventListener('keydown', (e) => {
   if (e.target.dataset.userNew !== undefined) { e.preventDefault(); handlers['user-add'](); }
   if (e.target.dataset.userName !== undefined) { e.preventDefault(); const b = document.querySelector('[data-act="user-rename-save"]'); if (b) b.click(); }
 });
-// The easter egg hint window: how the theme's secret page opens
-let EGG_HINT = false;
-const eggHintHtml = () => `<div class="modal-backdrop"><div class="modal fit egg-hint-modal">
-    <div class="qa-head"><h2>🥚 Easter egg hint</h2>${closeX('egg-hint-close')}</div>
-    <p>${LOOK.egg && LOOK.egg.hint ? esc(LOOK.egg.hint) : 'This theme has no easter egg.'}</p>
-    ${LOOK.name ? `<p class="ed-note">Theme: ${esc(LOOK.name)}</p>` : ''}
+// The secrets window: this theme's riddle and a showcase for each theme's room, the trophies of its five hidden games and its artifact.
+// The games stay secret; only the repo's own user can reveal how to get in and list them.
+let EGG_HINT = null;
+function eggHintHtml() {
+  const H = EGG_HINT, egg = LOOK.egg || {}, me = currentUser(), found = eggFound(me), games = window.QUIZ_EGG_GAMES || {};
+  const themes = (H.themes || []).filter((t) => t && t.id), picked = (id) => (window.QUIZ_EGG_PICK ? window.QUIZ_EGG_PICK(id).games : []);
+  const secretsOf = (id) => [`theme:${id}`, ...picked(id).map((g) => `game:${id}:${g}`)];
+  const all = themes.flatMap((t) => secretsOf(t.id)), score = (f) => all.filter((id) => f.has(id)).length;
+  const showcase = (t) => {
+    const look = (H.looks[t.id] || {}).egg || {}, art = look.artifact || { icon: '🥚', name: 'A hidden artifact' };
+    const room = found.has(`theme:${t.id}`), owned = found.has(`artifact:${t.id}`);
+    const trophies = picked(t.id).map((g) => found.has(`game:${t.id}:${g}`) ? `<button class="sc-trophy on" data-act="egg-badge" data-id="game:${esc(t.id)}:${esc(g)}" title="${esc((games[g] || {}).name || '')}">${(games[g] || {}).icon || '🏅'}</button>` : '<span class="sc-trophy" title="A hidden game">?</span>').join('');
+    return `<div class="egg-case${room ? ' found' : ''}${owned ? ' owned' : ''}">
+      <div class="sc-glass">
+        ${owned ? `<button class="sc-artifact on" data-act="egg-badge" data-id="artifact:${esc(t.id)}" title="${esc(art.name)}">${art.icon}</button>` : `<span class="sc-artifact" title="Still missing">${art.icon}</span>`}
+        <div class="sc-trophies">${trophies}</div>
+      </div>
+      <div class="sc-plaque">${room ? `<button class="sc-room" data-act="egg-badge" data-id="theme:${esc(t.id)}" title="Visit the secret room">🗝️ ${esc(t.name)}</button>` : `<span class="sc-room">🔒 ${esc(t.name)}</span>`}
+        <small>${owned ? esc(art.name) : room ? `${picked(t.id).filter((g) => found.has(`game:${t.id}:${g}`)).length} of 5 games` : 'Undiscovered room'}</small></div>
+    </div>`;
+  };
+  const others = visibleUsers().filter((u) => u.id !== me.id);
+  const jim = !!me.repo;
+  return `<div class="modal-backdrop"><div class="modal fit egg-hint-modal">
+    <div class="qa-head"><h2>🥚 Easter eggs</h2>${closeX('egg-hint-close')}</div>
+    ${egg.riddle || egg.hint ? `<div class="egg-riddle"><span class="er-label">A riddle for the ${esc(LOOK.name || 'current')} theme</span><p>${esc(egg.riddle || egg.hint)}</p>
+      ${jim && egg.hint ? (H.reveal ? `<p class="er-how"><b>How to get in:</b> ${esc(egg.hint)} <button class="btn ed-mini" data-act="egg-reveal">Hide</button></p>` : '<button class="btn ed-mini er-reveal" data-act="egg-reveal">🔓 Reveal secret</button>') : ''}</div>` : '<p class="muted">This theme has no secret room.</p>'}
+    <p class="egg-count">${esc(me.name)} found <b>${score(found)}</b> of ${all.length} secrets</p>
+    <div class="egg-cases">${themes.map(showcase).join('')}</div>
+    ${jim ? `<div class="egg-jim">${H.games ? `<button class="btn ed-mini" data-act="egg-games">Hide the games</button>
+      <div class="egg-rooms">${themes.map((t) => `<details class="egg-room"><summary>🗝️ <b>${esc(t.name)}</b><small>${picked(t.id).filter((g) => found.has(`game:${t.id}:${g}`)).length} of 5 solved</small></summary>
+        <ul>${picked(t.id).map((g) => `<li class="${found.has(`game:${t.id}:${g}`) ? 'done' : ''}"><span>${(games[g] || {}).icon || ''}</span><b>${esc((games[g] || {}).name || g)}</b><small>${esc((games[g] || {}).how || '')}</small></li>`).join('')}</ul></details>`).join('')}</div>` : '<button class="btn ed-mini" data-act="egg-games">🎮 Show all mini games</button>'}</div>` : ''}
+    ${others.length ? `<h3>The other users</h3><ul class="egg-users">${others.map((u) => `<li>${avatarHtml(u, 'small')}<span class="eu-name">${esc(u.name)}</span><b>${score(eggFound(u))} of ${all.length}</b></li>`).join('')}</ul>` : ''}
   </div></div>`;
+}
 // The changelog window: { text, error } once CHANGELOG.md is read
 let CHANGELOG = null;
 // A small Markdown reader for the changelog: headings, lists, bold, italics, code and links
@@ -9651,6 +10099,15 @@ function savedToQuestion(x, cat) {
   return q;
 }
 // A saved picture's address: a saved: file, else its link as the picture panel shows it
+// A saved question's preview, as in the set editor: its picture thumbnail (hover shows the whole picture with its crop,
+// covers or silhouette), a button to hear its clip, or a map icon that shows its pin on hover
+function savedPreview(x, noMap = false) {
+  const cat = { type: x.type }, src = x.img && x.img.url ? savedPicSrc(x.img) : '';
+  const map = !noMap && isMap(cat) && validPin(x.pin) ? `<span class="map-ico sv-mapico" data-map-pin="${x.pin.lat},${x.pin.lon}" title="Where it is">🗺️</span>` : '';
+  if (isMap(cat) && validPin(x.pin) && !WORLD) loadWorld();
+  if (isClips(cat)) { const on = PREVIEW.key === `saved:${x.id}`; return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="saved-clip" data-id="${x.id}" title="Play it" aria-label="Play it">${on ? '■' : '▶'}</button>`; }
+  return `${src ? picThumb(cat, x.img, x, false, src) : ''}${map}`;
+}
 const savedPicSrc = (img) => !img || !img.url ? '' : isSavedPic(img.url) ? `saved-questions/media/${img.url.slice(6)}` : HELPER && !isDataPic(img.url) ? proxySrc(img.url) : img.url;
 
 // Saved questions window: { tab, q, fuzzy, type, tags, sort, edit, sugg, deleting, clearing, busy, error }
@@ -9658,22 +10115,29 @@ let SAVED = null;
 const SAVED_SORTS = [['new', 'Newest'], ['used', 'Most used'], ['unused', 'Least used'], ['type', 'Type']];
 function savedShown() {
   const w = SAVED, used = USED || {};
-  let list = (SAVED_ALL || []).filter((x) => !x.review && (w.type === null || x.type === w.type) && w.tags.every((t) => (x.tags || []).includes(t)) && savedMatch(x, w.q, w.fuzzy));
+  let list = (SAVED_ALL || []).filter((x) => !x.review && (w.type === null || (x.type || '') === w.type) && w.tags.every((t) => (x.tags || []).includes(t)) && savedMatch(x, w.q, w.fuzzy));
   const order = (SAVED_ALL || []).map((x) => x.id), at = (x) => order.indexOf(x.id);
   const by = { new: (a, b) => String(b.added || '').localeCompare(String(a.added || '')) || at(b) - at(a), used: (a, b) => (used[b.id] || 0) - (used[a.id] || 0), unused: (a, b) => (used[a.id] || 0) - (used[b.id] || 0),
     type: (a, b) => CAT_TYPES.findIndex(([v]) => v === a.type) - CAT_TYPES.findIndex(([v]) => v === b.type) || String(a.a).localeCompare(String(b.a)) };
   return list.sort(by[w.sort] || by.new);
 }
-const savedRowHtml = (x, n) => `
+const savedRowHtml = (x, n) => {
+  const tags = x.tags || [], pop = SAVED.tagPop === x.id;
+  return `
   <div class="sv-row">
-    <span class="sv-ico" title="${esc((CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0])[1].replace(/^\S+ /, ''))}">${typeIcon(x.type)}</span>
-    <span class="sv-text"><span class="sv-q">${esc(savedQText(x))}</span> <b class="sv-a">${esc(x.a)}</b>${x.h ? ` <small class="muted">${esc(x.h)}</small>` : ''}
-      ${(x.tags || []).length ? `<span class="sv-tags">${x.tags.map((t) => `<i>${esc(t)}<button type="button" class="sv-tag-x" data-act="sv-tag-del" data-id="${x.id}" data-tag="${esc(t)}" title="Remove the tag ${esc(t)}" aria-label="Remove the tag ${esc(t)}">✕</button></i>`).join('')}</span>` : ''}</span>
+    <span class="sv-ico${isMap({ type: x.type }) && validPin(x.pin) ? ' map-ico' : ''}"${isMap({ type: x.type }) && validPin(x.pin) ? ` data-map-pin="${x.pin.lat},${x.pin.lon}"` : ''} title="${esc((CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0])[1].replace(/^\S+ /, ''))}">${typeIcon(x.type)}</span>
+    <span class="sv-text"><span class="sv-prev">${savedPreview(x, true)}</span><span class="sv-q">${esc(savedQText(x))}</span> <b class="sv-a">${esc(x.a)}</b>${x.h ? ` <small class="muted">${esc(x.h)}</small>` : ''}</span>
     <span class="sv-tools">${SAVED.deleting === x.id ? `<button class="btn ed-mini danger" data-act="sv-del-yes" data-id="${x.id}">🗑 Delete</button><button class="btn ed-mini" data-act="sv-del" data-id="">Keep</button>`
-      : `<button class="btn ed-mini" data-act="sv-edit" data-id="${x.id}" title="Edit">✎</button>${AI_OK() ? `<button class="btn ed-mini" data-act="sv-tag" data-id="${x.id}" title="Auto-tag: the AI helper adds a few tags" ${SAVED.tagging === x.id ? 'disabled' : ''}>${SAVED.tagging === x.id ? '…' : '🏷'}</button>` : ''}<button class="btn ed-mini del-soft" data-act="sv-del" data-id="${x.id}" title="Delete">🗑</button>`}</span>
+      : `<button class="btn ed-mini" data-act="sv-edit" data-id="${x.id}" title="Edit">✎</button><span class="sv-tag-at"><button class="btn ed-mini sv-tagbtn${tags.length ? ' has' : ''}${pop ? ' on' : ''}" data-act="sv-tags" data-id="${x.id}" title="${tags.length ? `Tags: ${esc(tags.join(', '))}` : AI_OK() ? 'No tags yet: click and the AI helper adds some' : 'No tags yet: click to add some'}" ${SAVED.tagging === x.id ? 'disabled' : ''}>${SAVED.tagging === x.id ? '…' : `🏷${tags.length ? `<small>${tags.length}</small>` : ''}`}</button>${pop ? savedTagPopHtml(x) : ''}</span><button class="btn ed-mini del-soft" data-act="sv-del" data-id="${x.id}" title="Delete">🗑</button>`}</span>
     ${usedBox(n)}
   </div>`;
-const savedListHtml = () => { const shown = savedShown(), used = USED || {}; return shown.length ? shown.map((x) => savedRowHtml(x, used[x.id] || 0)).join('') : `<p class="muted sv-none">${(SAVED_ALL || []).some((x) => !x.review) ? 'No saved question matches.' : 'No saved questions yet. Add one, or save questions from the ideas while making a set.'}</p>`; };
+};
+// The tags of one saved question, to remove or add
+const savedTagPopHtml = (x) => `<div class="sv-tagpop" role="dialog" aria-label="Tags">
+  <div class="sv-tagpop-list">${(x.tags || []).length ? x.tags.map((t) => `<span class="sv-chip">${esc(t)}<button type="button" data-act="sv-tag-del" data-id="${x.id}" data-tag="${esc(t)}" title="Remove ${esc(t)}" aria-label="Remove ${esc(t)}">✕</button></span>`).join('') : '<span class="muted">No tags yet.</span>'}</div>
+  <div class="row"><input type="text" data-sv-newtag="${x.id}" maxlength="24" placeholder="New tag" autocomplete="off"><button class="btn ed-mini" data-act="sv-tag-add" data-id="${x.id}">${PLUS}Add</button>${AI_OK() ? `<button class="btn ed-mini" data-act="sv-tag" data-id="${x.id}" title="The AI helper adds a few tags">✨</button>` : ''}</div>
+</div>`;
+const savedListHtml = () => { const shown = savedShown(), used = USED || {}; return shown.length ? shown.map((x) => savedRowHtml(x, used[x.id] || 0)).join('') : `<p class="muted sv-none">${(SAVED_ALL || []).some((x) => !x.review) ? 'No saved question matches.' : 'No saved questions yet. Save questions with 💾 while making or viewing a set.'}</p>`; };
 const typeOptions = (cur, all) => `${all ? `<option value="*"${cur === null ? ' selected' : ''}>All types</option>` : ''}${CAT_TYPES.map(([v, label]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${label}</option>`).join('')}`;
 function savedEditHtml() {
   const e = SAVED.edit, cat = { type: e.type }, map = isMap(cat), clips = isClips(cat), pics = isPictures(cat), place = map && findPlace(e.a);
@@ -9711,18 +10175,16 @@ function savedHtml() {
   const w = SAVED, all = SAVED_ALL || [], review = all.filter((x) => x.review).length, tags = {};
   all.filter((x) => !x.review).forEach((x) => (x.tags || []).forEach((t) => { tags[t] = (tags[t] || 0) + 1; }));
   const tagList = Object.entries(tags).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 40);
-  const tabs = `<div class="bt-ptabs" role="tablist">${[['all', `All <small>${all.length - review}</small>`], ['review', `To review <small>${review}</small>`]].map(([t, label]) => `<button role="tab" aria-selected="${w.tab === t}" class="btn ed-mini bt-ptab${w.tab === t ? ' on' : ''}" data-act="sv-tab" data-t="${t}">${label}</button>`).join('')}</div>`;
+  const tabs = `<div class="sv-tabs" role="tablist">${[['all', `All <small>${all.length - review}</small>`], ['review', `To review <small>${review}</small>`]].map(([t, label]) => `<button role="tab" aria-selected="${w.tab === t}" class="btn sv-tab${w.tab === t ? ' on' : ''}${t === 'review' && review ? ' waiting' : ''}" data-act="sv-tab" data-t="${t}">${label}</button>`).join('')}</div>`;
+  const kept = all.filter((x) => !x.review), count = (v) => kept.filter((x) => (x.type || '') === v).length;
+  const types = `<div class="sv-types" role="tablist">${[[null, '🗂️ All', kept.length], ...CAT_TYPES.map(([v, label]) => [v, label, count(v)])].map(([v, label, n]) => `<button role="tab" aria-selected="${w.type === v}" class="btn ed-mini bt-ptab${w.type === v ? ' on' : ''}${n ? '' : ' empty'}" data-act="sv-type" data-t="${v === null ? '*' : v}">${label} <small>${n}</small></button>`).join('')}</div>`;
   const body = !SAVED_ALL ? (w.error ? '' : '<p class="muted">Loading…</p>') : w.tab === 'review' ? reviewHtml() : w.edit ? savedEditHtml() : `
     <div class="row sv-bar">
       ${findBox(`data-sv-find value="${esc(w.q)}" placeholder="Search questions, answers, details and tags"`, 'sv-fuzzy', w.fuzzy)}
-      <select data-sv-filter="type">${typeOptions(w.type, true)}</select>
       <select data-sv-filter="sort">${SAVED_SORTS.map(([v, l]) => `<option value="${v}"${w.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
-      <span class="spacer"></span>
-      <button class="btn ed-mini" data-act="sv-new">${PLUS}New question</button>
-      ${AI_OK() ? `<button class="btn ed-mini" data-act="sv-sugg-open" ${w.sugg ? 'disabled' : ''}>💡 Suggestions</button>` : ''}
     </div>
+    ${types}
     ${tagList.length ? `<div class="sv-tagbar">${tagList.map(([t, n]) => `<button class="btn ed-mini sv-tag${w.tags.includes(t) ? ' on' : ''}" data-act="sv-tagf" data-t="${esc(t)}">${esc(t)} <small>${n}</small></button>`).join('')}</div>` : ''}
-    ${w.sugg ? savedSuggHtml() : ''}
     <div class="sv-list" id="sv-list">${savedListHtml()}</div>
     <div class="row sv-foot"><span class="muted">${plural(all.length - review, 'saved question', 'saved questions')}</span><span class="spacer"></span>
       ${w.clearing ? `<span class="ed-warn-inline">Delete every saved question? The default ones can be added back from 📦 Default data.</span><button class="btn ed-mini danger" data-act="sv-clear-yes">🗑 Delete all</button><button class="btn ed-mini" data-act="sv-clear">Keep</button>`

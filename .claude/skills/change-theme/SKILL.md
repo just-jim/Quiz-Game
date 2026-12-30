@@ -43,10 +43,18 @@ Read `themes/christmas.js` first: it is the reference for every part below. A th
     fanfare({ tone, bell }) { /* plays on the winner screen */ },
   },
   egg: {
-    hint: "How to open the secret page, shown in ☰ → Easter egg hint",
-    art: "🎄",                       // the big main element in the middle of the secret page (HTML)
+    hint: "Exactly how to open the secret page, shown only to the Just_Jim user",
+    riddle: "A short riddle that points at the trick without spelling it out, shown in ☰ → Easter eggs",
+    art: "<svg …>…</svg>",           // the big main element in the middle of the secret page: SVG or CSS, never a big emoji
     colors: ["#ff4d4d", "#ffd166"], // --c of the items on its hanging strings, in turn
-    item: (i, side) => "",          // optional: what each item holds
+    item: (i, string) => "",        // optional: what each item holds
+    symbols: ["🎄", "🎅", "⛄", "🎁", "🔔", "⭐"], // six small emoji for the page's games and toys
+    drop: "🎁",                     // what falls or gets collected in the games
+    artifact: { icon: "🔔", name: "The golden bell" }, // the treasure won by solving the page's five hidden games
+    lures: ["🦌", "🐧", "⛄", "🧝", "🐿️", "🦉"], // six creatures or objects that live in the scene and hide the games
+    words: ["snow", "gift", "tree", "star", "bell", "elf", "candy", "reindeer", "sleigh", "holly"], // ten themed words for the word games
+    ground: ["#d9e8f2", "#f4fbff"], // the back and front hills of the landscape at the bottom of the page
+    props: ["🌲", "⛄", "🎄", "🌲", "🎁", "🌲"], // six things standing on the hills
   },
   decorate({ back, top, egg }) { /* draws decorations and sets up the egg's trick; return { resize } to redraw on window resize */ },
 };
@@ -69,7 +77,7 @@ Every field except `name` and `css` is optional; a missing one keeps the page's 
 - **Only write `themes/<id>.js`.** Don't change `index.html`, the questions, scoring, power-up rules, the timer or the quiz name.
 - **Draw decorations once in `decorate`** and redraw only from `resize`.
 - **A string with things hanging from it** (lights, flags) across the top can be grabbed and stretched with `window.QUIZ_ROPE` (`themes/lib/rope.js`). On the main menu, also hang two strings of the same items down the left and right edges with `window.QUIZ_ROPE_HANG`. Each one starts exactly where the top string crosses the screen's edge, so the three look like one string, and is shown only under `html[data-phase="setup"]`. `themes/christmas.js` (lights) and `themes/cozy-green.js` (flags) do this.
-- **Give the theme an easter egg** with its own clever trick to open it, set up in `decorate` with the `egg` kit: `egg.open()` opens the page, `egg.on(type, fn, options)` listens on the document until the theme changes, and `egg.free(event)` tells whether a press landed on the page's background rather than on a button, field, window or map. Tie the trick to the theme's own decoration: Christmas and Cozy Green open it when the top string is pulled to the bottom 5% of the screen (`onPull: egg.open` in the `QUIZ_ROPE` options), Pokémon when a floating ball is grabbed and swirled twice, 90s Arcade when its three space invaders are clicked within ten seconds, New Year's Eve when an empty spot is held through a ten-second countdown, and Generic when the four corners are clicked clockwise. Write the trick in `egg.hint` in one or two plain sentences. It must never get in the way of the game, and must work with a mouse and on a phone.
+- **Give the theme an easter egg** with its own clever trick to open it, set up in `decorate` with the `egg` kit: `egg.open()` opens the page, `egg.on(type, fn, options)` listens on the document until the theme changes, and `egg.free(event)` tells whether a press landed on the page's background rather than on a button, field, window or map. Tie the trick to the theme's own decoration: Christmas and Cozy Green open it when the top string is pulled to the bottom 5% of the screen (`onPull: egg.open` in the `QUIZ_ROPE` options), Pokémon when a floating ball is grabbed and swirled twice, 90s Arcade when its three space invaders are clicked within ten seconds, New Year's Eve when an empty spot is held through a ten-second countdown, and Generic when the four corners are clicked clockwise. Write the trick in `egg.hint` in one or two plain sentences, and a riddle about it in `egg.riddle`: a little cryptic, so it hints at the trick without describing it, but not too hard. Draw `egg.art` as SVG or CSS so it stays sharp on a big TV. The page itself comes from `themes/lib/egg-toys.js`: strings all across it, 10 toys and 5 hidden games picked for the theme by its id, each game behind one of the `lures` living in the scene, and the `artifact` for solving all five. A theme gives every `egg` field above, all of them filled in, so its page works fully. It must never get in the way of the game, and must work with a mouse and on a phone.
 - **On phones** (`html.phone`) don't hang strings down the sides of the main menu: they cover the buttons.
 - **If there is a top decoration**, give it room with `.top-space`, `.setup { padding-top }` and `.settings { top }` as `themes/christmas.js` does. Without one, leave them alone.
 - **Keep the text sizes.** They are tuned for the TV with `clamp()`. Don't override `font-size`.

@@ -2,7 +2,7 @@
 
 The main features added between the tagged versions. Smaller fixes and visual polish are left out.
 
-## Next
+## v1.17 (2026-12-30)
 
 - **Saved questions:**
   - keep questions of any category type for later, with tags, search (with typo-tolerant fuzzy search), filters and sorting
@@ -27,13 +27,15 @@ The main features added between the tagged versions. Smaller fixes and visual po
 - **Point on map** has a zoom slider.
 - **The game history chart** shows the power-ups played and found.
 - **Hanging side strings** of lights or flags on the main menu (not on phones).
-- **An easter egg in every theme:** a secret page with the theme's main element and strings that swing with gravity and the phone's tilt. ☰ → 🥚 Easter egg hint tells how to find it.
+- **An easter egg in every theme:** a secret room full of swinging strings and toys, where creatures hide five mini games. Solving all five wins the room's artifact. ☰ → 🥚 Easter eggs shows a riddle and a showcase of each user's finds.
 - **📰 Changelog** in the menu.
 - **The board** shows every power-up still hidden, dimming each one as it is found.
 - **A new winner screen** with a podium, and a button to see all the questions.
 - **Up to 9 categories** in a game.
 - **A more detailed world map**, with borders and country names when the answer is revealed.
 - **Surprise me** sometimes includes a real Jeopardy category.
+- **Category icons** on the board and the question screen show each category's type.
+- **The host can zoom maps up to 60×**, to see distances clearly on the reveal.
 
 ## v1.14 (2026-12-30)
 
