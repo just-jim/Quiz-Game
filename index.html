@@ -67,7 +67,8 @@
     background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.25); color: var(--ink);
     border-radius: 8px; padding: 0.45em 0.7em; font-size: clamp(16px, 1.3vw, 28px);
   }
-  .team-inputs { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .team-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 2vw; margin-bottom: 12px; }
+  .team-inputs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 4vw; }
   .team-slot { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .slot-head { display: flex; align-items: center; gap: 4px; }
   .slot-head > .picker { flex: 1; }
@@ -307,8 +308,10 @@
   .settings-menu .btn { display: flex; align-items: center; gap: 0.6em; text-align: left; white-space: nowrap; background: transparent; border: none; border-radius: 8px; padding: 0.5em 0.8em; font-size: clamp(15px, 1vw, 22px); }
   .settings-menu .btn:hover:not(:disabled) { background: rgba(255,255,255,0.08); }
   .settings-menu .btn svg { width: 1em; height: 1em; fill: currentColor; flex: none; }
+  /* The game's version, small in the bottom-right corner of the main screen */
+  .app-version { position: fixed; right: 14px; bottom: 10px; margin: 0; font-size: clamp(11px, 0.65vw, 14px); color: var(--muted); opacity: 0.7; pointer-events: none; z-index: 1; }
   .settings-menu .menu-version { margin: 6px 0.8em 2px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08); font-size: clamp(11px, 0.65vw, 14px); color: var(--muted); max-width: 22em; text-align: right; }
-  .settings-menu .menu-version small { display: block; margin-top: 3px; color: var(--bad); white-space: normal; overflow-wrap: anywhere; }
+  .settings-menu .menu-version small { display: block; margin-top: 0; color: var(--bad); white-space: normal; overflow-wrap: anywhere; }
   .settings-menu .menu-group { margin-top: 4px; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 8px; }
   .settings-menu .menu-arrow { margin-left: auto; color: var(--muted); font-size: 0.8em; }
   .settings-menu .sub { padding-left: 2.4em; font-size: clamp(14px, 0.9vw, 20px); color: var(--muted); }
@@ -1253,6 +1256,7 @@
   html.phone .setup h2 .cat-warn { flex-basis: 100%; margin: 4px 0 0; padding: 0; font-size: 0.65em; white-space: normal; }
   html.phone .cat-set { flex: 1; }
   html.phone .team-inputs { grid-template-columns: 1fr; }
+  html.phone .app-version { position: static; text-align: right; padding: 0 14px calc(10px + env(safe-area-inset-bottom)); }
   html.phone .start-row { flex-wrap: wrap; position: sticky; bottom: 0; z-index: 3; margin: 14px -12px 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg1) 30%); }
   html.phone .start-row > .muted { order: -1; flex-basis: 100%; text-align: center; font-size: 14px; }
   html.phone .start-row .btn.primary { flex: 1; }
@@ -1543,7 +1547,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.9';
+const APP_VERSION = '1.10';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -2357,7 +2361,7 @@ function renderSetup() {
 
     <section>
       <h2><span class="sec-icon" aria-hidden="true">👥</span>Teams</h2>
-      <div class="team-inputs">
+      <div class="team-inputs${S.teams.length === 2 ? ' two' : ''}">
         ${S.teams.map((t, i) => `
         <div class="team-slot">
           <div class="slot-head">
@@ -2424,9 +2428,10 @@ function renderSetup() {
       ${MENU_SETTINGS ? `<button class="btn sub" data-act="tmdb-open">🔑 TMDB key</button>
       ${AI.tool ? '' : '<button class="btn sub" data-act="ai-open">🤖 AI helper</button>'}
       <button class="btn sub" data-act="clear-open">🗑 Clear all data</button>` : ''}` : '<button class="btn menu-group" data-act="clear-open">🗑 Clear all data</button>'}
-      <p class="menu-version">v${APP_VERSION}${BIG_ERROR ? `<small>${esc(BIG_DB ? 'Some data stays in localStorage' : 'IndexedDB failed')}: ${esc(BIG_ERROR)}</small>` : ''}</p>
+      ${BIG_ERROR ? `<p class="menu-version"><small>${esc(BIG_DB ? 'Some data stays in localStorage' : 'IndexedDB failed')}: ${esc(BIG_ERROR)}</small></p>` : ''}
     </div>` : ''}
   </div>
+  <p class="app-version">v${APP_VERSION}</p>
   ${puModal ? puModalHtml() : ''}
   ${qaModal ? `<div class="host-ui">${qaModalHtml()}</div>` : ''}
   ${THEME ? themeHtml() : ''}
