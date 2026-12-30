@@ -3539,5 +3539,57 @@ class PhotoLinkTests(unittest.TestCase):
             self.assertEqual(qs.photo_links("Eifel towr", "zoom"), ["https://upload.wikimedia.org/a/Found.jpg"])
 
 
+class MapTests(unittest.TestCase):
+    def test_clean_pin(self):
+        self.assertEqual(qs.clean_pin({"lat": 47.123, "lon": 106.9}), {"lat": 47.12, "lon": 106.9})
+        for bad in ({"lat": 91, "lon": 0}, {"lat": True, "lon": 0}, {"lat": "1", "lon": 2}, {"lat": 0, "lon": 181}, None):
+            self.assertIsNone(qs.clean_pin(bad))
+
+    def test_clean_question_keeps_pin(self):
+        q = qs.clean_question({"a": "Mongolia", "q": "", "pin": {"lat": 46.8, "lon": 103.1}, "closest": True}, "map")
+        self.assertEqual(q, {"a": "Mongolia", "pin": {"lat": 46.8, "lon": 103.1}})
+
+    def test_validate_needs_pin(self):
+        pin = {"lat": 10, "lon": 20}
+        cats = [{"name": "Where", "type": "map", "qs": [{"a": f"P{i}", **({} if i == 2 else {"pin": pin})} for i in range(1, 6)]},
+                {"name": "B", "qs": [{"q": "q", "a": "a"}] * 5}, {"name": "C", "qs": [{"q": "q", "a": "a"}] * 5}]
+        errors = qs.validate_set({"name": "Mock", "categories": cats})
+        self.assertEqual(len(errors), 1)
+        self.assertIn("question 2: needs a pin on the map", errors[0])
+
+    def test_map_is_offered(self):
+        self.assertIn("map", qs.IDEA_TYPES)
+        self.assertIn("map", qs.SURPRISE_WEIGHTS)
+        self.assertIn("map", qs.TYPE_NOTES)
+        self.assertIn('"pin"', qs.question_shape(3))
+        self.assertEqual(qs.set_types([{"type": "map"}, {}]), ["", "map"])
+        self.assertIn("map", qs.SERVED_FOLDERS)
+
+    def test_helper_map_ideas_keep_their_pin(self):
+        app = qs.App(Path(tempfile.mkdtemp()))
+        shapes = []
+        app._ask = lambda task, body, shape, quality=None, **k: shapes.append(shape) or {"options": [
+            {"a": "Fall of the Berlin Wall", "h": "Berlin, 1989", "pin": {"lat": 52.516, "lon": 13.377}, "points": 400},
+            {"a": "Mongolia", "pin": {"lat": 200, "lon": 0}}]}
+        cat = {"name": "Where on Earth", "type": "map"}
+        out = app.ai_suggestions({"category": cat, "count": 2, "points": 400})["options"]
+        self.assertEqual(out[0]["pin"], {"lat": 52.52, "lon": 13.38})
+        self.assertNotIn("q", out[0])
+        self.assertNotIn("pin", out[1])
+        alt = app.ai_alternatives({"category": cat, "points": 400})["options"]
+        self.assertEqual(alt[0]["pin"], {"lat": 52.52, "lon": 13.38})
+        self.assertTrue(all('"pin"' in s for s in shapes))
+
+    def test_country_pin_filled_when_missing(self):
+        data = qs.pure_answers({"categories": [{"name": "Where", "type": "map", "qs": [{"a": "Ελλάδα"}, {"a": "Côte d'Ivoire"}, {"a": "The Battle of Hastings"}]}]})
+        q = data["categories"][0]["qs"]
+        self.assertTrue(37 < q[0]["pin"]["lat"] < 42 and 20 < q[0]["pin"]["lon"] < 26)
+        self.assertIn("pin", q[1])
+        self.assertNotIn("pin", q[2])
+
+    def test_clean_pin_refuses_nan(self):
+        self.assertIsNone(qs.clean_pin({"lat": float("nan"), "lon": 0}))
+
+
 if __name__ == "__main__":
     unittest.main()

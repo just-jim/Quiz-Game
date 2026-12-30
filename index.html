@@ -692,6 +692,10 @@
   #pic-hover.grid-plate .hv-grid > span { background: #fff; padding: 4px; }
   /* The picture panel covers the editor: the picture and its text on the left, the pictures to choose from on the right */
   .ed-panel.pic-panel { top: 14px; left: 14px; right: 14px; bottom: 14px; width: auto; }
+  .ed-panel.place-panel .place-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(16em, 2fr) minmax(0, 5fr); gap: 16px; }
+  .place-fields { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
+  .place-map { min-height: 0; display: flex; }
+  .map-answer.movable { pointer-events: auto; cursor: grab; }
   .pic-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px; }
   .pic-main, .pic-side { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
   .pic-main { overflow-y: auto; padding-right: 4px; }
@@ -822,6 +826,8 @@
   .ed-warn-inline { color: #ffd0d0; font-size: 0.85em; }
   .start-row { margin-top: 2vh; display: flex; justify-content: flex-end; align-items: center; gap: 16px; }
   .start-row .rules-btn { margin-right: auto; }
+  .start-row .rules-btn:has(+ .qr-btn) { margin-right: 0; }
+  .start-row .qr-btn { margin-right: auto; }
 
   /* Board */
   .board-screen { height: 100vh; display: grid; grid-template-rows: auto auto 1fr auto; gap: 1.2vh; padding: 0 1.5vw 1.5vh; }
@@ -968,6 +974,57 @@
   .ov-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   /* Picture questions: the picture fills the room between the prompt and the timer */
   .ov-fit.pic { height: 100%; gap: 2vh; }
+  /* The Point on map QR code: a small button by Rules, and the code filling the screen */
+  .qr-big { position: fixed; inset: 0; z-index: 70; background: rgba(4, 10, 8, 0.9); display: grid; place-items: center; cursor: zoom-out; }
+  .qr-card { background: #c9c2b0; color: #17222b; border-radius: 28px; padding: 3vh 3vw 2.4vh; display: flex; flex-direction: column; align-items: center; gap: 1vh; box-shadow: 0 30px 80px rgba(0,0,0,0.6); }
+  .qr-code .qr-svg { display: block; width: min(72vh, 80vw); height: min(72vh, 80vw); }
+  .qr-bg { fill: #c9c2b0; }
+  .qr-dark { fill: #121c24; }
+  .qr-cap { margin: 0; font-size: clamp(20px, 2.4vw, 52px); font-weight: 700; }
+  .qr-url { margin: 0; font-size: clamp(14px, 1.3vw, 28px); opacity: 0.75; }
+  .qr-x { position: absolute; top: 20px; right: 20px; }
+  /* Point on map: the phone's full-screen pad */
+  #pad-root .pad { position: fixed; inset: 0; z-index: 60; background: var(--bg1); display: flex; flex-direction: column; touch-action: none; overscroll-behavior: none; }
+  .pad-ready { align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 40%, var(--bg2), var(--bg1)); }
+  .pad-center { display: flex; flex-direction: column; align-items: center; gap: 24px; text-align: center; padding: 20px; }
+  .pad-center h2 { margin: 0; font-size: clamp(26px, 3vw, 48px); }
+  .pad-start { font-size: clamp(24px, 2.4vw, 40px); padding: 0.5em 1.4em; }
+  .pad-start small { font-size: 0.6em; opacity: 0.75; margin-left: 0.3em; }
+  .pad-turn { display: none; margin: 0; }
+  @media (orientation: portrait) { .pad-turn { display: block; } }
+  .pad-burger { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); width: 48px; height: 48px; padding: 0; background: transparent; border-color: transparent; }
+  .pad-burger svg { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  .pad-menu { position: absolute; top: calc(66px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); z-index: 2; background: var(--panel); border: 1px solid rgba(255,255,255,0.18); border-radius: 14px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 16px 40px rgba(0,0,0,0.5); }
+  .pad-menu-title { margin: 0; font-weight: 700; }
+  .pad-menu .timer-set { margin: 4px 0 10px; gap: 14px; }
+  .pad-menu .timer-value { font-size: 30px; min-width: 2.8em; }
+  .pad-map .map-wrap { border-radius: 0; flex: 1; }
+  .pad-map .map-wrap { --ps: calc(1.5 * var(--k, 1)); }
+  .pad-count { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); min-width: 2.6em; padding: 0.15em 0.6em; border-radius: 999px; background: rgba(0,0,0,0.6); color: #fff; font-size: 34px; font-weight: 900; text-align: center; pointer-events: none; }
+  .pad-count.low { background: var(--bad); }
+  .pad-finish { position: absolute; right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); font-size: 20px; padding: 0.45em 1.1em; box-shadow: 0 6px 20px rgba(0,0,0,0.45); }
+  .pad-hint { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom)); left: 0; right: 0; margin: 0; text-align: center; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none; font-weight: 700; }
+  .pad-locked { position: absolute; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--panel); border: 2px solid var(--gold); border-radius: 14px; padding: 10px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: max-content; max-width: 92vw; }
+  .pad-locked p { margin: 0; }
+  .pad.locked .map-svg { cursor: default; }
+  /* Find on Map on the TV: the map, and beside it the team pins, then the answer and the scores */
+  .ov-fit.pins { height: 100%; }
+  .pins-layout { width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 640px); gap: 2vw; min-height: 0; }
+  .pins-map { min-height: 0; display: flex; align-items: center; }
+  .pins-map .map-wrap { height: auto; max-height: 100%; aspect-ratio: 1000 / 740; --ps: calc(1.9 * var(--k, 1)); }
+  .map-wrap[data-map="tv"] .map-km { font-size: calc(var(--u) * 22px); stroke-width: calc(var(--u) * 5px); }
+  .map-wrap[data-map="tv"] .map-line { stroke-width: 4px; }
+  .pins-side { min-height: 0; display: flex; flex-direction: column; gap: 2vh; justify-content: center; overflow: hidden; }
+  .pins-side .question.small { margin: 0; }
+  .pins-side .score-grid { grid-template-columns: 1fr; }
+  .pin-tray { display: flex; flex-direction: column; gap: 1.4vh; }
+  .tray-team { display: flex; align-items: center; gap: 0.6em; padding: 0.4em 0.8em; border-radius: 12px; background: rgba(255,255,255,0.07); border: 2px solid var(--pc); font-size: clamp(16px, 1.5vw, 34px); font-weight: 700; cursor: grab; touch-action: none; user-select: none; text-align: left; }
+  .tray-team.placed { opacity: 0.45; border-style: dashed; }
+  .tray-pin { width: 1.4em; height: 1.6em; flex: none; overflow: visible; }
+  .tray-pin .pin-body { fill: var(--pc); stroke: rgba(0,0,0,0.55); stroke-width: 1.5; }
+  .tray-pin .pin-dot { fill: rgba(0,0,0,0.35); }
+  .tray-ghost { position: fixed; z-index: 9999; width: 44px; height: 50px; transform: translate(-50%, -100%); pointer-events: none; }
+  .tray-ghost .tray-pin { width: 100%; height: 100%; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.5)); }
   .question.pic-q { font-size: clamp(24px, 3.2vw, 70px); max-width: none; }
   .pic-box { position: relative; width: 100%; display: flex; align-items: center; justify-content: center; container-type: size; }
   .pic-box.big { flex: 1; min-height: 0; }
@@ -1132,6 +1189,44 @@
   #decor-top { position: fixed; top: 0; left: 0; right: 0; z-index: 2; pointer-events: none; }
   .top-space { height: 2vh; }
   .setup { position: relative; overflow: hidden; }
+  #map-hover { position: fixed; z-index: 80; width: 420px; height: 280px; pointer-events: none; border: 2px solid var(--gold); border-radius: 12px; overflow: hidden; box-shadow: 0 16px 40px rgba(0,0,0,0.6); }
+  #map-hover .map-wrap { border-radius: 0; }
+  #map-hover .map-reset { display: none; }
+  .map-ico[data-map-pin] { cursor: zoom-in; }
+  /* World map: sea, land, borders, names and pins; pins and labels keep their screen size through --u */
+  .map-wrap { position: relative; width: 100%; height: 100%; min-height: 0; border-radius: 12px; overflow: hidden; background: radial-gradient(ellipse at 50% 45%, #1d4f73, #0f2a45 75%); touch-action: none; user-select: none; -webkit-user-select: none; }
+  .map-wrap.loading { display: grid; place-items: center; }
+  .map-wrap { --ps: var(--k, 1); }
+  .map-svg { display: block; width: 100%; height: 100%; cursor: grab; --u: 1; }
+  .map-svg:active { cursor: grabbing; }
+  .map-land { fill: #e9dfc4; stroke: #8c7b55; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+  .map-borders path { fill: #e9dfc4; stroke: #8c7b55; stroke-width: 0.8px; vector-effect: non-scaling-stroke; }
+  .map-borders path:hover { fill: #f6efd9; }
+  .map-dots circle { fill: #8c7b55; r: calc(var(--u) * 3px); }
+  .map-names text { font-size: calc(var(--u) * 11px); fill: #3b3222; text-anchor: middle; dominant-baseline: middle; pointer-events: none; paint-order: stroke; stroke: rgba(246,239,217,0.85); stroke-width: calc(var(--u) * 2.5px); font-weight: 600; }
+  .map-names text.tiny { text-anchor: start; dominant-baseline: auto; transform: translate(calc(var(--u) * 3px), calc(var(--u) * -3px)); transform-box: fill-box; }
+  .map-svg[data-z="1"] .map-names .r2, .map-svg[data-z="1"] .map-names .r3, .map-svg[data-z="2"] .map-names .r3 { display: none; }
+  .map-line { stroke: var(--pc); stroke-width: 2.5px; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; opacity: 0.9; }
+  .map-svg.fresh .map-line { animation: mapLine 0.6s ease-out both; }
+  .map-svg.fresh .map-km { animation: mapFade 0.6s 0.3s ease-out both; }
+  .map-km { font-size: calc(var(--u) * 15px); font-weight: 700; fill: #fff; text-anchor: middle; paint-order: stroke; stroke: rgba(0,0,0,0.75); stroke-width: calc(var(--u) * 4px); pointer-events: none; }
+  .map-pin { cursor: grab; transform-box: view-box; }
+  .map-pin .pin-body { fill: var(--pc, #ffd166); stroke: rgba(0,0,0,0.55); stroke-width: 1.5; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5)); }
+  .map-pin .pin-dot { fill: rgba(0,0,0,0.35); }
+  .map-pin .pin-label { font-size: 13px; font-weight: 700; text-anchor: middle; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,0.8); stroke-width: 3.5px; pointer-events: none; }
+  .map-answer { cursor: default; pointer-events: none; }
+  .map-answer .pin-body { fill: #ffcf33; stroke: #5a3d00; stroke-width: 2; filter: drop-shadow(0 0 6px rgba(255,214,60,0.9)) drop-shadow(0 3px 3px rgba(0,0,0,0.6)); }
+  .map-answer .pin-star { fill: #fff8dc; }
+  .map-answer.drop { animation: pinDrop 0.7s cubic-bezier(.3,1.6,.5,1) both; }
+  .map-win .pin-body { animation: pinGlow 1.2s ease-in-out infinite; }
+  .map-win > * { transform-origin: 0 -11px; animation: pinPulse 1.2s ease-in-out infinite; }
+  @keyframes pinGlow { 0%, 100% { filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 8px var(--pc)); } 50% { filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 22px var(--pc)) drop-shadow(0 0 36px var(--pc)); } }
+  @keyframes pinPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+  @keyframes pinDrop { from { opacity: 0; translate: 0 calc(var(--u) * -120px); } to { opacity: 1; translate: 0 0; } }
+  @keyframes mapLine { from { opacity: 0; } to { opacity: 0.9; } }
+  @keyframes mapFade { from { opacity: 0; } to { opacity: 1; } }
+  .map-reset { position: absolute; right: 10px; bottom: 10px; padding: 0.15em 0.5em; font-size: 22px; background: var(--panel); border-color: rgba(255,255,255,0.35); }
+
 </style>
 <style id="theme-css"></style>
 <style id="phone-css">
@@ -1222,6 +1317,8 @@
   html.phone .bt-sugg { grid-template-columns: 2.6em 1fr; }
   html.phone .bt-sugg > b { grid-column: 2; }
   /* Side panels cover the whole screen */
+  html.phone .ed-panel.place-panel .place-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(55vh, 1fr); }
+  html.phone .pins-layout { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
   html.phone .ed-panel, html.phone .ed-panel.pic-panel { position: fixed; inset: 0; width: auto; border-radius: 0; border: none; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); overflow-y: auto; z-index: 35; }
   html.phone .ed-panel > * { flex: none; }
   html.phone .pic-layout { display: flex; flex-direction: column; flex: none; }
@@ -1446,7 +1543,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.8';
+const APP_VERSION = '1.9';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -1684,8 +1781,191 @@ function pointsFor(res, v, closest) {
 const snapshot = () => JSON.stringify({ ...S, history: [], current: null });
 const allPlayed = () => allIds().every((id) => S.played[id]);
 const nextTeam = (i) => (i + 1) % S.teams.length;
-// Ballpark questions, and any question marked closest, are won by the nearest answer
-const isClosest = (c, r) => CATS[c].type === 'ballpark' || !!CATS[c].qs[r].closest;
+// Ballpark and map questions, and any question marked closest, are won by the nearest answer
+const isClosest = (c, r) => CATS[c].type === 'ballpark' || CATS[c].type === 'map' || !!CATS[c].qs[r].closest;
+
+// World map: Find on Map questions, the editor's place window and the phone pin pad
+let WORLD = null, WORLD_LOADING = null, WORLD_FAILED = false;
+// Loads map/world.js once, then draws again
+function loadWorld() {
+  if (WORLD) return Promise.resolve();
+  if (!WORLD_LOADING) WORLD_LOADING = loadScript('map/world.js').then(() => { WORLD = window.WORLD_MAP; worldPrep(); render(); }, () => { WORLD_FAILED = true; render(); });
+  return WORLD_LOADING;
+}
+const isMap = (cat) => !!cat && cat.type === 'map';
+const validPin = (p) => !!p && typeof p.lat === 'number' && typeof p.lon === 'number' && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180;
+const cleanPin = (p) => validPin(p) ? { lat: Math.round(p.lat * 100) / 100, lon: Math.round(p.lon * 100) / 100 } : null;
+// Mercator projection, in the units of WORLD_MAP's paths: 84° N to 58° S, 1000 wide
+const MAP_LAT = [84, -58], MAP_S = 1000 / (2 * Math.PI);
+const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI / 180) / 2));
+const MAP_TOP = mercY(MAP_LAT[0]), MAP_H = Math.round((MAP_TOP - mercY(MAP_LAT[1])) * MAP_S);
+function geoToMap(lat, lon) {
+  return [500 + (lon * Math.PI / 180) * MAP_S, (MAP_TOP - mercY(Math.max(MAP_LAT[1], Math.min(MAP_LAT[0], lat)))) * MAP_S];
+}
+function mapToGeo(x, y) {
+  const lat = (2 * Math.atan(Math.exp(MAP_TOP - y / MAP_S)) - Math.PI / 2) * 180 / Math.PI;
+  return { lat: Math.max(MAP_LAT[1], Math.min(MAP_LAT[0], lat)), lon: Math.max(-180, Math.min(180, ((x - 500) / MAP_S) * 180 / Math.PI)) };
+}
+// Great-circle distance in whole km
+function kmBetween(a, b) {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return Math.round(2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h))));
+}
+// A place name compared loosely: no case, accents, punctuation or leading "the"
+const normName = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^the /, '');
+// The country a name means, or null
+function findCountry(name) {
+  if (!WORLD) return null;
+  const n = normName(name);
+  return n ? WORLD.countries.find((c) => c.keys.includes(n)) || null : null;
+}
+// Names, label sizes and the merged lookups, worked out once
+function worldPrep() {
+  for (const c of WORLD.countries) {
+    c.keys = [...new Set([c.n, ...c.al].map(normName).filter(Boolean))];
+    const nums = c.d ? c.d.match(/-?\d+\.?\d*/g).map(Number) : [];
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < nums.length; i += 2) { x0 = Math.min(x0, nums[i]); x1 = Math.max(x1, nums[i]); y0 = Math.min(y0, nums[i + 1]); y1 = Math.max(y1, nums[i + 1]); }
+    const size = nums.length ? Math.max(x1 - x0, y1 - y0) : 0;
+    c.rank = size > 60 ? 1 : size > 18 ? 2 : 3;
+    c.xy = geoToMap(c.lat, c.lon);
+  }
+}
+// The view of each map, kept across draws: centre and zoom
+const MAP_VIEWS = {};
+const MAP_ZMAX = 12;
+// What each drawn map does with taps and pin drags
+const MAP_OPTS = {};
+function mapView(key) {
+  const v = MAP_VIEWS[key] || (MAP_VIEWS[key] = { x: 500, y: MAP_H / 2, z: 1 });
+  const w = 1000 / v.z, h = MAP_H / v.z;
+  v.x = Math.max(w / 2, Math.min(1000 - w / 2, v.x)); v.y = Math.max(h / 2, Math.min(MAP_H - h / 2, v.y));
+  return { ...v, w, h };
+}
+const viewBox = (v) => `${(v.x - v.w / 2).toFixed(2)} ${(v.y - v.h / 2).toFixed(2)} ${v.w.toFixed(2)} ${v.h.toFixed(2)}`;
+const pinShape = '<path class="pin-body" d="M0 0 C-3 -9 -11 -13 -11 -22 A11 11 0 1 1 11 -22 C11 -13 3 -9 0 0Z"/><circle class="pin-dot" cx="0" cy="-22" r="4.2"/>';
+const starPinShape = '<path class="pin-body" d="M0 0 C-4 -12 -16 -18 -16 -31 A16 16 0 1 1 16 -31 C16 -18 4 -12 0 0Z"/><path class="pin-star" d="M0 -41 L3 -34 L10.5 -33.5 L4.8 -28.6 L6.6 -21.3 L0 -25.2 L-6.6 -21.3 L-4.8 -28.6 L-10.5 -33.5 L-3 -34Z"/>';
+// One pin, placed in map units and drawn at a fixed screen size
+const pinHtml = (cls, id, p, color, label) => { const [x, y] = geoToMap(p.lat, p.lon); return `<g class="map-pin ${cls}"${id != null ? ` data-pin="${id}"` : ''} style="transform:translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(calc(var(--u) * var(--ps, 1)))${color ? `;--pc:${color}` : ''}">${cls.includes('map-answer') ? starPinShape : pinShape}${label ? `<text class="pin-label" y="-40">${esc(label)}</text>` : ''}</g>`; };
+// The map as SVG: land, then borders and names for the editor, lines to the answer, then the pins
+function mapSvg({ key, borders = false, names = false, pins = [], answer = null, answerDrop = false, lines = false, winners = [], on = {} }) {
+  MAP_OPTS[key] = on;
+  if (!WORLD && WORLD_FAILED) return `<div class="map-wrap loading" data-map="${key}"><p class="muted">The map couldn't be loaded. <button class="btn ed-mini" data-act="map-retry">↻ Try again</button></p></div>`;
+  if (!WORLD) { loadWorld(); return `<div class="map-wrap loading" data-map="${key}"><p class="muted">Loading the map…</p></div>`; }
+  const v = mapView(key), placed = pins.filter((p) => validPin(p));
+  const lineHtml = lines && answer ? placed.map((p) => {
+    const [x1, y1] = geoToMap(p.lat, p.lon), [x2, y2] = geoToMap(answer.lat, answer.lon);
+    return `<line class="map-line" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" style="--pc:${p.color}"/><text class="map-km" x="${((x1 + x2) / 2).toFixed(2)}" y="${((y1 + y2) / 2).toFixed(2)}" style="--pc:${p.color}">${kmBetween(p, answer).toLocaleString('en')} km</text>`;
+  }).join('') : '';
+  return `<div class="map-wrap${borders ? ' bordered' : ''}" data-map="${key}">
+    <svg class="map-svg${answerDrop ? ' fresh' : ''}" viewBox="${viewBox(v)}" preserveAspectRatio="xMidYMid meet" data-z="${v.z < 2 ? 1 : v.z < 4.5 ? 2 : 3}">
+      <path class="map-land" d="${WORLD.land}"/>
+      ${borders ? `<g class="map-borders">${WORLD.countries.filter((c) => c.d).map((c) => `<path d="${c.d}"/>`).join('')}</g>
+        <g class="map-dots">${WORLD.countries.filter((c) => !c.d).map((c) => `<circle cx="${c.xy[0].toFixed(1)}" cy="${c.xy[1].toFixed(1)}" r="1.2"/>`).join('')}</g>` : ''}
+      ${names ? `<g class="map-names">${WORLD.countries.map((c) => `<text class="r${c.rank}${c.d ? '' : ' tiny'}" x="${c.xy[0].toFixed(1)}" y="${c.xy[1].toFixed(1)}">${esc(c.n)}</text>`).join('')}</g>` : ''}
+      ${lineHtml}
+      ${answer ? pinHtml(`map-answer${answerDrop ? ' drop' : ''}`, null, answer) : ''}
+      ${placed.map((p) => pinHtml(p.star ? 'map-answer movable' : `team${winners.includes(p.id) ? ' map-win' : ''}`, p.id, p, p.color, p.label)).join('')}
+    </svg>
+    ${v.z > 1 ? `<button class="btn map-reset" data-act="map-reset" data-key="${key}" title="Show the whole world">⤢</button>` : ''}
+  </div>`;
+}
+// Pin and label sizes follow the map's size on screen
+function mapFit(svg) {
+  const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  if (!r.width || !r.height) return;
+  svg.style.setProperty('--u', Math.max(vb.width / r.width, vb.height / r.height).toFixed(4));
+}
+const MAP_RO = typeof ResizeObserver === 'function' ? new ResizeObserver((es) => es.forEach((e) => mapFit(e.target))) : null;
+// A point on screen in map units
+function mapPoint(svg, cx, cy) {
+  const m = svg.getScreenCTM(); if (!m) return null;
+  const p = new DOMPoint(cx, cy).matrixTransform(m.inverse());
+  return [p.x, p.y];
+}
+// Zoom and pan the map's view, keeping the point under (cx, cy) where it is
+function mapZoom(key, svg, cx, cy, factor) {
+  const v = MAP_VIEWS[key] || mapView(key), before = mapPoint(svg, cx, cy);
+  v.z = Math.max(1, Math.min(MAP_ZMAX, v.z * factor));
+  mapApply(key, svg);
+  const after = mapPoint(svg, cx, cy);
+  if (before && after) { v.x += before[0] - after[0]; v.y += before[1] - after[1]; mapApply(key, svg); }
+}
+function mapApply(key, svg) {
+  const v = mapView(key);
+  svg.setAttribute('viewBox', viewBox(v));
+  svg.dataset.z = v.z < 2 ? 1 : v.z < 4.5 ? 2 : 3;
+  mapFit(svg);
+  const wrap = svg.closest('.map-wrap'), btn = wrap && wrap.querySelector('.map-reset');
+  if (wrap && !btn && v.z > 1) wrap.insertAdjacentHTML('beforeend', `<button class="btn map-reset" data-act="map-reset" data-key="${key}" title="Show the whole world">⤢</button>`);
+  if (btn && v.z <= 1) btn.remove();
+}
+// Wires every drawn map: wheel and pinch zoom, drag to pan, drag pins, tap to place
+function mapsBind() {
+  if (MAP_RO) { MAP_RO.disconnect(); document.querySelectorAll('.map-wrap[data-map] svg').forEach((svg) => MAP_RO.observe(svg)); }
+  document.querySelectorAll('.map-wrap[data-map]').forEach((wrap) => {
+    const svg = wrap.querySelector('svg'); if (!svg || svg.mapBound) return;
+    svg.mapBound = true;
+    const key = wrap.dataset.map, opts = () => MAP_OPTS[key] || {};
+    mapFit(svg);
+    svg.addEventListener('wheel', (e) => { e.preventDefault(); mapZoom(key, svg, e.clientX, e.clientY, Math.exp(-e.deltaY / 400)); }, { passive: false });
+    const touches = new Map();
+    let drag = null, pinch = null;
+    svg.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      svg.setPointerCapture(e.pointerId);
+      touches.set(e.pointerId, [e.clientX, e.clientY]);
+      if (touches.size === 2) {
+        const [a, b] = [...touches.values()];
+        pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; drag = null; return;
+      }
+      const pinEl = e.target.closest('[data-pin]'), locked = opts().locked && opts().locked();
+      drag = { x: e.clientX, y: e.clientY, moved: false, pin: pinEl && !locked && opts().onPin ? pinEl : null };
+    });
+    svg.addEventListener('pointermove', (e) => {
+      if (!touches.has(e.pointerId)) return;
+      const prev = touches.get(e.pointerId);
+      touches.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pinch && touches.size === 2) {
+        const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], p0 = mapPoint(svg, ...pinch.mid), p1 = mapPoint(svg, ...mid);
+        if (p0 && p1) { const v = MAP_VIEWS[key] || mapView(key); v.x -= p1[0] - p0[0]; v.y -= p1[1] - p0[1]; mapApply(key, svg); }
+        mapZoom(key, svg, mid[0], mid[1], d / pinch.d);
+        pinch.d = d; pinch.mid = mid; return;
+      }
+      if (!drag) return;
+      if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
+      drag.moved = true;
+      if (drag.pin) {
+        const p = mapPoint(svg, e.clientX, e.clientY); if (!p) return;
+        drag.pin.style.transform = `translate(${p[0].toFixed(2)}px,${p[1].toFixed(2)}px) scale(calc(var(--u) * var(--ps, 1)))`;
+        drag.at = p;
+      } else {
+        const a = mapPoint(svg, prev[0], prev[1]), b = mapPoint(svg, e.clientX, e.clientY);
+        if (a && b) { const v = MAP_VIEWS[key] || mapView(key); v.x -= b[0] - a[0]; v.y -= b[1] - a[1]; mapApply(key, svg); }
+      }
+    });
+    const end = (e) => {
+      if (!touches.has(e.pointerId)) return;
+      touches.delete(e.pointerId);
+      if (pinch) { if (!touches.size) pinch = null; return; }
+      const d = drag; drag = null;
+      if (!d || e.type === 'pointercancel') return;
+      if (d.pin && d.at) {
+        const r = svg.getBoundingClientRect(), out = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        if (out && opts().onPinOut) opts().onPinOut(d.pin.dataset.pin); else opts().onPin(d.pin.dataset.pin, mapToGeo(...d.at));
+        return;
+      }
+      if (!d.moved && opts().onTap && !(opts().locked && opts().locked())) {
+        const p = mapPoint(svg, e.clientX, e.clientY);
+        if (p && p[0] >= 0 && p[0] <= 1000 && p[1] >= 0 && p[1] <= MAP_H) opts().onTap(mapToGeo(...p));
+      }
+    };
+    svg.addEventListener('pointerup', end);
+    svg.addEventListener('pointercancel', end);
+  });
+}
 
 // Sounds
 let AC = null;
@@ -1828,6 +2108,11 @@ function backToQuestion() {
 }
 function showAnswer() {
   timerStop(); stopClip();
+  if (isMap(CATS[parseId(S.current.id)[0]])) {
+    Object.assign(S.current, { fromCards: S.current.step === 'cards', step: 'pins', pins: S.current.pins || {} });
+    delete MAP_VIEWS.tv;
+    save(); render(); return;
+  }
   S.current.step = 'answer'; save(); render(); sound.reveal();
 }
 
@@ -2028,6 +2313,7 @@ function enterAnimations() {
 }
 function render() {
   if (SUGGEST) SUGGEST.classList.remove('open');
+  if (ED) edMapPins();
   // The picture grid, kept when it holds the same pictures, so its images don't load again
   const grid = document.querySelector('.pic-scroll[data-key]');
   const trimList = document.querySelector('.trim-list'), trimTop = trimList ? trimList.scrollTop : 0;
@@ -2044,6 +2330,9 @@ function render() {
   keepUi();
   if (trimList && document.querySelector('.trim-list')) document.querySelector('.trim-list').scrollTop = trimTop;
   KEPT_SCROLLS.forEach(([sel, what], i) => { const el = document.querySelector(sel); if (el && scrolled[i] && scrolled[i][1] === what()) el.scrollTop = scrolled[i][0]; });
+  mapsBind();
+  padRender();
+  mapsBind();
   picHoverCheck();
   saveNote();
   enterAnimations();
@@ -2117,6 +2406,7 @@ function renderSetup() {
 
     <div class="start-row">
       <button class="btn big rules-btn" data-act="rules-pdf" ${catProblem() ? 'disabled' : ''} title="The rules for the players">${RULES_ICON}Rules</button>
+      ${CATS.some(isMap) ? `<button class="btn big qr-btn" data-act="qr-show" title="Show the QR code for 🗺️ Point on map" aria-label="Show the QR code for Point on map">${QR_ICON}Map</button>` : ''}
       ${catProblem() || allPlaced() ? '' : `<span class="muted">Place all ${POWERUP_COUNT} power-ups to start</span>`}
       <button class="btn primary big" data-act="start" ${catProblem() || !allPlaced() ? 'disabled' : ''}>Start game ▶</button>
     </div>`}
@@ -2128,6 +2418,7 @@ function renderSetup() {
       <button class="btn" data-act="sets-open">📋 Question sets</button>
       <button class="btn" data-act="history-open">📜 Game history</button>
       <button class="btn" data-act="stats-open">📊 Player statistics</button>
+      <button class="btn" data-act="pad-open">🗺️ Point on map</button>
       <button class="btn" data-act="theme-open">🎨 Themes</button>
       ${HELPER ? `<button class="btn menu-group" data-act="menu-settings">${GEAR_ICON}Settings<span class="menu-arrow">${MENU_SETTINGS ? '▾' : '▸'}</span></button>
       ${MENU_SETTINGS ? `<button class="btn sub" data-act="tmdb-open">🔑 TMDB key</button>
@@ -2145,6 +2436,7 @@ function renderSetup() {
   ${STATS ? statsHtml() : ''}
   ${HISTORY ? (GAME ? gameHtml() : historyHtml()) + deleteGameHtml() : ''}
   ${CLEAR ? clearHtml() : ''}
+  ${QR_BIG ? qrBigHtml() : ''}
   ${NEW_ASK ? newAskHtml() : ''}`;
 }
 
@@ -2255,7 +2547,7 @@ const closeX = (act) => `<button class="btn modal-x" data-act="${act}" title="Cl
 const pencil = (act, attrs = '') => `<button class="btn pencil" data-act="${act}" ${attrs} title="Rename" aria-label="Rename">✎</button>`;
 const errorNote = (msg) => msg ? `<p class="ed-error">${esc(msg)}</p>` : '';
 const busyNote = (msg) => `<div class="ed-busy"><div class="ed-spinner"></div><p>${esc(msg)}</p></div>`;
-const typeBadge = (type) => type === 'choice' ? '<span class="ed-badge">🔢 multiple choice</span>' : type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie frames</span>' : type === 'logo' ? '<span class="ed-badge">🏷️ logos</span>' : type === 'zoom' ? '<span class="ed-badge">🔍 zoomed photos</span>' : type === 'figure' ? '<span class="ed-badge">👤 silhouettes</span>' : '';
+const typeBadge = (type) => type === 'choice' ? '<span class="ed-badge">🔢 multiple choice</span>' : type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie frames</span>' : type === 'logo' ? '<span class="ed-badge">🏷️ logos</span>' : type === 'zoom' ? '<span class="ed-badge">🔍 zoomed photos</span>' : type === 'figure' ? '<span class="ed-badge">👤 silhouettes</span>' : type === 'map' ? '<span class="ed-badge">🗺️ find on map</span>' : '';
 
 // A set as it would be saved, to tell whether the editor has changes
 const editedSet = (name, cats) => JSON.stringify(cleanSet({ name: String(name || '').trim(), categories: cats }, false));
@@ -2304,7 +2596,7 @@ function qaGrid(cats, setId) {
           ${cat.qs.map((q, r) => `
           <div class="qa-row">
             <span class="qa-pts">${VALUES[r]}</span>
-            <span class="qa-q">${thumb(cat, q)}${listen(cat, q, c, r)}${cat.type === 'music' ? '🎵 Song clip' : cat.type === 'theme' ? '🎼 Theme tune' : isPictures(cat) ? `${PICTURE_ICONS[cat.type]} ${esc(q.q || PICTURE_PROMPTS[cat.type])}` : q.q ? esc(q.q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
+            <span class="qa-q">${thumb(cat, q)}${listen(cat, q, c, r)}${cat.type === 'music' ? '🎵 Song clip' : cat.type === 'theme' ? '🎼 Theme tune' : isPictures(cat) ? `${PICTURE_ICONS[cat.type]} ${esc(q.q || PICTURE_PROMPTS[cat.type])}` : isMap(cat) ? `🗺️ ${esc(q.q || MAP_PROMPT)}` : q.q ? esc(q.q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
             <span class="qa-a">${q.a ? esc(q.a) : '<span class="qa-empty">—</span>'}${q.h && hasDetails(cat) ? `<small>${esc(q.h)}</small>` : ''}</span>
           </div>`).join('')}
         </div>`).join('')}
@@ -2326,7 +2618,7 @@ const AI_TOOL_LIST = "<ul class=\"ai-tools\"><li><b>Claude Code</b> (Anthropic)<
 // How to get an AI helper when none was found
 const aiInstallHtml = () => `<p>The quiz helper is running, but no AI helper was found on this computer. Install one of these and sign in to it:</p>${AI_TOOL_LIST}
       <p>Then close the helper's window and start <b>start-quiz.command</b> again.</p>`;
-const CAT_TYPES = [['', '📝 Questions'], ['choice', '🔢 Multiple choice'], ['music', '🎵 Song clips'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie frame'], ['logo', '🏷️ Logos'], ['zoom', '🔍 Zoomed photo'], ['figure', '👤 Silhouette']];
+const CAT_TYPES = [['', '📝 Questions'], ['choice', '🔢 Multiple choice'], ['music', '🎵 Song clips'], ['ballpark', '🎯 Closest wins'], ['still', '🎬 Movie frame'], ['logo', '🏷️ Logos'], ['zoom', '🔍 Zoomed photo'], ['figure', '👤 Silhouette'], ['map', '🗺️ Find on Map']];
 // A category's type as a button that opens the type menu
 const typePill = (target, type) => `<button class="type-pill" data-act="type-menu" data-target="${target}">${(CAT_TYPES.find(([v]) => v === (type || '')) || CAT_TYPES[0])[1]} ▾</button>`;
 // The type the menu's pill shows
@@ -2534,7 +2826,7 @@ function pageJeopardy() {
   return JEO_FILE;
 }
 // Text that identifies a question in any set, like the helper's question_key
-const setQuestionKey = (q, cat) => [...String((isClips(cat) || isPictures(cat) ? q.a : q.q) || '').toLowerCase().normalize('NFKD')].filter((ch) => /[\p{L}\p{N}]/u.test(ch)).join('');
+const setQuestionKey = (q, cat) => [...String((answerOnly(cat) ? q.a : q.q) || '').toLowerCase().normalize('NFKD')].filter((ch) => /[\p{L}\p{N}]/u.test(ch)).join('');
 // Asks the helper for Jeopardy categories or questions; on the web the page answers from the file
 async function jeoAsk(what, body) {
   if (!WEB) return api('POST', `jeopardy/${what}`, body);
@@ -2684,20 +2976,21 @@ function stepperHtml() {
 const SUM_OPEN = new Set();
 document.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset && d.dataset.sum !== undefined) { if (d.open) SUM_OPEN.add(d.dataset.sum); else SUM_OPEN.delete(d.dataset.sum); } }, true);
 function saveSummaryHtml() {
-  const cats = ED.cats || [], n = cats.reduce((t, cat) => t + cat.qs.filter((q) => q.a).length, 0);
+  const cats = ED.cats || [], n = cats.reduce((t, cat) => t + cat.qs.filter((q) => qDone(cat, q)).length, 0);
   const said = (cat, q) => !q.a ? '<span class="qa-empty">Not selected yet</span>'
-    : isClips(cat) || isPictures(cat) ? `${esc(q.a)}${q.h && hasDetails(cat) ? ` <small class="muted">${esc(q.h)}</small>` : ''}` : `${esc(q.q)} <span class="gv-a">${esc(q.a)}</span>`;
+    : isMap(cat) ? `🗺️ ${esc(q.q || MAP_PROMPT)} <span class="gv-a">${esc(q.a)}</span>${validPin(q.pin) ? '' : ' <span class="qa-empty">needs a pin</span>'}`
+    : answerOnly(cat) ? `${esc(q.a)}${q.h && hasDetails(cat) ? ` <small class="muted">${esc(q.h)}</small>` : ''}` : `${esc(q.q)} <span class="gv-a">${esc(q.a)}</span>`;
   // Each category opens to its five questions; complete ones are marked
   // A song with its part chosen can be heard
   const listen = (cat, q, c, r) => !isClips(cat) ? '' : !q.a || !q.clip || needsClip(q) ? '<span class="sum-clip-gap"></span>'
     : `<button class="btn ed-mini bt-preview${PREVIEW.key === `clip:${c}:${r}` ? ' on' : ''}" data-act="sum-clip" data-c="${c}" data-r="${r}" title="Play the clip" aria-label="Play the clip">${PREVIEW.key === `clip:${c}:${r}` ? '■' : '▶'}</button>`;
   const rows = cats.map((cat, c) => {
-    const got = cat.qs.filter((q) => q.a).length, done = got === cat.qs.length;
+    const got = cat.qs.filter((q) => qDone(cat, q)).length, done = got === cat.qs.length;
     const review = isPictures(cat) ? cat.qs.filter((q) => q.img && !q.img.checked).length : 0, none = isPictures(cat) ? cat.qs.filter((q) => q.a && !q.img).length : 0;
     return `<details class="sum-cat${done ? ' done' : ''}" data-sum="${esc(cat.name)}"${(SUM_OPEN.has(cat.name)) ? ' open' : ''}><summary class="sum-row"><span>${typeIcon(cat.type)}</span><b>${esc(cat.name)}</b>${typeBadge(cat.type)}<span class="sum-count">${done ? '✓ ' : ''}${got} of ${cat.qs.length} questions</span>${review ? `<button class="pic-check" data-act="sum-review" data-c="${c}" title="Open the category to review its images">${review} need${review === 1 ? 's' : ''} review</button>` : ''}${none ? `<span class="ed-warn-inline">${none} without an image</span>` : ''}</summary>
       <ol class="sum-qs">${cat.qs.map((q, r) => `<li><span class="qa-pts">${VALUES[r]}</span><span>${isPictures(cat) && q.img ? picThumb(cat, q.img, q) : ''}${listen(cat, q, c, r)}<span class="sum-said">${said(cat, q)}</span>${isPictures(cat) && q.img && !q.img.checked ? reviewMark(q.img, false, c, r, '✓ Approve') : ''}</span></li>`).join('')}</ol></details>`;
   }).join('');
-  const missing = cats.some((cat) => cat.qs.some((q) => !q.a));
+  const missing = cats.some((cat) => cat.qs.some((q) => !qDone(cat, q)));
   const all = `<span class="sum-all"><button class="btn ed-mini" data-act="sum-all" data-open="1" title="Expand all categories" aria-label="Expand all categories"><svg class="icon" viewBox="0 0 24 24"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg></button><button class="btn ed-mini" data-act="sum-all" data-open="" title="Collapse all categories" aria-label="Collapse all categories"><svg class="icon" viewBox="0 0 24 24"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg></button></span>`;
   return `<div class="row sum-stats"><p class="muted">${cats.length} categories · ${n} questions${ED.language ? ` · ${esc(ED.language)}` : ''}${missing ? ' · open a category to see what is missing' : ''}</p>${all}</div><div class="sum-box">${rows}</div>`;
 }
@@ -2892,7 +3185,7 @@ function removeHtml(c) {
 }
 // One category's questions next to the suggestions for it: the AI helper's when it is available, and any the host writes
 function btHtml() {
-  const e = ED, c = e.tab || 0, cat = e.cats[c], clips = isClips(cat), pics = isPictures(cat), st = suggState(c), pt = e.ptab || VALUES[0];
+  const e = ED, c = e.tab || 0, cat = e.cats[c], clips = isClips(cat), pics = isPictures(cat), map = isMap(cat), st = suggState(c), pt = e.ptab || VALUES[0];
   const linked = !!jeoLink(cat), jeo = suggTab(c) === 'jeo', jl = (v) => (st.jeo || {})[v] || { list: [], level: null }, lv = jl(pt);
   listChosen(c);
   // The favourites tab: the starred ideas of every points level, AI and Jeopardy ones together
@@ -2900,8 +3193,8 @@ function btHtml() {
   const favs = [...st.list.map((o, i) => [o, i, false]), ...VALUES.flatMap((v) => jl(v).list.map((o, i) => [o, i, true]))].filter(([o]) => o.good).sort((x, y) => x[0].points - y[0].points);
   const chosenAt = (o) => cat.qs[VALUES.indexOf(o.points)];
   // A picture idea reads like the others: its question, then the answer in gold; the extra details stay out
-  const qText = (q) => clips ? `${cat.type === 'theme' ? '🎼' : '🎵'} ${esc(q.a)}` : pics ? `${PICTURE_ICONS[cat.type]} ${esc(q.q || PICTURE_PROMPTS[cat.type])}` : esc(q.q);
-  const aText = (q) => clips ? (hasDetails(cat) ? esc(q.h || '') : '') : esc(q.a);
+  const qText = (q) => clips ? `${cat.type === 'theme' ? '🎼' : '🎵'} ${esc(q.a)}` : pics ? `${PICTURE_ICONS[cat.type]} ${esc(q.q || PICTURE_PROMPTS[cat.type])}`  : map ? `<span class="map-ico"${validPin(q.pin) ? ` data-map-pin="${q.pin.lat},${q.pin.lon}"` : ''}>🗺️</span> ${esc(q.q || MAP_PROMPT)}` : esc(q.q);
+  const aText = (q) => clips ? (hasDetails(cat) ? esc(q.h || '') : '') : map ? `${esc(q.a)}${validPin(q.pin) ? '' : ' <span class="qa-empty">needs a pin</span>'}` : esc(q.a);
   // A picture question shows whether its picture is checked, and a retry when none was found
   const picTools = (q, r) => {
     if (!pics || !q.a) return '';
@@ -2965,7 +3258,7 @@ function btHtml() {
             ${pics ? '' : `<span class="qa-a"${!clips && q.h ? ` title="${esc(q.h)}"` : ''}>${q.a ? aText(q) : ''}</span>`}
           </button>
           ${clipTools(q, r)}${picTools(q, r)}
-          <button class="btn ed-mini" data-act="${pics ? 'pic-open' : 'ed-edit'}" data-c="${c}" data-r="${r}">✎ Edit</button>
+          <button class="btn ed-mini" data-act="${pics ? 'pic-open' : map ? 'place-open' : 'ed-edit'}" data-c="${c}" data-r="${r}">${map && q.a && !validPin(q.pin) ? '🗺️ Place pin' : '✎ Edit'}</button>
           <button class="btn ed-mini bt-unpick" data-act="bt-unpick" data-r="${r}" title="Deselect this question; it stays in the ideas" aria-label="Deselect" ${q.a ? '' : 'disabled'}>✕</button>
         </div>
         </div>`).join('')}
@@ -3091,7 +3384,7 @@ function pickIdea(i, jeo, v) {
 function useAskHtml() {
   const u = ED.useAsk, cat = ED.cats[ED.tab || 0], o = ideaList(u.jeo, u.v)[u.i];
   if (!o) { ED.useAsk = null; return ''; }
-  const said = (q) => esc(isClips(cat) || isPictures(cat) ? q.a : q.q);
+  const said = (q) => esc(answerOnly(cat) ? q.a : q.q);
   // One card per points value: its own place replaces, empty ones take the idea, the others show what they hold
   const slot = (v, r) => {
     const q = cat.qs[r], own = v === u.points, open = !q.a;
@@ -3116,6 +3409,7 @@ function useSuggestion(i, list = suggState(ED.tab || 0).list, at) {
   if (at && list === suggState(c).list) { o.points = at; sortSuggestions(suggState(c)); }
   const { points, us, good, ...q } = JSON.parse(JSON.stringify(o));
   if (cat.type === 'zoom' && q.img && q.img.url && !q.img.crop) q.img = { ...q.img, ...zoomStart() };
+  if (isMap(cat)) autoPin(q);
   cat.qs[r] = q;
 }
 
@@ -3138,6 +3432,8 @@ const hasDetails = (cat) => !NO_DETAILS.has(cat.type || '');
 // Picture types' icons in lists
 const PICTURE_ICONS = { still: '🎬', logo: '🏷️', zoom: '🔍', figure: '👤' };
 const isPictures = (cat) => !!cat && Object.hasOwn(PICTURE_PROMPTS, cat.type || '');
+// Categories whose questions are only the answer: clips, pictures and map places
+const answerOnly = (cat) => isClips(cat) || isPictures(cat) || isMap(cat);
 // A picture question's picture: the saved file in question-sets/<set>/<folder>/, else its link through the helper; a picture kept in the browser as itself
 function pictureSrc(cat, q, setId) {
   const img = q.img || {}, file = img.file || (!['logo', 'zoom'].includes(cat.type) && !WEB && !isDataPic(img.url) && img.was);
@@ -4286,7 +4582,7 @@ const SUGGESTIONS_FIRST = 10;
 const ideaCount = (c) => isPictures(ED.cats[c]) ? 5 : SUGGESTIONS_FIRST;
 // Fixed-size mark for a tab: run (spinner), wait (dot), fail (warning) or empty
 // How many of a category's questions are still to choose, as a small count on its tab
-const missMark = (cat) => { const n = cat.qs.filter((q) => !q.a).length; return n ? `<span class="bt-miss" title="${n} question${n > 1 ? 's' : ''} still to choose">${n}</span>` : ''; };
+const missMark = (cat) => { const n = cat.qs.filter((q) => !qDone(cat, q)).length; return n ? `<span class="bt-miss" title="${n} question${n > 1 ? 's' : ''} still to choose${isMap(cat) ? ' or pin' : ''}">${n}</span>` : ''; };
 const loadMark = (state) => `<span class="ld-mark ld-${state}"${state === 'fail' ? ' title="Ideas failed"' : ''}>${state === 'fail' ? '⚠' : ''}</span>`;
 // Mark state of a category tab
 function catLoadState(c) {
@@ -4344,7 +4640,7 @@ async function askSuggestions(c, count, points) {
 
 // The file category a category is linked to, or '': its Jeopardy link, else the same name; not for songs or pictures
 function jeoLink(cat) {
-  if (!JEO_OK || !cat || isClips(cat) || isPictures(cat)) return '';
+  if (!JEO_OK || !cat || answerOnly(cat)) return '';
   const find = (n) => (JEO_NAMES || []).find((x) => x.toLowerCase() === String(n || '').trim().toLowerCase()) || '';
   if (cat.jeopardy && !JEO_NAMES) return cat.jeopardy;
   return find(cat.jeopardy) || find(cat.name);
@@ -4491,14 +4787,14 @@ function panelQuestion(cat) {
     if (el.type === 'checkbox') return el.checked;
     return k === 'q' || k === 'h' ? lines(el.value) : el.value.replace(/\s*\n\s*/g, ' ').trim();
   };
-  const q = { ...(isClips(cat) || (isPictures(cat) && !val('q')) ? {} : { q: val('q') }), a: val('a') };
+  const q = { ...(isClips(cat) || ((isPictures(cat) || isMap(cat)) && !val('q')) ? {} : { q: val('q') }), a: val('a') };
   if (val('h')) q.h = val('h');
   if (val('closest')) q.closest = true;
-  return !q.a || (!isClips(cat) && !isPictures(cat) && !q.q) ? null : q;
+  return !q.a || (!answerOnly(cat) && !q.q) ? null : q;
 }
 
 // The button that saves each kind of panel
-const PANEL_SAVE = { edit: 'ed-apply', write: 'bt-write-apply', cat: 'ed-cat-apply', picture: 'pic-apply', song: 'song-add' };
+const PANEL_SAVE = { edit: 'ed-apply', write: 'bt-write-apply', cat: 'ed-cat-apply', picture: 'pic-apply', song: 'song-add', place: 'place-apply' };
 // Whether the open panel has changes that closing would lose
 function panelDirty() {
   const p = ED && ED.panel; if (!p) return false;
@@ -4508,6 +4804,10 @@ function panelDirty() {
   if (p.kind === 'edit') { const q = cat.qs[p.r]; return !same('q', q.q) || !same('a', q.a) || !same('h', q.h) || (dom('closest') !== null && dom('closest') !== !!q.closest); }
   if (p.kind === 'write') return ['q', 'a', 'h'].some((k) => !!dom(k));
   if (p.kind === 'song') { keepSongPanel(); return !!(String(p.a || '').trim() || String(p.h || '').trim()); }
+  if (p.kind === 'place') {
+    const q = p.write ? { a: '' } : cat.qs[p.r], text = (k) => String(p[k] || '').trim() !== String(q[k] || '').trim();
+    return text('a') || text('q') || text('h') || JSON.stringify(cleanPin(p.pin)) !== JSON.stringify(cleanPin(q.pin));
+  }
   if (p.kind === 'picture') {
     const q = cat.qs[p.r], text = (k) => String(p[k] || '').trim() !== String(q[k] || '').trim();
     return text('a') || text('q') || (hasDetails(cat) && text('h')) || JSON.stringify(q.img || null) !== p.imgStart;
@@ -4533,7 +4833,7 @@ function panelRefused(field) {
 // The editor's question about deselecting a question, in the questions step or the pictures window
 function edUnpickAsk(e) {
   const u = e.unpickAsk, cat = u && e.cats && e.cats[u.c], q = cat && cat.qs[u.r];
-  return q && q.a ? unpickAskHtml(isClips(cat) || isPictures(cat) ? q.a : q.q, VALUES[u.r], 'It stays in the ideas.', 'bt-unpick-yes', 'bt-unpick-no') : '';
+  return q && q.a ? unpickAskHtml(answerOnly(cat) ? q.a : q.q, VALUES[u.r], 'It stays in the ideas.', 'bt-unpick-yes', 'bt-unpick-no') : '';
 }
 // Asks before a question leaves its place
 const unpickAskHtml = (what, points, note, yes, no) => `<div class="panel-ask"><div class="modal fit confirm-modal">
@@ -4559,6 +4859,7 @@ function panelHtml() {
   }
   if (p.kind === 'song') return songPanelHtml(p, cat);
   if (p.kind === 'picture') return picturePanelHtml(p, cat);
+  if (p.kind === 'place') return placePanelHtml(p, cat);
   const write = p.kind === 'write', q = { ...(write ? { a: '' } : cat.qs[p.r]), ...(p.keep || {}) }, music = cat.type === 'music', clips = isClips(cat), pics = isPictures(cat);
   const where = write ? esc(cat.name) : `${esc(cat.name)} · ${VALUES[p.r]}`;
   return `
@@ -4570,6 +4871,60 @@ function panelHtml() {
         ${write ? `<label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === ((p.keep && p.keep.points) || ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
         ${clips || pics || cat.type === 'ballpark' ? '' : `<label class="ed-check"><input type="checkbox" data-panel="closest" ${q.closest ? 'checked' : ''}> Closest answer wins (for years and big numbers)</label>`}
         ${errorNote(ED.error)}<div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="${write ? 'bt-write-apply' : 'ed-apply'}">${write ? 'Add idea' : 'Save'}</button></div>
+      </div>`;
+}
+
+// The small map shown while a map question's icon in the editor is hovered
+document.addEventListener('mouseover', (e) => {
+  const el = e.target.closest && e.target.closest('[data-map-pin]');
+  let box = document.getElementById('map-hover');
+  if (!el || !WORLD) { if (box) box.remove(); return; }
+  const [lat, lon] = el.dataset.mapPin.split(',').map(Number), [x, y] = geoToMap(lat, lon);
+  if (!box || box.dataset.pin !== el.dataset.mapPin) {
+    if (box) box.remove();
+    MAP_VIEWS.hover = { x, y, z: 2.5 };
+    box = document.createElement('div'); box.id = 'map-hover'; box.dataset.pin = el.dataset.mapPin;
+    box.innerHTML = mapSvg({ key: 'hover', borders: true, answer: { lat, lon } });
+    document.body.appendChild(box); mapsBind();
+  }
+  const r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+  box.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
+  box.style.top = `${r.top - h - 10 > 8 ? r.top - h - 10 : r.bottom + 10}px`;
+});
+// Find on Map questions: the prompt players see, whether a question is ready, and the pin a country answer gets by itself
+const MAP_PROMPT = 'Where is it?';
+const qDone = (cat, q) => !!q.a && (!isMap(cat) || validPin(q.pin));
+function autoPin(q) {
+  if (validPin(q.pin) || !WORLD) return;
+  const c = findCountry(q.a);
+  if (c) q.pin = { lat: c.lat, lon: c.lon };
+}
+// Country answers in the editor's map categories and their ideas get their pin once the map is loaded
+function edMapPins() {
+  if (!ED.cats || !ED.cats.some(isMap)) return;
+  if (!WORLD) { loadWorld(); return; }
+  ED.cats.forEach((cat, c) => { if (isMap(cat)) [...cat.qs, ...suggState(c).list].forEach((q) => { if (q.a) autoPin(q); }); });
+}
+// The place window: what to find on the left, the world map with borders and names on the right
+function placePanelHtml(p, cat) {
+  const country = findCountry(p.a), pin = validPin(p.pin) ? p.pin : null;
+  const map = mapSvg({ key: 'place', borders: true, names: true, pins: pin ? [{ id: 'a', ...pin, star: true }] : [],
+    on: { onTap: (ll) => { p.pin = cleanPin(ll); render(); }, onPin: (id, ll) => { p.pin = cleanPin(ll); render(); } } });
+  return `
+      <div class="ed-panel pic-panel place-panel">
+        <h3>${p.write ? 'Write an idea' : 'Edit the question'} <small class="muted">· ${esc(cat.name)}${p.write ? '' : ` · ${VALUES[p.r]}`}</small></h3>
+        <div class="place-layout">
+          <div class="place-fields">
+            <label class="ed-field">Find this <input type="text" data-panel="a" value="${esc(p.a)}" placeholder="A country or a historic event"></label>
+            <div class="row"><button class="btn ed-mini" data-act="place-country" ${country ? '' : 'disabled'} title="Put the pin in the middle of the country named above">🗺️ Country centre</button></div>
+            <label class="ed-field">${DETAILS_LABEL} <textarea class="ed-grow" data-panel="h" rows="1">${esc(p.h)}</textarea></label>
+            <label class="ed-field">Question (optional) <textarea class="ed-grow" data-panel="q" rows="1" placeholder="${MAP_PROMPT}">${esc(p.q)}</textarea></label>
+            ${p.write ? `<label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === +p.points ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
+            <p class="ed-note">${pin ? `The answer pin is at ${Math.abs(pin.lat).toFixed(2)}° ${pin.lat >= 0 ? 'N' : 'S'}, ${Math.abs(pin.lon).toFixed(2)}° ${pin.lon >= 0 ? 'E' : 'W'}. Click the map or drag the pin to move it.` : 'Click the map to place the answer pin.'}</p>
+          </div>
+          <div class="place-map">${map}</div>
+        </div>
+        ${errorNote(ED.error)}<div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="place-apply">${p.write ? 'Add idea' : 'Save'}</button></div>
       </div>`;
 }
 
@@ -5236,63 +5591,9 @@ function fitQuestion() {
   const over = () => el.scrollHeight > room + size * 0.2;
   for (let k = 0; k < 30 && Number.isFinite(room) && over() && size > 14; k++) { size *= 0.93; el.style.fontSize = `${size}px`; }
 }
-function renderOverlay() {
-  keepUi();
-  const ov = $('#overlay');
-  const cur = S.current;
-  if (!cur || S.phase !== 'board' || cur.step === 'reveal') { ov.classList.add('hidden'); ov.classList.remove('timeup'); ov.innerHTML = ''; return; }
-  const wasHidden = ov.classList.contains('hidden');
-  if (wasHidden) ov.classList.remove('timeup');
-  ov.classList.remove('hidden');
-  if (!wasHidden) ov.style.animation = 'none';
-  else ov.style.animation = '';
-
-  const [c, r] = parseId(cur.id);
-  const cat = CATS[c], q = cat.qs[r], v = VALUES[r];
-  const picker = S.teams[cur.picker];
-  const music = cat.type === 'music', clips = isClips(cat), closest = isClosest(c, r);
-  const pics = isPictures(cat);
-  const qText = music ? '🎵 Name that tune!' : cat.type === 'theme' ? '🎼 Name the film or series!' : pics ? esc(q.q || PICTURE_PROMPTS[cat.type]) : esc(q.q);
-  const long = !clips && !pics && q.q.length > 60;
-
-  let body = '', actions = '';
-  if (cur.step === 'question') {
-    body = `
-      <p class="question${long ? " long" : ""}${pics ? " pic-q" : ""}">${qText}</p>
-      ${pics ? pictureHtml(cat, q, 'big', true) : ''}
-      ${music ? `<p class="q-sub">Write the song and the artist (+${ARTIST_BONUS} for the artist)</p>` : ''}
-      ${clips ? '<button id="clipbtn" class="btn clip-btn hidden" data-act="play-clip">▶ Play clip</button>' : ''}
-      ${closest ? '<p class="q-sub">🎯 Closest answer wins</p>' : ''}
-      <div class="timer-wrap">
-        <div class="timer" id="timer"><div class="timer-ring" id="ring"></div><div class="timer-num" id="tnum">${S.timer}</div></div>
-        <div class="timer-label" id="tlabel"></div>
-        <div class="row timer-ctrl${timerStarted() ? "" : " idle"}" id="tctrl">
-          <button class="btn" id="ttoggle" data-act="t-toggle">⏸ Pause</button>
-          <button class="btn" data-act="t-add">+10 s</button>
-          <button class="btn" data-act="t-restart">↺ Restart</button>
-        </div>
-      </div>`;
-    actions = questionActions(cur);
-  } else if (cur.step === 'cards') {
-    body = `
-      <p class="question${long ? " long" : ""}">${qText}</p>
-      <div class="card-pop${animatedCards === cur.id ? '' : ' anim'}">
-        <div class="card-check">
-          <h3>${PU_ICON} Is any team playing a power-up?</h3>
-          <div class="score-grid">${S.teams.map((t, i) => {
-            const buttons = cardButtons(cur, t, i);
-            return buttons ? `<span class="sname">${esc(t.name)}</span><span class="cbtns">${buttons}</span>` : '';
-          }).join('')}</div>
-          <div class="row"><button class="btn big" data-act="cards-back">← Back</button><button class="btn primary big" data-act="cards-done">Show answer ▶</button></div>
-        </div>
-      </div>`;
-    actions = '';
-  } else if (cur.step === 'answer') {
-    body = `
-      <p class="question small">${qText}</p>
-      ${pics ? pictureHtml(cat, q, 'small', false) : ''}
-      <p class="answer${animatedAnswer === cur.id ? "" : " anim"}">${esc(q.a)}</p>
-      ${q.h && hasDetails(cat) ? `<p class="hint">${esc(q.h)}</p>` : ''}
+// The scoring rows: each team's marks, power-ups and the points the question gives them
+function scorePickHtml(cur, v, closest, music) {
+  return `
       <div class="score-pick">
         <h3>${closest ? 'Which team was closest?' : `How did each team answer? <small>Wrong answer −${penalty(v)}, blank costs nothing</small>`}</h3>
         <div class="score-grid">${S.teams.map((t, i) => {
@@ -5332,18 +5633,238 @@ function renderOverlay() {
           </div>`;
         }).join('')}</div>
       </div>`;
+}
+// The QR code that opens Point on map on the players' phones
+const POINT_URL = 'https://just-jim.github.io/Quiz-Game/#point';
+const POINT_URL_TEXT = 'just-jim.github.io/Quiz-Game/#point';
+let QR_LOADING = null, QR_BIG = false;
+const QR_ICON = '<svg class="icon" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M6 6h1v1H6z M17 6h1v1h-1z M6 17h1v1H6z M14 14h3v3h-3z M18 18h3v3h-3z M18 14h3 M14 18v3"/></svg>';
+function loadQr() {
+  if (window.qrcode) return Promise.resolve();
+  if (!QR_LOADING) QR_LOADING = loadScript('themes/lib/qrcode-generator-1.4.4.js').catch((e) => { QR_LOADING = null; throw e; });
+  return QR_LOADING;
+}
+// The code's dark squares, or null until the QR library has loaded
+function qrModules(text) {
+  if (!window.qrcode) return null;
+  const q = window.qrcode(0, 'M'); q.addData(text); q.make();
+  return { n: q.getModuleCount(), dark: (r, c) => q.isDark(r, c) };
+}
+// The code as SVG with its quiet margin; the colours come from CSS
+function qrSvg(text) {
+  const m = qrModules(text);
+  if (!m) { loadQr().then(render, () => {}); return ''; }
+  let d = '';
+  for (let r = 0; r < m.n; r++) for (let c = 0; c < m.n; c++) if (m.dark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+  return `<svg class="qr-svg" viewBox="-4 -4 ${m.n + 8} ${m.n + 8}" shape-rendering="crispEdges" role="img" aria-label="QR code for ${POINT_URL_TEXT}"><rect class="qr-bg" x="-4" y="-4" width="${m.n + 8}" height="${m.n + 8}"/><path class="qr-dark" d="${d}"/></svg>`;
+}
+// The QR code filling most of the screen, on a soft background that doesn't glare on a TV
+const qrBigHtml = () => `<div class="qr-big" data-act="qr-hide">
+    <div class="qr-card">
+      <div class="qr-code">${qrSvg(POINT_URL) || '<p class="muted">Loading…</p>'}</div>
+      <p class="qr-cap">📱 Scan for <b>🗺️ Point on map</b></p>
+      <p class="qr-url">${POINT_URL_TEXT}</p>
+    </div>
+    <button class="btn modal-x qr-x" data-act="qr-hide" title="Close" aria-label="Close">✕</button>
+  </div>`;
+
+// Point on map: a team's own full-screen map on a phone, with a pin that locks when the time is up
+const PAD_KEY = 'dinnerQuiz.padSecs';
+let PAD = null, PAD_TICK = null;
+let PAD_SECS = (() => { try { return Math.min(300, Math.max(5, +localStorage.getItem(PAD_KEY) || 30)); } catch (e) { return 30; } })();
+function padOpen() { PAD = { step: 'ready', pin: null, ends: 0, menu: false }; MENU = false; render(); }
+function padClose() {
+  clearInterval(PAD_TICK); PAD = null;
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  if (location.hash === '#point') history.replaceState(null, '', location.pathname + location.search);
+  render();
+}
+function padStart() {
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+  delete MAP_VIEWS.pad;
+  PAD = { step: 'live', pin: null, ends: Date.now() + PAD_SECS * 1000, menu: false };
+  clearInterval(PAD_TICK); PAD_TICK = setInterval(padTick, 250);
+  render();
+}
+// The countdown, drawn without drawing the page again; at 0 the pin locks
+function padTick() {
+  if (!PAD || PAD.step !== 'live') { clearInterval(PAD_TICK); return; }
+  const left = Math.max(0, Math.ceil((PAD.ends - Date.now()) / 1000));
+  const n = document.querySelector('.pad-count b'); if (n) n.textContent = left;
+  const box = document.querySelector('.pad-count'); if (box) box.classList.toggle('low', left <= 5);
+  if (left <= 0) {
+    clearInterval(PAD_TICK); PAD.step = 'locked';
+    // The locked pin is brought into view for the host
+    if (PAD.pin && MAP_VIEWS.pad) { const [x, y] = geoToMap(PAD.pin.lat, PAD.pin.lon); Object.assign(MAP_VIEWS.pad, { x, y }); }
+    render(); sfx('chips', () => tone(392, 0, 0.3, 'triangle', 0.2));
+  }
+}
+function padHtml() {
+  const p = PAD;
+  if (p.step === 'ready') {
+    return `<div class="pad pad-ready">
+      <button class="btn pad-burger" data-act="pad-menu" title="Menu" aria-label="Menu">${BURGER_ICON}</button>
+      ${p.menu ? `<div class="pad-menu">
+        <p class="pad-menu-title">⏱ Answer time</p>
+        <div class="timer-set">
+          <button class="btn" data-act="pad-secs" data-d="-5" ${PAD_SECS <= 5 ? 'disabled' : ''}>${MINUS}5 s</button>
+          <span class="timer-value">${PAD_SECS} s</span>
+          <button class="btn" data-act="pad-secs" data-d="5" ${PAD_SECS >= 300 ? 'disabled' : ''}>${PLUS}5 s</button>
+        </div>
+        <button class="btn" data-act="pad-close">☰ Main menu</button>
+      </div>` : ''}
+      <div class="pad-center">
+        <h2>🗺️ Point on map</h2>
+        <button class="btn primary big pad-start" data-act="pad-start">Start ▶ <small>${PAD_SECS} s</small></button>
+        <p class="pad-turn muted">Turn your phone sideways for a bigger map</p>
+      </div>
+    </div>`;
+  }
+  const locked = p.step === 'locked', left = Math.max(0, Math.ceil((p.ends - Date.now()) / 1000));
+  const map = mapSvg({ key: 'pad', pins: p.pin ? [{ id: 'me', ...p.pin, color: '#ffd166' }] : [],
+    on: { locked: () => !PAD || PAD.step !== 'live', onTap: (ll) => { if (PAD && PAD.step === 'live') { PAD.pin = cleanPin(ll); render(); } }, onPin: (id, ll) => { if (PAD && PAD.step === 'live') { PAD.pin = cleanPin(ll); render(); } } } });
+  return `<div class="pad pad-map${locked ? ' locked' : ''}">
+      ${map}
+      ${locked ? `<div class="pad-locked">
+        <p><b>Locked 🔒</b> ${p.pin ? 'Show your phone to the host' : 'No pin was placed'}</p>
+        <div class="row"><button class="btn" data-act="pad-again">↺ Start again</button><button class="btn" data-act="pad-close">☰ Main menu</button></div>
+      </div>` : `<div class="pad-count${left <= 5 ? ' low' : ''}"><b>${left}</b></div>${p.pin ? '<button class="btn primary pad-finish" data-act="pad-finish">✓ Finish</button>' : '<p class="pad-hint">Tap the map to place your pin</p>'}`}
+    </div>`;
+}
+// The pad sits above everything, outside the game's own screens
+function padRender() {
+  let root = document.getElementById('pad-root');
+  if (!PAD) { if (root) root.remove(); return; }
+  if (!root) { root = document.createElement('div'); root.id = 'pad-root'; document.body.appendChild(root); }
+  root.innerHTML = padHtml();
+}
+// Find on Map on the TV: the host copies each team's pin onto the map, then reveals the answer pin
+let animatedReveal = null;
+// The placed teams nearest the answer; a tie gives them all
+function closestTeams(cur, q) {
+  const km = S.teams.map((_, i) => validPin((cur.pins || {})[i]) && validPin(q.pin) ? kmBetween(cur.pins[i], q.pin) : null);
+  const best = Math.min(...km.filter((k) => k !== null));
+  return km.map((k, i) => (k !== null && k === best ? i : -1)).filter((i) => i >= 0);
+}
+// A team's pin moved, or taken off the map
+function tvPin(i, ll) {
+  const cur = S.current; if (!cur || cur.revealed) return;
+  cur.pins = { ...(cur.pins || {}) };
+  if (ll) cur.pins[i] = cleanPin(ll); else delete cur.pins[i];
+  save(); renderOverlay();
+}
+// Dragging a team's pin from the tray beside the map
+document.addEventListener('pointerdown', (e) => {
+  const item = e.target.closest && e.target.closest('[data-tray]');
+  if (!item || e.button > 0 || !S.current || S.current.revealed) return;
+  e.preventDefault();
+  const i = +item.dataset.tray, ghost = document.createElement('div');
+  ghost.className = 'tray-ghost'; ghost.style.setProperty('--pc', TEAM_COLORS[i % TEAM_COLORS.length]);
+  ghost.innerHTML = `<svg class="tray-pin" viewBox="-13 -36 26 38">${pinShape}</svg>`;
+  const at = (ev) => { ghost.style.left = `${ev.clientX}px`; ghost.style.top = `${ev.clientY}px`; };
+  at(e); document.body.appendChild(ghost);
+  const move = (ev) => at(ev);
+  const up = (ev) => {
+    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+    ghost.remove();
+    const svg = document.querySelector('.map-wrap[data-map="tv"] svg'); if (!svg || ev.type === 'pointercancel') return;
+    const r = svg.getBoundingClientRect();
+    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return;
+    const p = mapPoint(svg, ev.clientX, ev.clientY);
+    if (p && p[0] >= 0 && p[0] <= 1000 && p[1] >= 0 && p[1] <= MAP_H) tvPin(i, mapToGeo(...p));
+  };
+  document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+});
+function renderOverlay() {
+  keepUi();
+  const ov = $('#overlay');
+  const cur = S.current;
+  if (!cur || S.phase !== 'board' || cur.step === 'reveal') { ov.classList.add('hidden'); ov.classList.remove('timeup'); ov.innerHTML = ''; return; }
+  const wasHidden = ov.classList.contains('hidden');
+  if (wasHidden) ov.classList.remove('timeup');
+  ov.classList.remove('hidden');
+  if (!wasHidden) ov.style.animation = 'none';
+  else ov.style.animation = '';
+
+  const [c, r] = parseId(cur.id);
+  const cat = CATS[c], q = cat.qs[r], v = VALUES[r];
+  const picker = S.teams[cur.picker];
+  const music = cat.type === 'music', clips = isClips(cat), closest = isClosest(c, r);
+  const pics = isPictures(cat);
+  const map = isMap(cat);
+  const qText = music ? '🎵 Name that tune!' : cat.type === 'theme' ? '🎼 Name the film or series!' : pics ? esc(q.q || PICTURE_PROMPTS[cat.type]) : map ? `🗺️ ${esc(q.a)}` : esc(q.q);
+  const long = !clips && !pics && String(map ? q.a : q.q || '').length > 60;
+
+  let body = '', actions = '';
+  if (cur.step === 'question') {
+    body = `
+      <p class="question${long ? " long" : ""}${pics ? " pic-q" : ""}">${qText}</p>
+      ${pics ? pictureHtml(cat, q, 'big', true) : ''}
+      ${music ? `<p class="q-sub">Write the song and the artist (+${ARTIST_BONUS} for the artist)</p>` : ''}
+      ${clips ? '<button id="clipbtn" class="btn clip-btn hidden" data-act="play-clip">▶ Play clip</button>' : ''}
+      ${map ? `<p class="q-sub">${esc(q.q || 'Where is it? Point to it on the map')} · the closest pin wins</p>` : closest ? '<p class="q-sub">🎯 Closest answer wins</p>' : ''}
+      <div class="timer-wrap">
+        <div class="timer" id="timer"><div class="timer-ring" id="ring"></div><div class="timer-num" id="tnum">${S.timer}</div></div>
+        <div class="timer-label" id="tlabel"></div>
+        <div class="row timer-ctrl${timerStarted() ? "" : " idle"}" id="tctrl">
+          <button class="btn" id="ttoggle" data-act="t-toggle">⏸ Pause</button>
+          <button class="btn" data-act="t-add">+10 s</button>
+          <button class="btn" data-act="t-restart">↺ Restart</button>
+        </div>
+      </div>`;
+    actions = questionActions(cur);
+  } else if (cur.step === 'cards') {
+    body = `
+      <p class="question${long ? " long" : ""}">${qText}</p>
+      <div class="card-pop${animatedCards === cur.id ? '' : ' anim'}">
+        <div class="card-check">
+          <h3>${PU_ICON} Is any team playing a power-up?</h3>
+          <div class="score-grid">${S.teams.map((t, i) => {
+            const buttons = cardButtons(cur, t, i);
+            return buttons ? `<span class="sname">${esc(t.name)}</span><span class="cbtns">${buttons}</span>` : '';
+          }).join('')}</div>
+          <div class="row"><button class="btn big" data-act="cards-back">← Back</button><button class="btn primary big" data-act="cards-done">${map ? 'Place the pins ▶' : 'Show answer ▶'}</button></div>
+        </div>
+      </div>`;
+    actions = '';
+  } else if (cur.step === 'pins') {
+    const revealed = !!cur.revealed, pins = cur.pins || {}, color = (i) => TEAM_COLORS[i % TEAM_COLORS.length];
+    const teamPins = S.teams.map((t, i) => validPin(pins[i]) ? { id: i, ...pins[i], color: color(i), label: t.name } : null).filter(Boolean);
+    const drop = revealed && animatedReveal !== cur.id;
+    const mapHtml = mapSvg({ key: 'tv', pins: teamPins, answer: revealed ? q.pin : null, answerDrop: drop, lines: revealed, winners: revealed ? closestTeams(cur, q) : [],
+      on: { locked: () => !!(S.current && S.current.revealed), onPin: (id, ll) => tvPin(+id, ll), onPinOut: (id) => tvPin(+id, null) } });
+    const tray = S.teams.map((t, i) => `<div class="tray-team${validPin(pins[i]) ? ' placed' : ''}" data-tray="${i}" style="--pc:${color(i)}"><svg class="tray-pin" viewBox="-13 -36 26 38">${pinShape}</svg><span>${esc(t.name)}</span></div>`).join('');
+    body = `<div class="pins-layout">
+        <div class="pins-map">${mapHtml}</div>
+        <div class="pins-side">
+          <p class="question small">${qText}</p>
+          ${revealed ? `${q.h ? `<p class="hint">${esc(q.h)}</p>` : ''}${scorePickHtml(cur, v, closest, music)}` : `<div class="pin-tray">${tray}</div>`}
+        </div>
+      </div>`;
+    actions = revealed ? '<button class="btn big" data-act="pin-unreveal">← Move pins</button><span></span><button class="btn primary big" data-act="done">Done ✓</button>'
+      : '<button class="btn big" data-act="pins-back">← Back</button><span></span><button class="btn primary big" data-act="pin-reveal">Reveal answer ▶</button>';
+  } else if (cur.step === 'answer') {
+    body = `
+      <p class="question small">${qText}</p>
+      ${pics ? pictureHtml(cat, q, 'small', false) : ''}
+      <p class="answer${animatedAnswer === cur.id ? "" : " anim"}">${esc(q.a)}</p>
+      ${q.h && hasDetails(cat) ? `<p class="hint">${esc(q.h)}</p>` : ''}
+      ${scorePickHtml(cur, v, closest, music)}`;
     actions = `<span></span><span></span><button class="btn primary big" data-act="done">Done ✓</button>`;
   }
 
   ov.innerHTML = `
     <div class="ov-head"><span class="ov-cat">${esc(caps(cat.name))}</span><span class="ov-val">${v}</span><span class="ov-by">Chosen by ${esc(picker.name)}</span></div>
-    <div class="ov-body"><div class="ov-fit${pics && cur.step !== 'cards' ? ' pic' : ''}">${body}</div></div>
+    <div class="ov-body"><div class="ov-fit${pics && cur.step !== 'cards' ? ' pic' : ''}${cur.step === 'pins' ? ' pins' : ''}">${body}</div></div>
     <div class="ov-actions">${actions}</div>
-    ${PIGGY !== null && (cur.step === 'cards' || cur.step === 'answer') ? piggyHtml(cur) : ''}`;
+    ${PIGGY !== null && (cur.step === 'cards' || cur.step === 'answer' || cur.step === 'pins') ? piggyHtml(cur) : ''}`;
 
   fitQuestion();
   if (cur.step === 'answer') { animatedAnswer = cur.id; fitOverlay(); }
+  if (cur.step === 'pins' && cur.revealed) animatedReveal = cur.id;
   if (cur.step === 'cards') animatedCards = cur.id;
+  mapsBind();
   if (cur.step === 'question') {
     timerDraw();
     if (clips) { prepareClip(cat, q); drawPlays(); }
@@ -5410,6 +5931,7 @@ function finishQuestion() {
   S.log = (S.log || []).concat({
     cat: c, catName: CATS[c].name, value: v, type: CATS[c].type || null, closest, picker: prevPicker, found: foundOf(cur), copies: copiesOf(cur), doubled: [...(cur.doubled || [])],
     q: q.q || null, a: q.a, h: q.h || null,
+    ...(isMap(CATS[c]) ? { pins: S.teams.map((_, i) => validPin((cur.pins || {})[i]) ? cleanPin(cur.pins[i]) : null), km: S.teams.map((_, i) => validPin((cur.pins || {})[i]) && validPin(q.pin) ? kmBetween(cur.pins[i], q.pin) : null) } : {}),
     results, cards: [...cur.used], points, scores: S.teams.map((t) => t.score),
   });
   let msg;
@@ -5458,7 +5980,7 @@ function questionActions(cur) {
   if (!cur.timerStarted) {
     return `<span class="row"><button class="btn" data-act="show-a">Skip to answer</button></span><span></span><button class="btn primary big" data-act="t-start">Start timer ▶</button>`;
   }
-  return `<span class="row"></span><span></span><button class="btn primary big" data-act="show-a">Show answer ▶</button>`;
+  return `<span class="row"></span><span></span><button class="btn primary big" data-act="show-a">${isMap(CATS[parseId(cur.id)[0]]) ? 'Place the pins ▶' : 'Show answer ▶'}</button>`;
 }
 
 // Show answer ignores clicks until this time
@@ -5909,7 +6431,10 @@ const handlers = {
     if (isClips(cat) && old && old.clip && songTerm(old, cat.type) === songTerm(q, cat.type)) Object.assign(q, { clip: old.clip, clipStarts: old.clipStarts, clipLen: old.clipLen });
     cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
   },
-  'bt-write'() { ED.panel = { kind: 'write', c: ED.tab || 0 }; ED.error = ''; render(); },
+  'bt-write'() {
+    const c = ED.tab || 0;
+    ED.panel = isMap(ED.cats[c]) ? { kind: 'place', c, write: true, a: '', h: '', q: '', pin: null, points: ED.ptab || VALUES[0] } : { kind: 'write', c }; ED.error = ''; render();
+  },
   // The picture panel; opening it counts as checking the picture
   'pic-open'(b) {
     const c = +b.dataset.c, r = +b.dataset.r, cat = ED.cats[c], q = cat.qs[r];
@@ -6031,6 +6556,29 @@ const handlers = {
     keepEditor(); picRender();
   },
   // The question's text; the pictures stay, and a changed answer marks the chosen one to check
+  'place-open'(b) {
+    const c = +b.dataset.c, r = +b.dataset.r, q = ED.cats[c].qs[r];
+    delete MAP_VIEWS.place;
+    ED.panel = { kind: 'place', c, r, a: q.a || '', h: q.h || '', q: q.q || '', pin: validPin(q.pin) ? { ...q.pin } : null }; ED.error = ''; render();
+  },
+  'place-country'() {
+    const p = ED.panel, country = findCountry(p.a); if (!country) return;
+    p.pin = { lat: country.lat, lon: country.lon };
+    render();
+  },
+  'place-apply'() {
+    const p = ED.panel, cat = ED.cats[p.c], a = String(p.a || '').replace(/\s*\n\s*/g, ' ').trim(), h = String(p.h || '').trim(), text = String(p.q || '').trim();
+    ED.error = !a ? 'Write the country or the event to find.' : !validPin(p.pin) ? 'Place the answer pin on the map.' : '';
+    if (ED.error) { panelRefused(a ? undefined : 'a'); return; }
+    const q = { ...(text ? { q: text } : {}), a, ...(h ? { h } : {}), pin: cleanPin(p.pin) };
+    if (p.write) {
+      const st = suggState(p.c), pts = document.querySelector('.ed-panel [data-panel="points"]');
+      st.list.push({ ...q, points: +(pts ? pts.value : p.points) || VALUES[0] });
+      sortSuggestions(st);
+      ED.stab = { ...ED.stab, [p.c]: 'ai' };
+    } else cat.qs[p.r] = q;
+    ED.panel = null; ED.error = ''; render();
+  },
   'pic-apply'() {
     const p = ED.panel, cat = ED.cats[p.c], old = cat.qs[p.r], a = (p.a || '').replace(/\s*\n\s*/g, ' ').trim(), h = (p.h || '').trim(), text = (p.q || '').trim();
     if (!a) { ED.error = `An image question needs its ${(PICTURE_FIELDS[cat.type] || ['answer'])[0].toLowerCase()}.`; panelRefused('a'); return; }
@@ -6095,7 +6643,7 @@ const handlers = {
   },
   'ed-save'() {
     if (!ED.name.trim()) { ED.error = 'Give the set a name.'; render(); return; }
-    if (!validCats(cleanSet({ name: 'x', categories: ED.cats }).categories)) { ED.error = 'Some questions are not selected yet. Open the categories without ✓ to see which, then go back to Questions to fill them in.'; render(); return; }
+    if (!validCats(cleanSet({ name: 'x', categories: ED.cats }).categories)) { ED.error = `Some questions are not selected yet${ED.cats.some(isMap) ? ' or still need their pin on the map' : ''}. Open the categories without ✓ to see which, then go back to Questions to fill them in.`; render(); return; }
     const songs = HELPER && ED.cats.some(isClips);
     const ed = ED;
     return edBusy(songs ? 'Saving the set and cutting the audio clips…' : 'Saving the set…', async () => {
@@ -6435,6 +6983,8 @@ const handlers = {
     timerDraw();
   },
   't-restart'() { timerStarted() ? timerStart(S.timer) : startQuestionTimer(); },
+  'map-retry'() { WORLD_FAILED = false; WORLD_LOADING = null; render(); },
+  'map-reset'(b) { const k = b.dataset.key, svg = document.querySelector(`.map-wrap[data-map="${k}"] svg`); MAP_VIEWS[k] = { x: 500, y: MAP_H / 2, z: 1 }; if (svg) mapApply(k, svg); },
   mark(b) {
     const cur = S.current, i = +b.dataset.i, r = b.dataset.r;
     cur.correct = cur.correct.filter((x) => x !== i);
@@ -6472,12 +7022,34 @@ const handlers = {
     save(); renderOverlay();
   },
   done() { finishQuestion(); },
+  'pad-open'() { padOpen(); },
+  'pad-close'() { padClose(); },
+  'pad-start'() { padStart(); },
+  'pad-again'() { padStart(); },
+  'pad-finish'() { if (PAD && PAD.step === 'live') { PAD.ends = Date.now(); padTick(); } },
+  'qr-show'() { QR_BIG = true; render(); },
+  'qr-hide'() { QR_BIG = false; render(); },
+  'pad-menu'() { PAD.menu = !PAD.menu; render(); },
+  'pad-secs'(b) { PAD_SECS = Math.min(300, Math.max(5, PAD_SECS + +b.dataset.d)); try { localStorage.setItem(PAD_KEY, String(PAD_SECS)); } catch (e) { /* Private mode: the time isn't kept */ } render(); },
+  'pin-reveal'() {
+    const cur = S.current, q = CATS[parseId(cur.id)[0]].qs[parseId(cur.id)[1]], win = closestTeams(cur, q);
+    cur.correct = cur.correct.filter((i) => !(cur.autoMarked || []).includes(i));
+    win.forEach((i) => { if (!cur.correct.includes(i)) cur.correct.push(i); });
+    Object.assign(cur, { revealed: true, autoMarked: win });
+    delete MAP_VIEWS.tv;
+    save(); renderOverlay(); sound.reveal();
+  },
+  'pin-unreveal'() { S.current.revealed = false; animatedReveal = null; save(); renderOverlay(); },
+  'pins-back'() {
+    const cur = S.current;
+    if (cur.fromCards) { cur.step = 'cards'; save(); renderOverlay(); } else backToQuestion();
+  },
 };
 
 // Clicks that choose an option, and clicks whose action already plays its own sound
 const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-stab', 'bt-jeo-use', 'bt-tab', 'pic-pick', 'pic-src', 'piggy-pick', 'first', 'mark', 'use', 'pu-cell', 'pu-set', 'ed-pick', 'ed-jeo-pick', 'ed-slot-del', 'ed-ctab', 'ed-mode', 'ed-play', 'theme-use']);
 // Buttons with an effect of their own: popups opening and closing, stages, saving, removing and the game's marks
-const OPEN_ACTS = new Set(['ed-open', 'ed-pics', 'ed-trim', 'set-view', 'set-edit', 'game-open', 'pic-open', 'ed-edit', 'bt-write', 'ed-cat', 'theme-new', 'game-settings', 'pu-show', 'song-open']);
+const OPEN_ACTS = new Set(['ed-open', 'ed-pics', 'ed-trim', 'set-view', 'set-edit', 'game-open', 'pic-open', 'place-open', 'ed-edit', 'bt-write', 'ed-cat', 'theme-new', 'game-settings', 'pu-show', 'song-open']);
 const CLOSE_ACTS = new Set(['qa-hide', 'game-back', 'view-back', 'trim-back', 'pics-close', 'ed-panel-close', 'pu-hide', 'ed-leave-no', 'theme-new-close', 'game-delete-no', 'ed-close', 'piggy-close']);
 const ACT_SFX = {
   'ed-save': 'confirm', 'ed-leave-save': 'confirm', start: 'confirm', 'tmdb-save': 'confirm',
@@ -6632,6 +7204,9 @@ document.addEventListener('input', (e) => {
     TMDB.value = t.value;
   } else if (t.dataset.panel !== undefined && ED && ED.panel && ED.panel.kind === 'picture') {
     ED.panel[t.dataset.panel] = t.value;
+  } else if (t.dataset.panel !== undefined && ED && ED.panel && ED.panel.kind === 'place') {
+    ED.panel[t.dataset.panel] = t.value;
+    const cb = document.querySelector('[data-act="place-country"]'); if (cb) cb.disabled = !findCountry(ED.panel.a);
   } else if (t.dataset.theme !== undefined && THEME) {
     THEME[t.dataset.theme] = t.value;
   }
@@ -6651,7 +7226,7 @@ async function api(method, path, body) {
 }
 
 const validCats = (cats) => Array.isArray(cats) && cats.length >= SET_CAT_MIN && cats.length <= SET_CAT_MAX && cats.every((c) =>
-  c && c.name && Array.isArray(c.qs) && c.qs.length === 5 && c.qs.every((q) => q && q.a && (isClips(c) || isPictures(c) || q.q)));
+  c && c.name && Array.isArray(c.qs) && c.qs.length === 5 && c.qs.every((q) => q && q.a && (answerOnly(c) || q.q) && (!isMap(c) || validPin(q.pin))));
 
 // Loads a script from the project folder, skipping the browser cache
 function loadScript(src) {
@@ -6719,9 +7294,10 @@ function cleanSet(data, found = true) {
     ...(isClips(cat) && cat.clips ? { clips: cat.clips } : {}),
     ...(isPictures(cat) && typeof cat.media === 'string' && /^[a-z0-9-]+$/.test(cat.media) ? { media: cat.media } : {}),
     qs: cat.qs.map((q) => ({
-      ...(isClips(cat) || (isPictures(cat) && !String(q.q || '').trim()) ? {} : { q: String(q.q || '').trim() }), a: String(q.a).trim(),
+      ...(isClips(cat) || ((isPictures(cat) || isMap(cat)) && !String(q.q || '').trim()) ? {} : { q: String(q.q || '').trim() }), a: String(q.a).trim(),
       ...(hasDetails(cat) && q.h && String(q.h).trim() ? { h: String(q.h).trim() } : {}),
-      ...(q.closest === true && cat.type !== 'ballpark' ? { closest: true } : {}),
+      ...(q.closest === true && cat.type !== 'ballpark' && !isMap(cat) ? { closest: true } : {}),
+      ...(isMap(cat) && validPin(q.pin) ? { pin: cleanPin(q.pin) } : {}),
       ...(isClips(cat) && cleanClip(q.clip) && Object.keys(cleanClip(q.clip)).length ? { clip: cleanClip(q.clip) } : {}),
       ...(isPictures(cat) && cleanImg(q.img) ? { img: cleanImg(q.img) } : {}),
       ...(found && isPictures(cat) ? cleanFound(q) : {}),
@@ -7100,9 +7676,20 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
   if (logos) special.push([R('Logos: ', 'bold'), R("a brand's logo with its name covered. Name the brand.")]);
   if (zooms) special.push([R('Zoomed photos: ', 'bold'), R('a close-up of part of a photo. Say what it shows.')]);
   if (figures) special.push([R('Silhouettes: ', 'bold'), R('the shape of a character or object. Name it.')]);
+  if (cats.some((c) => c.type === 'map')) special.push([R('Find on Map: ', 'bold'), R('point to the place on the map; the closest pin wins. Spot on earns '), R(`+${EXACT_BONUS} more`, 'bold'), R('. No points are lost.')]);
   if (ballpark) special.push([R(lead(ballpark.name), 'bold'), R('the closest guess wins. Spot on earns '), R(`+${EXACT_BONUS} more`, 'bold'), R('. No points are lost.')]);
   if (hasClosest) special.push([R('Closest answer wins: ', 'bold'), R(ballpark ? 'questions marked so are scored the same way.' : 'on questions marked so, the closest answer wins. Spot on earns '), ...(ballpark ? [] : [R(`+${EXACT_BONUS} more`, 'bold'), R('. No points are lost.')])]);
   if (special.length) { y = heading('Special categories', y); y = bullets(special, y) + 3; }
+  // Find on Map: the code that opens Point on map on a phone
+  const qr = cats.some((c) => c.type === 'map') && qrModules(POINT_URL);
+  if (qr) {
+    const size = 74, top = y + 4, cell = size / (qr.n + 8);
+    rect(M, top, size, size, { fill: white, stroke: '#d2d2d7' });
+    ctx.fillStyle = ink;
+    for (let r = 0; r < qr.n; r++) for (let c = 0; c < qr.n; c++) if (qr.dark(r, c)) ctx.fillRect(M + (c + 4) * cell, top + (r + 4) * cell, cell + 0.05, cell + 0.05);
+    const h = text([R('Point on map: ', 'bold'), R('for Find on Map, each team places its pin on a phone before the time is up, then shows it to the host. Scan the code or open '), R(POINT_URL_TEXT, 'bold'), R('.')], M + size + 12, top + 14, CW - size - 12);
+    y = top + Math.max(size, h + 14) + 6;
+  }
   return y;
 }
 
@@ -7141,6 +7728,7 @@ const canvasJpeg = async (canvas) => ({ jpeg: new Uint8Array(await (await new Pr
 
 // Draws the rules for the given categories and returns them as a PDF
 async function rulesPdf(set) {
+  if (set.categories.some((c) => c.type === 'map')) await loadQr().catch(() => {});
   const scale = 4, canvas = document.createElement('canvas');
   canvas.width = Math.round(595.28 * scale); canvas.height = Math.round(841.89 * scale);
   const ctx = canvas.getContext('2d');
@@ -7437,7 +8025,7 @@ function drawGamePdf(g, k, air, scale = 3) {
   const cols = [{ label: '#', w: 20 }, { label: 'Question', w: doc.CW - 20 - teamW * g.teams.length }, ...g.teams.map((t) => ({ label: t.name, w: teamW, align: 'right' }))];
   const tints = [];
   const rows = steps.map((s, n) => {
-    const what = isClips(s) ? `♪ ${s.a}${s.h ? ` – ${s.h}` : ''}` : isPictures(s) ? `${PICTURE_ICONS[s.type]} ${s.a}${s.h ? ` – ${s.h}` : ''}` : s.q ? `${s.q} → ${s.a}` : '';
+    const what = isClips(s) ? `♪ ${s.a}${s.h ? ` – ${s.h}` : ''}` : isMap(s) ? `🗺️ ${s.a}${s.h ? ` – ${s.h}` : ''}` : isPictures(s) ? `${PICTURE_ICONS[s.type]} ${s.a}${s.h ? ` – ${s.h}` : ''}` : s.q ? `${s.q} → ${s.a}` : '';
     const kind = foundOf(s);
     if (kind) tints[n] = { bg: CARD_PRINT[kind].bg, bar: CARD_PRINT[kind].color };
     return [
@@ -7875,7 +8463,7 @@ function gameHtml() {
   const dot = (i) => `<i class="gv-dot" style="background:${TEAM_COLORS[i % TEAM_COLORS.length]}"></i>`;
   const legend = g.teams.map((t, i) => `<span class="gv-team${t.score === top ? ' winner' : ''}">${dot(i)}${esc(t.name)} <b>${t.score}</b>${t.players.length ? `<small>${esc(t.players.map((p) => p.name).join(', '))}</small>` : ''}</span>`).join('');
   const rows = steps.map((s, k) => {
-    const what = isClips(s) ? `${s.type === 'theme' ? '🎼' : '🎵'} ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : isPictures(s) ? `${PICTURE_ICONS[s.type]} ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : s.q ? `${esc(s.q)} <span class="gv-a">${esc(s.a)}</span>` : '';
+    const what = isClips(s) ? `${s.type === 'theme' ? '🎼' : '🎵'} ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : isMap(s) ? `🗺️ ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : isPictures(s) ? `${PICTURE_ICONS[s.type]} ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : s.q ? `${esc(s.q)} <span class="gv-a">${esc(s.a)}</span>` : '';
     return `<tr${foundOf(s) ? ` class="gv-found-row pu-${foundOf(s)}"` : ''}>
       <td class="muted">${k + 1}</td>
       <td class="gv-q"><b>${esc(s.catName || `Category ${s.cat + 1}`)} · ${s.value}</b>${foundOf(s) ? ` <span class="gv-found pu-${foundOf(s)}">${powerLabel(foundOf(s))}</span>` : ''}${what ? `<small>${what}</small>` : ''}</td>
@@ -8131,6 +8719,8 @@ async function boot() {
   useGameCats(); save();
   render();
   if (S.current && S.current.step === 'question') timerDraw();
+  if (location.hash === '#point') padOpen();
+  window.addEventListener('hashchange', () => { if (location.hash === '#point' && !PAD) padOpen(); });
   // The helper's Jeopardy names load after the first screen
   const jeoNames = HELPER && JEO_OK ? api('POST', 'jeopardy/categories', { all: true }).catch(() => null) : null;
   moveOldDraft();

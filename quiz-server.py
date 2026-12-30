@@ -43,16 +43,18 @@ PORT = 8765
 CLIP_TYPES = ("music", "theme")
 # Category types whose questions show a picture
 PICTURE_TYPES = ("logo", "zoom", "still", "figure")
+# Category types whose questions are only the answer, with no question text
+ANSWER_TYPES = (*CLIP_TYPES, *PICTURE_TYPES, "map")
 # Picture types saved as PNG
 PNG_TYPES = ("logo", "figure")
-TYPES = (None, "music", "theme", "ballpark", "choice", *PICTURE_TYPES)
+TYPES = (None, "music", "theme", "ballpark", "choice", *PICTURE_TYPES, "map")
 # Category types the AI helper may suggest, the ones the page offers
-IDEA_TYPES = ("music", "ballpark", "choice", "still", "logo", "zoom", "figure")
+IDEA_TYPES = ("music", "ballpark", "choice", "still", "logo", "zoom", "figure", "map")
 # How likely Surprise me makes each category type
-SURPRISE_WEIGHTS = {None: 40, "music": 15, "ballpark": 10, "still": 10, "logo": 10, "zoom": 10, "figure": 10}
+SURPRISE_WEIGHTS = {None: 40, "music": 15, "ballpark": 10, "still": 10, "logo": 10, "zoom": 10, "figure": 10, "map": 10}
 # How Surprise me names each type to the AI helper
 SURPRISE_LABELS = {None: "normal questions", "music": "song clips", "ballpark": "closest wins", "choice": "multiple choice",
-                   "still": "movie frames", "logo": "logos", "zoom": "zoomed photos", "figure": "silhouettes"}
+                   "still": "movie frames", "logo": "logos", "zoom": "zoomed photos", "figure": "silhouettes", "map": "find on map"}
 # Category types whose answers are titles that keep their brackets and dashes
 TITLE_TYPES = (*CLIP_TYPES, "still")
 # Category types whose questions have no extra details: the answer says it all
@@ -121,7 +123,9 @@ def validate_set(data):
         for i, q in enumerate(qs, 1):
             if not isinstance(q, dict) or not _text(q.get("a")):
                 errors.append(f"{cat['name']} question {i}: needs an answer")
-            elif cat.get("type") not in CLIP_TYPES + PICTURE_TYPES and not _text(q.get("q")):
+            elif cat.get("type") == "map" and not clean_pin(q.get("pin")):
+                errors.append(f"{cat['name']} question {i}: needs a pin on the map")
+            elif cat.get("type") not in ANSWER_TYPES and not _text(q.get("q")):
                 errors.append(f"{cat['name']} question {i}: needs a question")
     return errors
 
@@ -129,7 +133,7 @@ def validate_set(data):
 def set_types(cats):
     """Each kind of category a set has, once, in the page's order; normal questions are ""."""
     kinds = {"music" if c.get("type") == "theme" else c.get("type") or "" for c in cats if isinstance(c, dict)}
-    return [t for t in ("", "choice", "music", "ballpark", "still", "logo", "zoom", "figure") if t in kinds]
+    return [t for t in ("", "choice", "music", "ballpark", "still", "logo", "zoom", "figure", "map") if t in kinds]
 
 
 def song_category(cat):
@@ -408,11 +412,42 @@ def answer_only(q, kind=None):
 
 
 def pure_answers(data):
-    """answer_only for every question of a set the AI helper wrote."""
+    """answer_only for every question of a set the AI helper wrote; a map question naming a country without a pin gets its centre."""
     for cat in (data.get("categories") or []) if isinstance(data, dict) else []:
         if isinstance(cat, dict) and isinstance(cat.get("qs"), list):
             cat["qs"] = [answer_only(q, cat.get("type")) if isinstance(q, dict) else q for q in cat["qs"]]
+            if cat.get("type") == "map":
+                for q in cat["qs"]:
+                    if isinstance(q, dict) and not clean_pin(q.get("pin")) and country_pin(q.get("a")):
+                        q["pin"] = country_pin(q.get("a"))
     return data
+
+
+def place_name(s):
+    """A place name compared loosely, like the page's normName: no case, accents, punctuation or leading "the"."""
+    s = "".join(ch for ch in unicodedata.normalize("NFD", str(s or "")) if unicodedata.category(ch) != "Mn").lower()
+    s = re.sub(r"[\W_]+", " ", s).strip()
+    return s[4:] if s.startswith("the ") else s
+
+
+_COUNTRIES = None
+
+
+def country_pin(name):
+    """The centre of the country a name means, from map/world.js, or None."""
+    global _COUNTRIES
+    if _COUNTRIES is None:
+        _COUNTRIES = {}
+        try:
+            text = (ROOT / "map" / "world.js").read_text(encoding="utf-8")
+            world = json.loads(text[text.index("{"):text.rindex("}") + 1])
+            for c in world["countries"]:
+                for n in [c["n"], *c["al"]]:
+                    _COUNTRIES.setdefault(place_name(n), {"lat": c["lat"], "lon": c["lon"]})
+        except (OSError, ValueError, KeyError):
+            pass
+    pin = _COUNTRIES.get(place_name(name))
+    return dict(pin) if pin else None
 
 
 def film_answer(a, h=None):
@@ -430,18 +465,33 @@ def film_title(a):
     return (m.group(1).strip(), m.group(2)) if m else (str(a or "").strip(), "")
 
 
+def clean_pin(p):
+    """A map question's answer pin rounded to 2 decimals, or None when it isn't a place on Earth."""
+    if not isinstance(p, dict):
+        return None
+    lat, lon = p.get("lat"), p.get("lon")
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in (lat, lon)) or abs(lat) > 90 or abs(lon) > 180:
+        return None
+    return {"lat": round(lat, 2), "lon": round(lon, 2)}
+
+
+def pin_shape(kind):
+    """The pin field of a question's JSON shape, for map questions only."""
+    return '"pin": {"lat": number, "lon": number}, ' if kind == "map" else ""
+
+
 def clean_question(q, kind=None):
     if kind == "still" and _text(q.get("a")):
         a, h = film_answer(q["a"], q.get("h"))
         q = {**q, "a": a, "h": h or ""}
-    if kind in CLIP_TYPES or (kind in PICTURE_TYPES and not _text(q.get("q"))):
+    if kind in CLIP_TYPES or (kind in (*PICTURE_TYPES, "map") and not _text(q.get("q"))):
         out = {}
     else:
         out = {"q": str(q.get("q", "")).strip()}
     out["a"] = str(q["a"]).strip()
     if _text(q.get("h")) and kind not in NO_DETAILS_TYPES:
         out["h"] = q["h"].strip()
-    if q.get("closest") is True and kind != "ballpark":
+    if q.get("closest") is True and kind not in ("ballpark", "map"):
         out["closest"] = True
     clip = clean_clip(q.get("clip"), kind) if kind in CLIP_TYPES else None
     if clip:
@@ -451,6 +501,8 @@ def clean_question(q, kind=None):
         out["img"] = img
     if kind in PICTURE_TYPES:
         out.update(clean_found(q))
+    if kind == "map" and clean_pin(q.get("pin")):
+        out["pin"] = clean_pin(q["pin"])
     return out
 
 
@@ -1982,6 +2034,11 @@ TYPE_NOTES = {
         "Never give things whose outline is a plain blob or looks like many others (a person in ordinary clothes, a round fruit, a generic "
         "car). Easy at 200 and harder at 1000. Give the name only as the answer and the franchise or kind as the extra details "
         "(for example \"Pokémon\"), with no question text."),
+    "map": (" It is a find on map category: teams get the name of a place or an event and point to where it is on a world map with no "
+        "borders, so the closest pin wins. Give countries everyone has heard of, or famous historic events that happened in one clear place "
+        "(a battle, a disaster, a discovery, a first). Easy and large at 200, harder to place at 1000, never a place that can't be pinned. "
+        "Give the country or the event as the answer, a short where-and-when as the extra details (for example \"Berlin, Germany, 1989\"), "
+        "\"pin\" as the latitude and longitude of the country's centre or of the event's place, and no question text."),
 }
 # Surprise me has no host to cover the brand's name, so its logos must not show it
 SURPRISE_NOTES = {
@@ -1993,7 +2050,8 @@ SURPRISE_NOTES = {
 }
 # What quiz fans look for in each special type, for a web search before choosing
 INSPIRE_WORDS = {"music": "music rounds", "still": "movie stills rounds", "logo": "logo rounds",
-                 "zoom": "zoomed-in close-up picture rounds", "figure": "silhouette rounds"}
+                 "zoom": "zoomed-in close-up picture rounds", "figure": "silhouette rounds",
+                 "map": "geography map rounds"}
 
 
 def type_note(kind, surprise=False):
@@ -2028,16 +2086,18 @@ TYPE_IDEA_TEXT = {
     "logo": "logos, where teams see a brand's logo with its name covered and name the brand",
     "zoom": "zoomed photos, where teams see a close-up of a photo and name what it shows",
     "figure": "silhouettes, where teams see a character or object as a black outline and name it",
+    "map": "find on map, where teams get a country or a historic event and pin where it is on a world map",
 }
 
 # Category types the AI helper may suggest a few of without a wish
-SPECIAL_TYPES = ("still", "logo", "zoom", "figure")
+SPECIAL_TYPES = ("still", "logo", "zoom", "figure", "map")
 
 
 def question_shape(n, name_last=False):
     return (
-        ('{"categories": [' if name_last else '{"name": "<set name>", "categories": [') + str(n) + ' x {"name": "...", "type": "music" | "still" | "logo" | "zoom" | "figure" | "ballpark" | "choice" (omit for normal), '
-        '"qs": [5 x {"q": "question (omit for music, still, logo, zoom and figure)", "a": "short answer, nothing else", "h": "optional extra details (an explanation, never alternatives; omit for still and logo)", '
+        ('{"categories": [' if name_last else '{"name": "<set name>", "categories": [') + str(n) + ' x {"name": "...", "type": "music" | "still" | "logo" | "zoom" | "figure" | "map" | "ballpark" | "choice" (omit for normal), '
+        '"qs": [5 x {"q": "question (omit for music, still, logo, zoom, figure and map)", "a": "short answer, nothing else", "h": "optional extra details (an explanation, never alternatives; omit for still and logo)", '
+        '"pin": {"lat": number, "lon": number} (only for map), '
         '"closest": true (only for year or big-number answers outside the ballpark category)}]}]'
         + (', "name": "<set name, chosen last>"}' if name_last else '}')
     )
@@ -2064,7 +2124,7 @@ def surprise_types(count, rng=random):
 
 def question_key(q, kind=None):
     """Text that identifies a question: the answer for songs and pictures, else the question, ignoring case, accents and punctuation."""
-    text = str((q or {}).get("a" if kind in CLIP_TYPES + PICTURE_TYPES else "q") or "")
+    text = str((q or {}).get("a" if kind in ANSWER_TYPES else "q") or "")
     text = unicodedata.normalize("NFKD", text.lower())
     return "".join(ch for ch in text if ch.isalnum())
 
@@ -2099,7 +2159,7 @@ TMDB_KEY_FILE = ROOT / "tmdb-key.txt"
 PRIVATE_FILES = ("tmdb-key.txt",)
 # Files and folders the page loads, the only ones served
 SERVED_FILES = ("index.html", "save_file.js", "jeopardy_real_questions.json")
-SERVED_FOLDERS = ("themes", "question-sets", "sounds")
+SERVED_FOLDERS = ("themes", "question-sets", "sounds", "map")
 # Host names the page reaches the helper by
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]")
 # The real Jeopardy categories and questions
@@ -2586,7 +2646,7 @@ class App:
         used = []
         for data in self.finished_sets():
             for cat in data["categories"]:
-                used += [q["a"] if cat.get("type") in CLIP_TYPES + PICTURE_TYPES else q["q"] for q in cat["qs"]]
+                used += [q["a"] if cat.get("type") in ANSWER_TYPES else q["q"] for q in cat["qs"]]
         if not used:
             return ""
         return ("\nThese questions (and songs) are already in the saved question sets. Don't use any of them, "
@@ -2638,6 +2698,7 @@ class App:
                 "one where teams see a brand's logo with its name covered and name the brand gets \"type\": \"logo\"; "
                 "one where teams see a close-up of a photo and name what it shows gets \"type\": \"zoom\"; "
                 "one where teams see a black outline of a character or object and name it gets \"type\": \"figure\"; "
+                "one where teams get a country or a historic event and pin it on a world map gets \"type\": \"map\"; "
                 "one where teams guess a number and the closest team wins gets \"type\": \"ballpark\"; "
                 "one where every question lists 3 or 4 options to choose from gets \"type\": \"choice\"; leave out type "
                 "for any other category. " + FIFTY_FIFTY
@@ -2652,12 +2713,13 @@ class App:
                 "and up to 2 of brand logos (teams see a logo with its name covered), each with \"type\": \"logo\", "
                 "and up to 2 of zoomed photos (teams see a close-up of a photo and name what it shows), each with \"type\": \"zoom\", "
                 "and up to 2 of silhouettes (teams see a character or object as a black outline and name it), each with \"type\": \"figure\", "
-                "but no more than 3 of these five kinds together. You may also suggest up to 2 multiple choice categories "
+                "and up to 2 of find on map (teams get a country or a historic event and pin it on a world map), each with \"type\": \"map\", "
+                "but no more than 3 of these six kinds together. You may also suggest up to 2 multiple choice categories "
                 "(every question lists 3 or 4 options to choose from), each with \"type\": \"choice\". " + FIFTY_FIFTY
             )
         if exclude:
             body += f"\nDo not repeat these: {', '.join(exclude)}."
-        out = self._ask("categories", body, '{"categories": [20+ x {"name": "...", "type?": "music|theme|still|logo|zoom|figure|ballpark|choice", "example": {"q": "...", "a": "..."}}]}')
+        out = self._ask("categories", body, '{"categories": [20+ x {"name": "...", "type?": "music|theme|still|logo|zoom|figure|map|ballpark|choice", "example": {"q": "...", "a": "..."}}]}')
         ideas, taken = [], {x.lower() for x in exclude}
         for c in out.get("categories") or []:
             if not isinstance(c, dict) or not _text(c.get("name")) or c["name"].strip().lower() in taken:
@@ -2719,10 +2781,10 @@ class App:
             + type_note(kind) + inspire
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
         )
-        out = self._ask("alternatives", body, '{"options": [10 x {"q": "...", "a": "...", "h": "optional", "closest": true (optional)}]}',
+        out = self._ask("alternatives", body, '{"options": [10 x {"q": "...", "a": "...", "h": "optional", ' + pin_shape(kind) + '"closest": true (optional)}]}',
                         quality=ALT_QUALITY, web=bool(inspire))
         options = [clean_question(answer_only(o, kind), kind) for o in out.get("options") or []
-                   if isinstance(o, dict) and _text(o.get("a")) and (kind in CLIP_TYPES + PICTURE_TYPES or _text(o.get("q")))]
+                   if isinstance(o, dict) and _text(o.get("a")) and (kind in ANSWER_TYPES or _text(o.get("q")))]
         if not options:
             raise ApiError(502, "The AI helper gave too few options. Please try again.")
         # Leave out anything in the avoid list, and when replacing a repeat, anything in skip
@@ -2755,11 +2817,11 @@ class App:
             + (f"\nDo not reuse any of these: {'; '.join(avoid)}" if avoid else "")
             + (f"\nThe host wants the questions to go in this direction, so follow it for every one: {steer}" if steer else "")
         )
-        shape = '{"options": [' + str(count) + ' x {"points": 200 | 400 | 600 | 800 | 1000, "q": "...", "a": "...", "h": "optional", "closest": true (optional)}]}'
+        shape = '{"options": [' + str(count) + ' x {"points": 200 | 400 | 600 | 800 | 1000, "q": "...", "a": "...", "h": "optional", ' + pin_shape(kind) + '"closest": true (optional)}]}'
         out = self._ask("suggestions", body, shape, quality=ALT_QUALITY, web=bool(inspire))
         options = []
         for o in out.get("options") or []:
-            if isinstance(o, dict) and _text(o.get("a")) and (kind in CLIP_TYPES + PICTURE_TYPES or _text(o.get("q"))):
+            if isinstance(o, dict) and _text(o.get("a")) and (kind in ANSWER_TYPES or _text(o.get("q"))):
                 q = clean_question(answer_only(o, kind), kind)
                 q["points"] = points or (o.get("points") if o.get("points") in VALUES else VALUES[len(options) % len(VALUES)])
                 options.append(q)
