@@ -5,7 +5,7 @@ description: Replace the quiz categories and questions. Either run a sparring se
 
 # Change the quiz questions
 
-The game is a Jeopardy-style quiz in `index.html`: categories of 5 questions worth 200, 400, 600, 800 and 1000 points. A set has 3 to 12 categories (6 unless the user asks for another number). The host picks how many to play, 3 to 8, and which ones, on the setup screen. Teams write answers on paper, so every answer must be short.
+The game is a Jeopardy-style quiz in `index.html`: categories of 5 questions worth 200, 400, 600, 800 and 1000 points. A set has 3 to 12 categories (6 unless the user asks for another number). The host picks how many to play, 3 to 9, and which ones, on the setup screen. Teams write answers on paper, so every answer must be short.
 
 Work through the steps below as a conversation. Ask one thing at a time, keep messages scannable, and never move to the next step until the user has chosen.
 

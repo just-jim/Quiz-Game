@@ -46,6 +46,8 @@
   /* Two more strings hanging down the sides, on the main menu only */
   .lights-side { display: none; position: absolute; width: 40px; pointer-events: none; }
   html[data-phase="setup"] .lights-side { display: block; }
+  /* Phones keep their sides free for the menu */
+  html.phone[data-phase="setup"] .lights-side { display: none; }
   .lights-side.left { left: 40px; --turn: -90deg; }
   .lights-side.right { right: 40px; --turn: 90deg; }
   .lights-side svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -58,8 +60,26 @@
     content: ''; position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
     width: 55%; height: 7px; border-radius: 2px; background: #1c221e;
   }
+  /* The easter egg page: bulbs on dark cables around the tree */
+  #egg { --egg-cord: #1c221e; }
+  .egg-art { filter: drop-shadow(0 0 50px rgba(255,209,102,0.55)); }
+  #egg .egg-side i {
+    width: 20px; height: 20px; border-radius: 50%; transform: translate(-50%, -50%) rotate(calc(var(--a, 0deg) + var(--turn, -90deg))) translateY(13px);
+    background: var(--c); box-shadow: 0 0 16px 4px var(--c); animation: twinkle 1.4s ease-in-out infinite alternate; animation-delay: var(--d);
+  }
+  #egg .egg-side i.odd { --turn: 90deg; }
+  #egg .egg-side i::before {
+    content: ''; position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
+    width: 55%; height: 7px; border-radius: 2px; background: #1c221e;
+  }
 `,
   icons: { title: "🎄", winner: "🎅", tie: "🎄" },
+  // Pulling the string of lights down to the bottom of the screen opens a page with a big tree
+  egg: {
+    hint: "Grab the string of lights at the top of the screen and pull it all the way down to the bottom.",
+    art: "🎄",
+    colors: ["#ff4d4d", "#ffd166", "#4cd98a", "#7fdcff", "#ff8fd8"],
+  },
   confetti: ["#c8323a", "#1f7a4d", "#ffd166", "#ffffff", "#7fdcff"],
   sounds: {
     powerup({ tone, bell }) {
@@ -77,7 +97,7 @@
       notes.forEach(([f, len]) => { bell(f, t, Math.max(0.5, len * beat * 2)); t += len * beat; });
     },
   },
-  decorate({ back, top }) {
+  decorate({ back, top, egg }) {
     // Gentle snowfall behind the board
     const flakes = ['❄', '❅', '❆', '•'];
     back.innerHTML = Array.from({ length: 45 }, () => {
@@ -91,7 +111,7 @@
     const rope = () => {
       const strip = top.querySelector('.lights');
       if (strip && window.QUIZ_ROPE) {
-        window.QUIZ_ROPE(strip, { hook, ctrl, W, H });
+        window.QUIZ_ROPE(strip, { hook, ctrl, W, H, onPull: egg && egg.open });
         if (window.QUIZ_ROPE_HANG) top.querySelectorAll('.lights-side').forEach((side) => window.QUIZ_ROPE_HANG(side, { W: 20, H: 1000 }));
       }
       else if (strip && !document.querySelector('script[data-rope]')) {

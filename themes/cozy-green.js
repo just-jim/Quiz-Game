@@ -42,6 +42,8 @@
   /* Two more strings of flags hanging down the sides, on the main menu only */
   .bunting-side { display: none; position: absolute; width: 40px; pointer-events: none; }
   html[data-phase="setup"] .bunting-side { display: block; }
+  /* Phones keep their sides free for the menu */
+  html.phone[data-phase="setup"] .bunting-side { display: none; }
   .bunting-side.left { left: 20px; --turn: -90deg; }
   .bunting-side.right { right: 20px; --turn: 90deg; }
   .bunting-side svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -53,8 +55,25 @@
     clip-path: polygon(0 0, 100% 0, 50% 100%);
     filter: drop-shadow(0 3px 3px rgba(0,0,0,0.35));
   }
+  /* The easter egg page: strings of flags around a big die */
+  #egg { --egg-cord: rgba(233,220,192,0.55); }
+  .egg-art { filter: drop-shadow(0 0 50px rgba(255,209,102,0.4)); }
+  #egg .egg-side i {
+    width: 30px; height: 34px; margin-left: -15px;
+    transform-origin: 50% 0; transform: rotate(calc(var(--a, 0deg) + var(--turn, -90deg)));
+    background: linear-gradient(180deg, rgba(255,255,255,0.18), transparent 60%), var(--c);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,0.35));
+  }
+  #egg .egg-side i.odd { --turn: 90deg; }
 `,
   icons: { title: "🎲", winner: "🏆", tie: "🤝" },
+  // Pulling the flags down to the bottom of the screen opens a page with a big die
+  egg: {
+    hint: "Grab the string of flags at the top of the screen and pull it all the way down to the bottom.",
+    art: "🎲",
+    colors: ["#c8323a", "#ffd166", "#1f7a4d", "#fffaf2", "#7fdcff", "#e8833a"],
+  },
   confetti: ["#c8323a", "#1f7a4d", "#ffd166", "#fffaf2", "#7fdcff"],
   sounds: {
     powerup({ tone, bell }) {
@@ -68,7 +87,7 @@
        [1175, 1.05, 1.8], [880, 1.05, 1.8], [587, 1.05, 1.8]].forEach(([f, t, d]) => bell(f, t, d));
     },
   },
-  decorate({ back, top }) {
+  decorate({ back, top, egg }) {
     // One soft warm glow and one green glow, still
     back.innerHTML = '<i class="glow" style="left:-10vw;top:-20vh;width:50vw;height:50vw;background:#ffd166"></i>'
       + '<i class="glow" style="right:-12vw;bottom:-25vh;width:55vw;height:55vw;background:#1f7a4d"></i>';
@@ -79,7 +98,7 @@
     const rope = () => {
       const strip = top.querySelector('.bunting');
       if (strip && window.QUIZ_ROPE) {
-        window.QUIZ_ROPE(strip, { hook, ctrl, W, H, turn: true });
+        window.QUIZ_ROPE(strip, { hook, ctrl, W, H, turn: true, onPull: egg && egg.open });
         if (window.QUIZ_ROPE_HANG) top.querySelectorAll('.bunting-side').forEach((side) => window.QUIZ_ROPE_HANG(side, { W: 20, H: 1000 }));
       }
       else if (strip && !document.querySelector('script[data-rope]')) {

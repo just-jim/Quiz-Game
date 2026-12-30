@@ -1,0 +1,146 @@
+(window.QUIZ_THEMES = window.QUIZ_THEMES || {})["pokemon"] = {
+  name: "Pokémon",
+  css: `
+  /* Palette: twilight blue sky, capture-ball red and electric yellow */
+  :root {
+    --bg1: #0b1640; --bg2: #2a5bb8;
+    --cell1: #d8261c; --cell2: #7a0f0a;
+    --pine1: #2a5bb8; --pine2: #13306e;
+    --gold: #ffd21f; --gold-deep: #c99a00;
+    --ink: #fffdf5; --muted: #b8c6ec;
+    --ok: #5fe08a; --bad: #ff6b5e; --pu: #7fe3ff;
+    --panel: #12245a; --panel-2: #0f1e4c; --veil: rgba(11,22,64,0.88); --veil-strong: rgba(11,22,64,0.95);
+  }
+  body { background: linear-gradient(160deg, #2f66c4 0%, #1a3a8a 45%, #0b1640 100%) fixed; }
+  /* One energy-type colour per column */
+  .board > [data-col="0"] { --accent: #ff5a3c; }
+  .board > [data-col="1"] { --accent: #3f9bff; }
+  .board > [data-col="2"] { --accent: #4fd26a; }
+  .board > [data-col="3"] { --accent: #ffd21f; }
+  .board > [data-col="4"] { --accent: #ff6fc0; }
+  .board > [data-col="5"] { --accent: #6fe6e0; }
+  /* Category headers: dark glass with the type colour on top */
+  .cat {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent, #ff5a3c) 28%, #13306e), #0f1e4c);
+    border-top-color: var(--accent, #ff5a3c); color: #fffdf5;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), 0 8px 20px rgba(0,0,0,0.35);
+  }
+  /* Glossy type-coloured squares with yellow values */
+  .cell {
+    background:
+      radial-gradient(ellipse at 50% 18%, rgba(255,255,255,0.22) 0%, transparent 45%),
+      linear-gradient(180deg, color-mix(in srgb, var(--accent, #ff5a3c) 70%, #1a1a2e) 0%, color-mix(in srgb, var(--accent, #ff5a3c) 35%, #0b1030) 100%);
+    color: #ffd21f;
+    text-shadow: 0 3px 0 #1d2a6b, 0 0 18px rgba(0,0,0,0.55);
+    box-shadow: inset 0 0 0 3px rgba(20,24,60,0.55), inset 0 2px 0 rgba(255,255,255,0.25), 0 8px 20px rgba(0,0,0,0.4);
+  }
+  .cell:hover:not(:disabled) { box-shadow: inset 0 0 0 3px #ffd21f, 0 10px 26px rgba(0,0,0,0.5); }
+  .cell.done { background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); }
+  .btn.primary { background: linear-gradient(180deg, #ff4a3a, #c81e14); border-color: #ff6b5e; color: #fffdf5; box-shadow: 0 6px 18px rgba(216,38,28,0.35); }
+  .btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ff6050, #d8261c); }
+  .team.picking { border-color: var(--gold); background: rgba(255,210,31,0.12); }
+  #overlay { background: radial-gradient(ellipse at 50% 30%, #2f66c4, #13306e 50%, #0b1640 85%); }
+  @keyframes flash { from { background: #8a1410; } to { background: #0b1640; } }
+  /* Capture balls drifting up behind the board */
+  #decor-back .ball {
+    position: absolute; bottom: -90px; border-radius: 50%;
+    width: var(--s); height: var(--s);
+    background: linear-gradient(180deg, #e3350d 0 45%, #1a1a1a 45% 55%, #f4f4f4 55% 100%);
+    box-shadow: inset 0 0 0 3px #1a1a1a, inset -6px -8px 0 rgba(0,0,0,0.12);
+    animation: drift linear infinite;
+  }
+  #decor-back .ball::after {
+    content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 30%; height: 30%; border-radius: 50%; background: #f4f4f4; box-shadow: 0 0 0 3px #1a1a1a;
+  }
+  @keyframes drift { to { transform: translate(var(--drift), -120vh) rotate(var(--spin)); } }
+  /* A ball being swirled stops drifting and lights up; let go, it floats back */
+  #decor-back .ball { transition: translate 0.5s cubic-bezier(.3,1.4,.5,1), opacity 0.3s; }
+  #decor-back .ball.held { animation-play-state: paused; opacity: 0.95 !important; transition: opacity 0.2s; }
+  /* The easter egg page: a giant capture ball, with small ones on the strings */
+  #egg { --egg-cord: rgba(255,255,255,0.35); }
+  .egg-ball, #egg .egg-side i {
+    border-radius: 50%;
+    background: linear-gradient(180deg, #e3350d 0 45%, #1a1a1a 45% 55%, #f4f4f4 55% 100%);
+    box-shadow: inset 0 0 0 3px #1a1a1a, inset -6px -8px 0 rgba(0,0,0,0.12);
+  }
+  .egg-ball { position: relative; display: block; width: min(44vh, 58vw); height: min(44vh, 58vw); box-shadow: inset 0 0 0 calc(min(44vh, 58vw) * 0.04) #1a1a1a, inset -24px -30px 0 rgba(0,0,0,0.14), 0 0 60px rgba(255,210,31,0.35); animation: eggWobble 3.2s ease-in-out infinite; }
+  .egg-ball::after, #egg .egg-side i::after {
+    content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 30%; height: 30%; border-radius: 50%; background: #f4f4f4; box-shadow: 0 0 0 3px #1a1a1a;
+  }
+  .egg-ball::after { box-shadow: 0 0 0 calc(min(44vh, 58vw) * 0.035) #1a1a1a, 0 0 24px #fff8; }
+  @keyframes eggWobble { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-12deg); } 80% { transform: rotate(10deg); } 90% { transform: rotate(-5deg); } }
+  #egg .egg-side i { width: 26px; height: 26px; }
+  /* Electric sparks twinkling here and there */
+  #decor-back .spark { position: absolute; font-style: normal; animation: zap 2.6s ease-in-out infinite; }
+  @keyframes zap { 0%, 70%, 100% { opacity: 0; transform: scale(0.6); } 80% { opacity: 0.35; transform: scale(1.1); } 90% { opacity: 0.15; transform: scale(0.9); } }
+`,
+  icons: { title: "⚡", winner: "🏆", tie: "⚡" },
+  // Swirling one of the floating capture balls round and round opens a page with a giant one
+  egg: {
+    hint: "Grab one of the faint capture balls floating up in the background and swirl it round in circles, twice.",
+    art: '<span class="egg-ball" aria-label="Capture ball"></span>',
+  },
+  confetti: ["#e3350d", "#ffffff", "#ffd21f", "#3f9bff", "#4fd26a", "#ff6fc0"],
+  sounds: {
+    powerup({ tone }) {
+      // Original chiptune item jingle: a fast rising run and a held high note
+      [988, 1175, 1319, 1568, 1976].forEach((f, i) => tone(f, i * 0.07, 0.09, 'square', 0.06));
+      tone(2349, 0.38, 0.45, 'square', 0.05);
+      tone(1175, 0.38, 0.45, 'triangle', 0.08);
+    },
+    fanfare({ tone }) {
+      // Original 8-bit victory motif with a bass line
+      const melody = [[784, 1], [784, 0.5], [784, 0.5], [988, 1], [880, 0.5], [784, 0.5],
+                      [880, 1], [1047, 1], [988, 0.5], [880, 0.5], [784, 0.5], [880, 0.5], [1175, 2.5]];
+      const bass = [[196, 2], [247, 2], [220, 2], [262, 1], [294, 3]];
+      const beat = 0.2;
+      let t = 0;
+      melody.forEach(([f, len]) => { tone(f, t, len * beat * 0.9, 'square', 0.06); t += len * beat; });
+      t = 0;
+      bass.forEach(([f, len]) => { tone(f, t, len * beat * 0.95, 'triangle', 0.1); t += len * beat; });
+    },
+  },
+  decorate({ back, egg }) {
+    // Capture balls floating upward
+    const balls = Array.from({ length: 14 }, () => {
+      const size = 26 + Math.random() * 40;
+      const dur = 22 + Math.random() * 20;
+      return `<i class="ball" style="left:${Math.random() * 96}%;--s:calc(${size.toFixed(0)}px * var(--k));opacity:${(0.1 + Math.random() * 0.12).toFixed(2)};--drift:calc(${((Math.random() - 0.5) * 160).toFixed(0)}px * var(--k));--spin:${Math.random() < 0.5 ? '-' : ''}${(180 + Math.random() * 360).toFixed(0)}deg;animation-duration:${dur.toFixed(1)}s;animation-delay:${(-Math.random() * dur).toFixed(1)}s"></i>`;
+    }).join('');
+    // Scattered electric sparks
+    const sparks = Array.from({ length: 12 }, () => `<i class="spark" style="left:${(Math.random() * 96).toFixed(1)}%;top:${(Math.random() * 92).toFixed(1)}%;font-size:calc(${(18 + Math.random() * 22).toFixed(0)}px * var(--k));animation-delay:${(-Math.random() * 2.6).toFixed(2)}s;animation-duration:${(2.2 + Math.random() * 2).toFixed(1)}s">⚡</i>`).join('');
+    back.innerHTML = balls + sparks;
+
+    // A ball under the pointer can be held and swirled; two full turns open the easter egg
+    if (!egg) return;
+    let held = null;
+    const ballAt = (x, y) => [...back.querySelectorAll('.ball')].find((b) => {
+      const r = b.getBoundingClientRect();
+      return Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) <= r.width / 2 + 6;
+    });
+    const drop = () => { if (!held) return; held.ball.classList.remove('held'); held.ball.style.translate = ''; held = null; };
+    egg.on('touchstart', (e) => { const t = e.touches[0]; if (t && egg.free(e) && ballAt(t.clientX, t.clientY)) e.preventDefault(); }, { passive: false });
+    egg.on('pointerdown', (e) => {
+      if (e.button > 0 || !egg.free(e)) return;
+      const ball = ballAt(e.clientX, e.clientY); if (!ball) return;
+      e.preventDefault();
+      held = { ball, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, dir: null, turn: 0 };
+      ball.classList.add('held');
+    });
+    egg.on('pointermove', (e) => {
+      if (!held) return;
+      const dx = e.clientX - held.x, dy = e.clientY - held.y;
+      held.ball.style.translate = `${e.clientX - held.x0}px ${e.clientY - held.y0}px`;
+      if (Math.hypot(dx, dy) < 6) return;
+      // How far the pointer's direction turned, summed: one circle is a full turn
+      const dir = Math.atan2(dy, dx);
+      if (held.dir !== null) { let d = dir - held.dir; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; held.turn += d; }
+      held.dir = dir; held.x = e.clientX; held.y = e.clientY;
+      if (Math.abs(held.turn) >= Math.PI * 4) { drop(); egg.open(); }
+    });
+    egg.on('pointerup', drop);
+    egg.on('pointercancel', drop);
+  },
+};

@@ -42,8 +42,23 @@
   /* Drifting pixel sprites */
   #decor-back .px { position: absolute; color: var(--c); font-style: normal; opacity: 0.16; animation: arcadeBob ease-in-out infinite alternate; }
   @keyframes arcadeBob { to { transform: translateY(-26px); } }
+  /* A zapped invader flashes and vanishes for a while */
+  #decor-back .px.zapped { animation: arcadeZap 0.5s ease-out forwards; }
+  @keyframes arcadeZap { 0% { opacity: 1; transform: scale(1.6); filter: drop-shadow(0 0 14px #fff); } 100% { opacity: 0; transform: scale(0.2); } }
+  /* The easter egg page: a giant invader with neon sprites on the strings */
+  #egg { --egg-cord: rgba(61,242,255,0.45); background: radial-gradient(ellipse at 50% 55%, #2b0d63, #07031a 75%); }
+  .egg-art { filter: drop-shadow(0 0 30px #ff3cc8) drop-shadow(0 0 70px rgba(61,242,255,0.6)); }
+  #egg .egg-side i { color: var(--c); font-size: 26px; text-shadow: 0 0 12px var(--c); animation: arcadeBlink 1.1s steps(2) infinite; animation-delay: var(--d); }
+  @keyframes arcadeBlink { 50% { opacity: 0.45; } }
 `,
   icons: { title: "🕹️", winner: "🏆", tie: "🎮" },
+  // Zapping the three space invaders in the background, quickly, opens a page with a giant one
+  egg: {
+    hint: "Three faint space invaders 👾 float in the background. Click all three, one after another, within ten seconds.",
+    art: "👾",
+    colors: ["#ff3cc8", "#3df2ff", "#ffe94d", "#4dffa6", "#9b6bff"],
+    item: (i) => ["◆", "▲", "●", "■"][i % 4],
+  },
   confetti: ["#ff3cc8", "#3df2ff", "#ffe94d", "#4dffa6", "#ffffff", "#9b6bff"],
   sounds: {
     powerup({ tone }) {
@@ -67,11 +82,25 @@
       tone(C, t, 0.6, 'triangle', 0.12);
     },
   },
-  decorate({ back }) {
+  decorate({ back, egg }) {
     const sprites = ['👾', '⭐', '◆', '▲', '●', '■'];
     const colors = ['#ff3cc8', '#3df2ff', '#ffe94d', '#4dffa6', '#9b6bff'];
     const px = Array.from({ length: 16 }, (_, i) =>
       `<i class="px" style="left:${3 + Math.random() * 94}%;top:${4 + Math.random() * 55}%;font-size:calc(${16 + Math.random() * 22}px * var(--k));--c:${colors[i % colors.length]};animation-duration:${3 + Math.random() * 3}s;animation-delay:${-Math.random() * 4}s">${sprites[i % sprites.length]}</i>`).join('');
     back.innerHTML = `<div class="horizon"></div><div class="floor"></div>${px}`;
+
+    // Each invader clicked is zapped; all of them within ten seconds open the easter egg
+    if (!egg) return;
+    const invaders = () => [...back.querySelectorAll('.px')].filter((el) => el.textContent === '👾');
+    let started = 0, timer = null;
+    const restore = () => { invaders().forEach((el) => el.classList.remove('zapped')); started = 0; };
+    egg.on('pointerdown', (e) => {
+      if (e.button > 0 || !egg.free(e)) return;
+      const hit = invaders().find((el) => { const r = el.getBoundingClientRect(); return !el.classList.contains('zapped') && e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8; });
+      if (!hit) return;
+      if (!started) { started = Date.now(); clearTimeout(timer); timer = setTimeout(restore, 10000); }
+      hit.classList.add('zapped');
+      if (invaders().every((el) => el.classList.contains('zapped'))) { clearTimeout(timer); setTimeout(restore, 1200); egg.open(); }
+    });
   },
 };

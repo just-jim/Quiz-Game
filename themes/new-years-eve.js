@@ -39,7 +39,22 @@
     28% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--r))) scale(1); }
     100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--r))) scale(1); }
   }
+  /* The countdown to midnight while an empty spot is held */
+  .nye-count { position: fixed; z-index: 95; transform: translate(-50%, -130%); pointer-events: none; font-size: 64px; font-weight: 900; color: #f5c451; text-shadow: 0 0 24px rgba(245,196,81,0.8), 0 4px 12px rgba(0,0,0,0.6); }
+  .nye-count b { display: inline-block; animation: nyeTick 1s ease-out; }
+  @keyframes nyeTick { from { transform: scale(1.8); opacity: 0; } }
+  /* The easter egg page: glasses raised, with golden stars on the strings */
+  #egg { --egg-cord: rgba(245,196,81,0.45); background: radial-gradient(ellipse at 50% 55%, #1b2358, #04050d 75%); }
+  .egg-art { filter: drop-shadow(0 0 50px rgba(245,196,81,0.6)); }
+  #egg .egg-side i { color: var(--c); font-size: 26px; text-shadow: 0 0 14px var(--c); animation: nyeTwinkle 1.2s ease-in-out infinite alternate; animation-delay: var(--d); }
 `,
+  // Holding an empty spot through a countdown to midnight opens a page with raised glasses
+  egg: {
+    hint: "Press and hold an empty spot of the screen, keeping still, and count down to midnight: it takes ten seconds.",
+    art: "🥂",
+    colors: ["#f5c451", "#ff9ec4", "#a8e8ff", "#fff3c4", "#b9a6ff"],
+    item: () => "✦",
+  },
   icons: { title: "🎆", winner: "🥂", tie: "🎉" },
   confetti: ["#f5c451", "#fff3c4", "#d9dde8", "#ffffff", "#a8e8ff", "#ff9ec4"],
   sounds: {
@@ -60,7 +75,7 @@
       notes.forEach(([f, len]) => { bell(f, t, Math.max(0.5, len * beat * 2)); t += len * beat; });
     },
   },
-  decorate({ back }) {
+  decorate({ back, egg }) {
     const stars = Array.from({ length: 70 }, () =>
       `<i class="star" style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-duration:${2 + Math.random() * 3}s;animation-delay:${-Math.random() * 4}s"></i>`).join('');
     // Five bursts in turn, each in its own spot and colour
@@ -71,5 +86,28 @@
       return `<div class="fw" style="left:${6 + Math.random() * 88}%;top:${8 + Math.random() * 55}%;--c:${c};--r:calc(${r.toFixed(0)}px * var(--k));--dur:${dur}s;--dl:${-(k * 1.5)}s">${sparks}</div>`;
     }).join('');
     back.innerHTML = stars + bursts;
+
+    // Holding the mouse or a finger still on an empty spot counts down from 10 to midnight and opens the easter egg
+    if (!egg) return;
+    let hold = null;
+    const stop = () => { if (!hold) return; clearInterval(hold.iv); hold.el.remove(); hold = null; };
+    egg.on('pointerdown', (e) => {
+      if (e.button > 0 || !egg.free(e) || hold) return;
+      const el = document.createElement('div');
+      el.className = 'nye-count'; el.style.left = `${e.clientX}px`; el.style.top = `${e.clientY}px`;
+      hold = { x: e.clientX, y: e.clientY, n: 10, el, iv: null };
+      // The count only shows after the first second, so a normal click shows nothing
+      hold.iv = setInterval(() => {
+        if (!hold) return;
+        hold.n -= 1;
+        if (hold.n <= 0) { stop(); egg.open(); return; }
+        if (!hold.el.isConnected) document.body.appendChild(hold.el);
+        hold.el.innerHTML = `<b>${hold.n}</b>`;
+      }, 1000);
+    });
+    egg.on('pointermove', (e) => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 16) stop(); });
+    egg.on('pointerup', stop);
+    egg.on('pointercancel', stop);
+    egg.on('contextmenu', (e) => { if (hold) e.preventDefault(); });
   },
 };

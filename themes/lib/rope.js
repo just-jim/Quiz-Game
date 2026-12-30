@@ -40,7 +40,7 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
   }
 
   // The shared part: grabbing, the simulation, drawing and settling back.
-  // way: { home(box) → [Vec2], pins, stiff, tension, friction, passes, substeps, gravity(c) (may also set the lengths), view(p, box) → [x, y], place(el, p), range(e, box) → [x, y],
+  // way: { home(box) → [Vec2], pins, onPull (called once a grab pulls the string into the bottom 5% of the screen), stiff, tension, friction, passes, substeps, gravity(c) (may also set the lengths), view(p, box) → [x, y], place(el, p), range(e, box) → [x, y],
   //   tilt (follows the phone's gravity) }
   function rope(strip, way) {
     load().catch(() => { /* Without the physics the string stays still */ });
@@ -107,6 +107,7 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
       } else {
         if (way.tilt) sim.gravity = TILT ? new Vec2(sim.g * TILT.x, sim.g * TILT.y) : new Vec2(0, sim.g);
         for (let n = 0; n < (way.substeps || 1); n++) sim.frame(way.passes || PASSES);
+        if (way.onPull && sim.draggedEntity && !sim.pulled && box.top + sim.mouse.y >= innerHeight * 0.95) { sim.pulled = true; way.onPull(); }
         const moved = Math.max(...ps.map((p) => p.pos.dist(p.lastPos)));
         still = !sim.draggedEntity && moved < REST_MOVE ? still + 1 : 0;
         sim.gliding = still > REST_FRAMES && (!way.tilt || upright());
@@ -126,7 +127,7 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
       e.preventDefault();
       const fresh = !sim;
       if (fresh) sim = build();
-      still = 0; sim.gliding = false;
+      still = 0; sim.gliding = false; sim.pulled = false;
       follow(e);
       // The nearest loose point is the one held
       const ps = sim.composites[0].particles;
@@ -156,7 +157,7 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
 
   // A string pinned at both ends across the top, sagging in the middle.
   // strip holds an svg with the string's path and the hanging <i> items, placed by left % and --y.
-  // o: { hook, ctrl, W, H } of the drawn curve in the svg's viewBox, turn: items turn along the string
+  // o: { hook, ctrl, W, H } of the drawn curve in the svg's viewBox, turn: items turn along the string, onPull: see rope()
   window.QUIZ_ROPE = (strip, o) => {
     const k = () => parseFloat(getComputedStyle(strip).getPropertyValue('--k')) || 1;
     // The drawn curve in pixels of the strip
@@ -181,7 +182,7 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
     }
     rope(strip, {
       home: (box) => Array.from({ length: POINTS + 1 }, (_, i) => new Vec2(box.width * i / POINTS, curveY(i / POINTS))),
-      pins: [0, POINTS], stiff: STIFF, tension: TENSION, gravity: balance,
+      pins: [0, POINTS], stiff: STIFF, tension: TENSION, gravity: balance, onPull: o.onPull,
       view: (p, box) => [p.x / box.width * o.W, p.y / k()],
       place: (el, p) => { el.style.left = `${p.x}px`; el.style.setProperty('--y', `${p.y}px`); if (o.turn) el.style.setProperty('--a', `${p.a.toFixed(1)}deg`); },
       // The string can be pulled down to the bottom of the screen

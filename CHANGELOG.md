@@ -22,12 +22,18 @@ The main features added between the tagged versions. Smaller fixes and visual po
   - a landscape layout for phones
 - **Song clips** can be played backwards.
 - **Up to 6 teams**, and a new −/+ control you can hold down or type into.
-- **Users:** each user has their own teams, players and game history, picked from the avatar in the top-left corner. Just_Jim comes with the quiz.
+- **Users:** each user has their own teams, players and game history, managed from ☰ in their own window. Just_Jim comes with the quiz.
 - **Pictures on text questions**, found from the answer on demand. Saved questions can also be dragged into a set, and only into categories of the right type.
 - **Point on map** has a zoom slider.
 - **The game history chart** shows the power-ups played and found.
-- **Hanging side strings** of lights or flags on the main menu, which follow the phone's tilt.
+- **Hanging side strings** of lights or flags on the main menu (not on phones).
+- **An easter egg in every theme:** a secret page with the theme's main element and strings that swing with gravity and the phone's tilt. ☰ → 🥚 Easter egg hint tells how to find it.
 - **📰 Changelog** in the menu.
+- **The board** shows every power-up still hidden, dimming each one as it is found.
+- **A new winner screen** with a podium, and a button to see all the questions.
+- **Up to 9 categories** in a game.
+- **A more detailed world map**, with borders and country names when the answer is revealed.
+- **Surprise me** sometimes includes a real Jeopardy category.
 
 ## v1.14 (2026-12-30)
 

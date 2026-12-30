@@ -1783,9 +1783,12 @@ class ClaudeTests(unittest.TestCase):
         with mock.patch.object(qs, "find_ai", return_value="copilot"):
             self.assertEqual(qs.inspire_note(["figure"]), "")
 
-    def test_the_instructions_bind_every_category_and_question(self):
+    def test_the_instructions_guide_lightly_but_their_rules_hold(self):
         text = qs.describe_group({"group": "10 friends, only 90s music", "language": "English"})
-        self.assertIn("which every category and question must follow: 10 friends, only 90s music.", text)
+        self.assertIn("10 friends, only 90s music.", text)
+        self.assertNotIn("every category and question must follow", text)
+        self.assertIn("Keep to any rule", text)
+        self.assertIn("light guide", text)
         self.assertIn("a mixed group of friends", qs.describe_group({}))
 
     def test_surprise_types_follow_the_weights_and_allow_one_closest_wins(self):
@@ -3791,6 +3794,38 @@ class PlainImageTests(unittest.TestCase):
         app = qs.App(Path(tempfile.mkdtemp()))
         with mock.patch.object(qs, "ddg_images", return_value=["https://a.example/1.jpg"]), mock.patch.object(app, "check_images", side_effect=lambda kind, c, r: (c, [])):
             self.assertEqual(app.find_images({"type": "photo", "a": "Saturn"})["images"], ["https://a.example/1.jpg"])
+
+
+class JeopardyMixTests(unittest.TestCase):
+    class Rng:
+        def __init__(self, roll):
+            self.roll = roll
+        def random(self):
+            return self.roll
+        def shuffle(self, x):
+            pass
+        def choice(self, x):
+            return x[0]
+
+    def data(self):
+        full = {str(v): [{"q": f"US {v}?", "a": "x", "us-specific": True}, {"q": f"Q {v}?", "a": f"A {v}"}] for v in qs.VALUES}
+        return {"GAPS": {"200": [{"q": "G?", "a": "g"}]}, "WORLD": full}
+
+    def cats(self):
+        return [{"name": "Music", "type": "music", "qs": []}, {"name": "Plain", "qs": []}]
+
+    def test_sometimes_swaps_a_plain_category_for_a_full_jeopardy_one(self):
+        out = qs.jeopardy_mix(self.cats(), self.data(), set(), self.Rng(0.1))
+        self.assertEqual(out[0]["name"], "Music")
+        self.assertEqual(out[1]["name"], "WORLD")
+        self.assertEqual(out[1]["jeopardy"], "WORLD")
+        self.assertEqual([q["q"] for q in out[1]["qs"]], [f"Q {v}?" for v in qs.VALUES])
+
+    def test_keeps_the_quiz_on_a_high_roll_or_without_plain_categories(self):
+        self.assertEqual(qs.jeopardy_mix(self.cats(), self.data(), set(), self.Rng(0.9)), self.cats())
+        only = [{"name": "Music", "type": "music", "qs": []}]
+        self.assertEqual(qs.jeopardy_mix(only, self.data(), set(), self.Rng(0.0)), only)
+        self.assertEqual(qs.jeopardy_mix(self.cats(), {}, set(), self.Rng(0.0)), self.cats())
 
 
 class MapTests(unittest.TestCase):

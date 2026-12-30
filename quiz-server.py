@@ -2161,7 +2161,9 @@ def describe_group(req):
     group = str(req.get("group") or "").strip()[:1000]
     language = str(req.get("language") or "English").strip()
     # The host's one instructions box says who is playing and anything else they want
-    who = (f"What the host says about the players and the quiz, which every category and question must follow: {group}."
+    who = (f"What the host says about the players and the quiz: {group}. Keep to any rule it sets, such as a topic to avoid, "
+           "an \"only\", the difficulty or the language. Its interests and topics are a light guide, not a theme for everything: "
+           "let them shape some of the categories and about a third of the questions, and keep the rest varied questions that suit the party."
            if group else "The players: a mixed group of friends.")
     text = f"{who} Write the category names, questions, answers and extra details in {language}."
     if language.lower() != "english":
@@ -2209,6 +2211,35 @@ def jeopardy_match(name, data):
     if not want:
         return None
     return next((n for n in data if n.strip().lower() == want), None)
+
+
+# How often Surprise me swaps one of its normal categories for a real Jeopardy one
+JEOPARDY_MIX_CHANCE = 0.5
+
+
+def jeopardy_mix(cats, data, taken, rng=random):
+    """Sometimes swaps one normal category for a real Jeopardy one that has a question at every points level,
+    choosing questions most people outside the US know when there are some."""
+    plain = [i for i, c in enumerate(cats) if not c.get("type")]
+    if not data or not plain or rng.random() >= JEOPARDY_MIX_CHANCE:
+        return cats
+    used = {str(c.get("name") or "").strip().lower() for c in cats}
+    names = [n for n in data if n.strip().lower() not in used]
+    rng.shuffle(names)
+    for name in names:
+        picked = []
+        for v in VALUES:
+            pool = [q for q in data[name].get(str(v)) or []
+                    if isinstance(q, dict) and _text(q.get("q")) and _text(q.get("a")) and question_key(q) not in taken]
+            pool = [q for q in pool if not q.get("us-specific")] or pool
+            if not pool:
+                break
+            q = rng.choice(pool)
+            picked.append({"q": q["q"].strip(), "a": q["a"].strip()})
+        if len(picked) == len(VALUES):
+            i = rng.choice(plain)
+            return cats[:i] + [{"name": name, "jeopardy": name, "qs": picked}] + cats[i + 1:]
+    return cats
 
 
 class App:
@@ -3202,7 +3233,7 @@ class App:
             "may have. Once the categories and questions are written, give the set a short, fun name that fits them."
             + notes + inspire
             + ("" if picked else "\nIf what the host says names category types, that wins over the types above.")
-            + (f"\nThe host's extra instructions, which every category and question must follow"
+            + (f"\nThe host's extra instructions, to keep to where they set a rule and to use lightly where they name interests"
                + ("" if picked else ", and which win over the types above if they name types") + f": {wish}" if wish else "")
             + self.existing_note()
         )
@@ -3220,6 +3251,9 @@ class App:
             raise ApiError(502, "The AI helper's quiz was incomplete. Please try again.")
         out = {**clean_set(out)}
         out["categories"] = self._no_repeats(out["categories"], req)
+        # Without the host's instructions a real Jeopardy category sometimes joins the quiz
+        if not wish:
+            out["categories"] = jeopardy_mix(out["categories"], self.jeopardy(), self.existing_keys())
         self.fill_pictures(out)
         saved = self.save_set(out)
         sid, data = saved["id"], saved["set"]

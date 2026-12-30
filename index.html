@@ -278,10 +278,14 @@
   .x2 .engrave { font-size: 1.55em; letter-spacing: 0; color: transparent; text-shadow: 0 0 0 #573400, 0 0.045em 0 rgba(255,240,185,0.8); }
   /* A picture in its own colours, sunk into the coin: a dark edge above and a light one below */
   .x2 .engrave.tinted { font-size: 0.9em; color: initial; text-shadow: 0 -0.05em 0 rgba(87,52,0,0.75), 0 0.06em 0 rgba(255,244,200,0.9), 0 0 0.12em rgba(87,52,0,0.45); }
-  .tmeta .held { white-space: nowrap; }
+  .tmeta .held { position: relative; display: inline-flex; white-space: nowrap; }
+  .held-n { position: absolute; right: -0.55em; bottom: -0.35em; padding: 0 0.25em; border-radius: 0.6em; background: var(--ink); color: #1d1600; font-style: normal; font-size: 0.55em; font-weight: 900; line-height: 1.35; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+  .trk { display: inline-flex; align-items: center; gap: 0.35em; }
+  .trk-coin { display: inline-flex; font-size: clamp(16px, 1.6vw, 36px); transition: opacity .4s, filter .4s; }
+  .trk-coin.gone { opacity: 0.25; filter: grayscale(1); }
   /* A thin line between the team's power-ups and the streak dots */
   .tmeta-sep { flex: none; width: 1px; height: 1.1em; background: currentColor; opacity: 0.35; }
-  .tmeta .x2, .team .cards .x2 { color: #573400; }
+  .tmeta .x2, .team .cards .x2, .trk .x2 { color: #573400; }
   /* Question set windows are used on the host's computer, at normal desktop sizes */
   .host-ui { --vw: 0px; }
   .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; z-index: 30; }
@@ -303,6 +307,9 @@
   .qa-cat h3 { margin: 0 0 6px; font-size: clamp(14px, 1vw, 20px); color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; }
   .qa-row .bt-thumb { display: inline-flex; vertical-align: middle; width: 3.6em; margin-right: 0.5em; }
   .qa-row .bt-preview { margin-right: 0.5em; vertical-align: middle; }
+  .qa-grid.can-save .qa-row { grid-template-columns: 3em 1.4fr 1fr 2.4em; align-items: start; }
+  .qa-save { opacity: 0; transition: opacity .15s; }
+  .qa-row:hover .qa-save, .qa-save:focus-visible { opacity: 1; }
   .qa-row { display: grid; grid-template-columns: 3em 1.4fr 1fr; gap: 8px; padding: 5px 0; border-top: 1px solid rgba(255,255,255,0.08); font-size: clamp(12px, 0.8vw, 17px); line-height: 1.25; }
   .qa-pts { color: var(--gold); font-weight: 800; }
   .qa-a { font-weight: 700; }
@@ -593,14 +600,14 @@
   .load-drawer { position: relative; z-index: 1; flex: none; box-sizing: border-box; width: calc(min(1800px, 96vw) - 48px); margin-top: -20px; padding-top: 20px; transform: translateY(calc(20px - 100%)); transition: transform 0.35s ease; }
   .load-drawer::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 20px; bottom: 0; background: var(--panel-2, var(--panel)); border: 1px solid rgba(255,255,255,0.15); border-top: none; border-radius: 0 0 16px 16px; box-shadow: 0 16px 40px rgba(0,0,0,0.55); }
   .load-drawer.open { transform: none; }
-  .load-bar { position: relative; box-sizing: border-box; height: 40px; display: flex; align-items: center; gap: 14px; padding: 0 22px; font-size: 12px; }
+  .load-bar { position: relative; box-sizing: border-box; height: 40px; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 22px; font-size: 12px; }
   .load-drawer:not(.open) .load-bar { visibility: hidden; transition: visibility 0s 0.35s; }
   .load-strap { position: absolute; left: 50%; top: 100%; width: 64px; height: 16px; margin: -1px 0 0 -32px; padding: 0; background: var(--panel-2, var(--panel)); border: 1px solid rgba(255,255,255,0.15); border-top: none; border-radius: 0 0 10px 10px; cursor: pointer; }
   .load-strap i { position: absolute; left: 50%; top: 6px; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: var(--muted); }
   .load-strap:hover i { background: var(--gold); }
   .load-drawer.open .load-strap i { top: 5px; }
-  .load-what { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .load-track { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .load-what { order: -1; flex: none; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .load-track { flex: none; width: 100%; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.1); overflow: hidden; }
   .load-track i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, rgba(255,209,102,0.55), var(--gold)); transition: width 0.5s ease-out; }
   .load-bar.done .load-track i { background: var(--ok); }
   /* Moving stripes while something is being fetched right now */
@@ -765,6 +772,9 @@
   /* Picture questions in the editor: thumbnails, the check badge and the picture panel */
   .bt-thumb { flex: none; width: 4.6em; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: clamp(12px, 0.8vw, 17px); }
   .bt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb-wrap { position: relative; flex: none; display: inline-flex; }
+  .thumb-retry { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,209,102,0.6); background: rgba(0,0,0,0.7); color: var(--gold); font-size: 12px; line-height: 18px; cursor: pointer; }
+  .thumb-retry:hover { background: var(--gold); color: #1d1600; }
   .thumb-spin { width: 1.2em; height: 1.2em; border-radius: 50%; border: 2px solid rgba(255,255,255,0.2); border-top-color: var(--gold); animation: spin 0.9s linear infinite; }
   .bt-thumb small { font-size: 0.65em; text-align: center; line-height: 1.1; }
   .pics-shots[data-act], .bt-thumb-open { cursor: pointer; }
@@ -1343,12 +1353,42 @@
   @keyframes pillPop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
   /* End */
-  .end { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; text-align: center; position: relative; overflow: hidden; }
-  .end h1 { font-size: clamp(48px, 9vw, 190px); margin: 0; color: var(--gold); text-shadow: 0 0 40px rgba(255,201,60,0.5); }
-  .end .lead { font-size: clamp(22px, 2.8vw, 58px); color: var(--muted); margin: 0; }
-  .ranking { list-style: none; padding: 0; margin: 2vh 0; font-size: clamp(22px, 2.8vw, 58px); min-width: 32vw; }
-  .ranking li { display: flex; justify-content: space-between; gap: 2em; padding: 0.3em 0.6em; border-bottom: 1px solid rgba(255,255,255,0.12); }
-  .ranking li:first-child { color: var(--gold); font-weight: 800; }
+  .end { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; text-align: center; position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, rgba(255,209,102,0.22), transparent 60%); }
+  .end > * { position: relative; z-index: 1; }
+  .end > .end-rays, .end > .confetti { position: absolute; z-index: 0; }
+  .end > .confetti { inset: 0; pointer-events: none; }
+  .end-rays { left: 50%; top: 30%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; background: repeating-conic-gradient(rgba(255,215,120,0.10) 0 7deg, transparent 7deg 18deg); -webkit-mask: radial-gradient(circle, #000 0, transparent 38%); mask: radial-gradient(circle, #000 0, transparent 38%); animation: endRays 60s linear infinite; pointer-events: none; }
+  @keyframes endRays { to { transform: rotate(360deg); } }
+  .end-top { display: flex; flex-direction: column; align-items: center; gap: 0.6vh; }
+  .end-trophy { font-size: clamp(60px, 9vw, 190px); line-height: 1; filter: drop-shadow(0 0 30px rgba(255,201,60,0.7)); animation: trophyFloat 3s ease-in-out infinite; }
+  .end.fresh .end-trophy { animation: trophyIn 1s cubic-bezier(.2,1.5,.4,1) both, trophyFloat 3s ease-in-out 1s infinite; }
+  @keyframes trophyIn { from { transform: scale(0) rotate(-30deg); opacity: 0; } }
+  @keyframes trophyFloat { 50% { transform: translateY(-10px) rotate(3deg); } }
+  .end .lead { font-size: clamp(22px, 2.6vw, 54px); color: var(--muted); margin: 0; letter-spacing: 0.04em; }
+  .end h1 { font-size: clamp(48px, 7.5vw, 170px); margin: 0; line-height: 1.05; }
+  .end h1 span { background: linear-gradient(100deg, #b8860b 0%, #ffd166 30%, #fff6d5 45%, #ffd166 60%, #b8860b 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 28px rgba(255,201,60,0.45)); animation: endShine 4s linear infinite; }
+  .end.fresh h1 { animation: winIn 0.9s cubic-bezier(.2,1.4,.4,1) 0.35s both; }
+  @keyframes endShine { to { background-position: -250% 0; } }
+  @keyframes winIn { from { transform: scale(0.4); opacity: 0; } }
+  .podium { display: flex; align-items: flex-end; justify-content: center; gap: 1.4vw; margin-top: 1vh; }
+  .pod { width: clamp(150px, 15vw, 330px); display: flex; flex-direction: column; align-items: center; }
+  .pod-name { font-size: clamp(18px, 1.9vw, 42px); font-weight: 800; color: var(--ink); max-width: 100%; overflow-wrap: anywhere; line-height: 1.15; }
+  .pod-score { font-size: clamp(22px, 2.6vw, 58px); font-weight: 900; color: var(--tc); margin: 0.1em 0 0.25em; font-variant-numeric: tabular-nums; }
+  .pod-block { width: 100%; border-radius: 14px 14px 0 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 0.4em; background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 75%, #fff 10%), color-mix(in srgb, var(--tc) 40%, #000 45%)); box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 12px 30px rgba(0,0,0,0.45); }
+  .pod-place { font-size: clamp(28px, 3.4vw, 76px); font-weight: 900; color: rgba(0,0,0,0.45); text-shadow: 0 1px 0 rgba(255,255,255,0.3); }
+  .pod-1 .pod-block { height: clamp(110px, 17vh, 240px); }
+  .pod-2 .pod-block { height: clamp(80px, 12vh, 170px); }
+  .pod-3 .pod-block { height: clamp(60px, 8.5vh, 120px); }
+  .pod-1 .pod-name { font-size: clamp(22px, 2.3vw, 50px); }
+  .end.fresh .pod { animation: podUp 0.7s cubic-bezier(.2,1.2,.4,1) both; }
+  .end.fresh .pod-3 { animation-delay: 0.5s; }
+  .end.fresh .pod-2 { animation-delay: 0.65s; }
+  .end.fresh .pod-1 { animation-delay: 0.8s; }
+  @keyframes podUp { from { transform: translateY(40vh); opacity: 0; } }
+  .ranking { list-style: none; padding: 0; margin: 0; font-size: clamp(16px, 1.6vw, 34px); min-width: 28vw; }
+  .ranking li { display: flex; justify-content: space-between; gap: 2em; padding: 0.25em 0.6em; border-bottom: 1px solid rgba(255,255,255,0.12); }
+  .ranking li b { display: inline-block; min-width: 1.4em; color: var(--tc); }
+  .end-btns { gap: 1vw; margin-top: 0.5vh; }
   .confetti i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px; animation: fall linear infinite; opacity: 0.9; }
   @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
 
@@ -1379,6 +1419,23 @@
   /* Theme decoration layers */
   #app { position: relative; z-index: 1; }
   #decor-back { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  /* The easter egg page */
+  #egg { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 55%, var(--bg2), var(--bg1) 75%); animation: eggIn 0.9s ease-out both; touch-action: none; user-select: none; -webkit-user-select: none; }
+  @keyframes eggIn { from { opacity: 0; transform: scale(1.08); filter: blur(8px); } }
+  .egg-side { position: absolute; top: 0; width: 40px; margin: 0 -20px; pointer-events: none; }
+  .egg-side svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .egg-side path { fill: none; stroke: var(--egg-cord, rgba(255,255,255,0.45)); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+  .egg-side i { position: absolute; transform: translate(-50%, -50%) rotate(var(--a, 0deg)); font-style: normal; }
+  .egg-art { position: relative; z-index: 1; padding: 0; border: none; background: none; cursor: pointer; font-size: min(46vh, 60vw); line-height: 1; filter: drop-shadow(0 0 40px rgba(255,220,140,0.45)); animation: eggFloat 5s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
+  .egg-art:hover { filter: drop-shadow(0 0 60px rgba(255,220,140,0.7)); }
+  @keyframes eggFloat { 50% { transform: translateY(-2vh) rotate(-2deg); } }
+  .egg-note { position: absolute; bottom: 4vh; left: 0; right: 0; margin: 0; text-align: center; color: var(--muted); font-size: clamp(14px, 1.2vw, 26px); pointer-events: none; }
+  .egg-ask-at { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; }
+  .egg-ask { padding: 18px 26px; border-radius: 16px; background: var(--panel); border: 1px solid rgba(255,209,102,0.5); box-shadow: 0 20px 50px rgba(0,0,0,0.6); text-align: center; animation: fadeIn .2s; }
+  .egg-ask p { margin: 0 0 12px; font-size: clamp(18px, 1.5vw, 32px); font-weight: 800; }
+  .egg-ask .row { justify-content: center; gap: 10px; }
+  .modal.egg-hint-modal { width: min(560px, 92vw); }
+  .egg-hint-modal p { font-size: clamp(15px, 1.05vw, 22px); line-height: 1.45; }
   #decor-top { position: fixed; top: 0; left: 0; right: 0; z-index: 2; pointer-events: none; }
   .top-space { height: 2vh; }
   .setup { position: relative; overflow: hidden; }
@@ -1638,6 +1695,14 @@
   /* End screen */
   html.phone .end { height: 100dvh; padding: 12px; }
   html.phone .end h1 { font-size: 44px; }
+  html.phone .end { gap: 10px; }
+  html.phone .end-trophy { font-size: 64px; }
+  html.phone .podium { gap: 6px; width: 100%; }
+  html.phone .pod { width: 31%; }
+  html.phone .pod-name { font-size: 15px; }
+  html.phone .pod-score { font-size: 20px; }
+  html.phone .pod-place { font-size: 26px; }
+  html.phone .end-btns .btn { font-size: 15px; }
   html.phone .end .lead, html.phone .ranking { font-size: 20px; }
   html.phone .ranking { min-width: 0; width: 100%; max-width: 26em; }
   html.phone .ranking li { gap: 1em; }
@@ -1763,7 +1828,7 @@ const HOLD = { guess: 'cards', piggy: 'piggy', double: 'doubles' };
 // Categories of the set in use, empty when no set is in use, and the ones this game plays
 let SET_CATS = [], CATS = [];
 // Categories a game can play, and a set can have
-const CAT_MIN = 3, CAT_MAX = 8, SET_CAT_MIN = 3, SET_CAT_MAX = 12;
+const CAT_MIN = 3, CAT_MAX = 9, SET_CAT_MIN = 3, SET_CAT_MAX = 12;
 const firstCats = (n) => SET_CATS.map((_, i) => i).slice(0, n);
 // Whether the quiz helper (quiz-server.py) is serving the page
 let HELPER = location.protocol === 'http:';
@@ -1779,7 +1844,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.15';
+const APP_VERSION = '1.16';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -2003,8 +2068,8 @@ function freeTeamName() {
 }
 // Results that count as a right answer
 const isRight = (res) => res === 'right' || res === 'artist' || res === 'exact';
-// The choosing bonus, except for a team copying with the Piggy-back
-const getsBonus = (q, i) => i === q.picker && !copyBy(q, i);
+// The choosing bonus, also for a team that copies a right answer with the Piggy-back
+const getsBonus = (q, i) => i === q.picker;
 // What a team scores on a question: Double points doubles the answer's points or loss, not the choosing bonus
 const teamPoints = (q, i, res, v, closest) => pointsFor(res, v, closest) * ((q.doubled || []).includes(i) ? 2 : 1) + (getsBonus(q, i) && isRight(res) ? BONUS : 0);
 // Points a team gets for one result
@@ -2192,7 +2257,19 @@ function mapsBind() {
     mapFit(svg);
     svg.addEventListener('wheel', (e) => { e.preventDefault(); mapZoom(key, svg, e.clientX, e.clientY, Math.exp(-e.deltaY / 400)); }, { passive: false });
     const touches = new Map();
-    let drag = null, pinch = null;
+    let drag = null, pinch = null, live = null;
+    // While a finger or the mouse moves the map, the drawn map slides and scales; the view is drawn again once it lets go
+    const liveStart = () => { if (!live) live = { tx: 0, ty: 0, s: 1, r: svg.getBoundingClientRect() }; svg.style.transformOrigin = '0 0'; svg.style.willChange = 'transform'; };
+    const liveShow = () => { svg.style.transform = `translate(${live.tx.toFixed(1)}px,${live.ty.toFixed(1)}px) scale(${live.s.toFixed(4)})`; };
+    const liveEnd = () => {
+      if (!live) return;
+      const { tx, ty, s, r } = live; live = null;
+      svg.style.transform = ''; svg.style.willChange = '';
+      const v = MAP_VIEWS[key] || mapView(key), mid = mapPoint(svg, r.left + (r.width / 2 - tx) / s, r.top + (r.height / 2 - ty) / s);
+      v.z = Math.max(1, Math.min(MAP_ZMAX, v.z * s));
+      if (mid) { v.x = mid[0]; v.y = mid[1]; }
+      mapApply(key, svg);
+    };
     svg.addEventListener('pointerdown', (e) => {
       if (e.button > 0) return;
       svg.setPointerCapture(e.pointerId);
@@ -2215,9 +2292,12 @@ function mapsBind() {
       touches.set(e.pointerId, [e.clientX, e.clientY]);
       if (pinch && touches.size === 2) {
         const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], p0 = mapPoint(svg, ...pinch.mid), p1 = mapPoint(svg, ...mid);
-        if (p0 && p1) { const v = MAP_VIEWS[key] || mapView(key); v.x -= p1[0] - p0[0]; v.y -= p1[1] - p0[1]; mapApply(key, svg); }
-        mapZoom(key, svg, mid[0], mid[1], d / pinch.d);
+        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        liveStart();
+        const z = (MAP_VIEWS[key] || mapView(key)).z, f = Math.max(1 / (z * live.s), Math.min(MAP_ZMAX / (z * live.s), d / pinch.d));
+        const m = [mid[0] - live.r.left, mid[1] - live.r.top], pm = [pinch.mid[0] - live.r.left, pinch.mid[1] - live.r.top];
+        live.tx = m[0] - (pm[0] - live.tx) * f; live.ty = m[1] - (pm[1] - live.ty) * f; live.s *= f;
+        liveShow();
         pinch.d = d; pinch.mid = mid; return;
       }
       if (!drag) return;
@@ -2229,15 +2309,15 @@ function mapsBind() {
         drag.pin.style.transform = `translate(${p[0].toFixed(2)}px,${p[1].toFixed(2)}px) scale(calc(var(--u) * var(--ps, 1)))`;
         drag.at = p;
       } else {
-        const a = mapPoint(svg, prev[0], prev[1]), b = mapPoint(svg, e.clientX, e.clientY);
-        if (a && b) { const v = MAP_VIEWS[key] || mapView(key); v.x -= b[0] - a[0]; v.y -= b[1] - a[1]; mapApply(key, svg); }
+        liveStart(); live.tx += e.clientX - prev[0]; live.ty += e.clientY - prev[1]; liveShow();
       }
     });
     const end = (e) => {
       if (!touches.has(e.pointerId)) return;
       touches.delete(e.pointerId);
-      if (pinch) { if (!touches.size) pinch = null; return; }
+      if (pinch) { if (!touches.size) { pinch = null; liveEnd(); } return; }
       const d = drag; drag = null;
+      if (!touches.size) liveEnd();
       if (!d || e.type === 'pointercancel') return;
       if (d.pin && d.at) {
         const r = svg.getBoundingClientRect(), out = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
@@ -2346,7 +2426,9 @@ function timerTick() {
   T.left = Math.max(0, (T.end - Date.now()) / 1000);
   const whole = Math.ceil(T.left);
   if (whole !== T.lastWhole) {
-    if (T.lastWhole !== null && whole > 0) sound.countdown(whole);
+    // Song questions count down without ticking, so the players hear the clip
+    const song = S.current && isClips(CATS[parseId(S.current.id)[0]]);
+    if (T.lastWhole !== null && whole > 0 && !song) sound.countdown(whole);
     T.lastWhole = whole;
   }
   timerDraw();
@@ -2618,7 +2700,42 @@ function applyTheme(id, theme) {
   ICONS = { ...BASE_ICONS, ...(LOOK.icons || {}) };
   $('#theme-css').textContent = scalePx(LOOK.css || '');
   $('#decor-back').innerHTML = ''; $('#decor-top').innerHTML = ''; DECOR = {};
-  try { if (LOOK.decorate) DECOR = LOOK.decorate({ back: $('#decor-back'), top: $('#decor-top') }) || {}; } catch (e) { DECOR = {}; }
+  eggClose(); EGG_OFF.splice(0).forEach((off) => off());
+  try { if (LOOK.decorate) DECOR = LOOK.decorate({ back: $('#decor-back'), top: $('#decor-top'), egg: EGG_KIT }) || {}; } catch (e) { DECOR = {}; }
+}
+
+// The theme's easter egg: a secret page with its main element in the middle and strings hanging around it.
+// A theme opens it with egg.open() from its own trick; egg.on() listens on the page until the theme changes.
+const EGG_OFF = [];
+const EGG_KIT = {
+  open: () => eggOpen(),
+  on(type, fn, opts) { document.addEventListener(type, fn, opts); EGG_OFF.push(() => document.removeEventListener(type, fn, opts)); },
+  // Whether a press lands on the page's own background, not on a button, a field or a window
+  free: (e) => !(e.target.closest && e.target.closest('button, a, input, textarea, select, label, summary, [data-act], [contenteditable], .modal, .settings-menu, .map-wrap, #egg')),
+};
+let EGG_ASK = false;
+function eggOpen() {
+  const egg = LOOK.egg; if (!egg || $('#egg')) return;
+  const colors = egg.colors || ['#ffd166'];
+  // Four strings: a long and a short one on each side of the main element
+  const strings = [['left', 9, 84], ['left', 22, 58], ['right', 22, 64], ['right', 9, 88]].map(([side, at, len], s) => {
+    const n = Math.max(4, Math.round(len / 9));
+    const items = Array.from({ length: n }, (_, i) => `<i class="${i % 2 ? 'odd' : 'even'}" style="top:${(((i + 0.5) / n) * 100).toFixed(2)}%;left:50%;--c:${colors[(i + s * 2) % colors.length]};--d:${(i % 4) * -0.35}s">${egg.item ? egg.item(i, side) : ''}</i>`).join('');
+    return `<div class="egg-side ${side}" style="${side}:${at}vw;height:${len}vh"><svg viewBox="0 0 20 1000" preserveAspectRatio="none"><path d="M10,0 L10,1000"/></svg>${items}</div>`;
+  }).join('');
+  const page = document.createElement('div');
+  page.id = 'egg';
+  page.innerHTML = `${strings}<button class="egg-art" data-act="egg-art" title="Back">${egg.art || ICONS.winner}</button><p class="egg-note">🥚 You found the secret page</p><div class="egg-ask-at"></div>`;
+  document.body.appendChild(page);
+  EGG_ASK = false;
+  const hang = () => page.querySelectorAll('.egg-side').forEach((side) => window.QUIZ_ROPE_HANG(side, { W: 20, H: 1000 }));
+  if (window.QUIZ_ROPE_HANG) hang(); else loadScript('themes/lib/rope.js').then(hang, () => {});
+}
+function eggClose() { const page = $('#egg'); if (page) page.remove(); EGG_ASK = false; }
+function eggAsk(on) {
+  EGG_ASK = on;
+  const at = $('#egg .egg-ask-at'); if (!at) return;
+  at.innerHTML = on ? `<div class="egg-ask" role="dialog"><p>${S.phase === 'setup' ? 'Back to the main menu?' : 'Back to the game?'}</p><div class="row"><button class="btn primary" data-act="egg-leave">Yes</button><button class="btn" data-act="egg-stay">Stay</button></div></div>` : '';
 }
 
 // Lists whose scroll a render keeps while they show the same thing: the picture panel and a difficulty's suggestions
@@ -2777,7 +2894,8 @@ function renderSetup() {
       ${MENU_SETTINGS ? `<button class="btn sub" data-act="tmdb-open">🔑 TMDB key</button>
       ${AI.tool ? '' : '<button class="btn sub" data-act="ai-open">🤖 AI helper</button>'}
       <button class="btn sub" data-act="changelog-open">📰 Changelog</button>
-      <button class="btn sub" data-act="clear-open">🗑 Clear all data</button>` : ''}` : '<button class="btn menu-group" data-act="changelog-open">📰 Changelog</button><button class="btn menu-group" data-act="clear-open">🗑 Clear all data</button>'}
+      <button class="btn sub" data-act="egg-hint">🥚 Easter egg hint</button>
+      <button class="btn sub" data-act="clear-open">🗑 Clear all data</button>` : ''}` : '<button class="btn menu-group" data-act="changelog-open">📰 Changelog</button><button class="btn menu-group" data-act="egg-hint">🥚 Easter egg hint</button><button class="btn menu-group" data-act="clear-open">🗑 Clear all data</button>'}
       <p class="menu-version menu-ver">v${APP_VERSION}</p>
       ${BIG_ERROR ? `<p class="menu-version"><small>${esc(BIG_DB ? 'Some data stays in localStorage' : 'IndexedDB failed')}: ${esc(BIG_ERROR)}</small></p>` : ''}
     </div>` : ''}
@@ -2795,6 +2913,7 @@ function renderSetup() {
   ${DEFAULTS ? defaultsHtml() : ''}
   ${SAVED ? savedHtml() : ''}
   ${CHANGELOG ? changelogHtml() : ''}
+  ${EGG_HINT ? eggHintHtml() : ''}
   ${USER_MENU ? userMenuHtml() : ''}
   ${QR_BIG ? qrBigHtml() : ''}
   ${NEW_ASK ? newAskHtml() : ''}`;
@@ -2981,13 +3100,20 @@ function qaModalHtml() {
         <h2>📋 ${esc(VIEW.set.name)}</h2>
         <div class="row">${closeX('view-back')}</div>
       </div>
-      ${qaGrid(VIEW.set.categories, VIEW.id)}
+      ${qaGrid(VIEW.set.categories, VIEW.id, true)}
     </div>
   </div>`;
 }
 
 // Category cards listing every question, with each image as a thumbnail and each clip to listen to
-function qaGrid(cats, setId) {
+function qaGrid(cats, setId, canSave = false) {
+  // 💾 shows on the row under the pointer; a saved one keeps its check
+  const save = (cat, q, c, r) => {
+    if (!canSave || !q.a) return canSave ? '<span></span>' : '';
+    if (!SAVED_ALL) { savedEnsure().then(() => { if (qaModal === 2) render(); }, () => {}); return '<span></span>'; }
+    const done = isSaved({ ...q, points: VALUES[r] });
+    return `<button class="btn ed-mini bt-save qa-save${done ? ' on' : ''}" data-act="view-save" data-c="${c}" data-r="${r}" title="${done ? 'Remove from saved' : 'Keep it in Saved questions'}" aria-label="${done ? 'Remove from saved' : 'Save it'}">💾${done ? '<i class="bt-save-check" aria-hidden="true"><span class="ck">✓</span><span class="un">✕</span></i>' : ''}</button>`;
+  };
   const thumb = (cat, q) => { const src = (isPictures(cat) || isMap(cat)) && q.img ? pictureSrc(cat, q, setId) : ''; return src ? picThumb(cat, q.img, q, false, src) : ''; };
   const listen = (cat, q, c, r) => {
     if (!isClips(cat) || !q.clip || !((cat.clips && (q.clip.file || q.clip.was)) || (q.clip.url && q.clip.start != null))) return '';
@@ -2995,7 +3121,7 @@ function qaGrid(cats, setId) {
     return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="view-clip" data-c="${c}" data-r="${r}" title="Play the clip" aria-label="Play the clip">${on ? '■' : '▶'}</button>`;
   };
   return `
-      <div class="qa-grid">
+      <div class="qa-grid${canSave ? ' can-save' : ''}">
         ${cats.map((cat, c) => `
         <div class="qa-cat">
           <h3>${esc(caps(cat.name))} ${typeBadge(cat.type)}</h3>
@@ -3004,6 +3130,7 @@ function qaGrid(cats, setId) {
             <span class="qa-pts">${VALUES[r]}</span>
             <span class="qa-q">${thumb(cat, q)}${listen(cat, q, c, r)}${cat.type === 'music' ? '🎵 Song clip' : cat.type === 'theme' ? '🎼 Theme tune' : isPictures(cat) ? `${PICTURE_ICONS[cat.type]} ${esc(q.q || PICTURE_PROMPTS[cat.type])}` : isMap(cat) ? `🗺️ ${esc(q.q || MAP_PROMPT)}` : q.q ? esc(q.q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
             <span class="qa-a">${q.a ? esc(q.a) : '<span class="qa-empty">—</span>'}${q.h && hasDetails(cat) ? `<small>${esc(q.h)}</small>` : ''}</span>
+            ${save(cat, q, c, r)}
           </div>`).join('')}
         </div>`).join('')}
       </div>`;
@@ -3640,13 +3767,12 @@ function btHtml() {
           </div>`;
   const aiRow = (o, i) => `
           <div class="bt-sugg-row${o.good ? ' good' : ''}" draggable="true" data-drag-idea="${i}" data-jeo="">
-            ${pics ? `<span class="bt-thumb-open" data-act="bt-use" data-i="${i}"${ideaAlts(cat, o)}>${picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o, true)}</span>` : ''}
+            ${pics ? `<span class="thumb-wrap"><span class="bt-thumb-open" data-act="bt-use" data-i="${i}"${ideaAlts(cat, o)}>${picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o, true)}</span>${o.a && !o.img && !picList(cat, o) && picRetryable(cat, o) ? `<button class="thumb-retry" data-act="pic-retry" data-i="${i}" title="Try again: ${esc(PIC_FAIL[picTerm(cat, o)])}" aria-label="Try again">↻</button>` : ''}</span>` : ''}
             ${map && edPicSrc(cat, o.img) ? `<span class="bt-thumb-open" data-act="bt-use" data-i="${i}">${picThumb(cat, o.img, o, true)}</span>` : ''}
             <button class="ed-option bt-sugg${sameQuestion(o, chosenAt(o)) ? ' chosen' : ''}" data-act="bt-use" data-i="${i}">
               <span class="qa-pts">${o.points}</span><span>${qText(o)}</span><b>${aText(o)}</b>
             </button>
             ${listen(o)}
-            ${pics && o.a && !o.img && !picList(cat, o) && picRetryable(cat, o) ? `<button class="btn ed-mini" data-act="pic-retry" data-i="${i}" title="${esc(PIC_FAIL[picTerm(cat, o)])}">↻ Try again</button>` : ''}
             ${goodStar(o, i, false)}${saveBtn(o, 'idea', i)}
             <span class="bt-end">${sameQuestion(o, chosenAt(o)) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : `<button class="btn ed-mini bt-hide" data-act="bt-hide" data-i="${i}" title="Not wanted" aria-label="Not wanted">✕</button>`}</span>
           </div>`;
@@ -6049,13 +6175,21 @@ function teamCards() {
     <div class="team ${picking ? 'picking' : ''}${S.current && S.current.step === 'reveal' && i === S.current.picker ? ' got-card' : ''}">
       <div class="tname">${esc(t.name)}</div>
       <div class="tscore">${t.score}</div>
-      <div class="tmeta"><span class="cards">${POWER_KINDS.filter((k) => t[HOLD[k]] > 0).map((k) => `<span class="held" title="${POWERS[k].name}">${t[HOLD[k]] > 1 ? `<b>${t[HOLD[k]]}</b> × ` : ''}${powerIcon(k)}</span>`).join(' ')}</span>${dots && POWER_KINDS.some((k) => t[HOLD[k]] > 0) ? '<span class="tmeta-sep" aria-hidden="true"></span>' : ''}${dots}</div>
+      <div class="tmeta"><span class="cards">${POWER_KINDS.filter((k) => t[HOLD[k]] > 0).map((k) => `<span class="held" title="${t[HOLD[k]] > 1 ? `${t[HOLD[k]]} × ` : ''}${POWERS[k].name}">${powerIcon(k)}${t[HOLD[k]] > 1 ? `<i class="held-n">×${t[HOLD[k]]}</i>` : ''}</span>`).join(' ')}</span>${dots && POWER_KINDS.some((k) => t[HOLD[k]] > 0) ? '<span class="tmeta-sep" aria-hidden="true"></span>' : ''}${dots}</div>
     </div>`;
   }).join('');
 }
 
+// Every power-up hidden on the board, one coin each; the found ones dim
+function powerTracker() {
+  const ids = Object.keys(S.squares || {});
+  const coins = POWER_KINDS.flatMap((k) => {
+    const mine = ids.filter((id) => S.squares[id] === k), found = mine.filter((id) => S.played[id] || (S.current && S.current.id === id)).length;
+    return mine.map((_, n) => `<span class="trk-coin${n < found ? ' gone' : ''}" title="${POWERS[k].name}${n < found ? ' · found' : ' · still hidden'}">${powerIcon(k)}</span>`);
+  });
+  return coins.length ? `<span class="trk" aria-label="Power-ups still hidden on the board">${coins.join('')}</span>` : '';
+}
 function renderBoard() {
-  const picker = S.teams[S.picker];
   const finished = allPlayed();
   const found = S.current && S.current.step === 'reveal' ? S.current : null;
   app.innerHTML = `
@@ -6063,7 +6197,7 @@ function renderBoard() {
     <div class="top-space"></div>
     <header class="topbar">
       <div class="title">${titleText()}</div>
-      <div class="turn">${finished ? 'All questions played!' : `<b>${esc(picker.name)}</b> choosing`}</div>
+      <div class="turn">${finished ? 'All questions played!' : powerTracker()}</div>
       <div class="menu">
         ${finished ? '<button class="btn primary" data-act="results">🏆 Results</button>' : ''}
         <button class="btn" data-act="undo" ${S.history.length ? '' : 'disabled'} title="Undo the last question"><svg class="icon" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
@@ -6485,7 +6619,7 @@ function renderOverlay() {
     const teamPins = slots.filter((x) => validPin(pins[x.k])).map((x) => ({ id: x.k, team: x.i, ...pins[x.k], color: color(x.i), label: x.label }));
     if (revealed && !MAP_VIEWS.tv) MAP_VIEWS.tv = frameView([...teamPins, q.pin].filter(validPin));
     const drop = revealed && animatedReveal !== cur.id;
-    const mapHtml = mapSvg({ key: 'tv', pins: teamPins, answer: revealed ? q.pin : null, answerDrop: drop, lines: revealed, winners: revealed ? closestTeams(cur, q).map((i) => pinKeys(cur, i).filter((k) => validPin(pins[k])).sort((a, b) => kmBetween(pins[a], q.pin) - kmBetween(pins[b], q.pin))[0]) : [],
+    const mapHtml = mapSvg({ key: 'tv', borders: revealed, names: revealed, pins: teamPins, answer: revealed ? q.pin : null, answerDrop: drop, lines: revealed, winners: revealed ? closestTeams(cur, q).map((i) => pinKeys(cur, i).filter((k) => validPin(pins[k])).sort((a, b) => kmBetween(pins[a], q.pin) - kmBetween(pins[b], q.pin))[0]) : [],
       on: { locked: () => !!(S.current && S.current.revealed), onPin: (id, ll) => tvPin(id, ll), onPinOut: (id) => tvPin(id, null) } });
     const tray = slots.map((x) => `<div class="tray-team${validPin(pins[x.k]) ? ' placed' : ''}" data-tray="${x.k}" style="--pc:${color(x.i)}"><svg class="tray-pin" viewBox="-13 -36 26 38">${pinShape}</svg><span>${esc(x.label)}</span></div>`).join('');
     // Placing the pins: the map with the teams' pins beside it; after the reveal the scoring goes under the map, as on other questions
@@ -6533,24 +6667,52 @@ function renderOverlay() {
   }
 }
 
+// The winner screen: rays and a trophy over the winner's name, a podium for the top three, then the rest
+let END_SHOWN = null, END_CONFETTI = '';
 function renderEnd() {
   const ranked = S.teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.score - a.score);
-  const top = ranked[0].score;
-  const winners = ranked.filter((t) => t.score === top).map((t) => esc(t.name));
+  ranked.forEach((t, k) => { t.place = k && t.score === ranked[k - 1].score ? ranked[k - 1].place : k + 1; });
+  const top = ranked[0].score, winners = ranked.filter((t) => t.score === top);
   const colors = LOOK.confetti || ['#ffd166', '#7fdcff', '#ff6b6b', '#4cd98a', '#ffffff'];
-  const confetti = Array.from({ length: 80 }, () =>
-    `<i style="left:${Math.random() * 100}%;background:${colors[Math.floor(Math.random() * colors.length)]};animation-duration:${3 + Math.random() * 4}s;animation-delay:${-Math.random() * 6}s"></i>`).join('');
+  const key = `${S.teams.map((t) => `${t.name}:${t.score}`).join('|')}`, first = END_SHOWN !== key;
+  if (first || !END_CONFETTI) END_CONFETTI = Array.from({ length: 110 }, () =>
+    `<i style="left:${Math.random() * 100}%;background:${colors[Math.floor(Math.random() * colors.length)]};width:${6 + Math.random() * 8}px;animation-duration:${3 + Math.random() * 4}s;animation-delay:${-Math.random() * 6}s"></i>`).join('');
+  const color = (t) => TEAM_COLORS[t.i % TEAM_COLORS.length];
+  // Second place on the left, first in the middle, third on the right
+  const podium = [ranked[1], ranked[0], ranked[2]].filter(Boolean);
+  const step = (t) => `<div class="pod pod-${Math.min(t.place, 3)}" style="--tc:${color(t)}">
+      <div class="pod-name">${esc(t.name)}</div>
+      <div class="pod-score" data-score="${t.score}">${first ? 0 : t.score}</div>
+      <div class="pod-block"><span class="pod-place">${t.place}</span></div>
+    </div>`;
+  const rest = ranked.slice(3);
   app.innerHTML = `
-  <div class="end">
-    <div class="confetti">${confetti}</div>
-    <p class="lead">${winners.length > 1 ? `${ICONS.tie} It's a tie!` : `${ICONS.winner} And the winner is…`}</p>
-    <h1>${winners.join(' & ')}</h1>
-    <ol class="ranking">${ranked.map((t) => `<li><span>${esc(t.name)}</span><span>${t.score}</span></li>`).join('')}</ol>
-    <div class="row">
-      <button class="btn" data-act="to-board">Back to board</button>
-      <button class="btn" data-act="new">New game</button>
+  <div class="end${first ? ' fresh' : ''}">
+    <div class="end-rays" aria-hidden="true"></div>
+    <div class="confetti">${END_CONFETTI}</div>
+    <div class="end-top">
+      <div class="end-trophy" aria-hidden="true">${winners.length > 1 ? ICONS.tie : ICONS.winner}</div>
+      <p class="lead">${winners.length > 1 ? "It's a tie!" : 'And the winner is…'}</p>
+      <h1><span>${winners.map((t) => esc(t.name)).join(' & ')}</span></h1>
     </div>
-  </div>`;
+    <div class="podium">${podium.map(step).join('')}</div>
+    ${rest.length ? `<ol class="ranking" start="4">${rest.map((t) => `<li style="--tc:${color(t)}"><span><b>${t.place}</b> ${esc(t.name)}</span><span>${t.score}</span></li>`).join('')}</ol>` : ''}
+    <div class="row end-btns">
+      <button class="btn big" data-act="end-questions">📋 See all questions</button>
+      <button class="btn primary big" data-act="new">New game</button>
+    </div>
+  </div>
+  ${qaModal === 2 && VIEW ? `<div class="host-ui">${qaModalHtml()}</div>` : ''}`;
+  if (first) {
+    END_SHOWN = key;
+    const t0 = performance.now(), els = [...app.querySelectorAll('.pod-score')];
+    const run = (now) => {
+      const f = Math.min(1, (now - t0 - 900) / 1400), e = f <= 0 ? 0 : 1 - (1 - f) ** 3;
+      els.forEach((el) => { if (el.isConnected) el.textContent = Math.round(+el.dataset.score * e); });
+      if (f < 1 && els.some((el) => el.isConnected)) requestAnimationFrame(run);
+    };
+    requestAnimationFrame(run);
+  }
 }
 
 // Actions
@@ -6713,7 +6875,11 @@ const handlers = {
   'pu-show'() { if (!ACTIVE) return; puModal = true; render(); },
   'pu-hide'() { puModal = false; PU_PICK = null; render(); },
   async 'qa-hide'() { stopTrimSound(); if (ED && !await leaveEditor()) return; qaModal = 0; ED = null; VIEW = null; TRIM = null; render(); },
-  'view-back'() { VIEW = null; qaModal = 4; render(); },
+  async 'view-save'(b) {
+    const cat = VIEW.set.categories[+b.dataset.c], r = +b.dataset.r, q = { ...cat.qs[r], points: VALUES[r] };
+    await toggleSaved(cat, q);
+  },
+  'view-back'() { const end = VIEW && VIEW.from === 'end'; VIEW = null; qaModal = end ? 0 : 4; render(); },
   async 'set-view'(b) {
     const id = b.dataset.id;
     SETS.error = '';
@@ -7003,11 +7169,7 @@ const handlers = {
     const c = ED.tab || 0, cat = ED.cats[c], from = b.dataset.from, i = +b.dataset.i;
     const q = from === 'pick' ? { ...cat.qs[i], points: VALUES[i] } : ideaList(from === 'jeo', +b.dataset.v || undefined)[i];
     if (!q || !q.a) return;
-    try {
-      if (isSaved(q)) { await savedPut((await savedRead()).filter((x) => !((q.bank && x.id === q.bank) || savedKey(x) === savedKey(q)))); toast('Removed from saved'); }
-      else { await savedPut([questionToSaved(cat, q), ...(await savedRead())]); toast('💾 Saved'); }
-    } catch (err) { toast(err.message); }
-    render();
+    await toggleSaved(cat, q);
   },
   'bt-jeo-use'(b) { pickIdea(+b.dataset.i, true, +b.dataset.v || undefined); },
   // The answer to Replace?: the idea goes at the points chosen, or nowhere
@@ -7477,7 +7639,7 @@ const handlers = {
   'game-open'(b) { GAME = b.dataset.id; render(); },
   'game-back'() { GAME = null; render(); },
   'stats-pdf'() { openPdf(statsPdf, "Couldn't make the PDF", 'player-statistics.pdf'); },
-  'game-pdf'(b) { openPdf(() => gamePdf(b.dataset.id), "Couldn't make the PDF", 'game.pdf'); },
+  'game-pdf'(b) { openPdf(() => gamePdf(b.dataset.id), "Couldn't make the PDF", gamePdfName(SAVE.games.find((g) => g.id === b.dataset.id))); },
   'people-clear'() { PEOPLE.clearing = !PEOPLE.clearing; render(); },
   async 'people-clear-yes'() {
     SAVE.teams = []; SAVE.players = [];
@@ -7495,6 +7657,11 @@ const handlers = {
   'def-close'() { DEFAULTS = null; render(); },
   'def-tab'(b) { DEFAULTS.tab = b.dataset.t; DEFAULTS.ask = null; DEFAULTS.done = ''; DEFAULTS.error = ''; render(); },
   'saved-open'() { MENU = false; savedOpen(); },
+  'egg-art'() { eggAsk(!EGG_ASK); },
+  'egg-leave'() { eggClose(); },
+  'egg-stay'() { eggAsk(false); },
+  'egg-hint'() { EGG_HINT = true; MENU = false; render(); },
+  'egg-hint-close'() { EGG_HINT = false; render(); },
   async 'changelog-open'() {
     MENU = false; CHANGELOG = { text: '', error: '' }; render();
     try { const res = await fetch(`CHANGELOG.md?v=${Date.now()}`); if (!res.ok) throw new Error(); CHANGELOG.text = await res.text(); } catch (e) { if (CHANGELOG) CHANGELOG.error = "The changelog couldn't be loaded."; }
@@ -7782,7 +7949,7 @@ const handlers = {
   'game-settings-close'() { GAME_SETTINGS = false; render(); },
 
   results() { S.phase = 'end'; save(); render(); sound.fanfare(); },
-  'to-board'() { S.phase = 'board'; save(); render(); },
+  'end-questions'() { VIEW = { id: ACTIVE ? ACTIVE.id : '', set: { name: ACTIVE ? ACTIVE.name : 'Questions', categories: CATS }, from: 'end' }; qaModal = 2; render(); },
   // Question flow
   'show-q'() {
     S.current.step = 'question'; save(); render();
@@ -7827,7 +7994,17 @@ const handlers = {
     save(); renderOverlay();
   },
   // Steps through the teams to copy, then back to none; a team that copies can't be copied
-  copy(b) { PIGGY = +b.dataset.i; renderOverlay(); },
+  copy(b) {
+    const cur = S.current, i = +b.dataset.i, can = S.teams.map((_, j) => j).filter((j) => j !== i && !copyBy(cur, j));
+    // With one team to copy there is nothing to choose: the button turns the copy on and off
+    if (can.length === 1) {
+      const on = copyBy(cur, i);
+      cur.copies = copiesOf(cur).filter((x) => x.by !== i);
+      if (!on) cur.copies.push({ by: i, from: can[0] });
+      save(); renderOverlay(); return;
+    }
+    PIGGY = i; renderOverlay();
+  },
   'piggy-pick'(b) {
     const cur = S.current;
     cur.copies = copiesOf(cur).filter((x) => x.by !== PIGGY);
@@ -7935,6 +8112,7 @@ document.addEventListener('focusout', (e) => { const t = e.target; if (t.dataset
 document.addEventListener('mousedown', (e) => { if (e.target.closest('.suggest')) e.preventDefault(); });
 document.addEventListener('keydown', (e) => {
   const t = e.target;
+  if (e.key === 'Escape' && $('#egg')) { e.preventDefault(); eggAsk(!EGG_ASK); return; }
   if (e.key === 'Escape' && ED && ED.typeMenu) { e.preventDefault(); ED.typeMenu = null; render(); return; }
   if (e.key === 'Escape' && ED && ED.aiHelp) { e.preventDefault(); ED.aiHelp = false; render(); return; }
   if (e.key === 'Escape' && ED && ED.copy) { e.preventDefault(); ED.copy = null; render(); return; }
@@ -9333,6 +9511,13 @@ document.addEventListener('keydown', (e) => {
   if (e.target.dataset.userNew !== undefined) { e.preventDefault(); handlers['user-add'](); }
   if (e.target.dataset.userName !== undefined) { e.preventDefault(); const b = document.querySelector('[data-act="user-rename-save"]'); if (b) b.click(); }
 });
+// The easter egg hint window: how the theme's secret page opens
+let EGG_HINT = false;
+const eggHintHtml = () => `<div class="modal-backdrop"><div class="modal fit egg-hint-modal">
+    <div class="qa-head"><h2>🥚 Easter egg hint</h2>${closeX('egg-hint-close')}</div>
+    <p>${LOOK.egg && LOOK.egg.hint ? esc(LOOK.egg.hint) : 'This theme has no easter egg.'}</p>
+    ${LOOK.name ? `<p class="ed-note">Theme: ${esc(LOOK.name)}</p>` : ''}
+  </div></div>`;
 // The changelog window: { text, error } once CHANGELOG.md is read
 let CHANGELOG = null;
 // A small Markdown reader for the changelog: headings, lists, bold, italics, code and links
@@ -9422,6 +9607,14 @@ const findBox = (attrs, act, fuzzy) => `<span class="sv-findbox"><input type="se
 // A saved question's question line: its text, else what the category type asks
 const savedQText = (x) => x.q || (isMap({ type: x.type }) ? MAP_PROMPT : x.type === 'music' ? 'Name that tune' : x.type === 'theme' ? 'Name the film or series' : PICTURE_PROMPTS[x.type] || '');
 // A set's question kept as a saved question
+// 💾 on a question: saves it, or takes it out of Saved questions when it is there
+async function toggleSaved(cat, q) {
+  try {
+    if (isSaved(q)) { await savedPut((await savedRead()).filter((x) => !((q.bank && x.id === q.bank) || savedKey(x) === savedKey(q)))); toast('Removed from saved'); }
+    else { await savedPut([questionToSaved(cat, q), ...(await savedRead())]); toast('💾 Saved'); }
+  } catch (err) { toast(err.message); }
+  render();
+}
 function questionToSaved(cat, q) {
   const type = cat.type || '', item = { id: newSavedId(), type, a: String(q.a || '').trim(), tags: [], added: localStamp() };
   if (String(q.q || '').trim()) item.q = String(q.q).trim();
@@ -9752,6 +9945,14 @@ function dropBrowserSets() {
 }
 
 const gameDate = (g) => String(g.date).replace('T', ' ').slice(0, 16);
+// A game's PDF file name: its teams, its set and its day, as Red-Blue_Christmas Dinner_30-12-26.pdf
+function gamePdfName(g) {
+  if (!g) return 'game.pdf';
+  const clean = (t) => String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const [y, m, d] = String(g.date || '').slice(0, 10).split('-');
+  const parts = [g.teams.map((t) => clean(t.name)).filter(Boolean).join('-'), clean(g.set && g.set.name), d && m && y ? `${d}-${m}-${y.slice(2)}` : ''].filter(Boolean);
+  return `${parts.join('_').slice(0, 150) || 'game'}.pdf`;
+}
 // Most teams a game can have
 const MAX_TEAMS = 6;
 const TEAM_COLORS = ['#ffd166', '#7fdcff', '#ff6b6b', '#4cd98a', '#c39bff', '#ff8fd0'];

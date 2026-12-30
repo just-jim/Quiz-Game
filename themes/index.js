@@ -18,5 +18,9 @@ window.QUIZ_THEME_INDEX = [
   {
     "id": "new-years-eve",
     "name": "New Year's Eve"
+  },
+  {
+    "id": "pokemon",
+    "name": "Pokémon"
   }
 ];

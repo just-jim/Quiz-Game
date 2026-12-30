@@ -42,7 +42,13 @@ Read `themes/christmas.js` first: it is the reference for every part below. A th
     powerup({ tone, bell }) { /* plays when a power-up is found */ },
     fanfare({ tone, bell }) { /* plays on the winner screen */ },
   },
-  decorate({ back, top }) { /* draws decorations; return { resize } to redraw on window resize */ },
+  egg: {
+    hint: "How to open the secret page, shown in ☰ → Easter egg hint",
+    art: "🎄",                       // the big main element in the middle of the secret page (HTML)
+    colors: ["#ff4d4d", "#ffd166"], // --c of the items on its hanging strings, in turn
+    item: (i, side) => "",          // optional: what each item holds
+  },
+  decorate({ back, top, egg }) { /* draws decorations and sets up the egg's trick; return { resize } to redraw on window resize */ },
 };
 ```
 
@@ -51,17 +57,20 @@ Every field except `name` and `css` is optional; a missing one keeps the page's 
 | Field | What it changes |
 |---|---|
 | `css` → `:root` | `--bg1`/`--bg2` page background, `--cell1`/`--cell2` setup grid squares, `--gold` numbers and accents, `--ink` text, `--muted`, `--ok`, `--bad`, `--pu` power-up colour, `--panel` popups and the settings menu, `--panel-2` the editor side panel, `--veil` busy cover, `--veil-strong` power-up banner |
-| `css` → selectors | `.cell` board squares (a game has 3 to 8 columns, so style a column with `[data-col="0"]` to `[data-col="5"]`, which repeat after 6, never with `nth-child`), `.cat` category headers (keep the 5px `border-top`, change only its colour), `#overlay` question screen background, `@keyframes flash` time-up flash, `.top-space` gap above the board, `.setup { padding-top }` and `.settings { top }` to make room for a top decoration, and `html[data-phase="setup"]` for decorations shown on the main menu only (`themes/christmas.js` hangs its side light strings this way) |
+| `css` → selectors | `.cell` board squares (a game has 3 to 9 columns, so style a column with `[data-col="0"]` to `[data-col="5"]`, which repeat after 6, never with `nth-child`), `.cat` category headers (keep the 5px `border-top`, change only its colour), `#overlay` question screen background, `@keyframes flash` time-up flash, `.top-space` gap above the board, `.setup { padding-top }` and `.settings { top }` to make room for a top decoration, and `html[data-phase="setup"]` for decorations shown on the main menu only (`themes/christmas.js` hangs its side light strings this way) |
 | `icons` | `title` before the quiz name (empty for none), `winner` and `tie` on the winner screen. Power-up icons are the same in every theme (gold coins with two cards for Second guess, 🐷 for Piggy-back and ×2 for Double points; 🎁 for power-ups in general), so a theme doesn't set them |
 | `confetti` | colours of the winner-screen confetti |
 | `sounds` | `tone(freq, start, dur, type, vol)` and `bell(freq, start, dur)` are the page's synth helpers |
-| `decorate` | `back` is a fixed layer behind the game (falling snow), `top` a fixed layer above it (the light string). Both sit outside `#app`, so clicks don't restart their animations. Style their children in `css` (`#decor-back i`, `#decor-top …`). |
+| `decorate` | `back` is a fixed layer behind the game (falling snow), `top` a fixed layer above it (the light string). Both sit outside `#app`, so clicks don't restart their animations. Style their children in `css` (`#decor-back i`, `#decor-top …`). `egg` is the easter egg kit, below. |
+| `egg` | The theme's easter egg: a secret page with `art` big in the middle and four strings of items hanging around it, which swing with gravity and a phone's tilt. Tapping `art` asks to go back. Style the page in `css`: `#egg` (background, `--egg-cord` for the strings' colour), `.egg-art`, and `#egg .egg-side i` for the items (each has `--c`, `--d` for a staggered animation, `--a` its angle along the string, and the class `even` or `odd`). |
 
 ## 3. Rules for the new theme
 
 - **Only write `themes/<id>.js`.** Don't change `index.html`, the questions, scoring, power-up rules, the timer or the quiz name.
 - **Draw decorations once in `decorate`** and redraw only from `resize`.
 - **A string with things hanging from it** (lights, flags) across the top can be grabbed and stretched with `window.QUIZ_ROPE` (`themes/lib/rope.js`). On the main menu, also hang two strings of the same items down the left and right edges with `window.QUIZ_ROPE_HANG`. Each one starts exactly where the top string crosses the screen's edge, so the three look like one string, and is shown only under `html[data-phase="setup"]`. `themes/christmas.js` (lights) and `themes/cozy-green.js` (flags) do this.
+- **Give the theme an easter egg** with its own clever trick to open it, set up in `decorate` with the `egg` kit: `egg.open()` opens the page, `egg.on(type, fn, options)` listens on the document until the theme changes, and `egg.free(event)` tells whether a press landed on the page's background rather than on a button, field, window or map. Tie the trick to the theme's own decoration: Christmas and Cozy Green open it when the top string is pulled to the bottom 5% of the screen (`onPull: egg.open` in the `QUIZ_ROPE` options), Pokémon when a floating ball is grabbed and swirled twice, 90s Arcade when its three space invaders are clicked within ten seconds, New Year's Eve when an empty spot is held through a ten-second countdown, and Generic when the four corners are clicked clockwise. Write the trick in `egg.hint` in one or two plain sentences. It must never get in the way of the game, and must work with a mouse and on a phone.
+- **On phones** (`html.phone`) don't hang strings down the sides of the main menu: they cover the buttons.
 - **If there is a top decoration**, give it room with `.top-space`, `.setup { padding-top }` and `.settings { top }` as `themes/christmas.js` does. Without one, leave them alone.
 - **Keep the text sizes.** They are tuned for the TV with `clamp()`. Don't override `font-size`.
 - **Write sizes in `px` in `css`.** The page multiplies every `px` value in the theme's `css` by `var(--k)`, which grows on screens larger than 1920 × 1080 (2 on a 4K screen). Pixel sizes that `decorate` writes into inline styles aren't rewritten, so write them as `calc(<n>px * var(--k))`, as `themes/christmas.js` does for its snowflakes and bulbs. That includes custom properties that hold a length, such as `--r:calc(120px * var(--k))`. Measured sizes like `clientWidth` already include the scale, so multiply a fixed pixel spacing by `--k` (read with `getComputedStyle`) before dividing by it, as `themes/christmas.js` does for the bulb spacing.
