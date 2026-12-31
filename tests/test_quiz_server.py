@@ -4108,3 +4108,51 @@ class ExtractTests(unittest.TestCase):
         self.assertNotIn("img", plain)
         self.assertEqual(job["types"], {"zoom": 1, "": 1})
         self.assertEqual([s["done"] for s in job["steps"]], [s["total"] for s in job["steps"]])
+
+
+class ExtractMapTests(unittest.TestCase):
+    def setUp(self):
+        os.environ["QUIZ_CLAUDE_CMD"] = json.dumps(FAKE)
+        self.dir = Path(tempfile.mkdtemp())
+        self.app = qs.App(self.dir)
+
+    def tearDown(self):
+        os.environ.pop("QUIZ_CLAUDE_CMD", None)
+        os.environ.pop("FAKE_FFMPEG", None)
+        shutil.rmtree(self.dir)
+
+    def test_unknown_types_are_refused(self):
+        with self.assertRaises(qs.ApiError) as err:
+            self.app.extract_start({"url": "https://example.com/q", "type": "weird"})
+        self.assertEqual(err.exception.status, 400)
+
+    def test_map_questions_get_the_ai_pin_else_their_city_else_are_left_out(self):
+        job = qs.Extraction("https://example.com/q")
+        q = {"type": "map", "a": "Eiffel Tower", "h": "Paris, France", "pin": {"lat": 48.8584, "lon": 2.2945}}
+        self.assertTrue(self.app._extract_pin(job, q))
+        self.assertEqual(q["pin"], {"lat": 48.86, "lon": 2.29})
+        q = {"type": "map", "a": "Louvre", "h": "Paris, France"}
+        self.assertTrue(self.app._extract_pin(job, q))
+        self.assertEqual(q["pin"], qs.place_pin("Paris"))
+        self.assertFalse(self.app._extract_pin(job, {"type": "map", "a": "Atlantis"}))
+        self.assertTrue(any("Atlantis" in n for n in job.notes))
+
+    @unittest.skipUnless(FFMPEG, "needs ffmpeg")
+    def test_a_video_chosen_as_map_keeps_the_photo_and_the_pin(self):
+        os.environ["FAKE_FFMPEG"] = FFMPEG
+        fake = str(ROOT / "tests" / "fake_ytdlp.py")
+        with mock.patch.object(qs, "tool_path", side_effect=lambda n: fake if n == "yt-dlp" else FFMPEG if n == "ffmpeg" else None):
+            got = self.app.extract_start({"url": "https://youtu.be/abcdefghijk", "type": "map"})
+            self.assertEqual(got["job"]["type"], "map")
+            job = wait_job(self.app, 300)
+        self.assertEqual(job["state"], "done", job["error"])
+        saved = self.app.saved()["questions"]
+        self.assertEqual([q["a"] for q in saved], ["Eiffel Tower"])
+        tower = saved[0]
+        self.assertEqual(tower["type"], "map")
+        self.assertEqual(tower["q"], "Where is this landmark?")
+        self.assertEqual(tower["pin"], {"lat": 48.86, "lon": 2.29})
+        self.assertRegex(tower["img"]["url"], r"^upload:[0-9a-f]{16}$")
+        self.assertNotIn("crop", tower["img"])
+        self.assertTrue(any("Somewhere odd" in n for n in job["notes"]))
+        self.assertEqual([s["done"] for s in job["steps"]], [s["total"] for s in job["steps"]])

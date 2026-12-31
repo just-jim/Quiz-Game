@@ -50,6 +50,12 @@ elif "TASK: extract_plan" in prompt:
     reply({"type": "zoom", "why": "close-ups of photos", "questions": [
         {"n": 1, "type": "zoom", "start": [1, 1], "question": [1, 2], "answer": [1, 4]},
         {"n": 2, "type": "", "start": [1, 5], "question": [1, 6], "answer": [1, 7]}]})
+elif "TASK: extract_read" in prompt and 'The host chose the type for every question: "map"' in prompt:
+    reply({"questions": [
+        {"n": 1, "type": "map", "q": "Where is this landmark?", "a": "Eiffel Tower", "h": "Paris, France", "points": 200,
+         "tags": ["landmarks", "france"], "pin": {"lat": 48.8584, "lon": 2.2945},
+         "picture": {"frame": "question", "box": {"x": 0.25, "y": 0.25, "w": 0.5, "h": 0.5}}},
+        {"n": 2, "type": "map", "q": "Where is this?", "a": "Somewhere odd", "h": "Atlantis", "tags": ["myths"]}]})
 elif "TASK: extract_read" in prompt:
     reply({"questions": [
         {"n": 1, "type": "zoom", "a": "Test card", "h": "Colour bars", "points": 400, "tags": ["tv", "test"],

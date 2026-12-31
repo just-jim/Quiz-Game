@@ -443,6 +443,7 @@
   .ex-field .ex-url:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,209,102,0.18); }
   .ex-link { position: absolute; left: 0.75em; top: 50%; translate: 0 -50%; font-style: normal; opacity: 0.7; pointer-events: none; }
   .btn.ex-go { flex: none; padding: 0.55em 1.3em; }
+  .ex-row .ex-type { flex: none; font: inherit; color: var(--ink); background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.22); border-radius: 10px; padding: 0.55em 0.6em; }
   .ex-step { color: var(--muted); font-size: 0.92em; }
   .ex-step b { color: var(--ink); }
   .ex-needs { display: grid; gap: 6px; }
@@ -530,6 +531,11 @@
   .rv { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; --pull: 0; overflow: hidden; position: relative; }
   .rv > .rv-top, .rv > .rv-actions, .rv > .rv-types { flex: none; }
   .rv-types { justify-content: center; max-width: 100%; }
+  .rv-shots .rv-crop-edit { pointer-events: auto; cursor: crosshair; touch-action: none; }
+  .rv:has(> .rv-types) { padding-top: 52px; }
+  .rv > .rv-types { position: absolute; top: 6px; left: 0; right: 0; }
+  .ed-field.sv-clip { text-align: left; }
+  .sv-clip-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
   .rv-top { width: min(560px, 90%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .rv-progress { width: 100%; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; }
   .rv-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), var(--ok)); transition: width .4s ease; }
@@ -1037,8 +1043,8 @@
   .ed-panel.pic-panel { top: 14px; left: 14px; right: 14px; bottom: 14px; width: auto; }
   /* A saved question's window fills its own popup */
   .modal.qa.ed.sv-ed { background: none; border: none; box-shadow: none; padding: 0; }
-  .modal-backdrop.sv-ed-over { z-index: 60; background: rgba(0,0,0,0.55); animation: fadeIn .18s ease-out; }
-  .sv-ed-over > .modal { animation: popIn .24s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  .modal-backdrop.sv-ed-over { z-index: 60; background: rgba(0,0,0,0.55); }
+  .modal-backdrop.sv-ed-over.pop-in { animation: fadeIn .18s ease-out; }
   .modal.qa.ed.sv-ed.edit { width: min(760px, 96vw); height: auto; }
   .sv-ed.edit > .ed-panel { position: relative; inset: auto; }
   .sv-ed > .ed-panel { inset: 0; width: auto; }
@@ -2224,7 +2230,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.27';
+const APP_VERSION = '1.28';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -3253,6 +3259,11 @@ function fitSetup() {
   fitCats();
   const need = s.offsetHeight;
   if (need > innerHeight) s.style.zoom = (Math.floor((innerHeight / need) * 1000) / 1000 - 0.005).toFixed(3);
+  // Whatever else adds height, the whole page fits the window and Start game stays on screen
+  const page = document.documentElement, start = s.querySelector('[data-act="start"]');
+  const over = () => page.scrollHeight > innerHeight || (start && start.getBoundingClientRect().bottom > innerHeight);
+  let z = parseFloat(s.style.zoom) || 1;
+  while (over() && z > 0.4) { z = Math.round((z - 0.01) * 1000) / 1000; s.style.zoom = z.toFixed(3); }
 }
 
 function renderSetup() {
@@ -4365,7 +4376,7 @@ function btSavedHtml(c) {
 const inThisSet = (x) => !!ED && ED.cats.some((c) => c.qs.some((q) => q.a && (q.bank === x.id || savedKey(q) === savedKey(x))));
 // How many sets use a saved question, in its own box at the end of the row
 const usedBox = (n) => `<span class="used-box${n ? '' : ' none'}"${n ? ` title="Used in ${plural(n, 'set', 'sets')}"` : ''}>${n ? `<small>used</small><b>× ${n}</b>` : ''}</span>`;
-const typeName = (t) => (CAT_TYPES.find(([v]) => v === (t || '')) || CAT_TYPES[0])[1].replace(/^\S+ /, '');
+const typeName = (t) => t === 'theme' ? 'Theme tunes' : (CAT_TYPES.find(([v]) => v === (t || '')) || CAT_TYPES[0])[1].replace(/^\S+ /, '');
 const btSavedRows = (list, used, icons, cat) => list.length ? list.map((x) => { const here = inThisSet(x), fits = fitsCat(x, cat); return `
           <div class="bt-sugg-row${fits ? '' : ' bt-nofit'}"${fits ? ` draggable="true" data-drag-saved="${x.id}"` : ''}>
             <span class="sv-prev">${savedPreview(x)}</span>
@@ -4603,6 +4614,17 @@ function previewBuffer(url) {
       .catch(() => { delete PREVIEW_BUFFERS[url]; throw new Error("The song's preview couldn't be loaded."); });
   }
   return PREVIEW_BUFFERS[url];
+}
+// A song's preview ready to draw and play: through the helper when it runs, kept once decoded so it is loaded once
+const HELPER_BUFFERS = {};
+function songBuffer(url) {
+  if (!HELPER) return previewBuffer(url);
+  if (!HELPER_BUFFERS[url]) {
+    HELPER_BUFFERS[url] = fetch(`/api/clips/audio?url=${encodeURIComponent(url)}`, { headers: { 'X-Quiz': '1' } })
+      .then(async (res) => { if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "The song's preview couldn't be loaded."); return ac().decodeAudioData(await res.arrayBuffer()); })
+      .catch((err) => { delete HELPER_BUFFERS[url]; throw err; });
+  }
+  return HELPER_BUFFERS[url];
 }
 // Where good clips of the given seconds start, best first, like the helper's: the liveliest stretches,
 // skipping the first 3 seconds and the end, at least 3 seconds apart
@@ -5266,17 +5288,19 @@ document.addEventListener('pointerdown', (e) => {
   box.classList.add('dragging');
   cropShow(b);
 });
+// A crop box moved, or resized from handle h, by dx and dy parts of the picture
+function cropMoved(b, h, dx, dy) {
+  if (h === 'move') return { ...b, x: clamp(b.x + dx, 0, 1 - b.w), y: clamp(b.y + dy, 0, 1 - b.h) };
+  let l = b.x, t = b.y, r = b.x + b.w, btm = b.y + b.h;
+  if (h.includes('w')) l = clamp(l + dx, Math.max(0, r - CROP_MAX), r - CROP_MIN);
+  if (h.includes('e')) r = clamp(r + dx, l + CROP_MIN, Math.min(1, l + CROP_MAX));
+  if (h.includes('n')) t = clamp(t + dy, Math.max(0, btm - CROP_MAX), btm - CROP_MIN);
+  if (h.includes('s')) btm = clamp(btm + dy, t + CROP_MIN, Math.min(1, t + CROP_MAX));
+  return { x: l, y: t, w: r - l, h: btm - t };
+}
 function cropDragTo(e) {
-  const d = picDraw, b = d.box0, dx = (e.clientX - d.px) / d.rect.width, dy = (e.clientY - d.py) / d.rect.height;
-  if (d.h === 'move') d.box = { ...b, x: clamp(b.x + dx, 0, 1 - b.w), y: clamp(b.y + dy, 0, 1 - b.h) };
-  else {
-    let l = b.x, t = b.y, r = b.x + b.w, btm = b.y + b.h;
-    if (d.h.includes('w')) l = clamp(l + dx, Math.max(0, r - CROP_MAX), r - CROP_MIN);
-    if (d.h.includes('e')) r = clamp(r + dx, l + CROP_MIN, Math.min(1, l + CROP_MAX));
-    if (d.h.includes('n')) t = clamp(t + dy, Math.max(0, btm - CROP_MAX), btm - CROP_MIN);
-    if (d.h.includes('s')) btm = clamp(btm + dy, t + CROP_MIN, Math.min(1, t + CROP_MAX));
-    d.box = { x: l, y: t, w: r - l, h: btm - t };
-  }
+  const d = picDraw;
+  d.box = cropMoved(d.box0, d.h, (e.clientX - d.px) / d.rect.width, (e.clientY - d.py) / d.rect.height);
   cropShow(d.box);
 }
 // A logo's crop shading over the whole picture, with its dashed edges when it can be changed
@@ -6263,7 +6287,10 @@ async function trimClose(keep) {
   stopTrimSound();
   if (keep) trimKeep();
   const { back, ed } = TRIM; TRIM = null;
-  ED = ed; ED.tab = back.tab; qaModal = 3;
+  ED = ed; ED.tab = back.tab;
+  // A saved question's clip goes back to its own window
+  if (ed.savedEdit) { render(); return; }
+  qaModal = 3;
   // Opened from the set list, it goes back there
   if (back.sets) { if (await leaveEditor()) openSets(); return; }
   render(); fillSuggestions();
@@ -6273,7 +6300,7 @@ function trimKeep() {
   const t = TRIM;
   if (!t || !t.ed) return;
   trimCats().forEach((c) => { t.ed.cats[c].qs = JSON.parse(JSON.stringify(t.set.categories[c].qs)); });
-  if (!t.ed.editId || setDirty(t.ed)) keepDraft(t.ed);
+  if (!t.ed.savedEdit && (!t.ed.editId || setDirty(t.ed))) keepDraft(t.ed);
 }
 // The songs of every clip category, as [key, category, question]
 const trimSongs = () => !TRIM || !TRIM.set ? [] : TRIM.set.categories.flatMap((cat, c) => !isClips(cat) ? []
@@ -6295,12 +6322,7 @@ async function loadTrimAudio() {
         const out = await clipPick({ term: songTerm(q, cat.type), len: trimLen(q.clip, cat.type), url });
         url = out.url; a.found = { url, start: out.start };
       }
-      let buffer;
-      if (HELPER) {
-        const res = await fetch(`/api/clips/audio?url=${encodeURIComponent(url)}`, { headers: { 'X-Quiz': '1' } });
-        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "The song's preview couldn't be loaded.");
-        buffer = await ac().decodeAudioData(await res.arrayBuffer());
-      } else buffer = await previewBuffer(url);
+      const buffer = await songBuffer(url);
       Object.assign(a, { status: 'ready', buffer, url, duration: buffer.duration, peaks: wavePeaks(buffer, 400) });
     } catch (err) { Object.assign(a, { status: 'error', msg: err.message }); }
     if (TRIM === t && !trimDrag) render();
@@ -6325,23 +6347,28 @@ function trimWindow(k, cat, q) {
 // The set's clip categories, by their place in the set, and the one whose tab is open
 const trimCats = () => !TRIM || !TRIM.set ? [] : TRIM.set.categories.map((cat, c) => isClips(cat) ? c : -1).filter((c) => c >= 0);
 const trimTabCat = () => { const cats = trimCats(); return cats[Math.min(TRIM.tab, cats.length - 1)]; };
+// A song's waveform with its clip as a window to move or resize
+function trimWaveHtml(k, cat, q) {
+  const t = TRIM, a = t.audio[k] || {}, w = a.status === 'ready' ? trimWindow(k, cat, q) : null;
+  const sel = w ? `<div class="trim-sel" style="left:${(w.start / a.duration) * 100}%;width:${(w.len / a.duration) * 100}%"><span class="trim-len">${fmtLen(w.len)}</span><i class="trim-h l"></i><i class="trim-h r"></i></div>` : '';
+  const state = !q.a ? '<span class="trim-note">Not selected yet</span>' : a.status === 'error' ? `<span class="trim-note">${esc(a.msg)}</span>` : a.status === 'ready' ? '' : '<span class="trim-note">Loading the preview…</span>';
+  return `<div class="trim-wave${a.status === 'ready' && !t.busy ? ' ready' : ''}" data-trim="${k}"><canvas></canvas>${sel}${state}</div>`;
+}
 function trimHtml() {
-  const t = TRIM, cats = trimCats(), open = trimTabCat();
+  const t = TRIM, cats = trimCats(), open = trimTabCat(), saved = !!(t.ed && t.ed.savedEdit);
   const tabs = cats.length > 1 && !t.only ? `<div class="bt-tabs" role="tablist">${cats.map((c, i) => `<button role="tab" aria-selected="${c === open ? 'true' : 'false'}" class="btn bt-tab${c === open ? ' on' : ''}" data-act="trim-tab" data-i="${i}">${tabIcon(t.set.categories[c])}${esc(t.set.categories[c].name)}</button>`).join('')}</div>` : '';
   const rows = trimSongs().filter(([k]) => t.only ? k === t.only : +k.split(':')[0] === open).map(([k, cat, q]) => {
-    const a = t.audio[k] || {}, w = a.status === 'ready' ? trimWindow(k, cat, q) : null;
-    const sel = w ? `<div class="trim-sel" style="left:${(w.start / a.duration) * 100}%;width:${(w.len / a.duration) * 100}%"><span class="trim-len">${fmtLen(w.len)}</span><i class="trim-h l"></i><i class="trim-h r"></i></div>` : '';
-    const state = !q.a ? '<span class="trim-note">Not selected yet</span>' : a.status === 'error' ? `<span class="trim-note">${esc(a.msg)}</span>` : a.status === 'ready' ? '' : '<span class="trim-note">Loading the preview…</span>';
+    const w = (t.audio[k] || {}).status === 'ready' ? trimWindow(k, cat, q) : null;
     const r = +k.split(':')[1], lifted = trimRowDrag && trimRowDrag.c === open && trimRowDrag.r === r;
     return `
       <div class="trim-row" data-row="${r}">
-        <span class="qa-pts">${VALUES[r]}</span>
+        ${saved ? '' : `<span class="qa-pts">${VALUES[r]}</span>`}
         <div class="trim-item${lifted ? ' lifted' : ''}">
-          <span class="trim-grip${t.busy ? '' : ' ready'}" data-grip="${r}" title="Drag to change its points">${GRIP_ICON}</span>
+          ${saved ? '' : `<span class="trim-grip${t.busy ? '' : ' ready'}" data-grip="${r}" title="Drag to change its points">${GRIP_ICON}</span>`}
           <span class="trim-song"><b>${esc(q.a)}</b><small>${esc(q.h || '')}</small></span>
-          <div class="trim-wave${a.status === 'ready' && !t.busy ? ' ready' : ''}" data-trim="${k}"><canvas></canvas>${sel}${state}</div>
+          ${trimWaveHtml(k, cat, q)}
           <button class="btn ed-mini trim-play" data-act="trim-play" data-k="${k}" ${w ? '' : 'disabled'} title="Play the clip">${trimSound && trimSound.k === k ? '❚❚' : '▶'}</button>
-          <button class="btn ed-mini" data-act="trim-unpick" data-k="${k}" ${q.a ? '' : 'disabled'} title="Deselect this song, so the question needs another" aria-label="Deselect">✕</button>
+          ${saved ? '' : `<button class="btn ed-mini" data-act="trim-unpick" data-k="${k}" ${q.a ? '' : 'disabled'} title="Deselect this song, so the question needs another" aria-label="Deselect">✕</button>`}
         </div>
       </div>`;
   }).join('');
@@ -8344,6 +8371,7 @@ const handlers = {
   },
   'rv-edit'() { const x = reviewCurrent(); if (x) { REVIEW.id = x.id; handlers['sv-edit']({ dataset: { id: x.id } }); } },
   'rv-prev'() { reviewMove(-1); },
+  'sv-clip-rev'() { const q = TRIM && TRIM.ed === ED && TRIM.set.categories[0].qs[ED.panel.r]; if (!q || !q.clip) return; stopTrimSound(); q.clip = { ...q.clip }; if (q.clip.rev) delete q.clip.rev; else q.clip.rev = true; render(); },
   'rv-type'(b) { REVIEW.type = b.dataset.t === '*' ? null : b.dataset.t; REVIEW.id = null; REVIEW.at = 0; REVIEW.enter = 'in'; render(); },
   'rv-next'() { reviewMove(1); },
   'sv-fuzzy'() { SAVED.fuzzy = !SAVED.fuzzy; render(); },
@@ -8871,6 +8899,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target; if (!SAVED || !t.dataset || t.tagName !== 'SELECT') return;
+  if (t.dataset.exType !== undefined) { EXTRACT.type = t.value; render(); return; }
   if (t.dataset.svFilter === 'type') { SAVED.type = t.value === '*' ? null : t.value; render(); }
   if (t.dataset.svFilter === 'sort') { SAVED.sort = t.value; render(); }
   if (t.dataset.sv && SAVED.edit) { SAVED.edit[t.dataset.sv] = t.value; if (t.dataset.sv === 'type') { SAVED.edit.pin = null; delete MAP_VIEWS.saved; render(); } }
@@ -10444,19 +10473,23 @@ const savedListHtml = () => { const shown = savedShown(), used = USED || {}; ret
 const typeOptions = (cur, all) => `${all ? `<option value="*"${cur === null ? ' selected' : ''}>All types</option>` : ''}${CAT_TYPES.map(([v, label]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${label}</option>`).join('')}`;
 // Editing a saved question opens the set editor's own window for its type, on a one-category set of its own
 function savedPanelOpen(x) {
-  markSavedApply();
+  markSavedApply(); markSavedClip();
   const cat = { name: typeName(x.type), type: x.type || '', qs: VALUES.map(() => ({ a: '' })) }, r = Math.max(0, VALUES.indexOf(+x.points));
   cat.qs[r] = savedToQuestion(x, cat);
   delete cat.qs[r].bank;
-  ED = { ...newEditor(), step: 'questions', cats: [cat], savedEdit: { id: x.id, r, start: JSON.stringify(cat.qs[r]) } };
+  ED = { ...newEditor(), step: 'questions', cats: [cat], savedEdit: { id: x.id, r, start: JSON.stringify(cat.qs[r]), at: Date.now() } };
   const b = { dataset: { c: '0', r: String(r) } };
   delete MAP_VIEWS.place;
   handlers[isPictures(cat) ? 'pic-open' : isMap(cat) ? 'place-open' : 'ed-edit'](b);
+  if (isClips(cat) && cat.qs[r].a) openDraftTrim({ only: `0:${r}`, back: { tab: 0 } });
   render();
 }
 // Once its window closes, a changed saved question is written back with its tags, points and review mark
 function savedPanelDone() {
   const se = ED.savedEdit, cat = ED.cats[0], q = cat.qs[se.r], saved = ED.savedApplied;
+  const tq = TRIM && TRIM.ed === ED ? TRIM.set.categories[0].qs[se.r] : null, trimmed = !!tq && trimDirty();
+  if (TRIM && TRIM.ed === ED) { stopTrimSound(); TRIM = null; }
+  if (saved && q && tq && tq.clip && (trimmed || !q.clip || (q.a === tq.a && (q.h || '') === (tq.h || '')))) q.clip = tq.clip;
   ED = null;
   const old = (SAVED_ALL || []).find((x) => x.id === se.id); if (!old || !q || !String(q.a || '').trim()) return;
   const points = saved && se.points !== undefined ? (VALUES.includes(+se.points) ? +se.points : null) : old.points || null;
@@ -10475,16 +10508,35 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.figPixel !== undefined && ED) { keepEditor(); picRender(); } });
 // A saved question's window remembers its points, and whether it was closed with Save
 document.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.svPoints !== undefined && ED && ED.savedEdit) ED.savedEdit.points = e.target.value; });
+// Closing a saved song's window with only its clip changed asks first, like any change
+const markSavedClip = () => { const f = handlers['ed-panel-close']; if (!f || f.savedWrap) return; handlers['ed-panel-close'] = Object.assign(function (...a) { if (ED && ED.savedEdit && ED.panel && TRIM && TRIM.ed === ED && trimDirty() && !ED.panel.ask) { keepPanelFields(); ED.panel.ask = true; render(); return; } return f.apply(this, a); }, { savedWrap: true }); };
 const markSavedApply = () => ['ed-apply', 'pic-apply', 'place-apply'].forEach((k) => { const f = handlers[k]; if (!f || f.savedWrap) return; handlers[k] = Object.assign(function (...a) { const ed = ED && ED.savedEdit ? ED : null; if (ed) ed.savedApplied = true; const out = f.apply(this, a); if (ed && ed.panel) ed.savedApplied = false; return out; }, { savedWrap: true }); });
 // The saved question's window, on its own over Saved questions
 function savedPanelHtml() {
+  if (ED.panel.kind === 'edit' && document.querySelector('.sv-ed .ed-panel [data-panel="a"]')) keepPanelFields();
   const p = ED.panel, x = (SAVED_ALL || []).find((y) => y.id === ED.savedEdit.id) || {};
   // Saved questions keep no points place unless they have one, and no closest-wins mark
   let html = panelHtml().replace(/<label class="ed-check"><input type="checkbox" data-panel="closest"[^]*?<\/label>/, '');
   // The points are chosen here; Any leaves them open
   const pts = ED.savedEdit.points !== undefined ? ED.savedEdit.points : x.points || '';
   html = html.replace(` · ${VALUES[p.r]}</small>`, '</small>').replace('</h3>', `<label class="sv-pts">Points <select data-sv-points><option value="">Any</option>${VALUES.map((v) => `<option value="${v}"${+pts === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label></h3>`);
-  return `<div class="host-ui"><div class="modal-backdrop sv-ed-over"><div class="modal qa ed sv-ed has-panel ${p.kind}">${html}${p.ask ? panelAskHtml() : ''}</div></div></div>`;
+  // A song keeps the set editor's clip tools: hear it, choose the part on the waveform, play it backwards
+  const cat = ED.cats[p.c], q = cat.qs[p.r];
+  if (p.kind === 'edit' && isClips(cat) && q && q.a) html = html.replace('<div class="row modal-actions">', `${savedClipHtml(p.r)}<div class="row modal-actions">`);
+  // It pops in when it opens, not again on each redraw
+  const fresh = Date.now() - (ED.savedEdit.at || 0) < 200 ? ' pop-in' : '';
+  return `<div class="host-ui"><div class="modal-backdrop sv-ed-over${fresh}"><div class="modal qa ed sv-ed has-panel ${p.kind}">${html}${p.ask ? panelAskHtml() : ''}</div></div></div>`;
+}
+// A saved song's clip in its own window: the waveform with the part to play, playing it, and backwards
+function savedClipHtml(r) {
+  if (!TRIM || TRIM.ed !== ED) return '';
+  const k = `0:${r}`, cat = TRIM.set.categories[0], q = cat.qs[r], cl = q.clip || {}, w = (TRIM.audio[k] || {}).status === 'ready' ? trimWindow(k, cat, q) : null;
+  return `<div class="ed-field sv-clip"><span>Clip${w ? ` <small class="muted">${fmtLen(w.len)} from ${fmtLen(w.start)}${cl.rev ? ', played backwards' : ''}</small>` : ''}</span>
+    <div class="sv-clip-row">${trimWaveHtml(k, cat, q)}
+      <button class="btn ed-mini trim-play" data-act="trim-play" data-k="${k}" ${w ? '' : 'disabled'} title="Play the clip">${trimSound && trimSound.k === k ? '❚❚' : '▶'}</button>
+      <button class="btn ed-mini bt-rev${cl.rev ? ' on' : ''}" data-act="sv-clip-rev" ${q.clip ? '' : 'disabled'} title="${cl.rev ? 'Played backwards: click to play it normally' : 'Play it backwards, for songs everyone knows'}" aria-pressed="${!!cl.rev}">${cl.rev ? '⏩' : '⏪'}</button></div>
+    <small class="muted">Drag the gold part to move it, or its edges to make it longer or shorter.</small>
+  </div>`;
 }
 function savedEditHtml() {
   const e = SAVED.edit, cat = { type: e.type }, map = isMap(cat), clips = isClips(cat), pics = isPictures(cat), place = map && findPlace(e.a);
@@ -10567,10 +10619,10 @@ function extractorHtml() {
   </div></div>${over}`;
 }
 const exFocus = () => setTimeout(() => { const el = document.querySelector('[data-ex-url]'); if (el) el.focus(); });
-// Extracting questions from a link through the helper: { job, tools, url, error, installing, seen }
+// Extracting questions from a link through the helper: { job, tools, url, type (auto or a category type), error, installing, seen }
 // The finished extraction already closed is remembered, so its note doesn't come back after a refresh
 const EXTRACT_SEEN_KEY = 'dinnerQuiz.extractSeen';
-const EXTRACT = { job: null, tools: null, url: '', error: '', installing: '', seen: (() => { try { return localStorage.getItem(EXTRACT_SEEN_KEY) || ''; } catch (e) { return ''; } })() };
+const EXTRACT = { job: null, tools: null, url: '', type: 'auto', error: '', installing: '', seen: (() => { try { return localStorage.getItem(EXTRACT_SEEN_KEY) || ''; } catch (e) { return ''; } })() };
 const extractSeen = () => { if (!EXTRACT.job) return; EXTRACT.seen = EXTRACT.job.id; try { localStorage.setItem(EXTRACT_SEEN_KEY, EXTRACT.seen); } catch (e) { /* Private mode */ } };
 const EXTRACT_POLL = 1500;
 const extractRunning = () => !!(EXTRACT.job && EXTRACT.job.state === 'running');
@@ -10601,7 +10653,7 @@ async function extractStart() {
   const url = EXTRACT.url.trim();
   if (!/^https?:\/\/\S+$/i.test(url)) { EXTRACT.error = 'Paste a link to a video or a web page, starting with https://'; render(); return; }
   EXTRACT.error = '';
-  try { const got = await api('POST', 'extract', { url }); EXTRACT.job = got.job; EXTRACT.seen = ''; } catch (err) { EXTRACT.error = err.message; }
+  try { const got = await api('POST', 'extract', { url, type: EXTRACT.type }); EXTRACT.job = got.job; EXTRACT.seen = ''; } catch (err) { EXTRACT.error = err.message; }
   render();
   extractRefresh();
 }
@@ -10662,8 +10714,9 @@ function extractHtml() {
       <div class="ex-acts">${ok ? '<button class="btn ed-mini primary" data-act="ex-review">Review them ▶</button>' : ''}<button class="btn ed-mini" data-act="ex-again">Extract another</button></div></div>
       ${chips}<ol class="ex-tl">${extractSteps(job)}</ol>${job.error ? errorNote(job.error) : ''}${(job.notes || []).length ? `<ul class="ex-notes">${job.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`;
   } else {
-    body = `<div class="ex-head"><span class="ex-ico">📥</span><div class="ex-title"><b>Extract questions</b><small>The helper finds every question in a video or web page, chooses each one's type, cuts out the pictures and adds them to To review.</small></div></div>
+    body = `<div class="ex-head"><span class="ex-ico">📥</span><div class="ex-title"><b>Extract questions</b><small>The helper finds every question in a video or web page, ${EXTRACT.type === 'auto' ? "chooses each one's type" : 'makes each one the type chosen'}, cuts out the pictures and adds them to To review.</small></div></div>
       <div class="ex-row"><span class="ex-field"><i class="ex-link" aria-hidden="true">🔗</i><input type="text" inputmode="url" class="ex-url" data-ex-url value="${esc(url)}" placeholder="Paste a link to a video or a web page" autocomplete="off"></span>
+      <select class="ex-type" data-ex-type title="The category type of the questions" aria-label="Category type"><option value="auto"${EXTRACT.type === 'auto' ? ' selected' : ''}>✨ Automatic type</option>${CAT_TYPES.map(([v, label]) => `<option value="${v}"${EXTRACT.type === v ? ' selected' : ''}>${label}</option>`).join('')}</select>
       <button class="btn primary ex-go" data-act="ex-start" ${AI_OK() && url.trim() ? '' : 'disabled'}>Extract ▶</button></div>
       ${needsHtml}${errorNote(EXTRACT.error)}`;
   }
@@ -10691,7 +10744,10 @@ function reviewMediaHtml(x) {
   if (isMap(cat)) return `${validPin(x.pin) ? `<div class="rv-map">${mapSvg({ key: 'review', answer: x.pin })}</div>` : ''}${src ? pair(pictureFrame(src), '', 'Photo', '') : ''}`;
   if (isClips(cat)) return savedPreview(x);
   if (!src) return '';
-  if (x.type === 'zoom') { const crop = fitCrop(img.crop || FALLBACK_CROP); return pair(pictureFrame(src, { outline: crop }), pictureFrame(src, { crop }), 'The whole photo', 'Players see'); }
+  if (x.type === 'zoom') {
+    const crop = fitCrop(img.crop || FALLBACK_CROP), box = `<div class="pic-shade"><div style="${boxStyle(crop)}"></div></div><div class="pic-crop" style="${boxStyle(crop)}">${CROP_HANDLES.map((h) => `<i data-h="${h}"></i>`).join('')}</div>`;
+    return pair(pictureFrame(src, { cls: 'rv-crop-edit', inner: box }), pictureFrame(src, { crop, cls: 'rv-crop-prev' }), 'The whole photo: drag the box', 'Players see');
+  }
   if (x.type === 'figure') { checkAlpha(src); const l = figureLook(img, src); return pair(pictureFrame(src, { plate: true }), figureFrame(img, src), 'The picture', l.own ? 'Players see (custom silhouette)' : l.pixel ? 'Players see (pixelated)' : 'Players see') + (noAlpha(src) && l.shape ? '<p class="ed-error">This image has no transparent background, so players would see a black rectangle.</p>' : ''); }
   if (x.type === 'logo') { const answer = img.reveal && revealSrc(img.reveal.url); return pair(pictureFrame(src, { cover: Array.isArray(img.cover) ? img.cover : [], plate: true, trim: img.crop }), pictureFrame(answer || src, { plate: true }), 'Players see', answer ? 'The answer photo' : 'The answer'); }
   return `<div class="rv-shots one"><div class="rv-shot">${pictureFrame(src, { plate: false })}</div></div>`;
@@ -10703,6 +10759,8 @@ function reviewAt(left) {
   const i = left.findIndex((y) => y.id === REVIEW.id);
   return i >= 0 ? i : Math.min(Math.max(0, REVIEW.at || 0), Math.max(0, left.length - 1));
 }
+// A card type's icon and name, theme tunes included
+const reviewKind = (t) => t === 'theme' ? '🎼 Theme tunes' : (CAT_TYPES.find(([v]) => v === (t || '')) || CAT_TYPES[0])[1];
 // The cards waiting, of the type tab chosen; a tab left empty goes back to all of them
 function reviewLeft() {
   const all = (SAVED_ALL || []).filter((y) => y.review);
@@ -10721,13 +10779,16 @@ function reviewHtml() {
   const left = reviewLeft(), at = reviewAt(left), x = left[at], waiting = (SAVED_ALL || []).filter((y) => y.review);
   if (!x) return `<div class="rv-end"><span class="rv-end-ico">${REVIEW.done ? '🎉' : '🗂️'}</span><p class="rv-done">${REVIEW.done ? 'All reviewed!' : 'Nothing to review'}</p><p class="muted">${REVIEW.done ? `You went through ${plural(REVIEW.done, 'question', 'questions')}. The kept ones are in Saved questions, under Extracted.` : 'Questions you extract or import wait here until you keep or reject them.'}</p>${REVIEW.undo.length ? `<button class="btn" data-act="rv-undo" title="Undo the last choice">${UNDO_ICON}Undo the last one</button>` : ''}</div>`;
   const total = REVIEW.done + waiting.length, enter = REVIEW.enter || (REVIEW.fresh ? 'in' : '');
+  // The song on show and the next one are made ready, so their waveform is there when edited
+  left.slice(at, at + 2).forEach((y) => { if (isClips(y) && y.clip && y.clip.url) songBuffer(y.clip.url).catch(() => {}); });
   // One tab per category type that has cards waiting
-  const count = (v) => waiting.filter((y) => (y.type || '') === v).length;
-  const types = `<div class="sv-types rv-types" role="tablist">${[[null, '🗂️ All', waiting.length], ...CAT_TYPES.map(([v, label]) => [v, label, count(v)]).filter(([, , n]) => n)].map(([v, label, n]) => `<button role="tab" aria-selected="${(REVIEW.type ?? null) === v}" class="btn ed-mini bt-ptab${(REVIEW.type ?? null) === v ? ' on' : ''}" data-act="rv-type" data-t="${v === null ? '*' : v}">${label} <small>${n}</small></button>`).join('')}</div>`;
+  const count = (v) => waiting.filter((y) => (y.type || '') === v).length, order = (v) => { const i = CAT_TYPES.findIndex(([t]) => t === v); return i < 0 ? CAT_TYPES.length : i; };
+  const kinds = [...new Set(waiting.map((y) => y.type || ''))].sort((a, b) => order(a) - order(b) || a.localeCompare(b));
+  const types = `<div class="sv-types rv-types" role="tablist">${[[null, '🗂️ All', waiting.length], ...kinds.map((v) => [v, reviewKind(v), count(v)])].map(([v, label, n]) => `<button role="tab" aria-selected="${(REVIEW.type ?? null) === v}" class="btn ed-mini bt-ptab${(REVIEW.type ?? null) === v ? ' on' : ''}" data-act="rv-type" data-t="${v === null ? '*' : v}">${label} <small>${n}</small></button>`).join('')}</div>`;
   REVIEW.fresh = false; REVIEW.enter = '';
   // The cards waiting behind the top one peek out underneath, as a deck
   const under = left.slice(at + 1, at + 3).map((_, i) => `<div class="rv-card rv-under" style="--d:${i + 1}" aria-hidden="true"></div>`).reverse().join('');
-  const kind = CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0];
+  const kind = [x.type || '', reviewKind(x.type)];
   return `<div class="rv">
     ${types}
     <div class="rv-top">
@@ -10782,9 +10843,42 @@ async function reviewDecide(keep, fling = {}) {
   if (ok) { REVIEW.undo.push({ item: x, index, kept: keep }); REVIEW.done++; }
   rvBusy = false; render();
 }
+// A zoom card's crop box moves and resizes on the card itself, and the card keeps it when let go
+document.addEventListener('pointerdown', (e) => {
+  const box = e.button === 0 && !rvBusy && e.target.closest && e.target.closest('.rv-top-card .pic-box.rv-crop-edit');
+  const frame = box && box.querySelector('.pic-frame'), x = box && reviewCurrent();
+  if (!frame || !x || !x.img) return;
+  e.preventDefault();
+  const card = box.closest('.rv-top-card'), rect = frame.getBoundingClientRect(), handle = e.target.closest('[data-h]');
+  let b0 = fitCrop(x.img.crop || FALLBACK_CROP);
+  // Pressing beside the box brings it there
+  if (!handle && !e.target.closest('.pic-crop')) { const at = picDrawAt(rect, e); b0 = { ...b0, x: clamp(at.x - b0.w / 2, 0, 1 - b0.w), y: clamp(at.y - b0.h / 2, 0, 1 - b0.h) }; }
+  const h = handle ? handle.dataset.h : 'move', px = e.clientX, py = e.clientY;
+  let b = b0;
+  const show = () => {
+    card.querySelectorAll('.rv-crop-edit .pic-crop, .rv-crop-edit .pic-shade > div').forEach((el) => { el.style.cssText = boxStyle(b); });
+    const f = card.querySelector('.rv-crop-prev .pic-frame.crop'), pic = f && f.querySelector('img'); if (!pic) return;
+    f.dataset.crop = `${b.x} ${b.y} ${b.w} ${b.h}`;
+    const size = PIC_SIZE[pic.getAttribute('src')];
+    if (size) for (const [k, v] of Object.entries(cropVars(b, size))) f.style.setProperty(k, v);
+    Object.assign(pic.style, { width: `${100 / b.w}%`, height: `${100 / b.h}%`, left: `${-b.x / b.w * 100}%`, top: `${-b.y / b.h * 100}%` });
+  };
+  const move = (ev) => { b = cropMoved(b0, h, (ev.clientX - px) / rect.width, (ev.clientY - py) / rect.height); show(); };
+  const up = () => {
+    box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', up);
+    box.classList.remove('dragging');
+    const r = (v) => Math.round(v * 10000) / 10000, crop = { x: r(b.x), y: r(b.y), w: r(b.w), h: r(b.h) }, was = fitCrop(x.img.crop || FALLBACK_CROP);
+    if (['x', 'y', 'w', 'h'].every((k) => Math.abs(crop[k] - was[k]) < 0.0001)) return;
+    savedChange((list) => list.map((y) => y.id === x.id ? { ...y, img: { ...y.img, crop } } : y));
+  };
+  try { box.setPointerCapture(e.pointerId); } catch (err) { /* Released already */ }
+  box.classList.add('dragging');
+  show();
+  box.addEventListener('pointermove', move); box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+});
 // Dragging the card: it tilts from where it is held, its stamp and tint grow with the distance, and a far enough drag or a quick flick decides
 document.addEventListener('pointerdown', (e) => {
-  const card = e.target.closest && e.target.closest('.rv-top-card'); if (!card || e.button > 0 || rvBusy || e.target.closest('a, button, input')) return;
+  const card = e.target.closest && e.target.closest('.rv-top-card'); if (!card || e.button > 0 || rvBusy || e.target.closest('a, button, input, .rv-crop-edit')) return;
   const rv = card.closest('.rv'), r = card.getBoundingClientRect(), fromTop = e.clientY < r.top + r.height / 2, x0 = e.clientX, y0 = e.clientY, reach = r.width * 0.42;
   let dx = 0, dy = 0, rot = 0, frame = 0, armed = false, moved = false;
   const trail = [{ t: performance.now(), x: x0, y: y0 }];
@@ -11140,7 +11234,7 @@ function uiSnapshot() {
   if (qaModal === 4) ui.sets = { renaming: SETS.renaming, deleting: SETS.deleting, clearing: SETS.clearing, ...(SETS.busy && !SETS.busy.startsWith('Loading') ? { error: RELOADED_BUSY } : {}) };
   // A new set's clipping page comes back over its editor
   if (qaModal === 5 && TRIM && TRIM.ed) { const { busy, ...ed } = TRIM.ed; ui.ed = ed; }
-  if (TRIM && TRIM.ed) ui.trim = { draft: true, tab: TRIM.tab, back: TRIM.back, ...(TRIM.only ? { only: TRIM.only } : {}) };
+  if (TRIM && TRIM.ed && !TRIM.ed.savedEdit) ui.trim = { draft: true, tab: TRIM.tab, back: TRIM.back, ...(TRIM.only ? { only: TRIM.only } : {}) };
   if (THEME) {
     const making = THEME.busy.startsWith('The AI helper'), other = THEME.busy && !making && !THEME.busy.startsWith('Loading');
     ui.theme = { description: THEME.description, deleting: THEME.deleting, making: !!THEME.making,

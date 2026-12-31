@@ -2,6 +2,14 @@
 
 The main features added between the tagged versions. Smaller fixes and visual polish are left out.
 
+## v1.28 (2026-12-31)
+
+- **Songs in review:** a song card's edit window has its waveform ready, to choose the part, hear it and play it backwards.
+- **Crop on the card:** a zoomed photo's crop box moves and resizes on the review card itself.
+- **Steadier review:** the type tabs stay at the top, and theme tunes get their own tab.
+- **Start game always on screen,** however many long categories the set has.
+- **Places from videos:** extracted Find on Map questions keep the place's photo from the video and get their answer pin. The Extractor also has a type choice, Automatic by default, to make every question one type, for example a landmarks video as Find on Map.
+
 ## v1.27 (2026-12-31)
 
 - **The Extractor:** its own window under ☰ → Helpers, with an Extract tab that shows each step on a timeline and a progress bar while it runs, and the To review deck moved out of Saved questions.
