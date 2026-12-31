@@ -19,7 +19,7 @@ You can also open `index.html` in a browser, or play it from a website such as G
 
 ## Play
 
-1. Choose a question set in ☰ → **Questions** → **Question sets** with **Use**.
+1. Choose a question set in ☰ → **Questions** → **Question sets** with **Play**.
 2. Set up the teams and players, who plays first (🎲 spins a wheel), the categories and the answer timer.
 3. Press **🔀 Shuffle power-ups**.
 4. Press **Start game**.

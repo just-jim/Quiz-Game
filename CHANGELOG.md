@@ -2,6 +2,17 @@
 
 The main features added between the tagged versions. Smaller fixes and visual polish are left out.
 
+## v1.32 (2026-12-31)
+
+- **A first-time tour of making a set:** Manual mode (no AI) and Enhanced mode (AI suggestions), then the three steps. 📖 How it works opens it again.
+- **Choose Quiz and Create your own Quiz** buttons in the Categories section of the main screen.
+- **Search real Jeopardy questions:** a 🔎 Jeopardy tab beside Ideas, Saved and Extracted finds them by any words.
+- **Clear ideas** removes the open difficulty's ideas, keeping the starred ones, and **Suggest more** only adds to the open difficulty.
+- **Backwards songs in clipping:** a song played backwards shows its waveform reversed, so its part is chosen as it sounds, and every song has its own ⏪/⏩ switch there.
+- **Your own theme order:** drag the themes into the order you like and star favourites to keep them first.
+- **No internet, no AI helper:** the editor, Extractor and Themes say so when the computer is offline.
+- **Set rows:** Play, Modify and Delete, with View and Export as icons that open on hover.
+
 ## v1.31 (2026-12-31)
 
 - **Logos from videos:** extracted logo questions keep the video's changed logo for the question and the real logo from the reveal as their answer photo.

@@ -159,6 +159,21 @@
   .game-line .game-row { flex: 1; border-bottom: none; }
   .modal.confirm-modal { width: min(640px, 92vw); }
   .modal.use-ask { width: min(760px, 92vw); }
+  .modal.tour-modal { width: min(900px, 92vw); }
+  .tour-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 6px 0 4px; }
+  .tour-mode { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,209,102,0.35); }
+  .tour-mode b { font-size: 1.15em; color: var(--gold); }
+  .tour-mode small { margin-top: -6px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75em; }
+  .tour-mode > span { color: var(--ink); line-height: 1.4; }
+  .tour-mode.off { border-color: rgba(255,255,255,0.15); }
+  .tour-mode .tour-state { margin-top: auto; font-size: 0.85em; color: var(--muted); }
+  .tour-mode .tour-state.ok { color: var(--ok); }
+  .tour-steps { margin: 6px 0 4px; padding-left: 1.4em; display: flex; flex-direction: column; gap: 12px; }
+  .tour-steps li b { color: var(--gold); display: block; }
+  .tour-steps li span { line-height: 1.4; }
+  .tour-dots { display: flex; gap: 6px; }
+  .tour-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.25); }
+  .tour-dots i.on { background: var(--gold); }
   .use-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 4px 0 14px; }
   .use-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px 8px 12px; border: 2px solid rgba(255,255,255,0.12); border-radius: 12px; background: rgba(255,255,255,0.04); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; text-align: center; }
   .use-slot b { font-size: 1.5em; color: var(--gold); }
@@ -230,6 +245,9 @@
   .cat-none i { font-style: normal; line-height: 0; }
   .cat-set { margin-left: 0.6em; font-size: 0.6em; font-weight: 600; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .setup h2 .cat-warn { margin-left: auto; padding-left: 1em; font-size: 0.55em; }
+  .setup h2 .cat-acts { margin: -0.5em 0 -0.5em auto; padding-left: 1em; display: flex; gap: 8px; flex: none; }
+  .setup h2 .cat-warn + .cat-acts { margin-left: 0; }
+  .cat-acts .btn { font-size: clamp(14px, 1vw, 21px); display: inline-flex; align-items: center; color: var(--ink); font-weight: 600; }
   .cat-warn { margin-left: 8px; color: var(--gold); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .setup label { display: inline-flex; align-items: center; margin-right: 28px; }
   /* Power-up squares: the three kinds with their counts, a small board, and a menu per square */
@@ -332,11 +350,15 @@
   .settings > .btn.burger:hover { background: rgba(255,255,255,0.1); }
   .settings > .btn.burger svg { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   /* The menu: plain rows that light up under the pointer, Settings and its items under a divider */
-  .menu-icons { display: flex; gap: 6px; padding: 4px 6px 6px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 4px; }
-  .settings-menu .btn.menu-ico { flex: none; width: 2.3em; height: 2.3em; padding: 0; justify-content: center; border-radius: 50%; background: rgba(255,255,255,0.06); color: var(--muted); }
+  .menu-icons { display: flex; justify-content: center; gap: 8px; padding: 2px 6px 9px; margin-bottom: 4px; background: radial-gradient(closest-side, rgba(255,209,102,0.55), transparent) bottom / 70% 1px no-repeat; }
+  .set-row.theme-row { grid-template-columns: auto auto minmax(0, 1fr) auto auto; }
+  .theme-row .theme-grip { cursor: grab; }
+  .theme-row.lifted { opacity: 0.5; }
+  .theme-row.drop-on { outline: 2px dashed var(--gold); outline-offset: 2px; }
+  .settings-menu .btn.menu-ico { flex: none; width: 1.75em; height: 1.75em; padding: 0; justify-content: center; border-radius: 50%; background: rgba(255,255,255,0.06); color: var(--muted); }
   .settings-menu .btn.menu-ico.on { color: var(--gold); }
   .settings-menu .btn.menu-ico:hover { background: rgba(255,255,255,0.14); color: var(--ink); }
-  .settings-menu .btn.menu-ico svg { width: 1.25em; height: 1.25em; }
+  .settings-menu .btn.menu-ico svg { width: 1em; height: 1em; }
   .settings-menu .btn.menu-user { display: flex; align-items: center; gap: 0.6em; white-space: normal; }
   .menu-user .user-name { width: 0; white-space: normal; overflow-wrap: anywhere; }
   .avatar { display: inline-flex; align-items: center; justify-content: center; width: 2.1em; height: 2.1em; border-radius: 50%; border: 2px solid var(--uc); color: var(--uc); font-weight: 800; font-size: 1.05em; line-height: 1; flex: none; background: rgba(0,0,0,0.25); }
@@ -503,7 +525,10 @@
   .used-box small { font-size: 0.7em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
   .used-box b { font-size: 0.95em; font-weight: 800; white-space: nowrap; }
   .used-box.none { background: none; border-color: transparent; }
-  .bt-list .used-box { min-height: 0; height: 2.1em; width: 4.6em; flex-direction: row; gap: 0.3em; border-radius: 7px; }
+  .bt-list .used-box { min-height: 0; height: 1.9em; width: auto; padding: 0 0.5em; flex-direction: row; gap: 0.3em; border-radius: 7px; font-size: 0.82em; }
+  .js-cat { display: block; margin-top: 2px; font-size: 0.78em; color: var(--muted); font-weight: 500; }
+  .bt-list .used-box small { font-size: 0.85em; text-transform: none; letter-spacing: 0; }
+  .sv-hideused.mini { padding: 6px 8px; }
   .bt-list .sv-prev .bt-thumb { width: 4.6em; }
   .btn.bt-save { position: relative; }
   .btn.ed-mini.bt-rev.on { background: var(--gold); border-color: var(--gold); color: #1d1600; }
@@ -650,7 +675,8 @@
   .def-sets { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
   .def-set { display: flex; align-items: center; gap: 6px; cursor: pointer; min-width: 0; }
   .def-set-row { display: flex; align-items: center; gap: 6px; }
-  .modal.def-diff-modal { width: min(900px, 94vw); max-height: 86vh; display: flex; flex-direction: column; gap: 10px; }
+  .def-diff-back { z-index: 31; }
+  .modal.def-diff-modal { width: min(1100px, 94vw); max-height: 92vh; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
   .def-diff-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 6px; }
   .def-diff-group { padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.08); }
   .def-diff-group h4 { margin: 0 0 8px; font-size: 1em; }
@@ -1166,7 +1192,7 @@
   .trim-grip:not(.ready) { opacity: 0.3; cursor: default; }
   .trim-grip.ready:hover { color: var(--gold); }
   .trim-grip svg { width: 14px; height: 20px; fill: currentColor; }
-  .trim-item { display: grid; grid-template-columns: auto minmax(8em, 14em) 1fr auto auto; gap: 10px; align-items: center; min-width: 0; border-radius: 8px; padding: 0 6px 0 0; }
+  .trim-item { display: grid; grid-template-columns: auto minmax(8em, 14em) 1fr auto auto auto; gap: 10px; align-items: center; min-width: 0; border-radius: 8px; padding: 0 6px 0 0; }
   .trim-item.lifted { background: rgba(255,209,102,0.12); outline: 2px solid var(--gold); box-shadow: 0 8px 20px rgba(0,0,0,0.45); }
   .trim-item.lifted .trim-grip { color: var(--gold); cursor: grabbing; }
   .trim-song { display: flex; flex-direction: column; min-width: 0; }
@@ -1236,6 +1262,11 @@
   /* The type's name, at once, over the icon the pointer is on */
   .set-types .ed-badge:hover::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 5; padding: 0.3em 0.7em; border-radius: 8px; background: var(--panel-2, #111); border: 1px solid rgba(255,209,102,0.5); color: var(--gold); font-size: 0.85em; font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 16px rgba(0,0,0,0.5); }
   .set-tools { display: flex; gap: 6px; align-items: center; }
+  .exp-pair { display: flex; gap: 6px; justify-content: flex-end; width: 9.4em; font-size: clamp(12px, 0.7vw, 14px); }
+  .exp-pair .exp-btn { font-size: 1em; min-width: 2.3em; padding: 0 0.6em; gap: 0; }
+  .btn.exp-btn svg.icon { margin-right: 0; }
+  .exp-lab { display: inline-block; max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width 0.2s ease, margin 0.2s ease; }
+  .exp-btn:hover .exp-lab, .exp-btn:focus-visible .exp-lab { max-width: 5em; margin-left: 0.35em; }
   .set-tools .ed-rename { height: calc(2.1 * clamp(11px, 0.7vw, 14px)); padding: 0 0.6em; font-size: clamp(12px, 0.8vw, 16px); }
   .ed-warn-inline { color: #ffd0d0; font-size: 0.85em; }
   .start-row { margin-top: 2vh; display: flex; justify-content: flex-end; align-items: center; gap: 16px; }
@@ -1286,6 +1317,8 @@
   .cat-count.timer-field { display: flex; flex-direction: column; align-items: center; width: max-content; gap: 6px; }
   .topbar .menu .btn { font-size: clamp(13px, 0.95vw, 20px); padding: 0.45em 0.8em; display: inline-flex; align-items: center; }
   .btn svg.icon.ai { fill: currentColor; stroke: none; }
+  .btn svg.pp { width: 1.1em; height: 1.1em; flex: none; fill: currentColor; }
+  .btn svg.pp.l { margin-right: 0.4em; }
   .btn svg.icon { width: 1.1em; height: 1.1em; margin-right: 0.4em; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .btn svg.badge { width: 1.25em; height: 1.25em; vertical-align: -0.28em; }
   .btn svg.badge circle { fill: rgba(255,255,255,0.22); stroke: none; }
@@ -1964,6 +1997,8 @@
   html.phone .setup h2 { font-size: 20px; flex-wrap: wrap; }
   html.phone .setup h2 .cat-warn { flex-basis: 100%; margin: 4px 0 0; padding: 0; font-size: 0.65em; white-space: normal; }
   html.phone .cat-set { flex: 1; }
+  html.phone .setup h2:has(.cat-acts) { flex-wrap: wrap; }
+  html.phone .setup h2 .cat-acts { flex-basis: 100%; margin: 6px 0 0; padding: 0; }
   html.phone .team-inputs { grid-template-columns: 1fr; }
   html.phone .app-version { display: none; }
   html.phone .settings-menu .menu-ver { display: block; }
@@ -1994,6 +2029,9 @@
   html.phone .set-row .set-use { flex: none; min-width: 4.5em; }
   html.phone .set-row .set-types, html.phone .set-row .set-tools { flex-basis: 100%; flex-wrap: wrap; }
   html.phone .set-tools .ed-rename { flex: 1 1 100%; height: 2.4em; font-size: 15px; }
+  html.phone .exp-pair { width: auto; font-size: 13px; }
+  html.phone .tour-modes { grid-template-columns: 1fr; }
+  html.phone .exp-lab { max-width: none; margin-left: 0.35em; }
   /* The editor scrolls as one page, its buttons stay at the bottom */
   html.phone .modal.qa.ed { height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; }
   html.phone .modal.qa.ed > * { flex: none; }
@@ -2224,7 +2262,7 @@
   html.phone .modal.pics .pics-list { overflow: visible; }
   /* Audio clipping: the waveform under each song */
   html.phone .trim-row { grid-template-columns: 2.6em 1fr; }
-  html.phone .trim-item { grid-template-columns: auto minmax(0, 1fr) auto auto; row-gap: 6px; padding: 4px 0; }
+  html.phone .trim-item { grid-template-columns: auto minmax(0, 1fr) auto auto auto; row-gap: 6px; padding: 4px 0; }
   html.phone .trim-item > .trim-wave { grid-column: 1 / -1; grid-row: 2; height: 64px; }
   html.phone .modal.trim .trim-list, html.phone .modal.trim.ed-size .trim-list { max-height: none; overflow: visible; }
   html.phone .modal.trim.ed-size { height: 100dvh; overflow-y: auto; }
@@ -2293,7 +2331,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.31';
+const APP_VERSION = '1.32';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -3376,7 +3414,7 @@ function renderSetup() {
     </section>
 
     <section>
-      <h2><span class="sec-icon" aria-hidden="true">🗂️</span>Categories${ACTIVE ? `<span class="cat-set">from ${esc(ACTIVE.name)}</span>` : ''}${ACTIVE && catProblem() ? `<span class="cat-warn">⚠️ ${esc(catProblem())}</span>` : ''}</h2>
+      <h2><span class="sec-icon" aria-hidden="true">🗂️</span>Categories${ACTIVE ? `<span class="cat-set">from ${esc(ACTIVE.name)}</span>` : ''}${ACTIVE && catProblem() ? `<span class="cat-warn">⚠️ ${esc(catProblem())}</span>` : ''}<span class="cat-acts"><button class="btn" data-act="sets-open">📋 Choose Quiz</button><button class="btn" data-act="ed-open">${PLUS}Create your own Quiz</button></span></h2>
       <div class="row cat-pick">${ACTIVE ? SET_CATS.map((c, i) => `<button class="btn chip ${S.cats.includes(i) ? 'on' : ''}" data-act="cat-pick" data-i="${i}" title="${esc(plainName(c.name))}"><span class="cat-ico" aria-hidden="true">${typeIcon(c.type)}</span><span class="cat-chip-name">${esc(plainName(c.name))}</span></button>`).join('') : `<span class="cat-none">${esc(noSetMessage()).replace(/\p{Extended_Pictographic}\uFE0F?/gu, '<i>$&</i>')}</span>`}</div>
     </section>
 
@@ -3535,7 +3573,7 @@ function newAskHtml() {
 const WEB_NOTE = 'No AI helper on the web: sets are made by hand.';
 const helperNote = () => WEB ? `<p class="ed-note">${WEB_NOTE}</p>` : !HELPER
   ? '<p class="ed-note">To have the AI helper write questions, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>'
-  : !AI.tool ? '<p class="ed-note">No AI helper was found on this computer, so it can\'t write questions.</p>' : '';
+  : !AI.tool ? '<p class="ed-note">No AI helper was found on this computer, so it can\'t write questions.</p>' : OFFLINE() ? `<p class="ed-note">${OFFLINE_NOTE}</p>` : '';
 // Close button for the top right corner of a popup
 // Menu icon: three lines
 const BURGER_ICON = '<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
@@ -3552,6 +3590,10 @@ const AI_ICON = '<svg class="icon ai" viewBox="0 0 24 24"><path d="M10 2l2.2 6.3
 // A few question cards, fanned out: the question set window's title
 const SET_ICON = '<svg class="set-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2.5" width="11" height="15" rx="2" transform="rotate(14 13.5 10)"/><rect x="6.5" y="4" width="11" height="15" rx="2" transform="rotate(4 12 11.5)"/><rect x="4" y="6" width="11" height="15" rx="2" transform="rotate(-6 9.5 13.5)"/></svg>';
 const RULES_ICON = '<svg class="icon" viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6z M15 2v4h4 M9 11h7M9 15h7M9 19h4"/></svg>';
+const PLAY_SVG = '<svg class="pp" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.2v15.6L19.6 12z"/></svg>';
+const STOP_SVG = '<svg class="pp" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
+const PAUSE_SVG = '<svg class="pp" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="4.5" width="4.6" height="15" rx="1.2"/><rect x="13.9" y="4.5" width="4.6" height="15" rx="1.2"/></svg>';
+const PLAY_SVG_L = PLAY_SVG.replace('class="pp"', 'class="pp l"'), STOP_SVG_L = STOP_SVG.replace('class="pp"', 'class="pp l"');
 const DL_ICON = '<svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>';
 const MINUS = '<svg class="icon badge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M7 12h10"/></svg>';
 // −/+ steppers: one group with the value between them; the value can be typed, a held button repeats, arrow keys step
@@ -3651,7 +3693,7 @@ function qaGrid(cats, setId, canSave = false) {
   const listen = (cat, q, c, r) => {
     if (!isClips(cat) || !q.clip || !((cat.clips && (q.clip.file || q.clip.was)) || (q.clip.url && q.clip.start != null))) return '';
     const on = PREVIEW.key === `view:${c}:${r}`;
-    return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="view-clip" data-c="${c}" data-r="${r}" title="Play the clip" aria-label="Play the clip">${on ? '■' : '▶'}</button>`;
+    return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="view-clip" data-c="${c}" data-r="${r}" title="Play the clip" aria-label="Play the clip">${on ? STOP_SVG : PLAY_SVG}</button>`;
   };
   return `
       <div class="qa-grid${canSave ? ' can-save' : ''}">
@@ -3672,13 +3714,16 @@ function qaGrid(cats, setId, canSave = false) {
 // Question editor state
 let ED = null;
 // Whether the helper is running and found an AI tool
-const AI_OK = () => HELPER && !!AI.tool;
+const AI_OK = () => HELPER && !!AI.tool && !OFFLINE();
+// Whether this computer has no internet connection, which the AI helper needs
+const OFFLINE = () => navigator.onLine === false;
+const OFFLINE_NOTE = 'No internet connection: the AI helper needs the internet to work.';
 // Whether the AI helper can do need: 'web' search the web, 'read' look at pictures, 'write' write files
 const AI_CAN = (need) => AI_OK() && AI.can.has(need);
 const NEED_WORDS = { web: 'search the web', read: 'look at images', write: 'write files' };
 // Why the AI helper can't do need here, or '' when it can
 const aiCant = (need) => AI_CAN(need) ? '' : !HELPER ? "The AI helper isn't available: the quiz helper isn't running."
-  : !AI.tool ? 'No AI helper was found on this computer.' : `The AI helper (${AI.name}) can't ${NEED_WORDS[need]}.`;
+  : AI.tool && OFFLINE() ? OFFLINE_NOTE : !AI.tool ? 'No AI helper was found on this computer.' : `The AI helper (${AI.name}) can't ${NEED_WORDS[need]}.`;
 // The AI tools the helper can use, in the order it looks for them
 const AI_TOOL_LIST = "<ul class=\"ai-tools\"><li><b>Claude Code</b> (Anthropic)</li><li><b>ChatGPT's Codex CLI</b> (OpenAI)</li><li><b>GitHub Copilot CLI</b> (Microsoft)</li><li><b>Gemini CLI</b> (Google)</li></ul>";
 // How to get an AI helper when none was found
@@ -3719,7 +3764,7 @@ const newEditor = () => ({ step: 'mode', mode: 'together', group: '', language: 
 
 // The AI helper's status with the round help button
 function aiNoteHtml() {
-  const note = AI_OK() ? 'The AI helper is ready.' : WEB ? WEB_NOTE : !HELPER ? "The AI helper isn't available: the quiz helper isn't running." : 'No AI helper was found on this computer.';
+  const note = AI_OK() ? 'The AI helper is ready.' : WEB ? WEB_NOTE : !HELPER ? "The AI helper isn't available: the quiz helper isn't running." : AI.tool ? OFFLINE_NOTE : 'No AI helper was found on this computer.';
   return `<div class="ed-ai"><p class="ed-note">${note}</p><button class="help-q ${ED.aiHelp ? 'on' : ''}" data-act="ai-help" title="How the AI helper helps" aria-label="How the AI helper helps">?</button>${aiHelpHtml()}</div>`;
 }
 // How to make the AI helper available, by what is missing
@@ -3729,7 +3774,7 @@ function aiHelpHtml() {
     : WEB ? `<p>${WEB_NOTE} The AI helper works when the quiz runs on a computer with the quiz helper.</p>`
     : !HELPER ? `<p>The AI helper needs the quiz helper. Start it by double-clicking <b>start-quiz.command</b> in the quiz folder.</p>
       <p>Keep its window open, then reload this page.</p>`
-    : aiInstallHtml();
+    : AI.tool ? `<p>${OFFLINE_NOTE} Connect this computer to the internet and it's ready again.</p>` : aiInstallHtml();
   return `<div class="ai-help">${body}<button class="ai-help-x" data-act="ai-help-close" title="Close" aria-label="Close">✕</button></div>`;
 }
 // Old drafts from the write-it-yourself flow open on their questions, with their categories to go back to
@@ -4007,8 +4052,8 @@ const leaveAskHtml = () => `
       <div class="row modal-actions"><button class="btn" data-act="ed-leave-discard">Discard changes</button><span class="spacer"></span><button class="btn" data-act="ed-leave-keep">Keep editing later</button><button class="btn primary" data-act="ed-leave-save">Save to the set</button></div>
     </div>
   </div>`;
-// The ideas column's Suggest: more of the same once ideas were asked with the direction as it is
-const steerLabel = (st) => st.asked && (st.steer || '').trim() === (st.steerUsed || '') ? 'Suggest more' : 'Suggest';
+// The ideas column's Suggest: Suggest more once the open difficulty has ideas
+const steerLabel = (st) => !ED.fav?.[ED.tab || 0] && st.list.some((o) => o.points === (ED.ptab || VALUES[0])) ? 'Suggest more' : 'Suggest';
 // Suggest asks again when the instructions changed since the shown ideas, else it asks for more
 function suggestLabel() {
   const tab = catTab(), has = tab === 'jeo' ? !!(ED.jeo && ED.jeo.list.length) : ED.ideas.length > 0;
@@ -4053,7 +4098,7 @@ function saveSummaryHtml() {
   // Each category opens to its five questions; complete ones are marked
   // A song with its part chosen can be heard
   const listen = (cat, q, c, r) => !isClips(cat) ? '' : !q.a || !q.clip || needsClip(q) ? '<span class="sum-clip-gap"></span>'
-    : `<button class="btn ed-mini bt-preview${PREVIEW.key === `clip:${c}:${r}` ? ' on' : ''}" data-act="sum-clip" data-c="${c}" data-r="${r}" title="Play the clip" aria-label="Play the clip">${PREVIEW.key === `clip:${c}:${r}` ? '■' : '▶'}</button>`;
+    : `<button class="btn ed-mini bt-preview${PREVIEW.key === `clip:${c}:${r}` ? ' on' : ''}" data-act="sum-clip" data-c="${c}" data-r="${r}" title="Play the clip" aria-label="Play the clip">${PREVIEW.key === `clip:${c}:${r}` ? STOP_SVG : PLAY_SVG}</button>`;
   const rows = cats.map((cat, c) => {
     const got = cat.qs.filter((q) => qDone(cat, q)).length, done = got === cat.qs.length;
     const review = isPictures(cat) ? cat.qs.filter((q) => q.img && !q.img.checked).length : 0, none = isPictures(cat) ? cat.qs.filter((q) => q.a && !q.img).length : 0;
@@ -4111,7 +4156,7 @@ function editorHtml() {
       </div>
       ${AI_OK() && e.mode === 'surprise' ? surpriseWayHtml() : ''}`;
     const short = e.mode === 'surprise' && surTypesOn() && surTotal() < SET_CAT_MIN;
-    actions = `${aiNoteHtml()}<span class="spacer"></span><button class="btn primary" data-act="ed-start" ${short ? `disabled title="Choose at least ${SET_CAT_MIN} categories"` : startOff() ? 'disabled title="Write the instructions first"' : ''}>${e.mode === 'surprise' ? 'Make my surprise quiz ▶' : AI_OK() ? 'Suggest categories ▶' : 'Choose categories ▶'}</button>`;
+    actions = `${aiNoteHtml()}<button class="btn ed-mini" data-act="tour-open">📖 How it works</button><span class="spacer"></span><button class="btn primary" data-act="ed-start" ${short ? `disabled title="Choose at least ${SET_CAT_MIN} categories"` : startOff() ? 'disabled title="Write the instructions first"' : ''}>${e.mode === 'surprise' ? 'Make my surprise quiz ▶' : AI_OK() ? 'Suggest categories ▶' : 'Choose categories ▶'}</button>`;
   } else if (e.step === 'cats') {
     const tabs = catTabs(), tab = catTab(), st = tab === 'jeo' ? e.jeo || {} : e.aiTab || {};
     body = `
@@ -4156,6 +4201,7 @@ function editorHtml() {
   </div>
   ${e.useAsk ? useAskHtml() : ''}
   ${e.leaveAsk ? leaveAskHtml() : ''}
+  ${e.tour && e.step === 'mode' ? tourHtml() : ''}
   ${TRIM && TRIM.only && !TRIM.inPanel && TRIM.ed === e ? trimHtml() : ''}`;
 }
 
@@ -4256,7 +4302,7 @@ function removeHtml(c) {
 // One category's questions next to the suggestions for it: the AI helper's when it is available, and any the host writes
 function btHtml() {
   const e = ED, c = e.tab || 0, cat = e.cats[c], clips = isClips(cat), pics = isPictures(cat), map = isMap(cat), st = suggState(c), pt = e.ptab || VALUES[0];
-  const linked = !!jeoLink(cat), sv = ['saved', 'extracted'].includes(suggTab(c)), jeo = suggTab(c) === 'jeo', jl = (v) => (st.jeo || {})[v] || { list: [], level: null }, lv = jl(pt);
+  const linked = !!jeoLink(cat), js = suggTab(c) === 'jsearch', sv = js || ['saved', 'extracted'].includes(suggTab(c)), jeo = suggTab(c) === 'jeo', jl = (v) => (st.jeo || {})[v] || { list: [], level: null }, lv = jl(pt);
   listChosen(c);
   // The favourites tab: the starred ideas of every points level, AI and Jeopardy ones together
   const fav = !!(e.fav && e.fav[c]);
@@ -4277,7 +4323,7 @@ function btHtml() {
   const listen = (q) => {
     if (!clips || !q.a) return '';
     const key = songTerm(q, cat.type), on = PREVIEW.key === key;
-    return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="bt-preview" data-song="${esc(key)}" title="Play a 30-second preview" aria-label="Play a 30-second preview">${on ? (PREVIEW.audio ? '■ Stop' : '…') : '▶ Listen'}</button>`;
+    return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="bt-preview" data-song="${esc(key)}" title="Play a 30-second preview" aria-label="Play a 30-second preview">${on ? (PREVIEW.audio ? `${STOP_SVG_L}Stop` : '…') : `${PLAY_SVG_L}Listen`}</button>`;
   };
   // A song in the quiz shows its 2-second clip, which can be heard, nudged earlier or later, or swapped for another part
   const clipTools = (q, r) => {
@@ -4286,7 +4332,7 @@ function btHtml() {
     if (needsClip(q)) return fail ? `<span class="bt-clip-none" title="${esc(fail)}">No clip</span><button class="btn ed-mini" data-act="clip-retry" data-r="${r}">↻ Try again</button>`
       : '<span class="bt-clip-none">Finding the clip…</span>';
     return `<span class="bt-clip">
-      <button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="clip-play" data-r="${r}" title="Play the clip">${on ? '■' : '▶'}</button>
+      <button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="clip-play" data-r="${r}" title="Play the clip">${on ? STOP_SVG : PLAY_SVG}</button>
       <button class="btn ed-mini" data-act="clip-trim" data-r="${r}" title="Choose the part on the waveform" aria-label="Choose the part on the waveform">✂</button>
       <button class="btn ed-mini bt-rev${cl.rev ? ' on' : ''}" data-act="clip-rev" data-r="${r}" title="${cl.rev ? 'Played backwards: click to play it normally' : 'Play it backwards, for songs everyone knows'}" aria-pressed="${!!cl.rev}">${cl.rev ? '⏩' : '⏪'}</button>
     </span>`;
@@ -4340,11 +4386,11 @@ function btHtml() {
       </div>
       <div class="bt-col">
         <h3>Ideas</h3>
-        <div class="bt-ptabs" role="tablist">${[...(linked ? [['jeo', '🎯 From Jeopardy', VALUES.some((v) => jl(v).loading) ? 'run' : jl(pt).error ? 'fail' : '']] : []), ['ai', ideasLabel(), st.loading ? 'run' : st.error ? 'fail' : ''], ['saved', '🗃️ Saved', ''], ['extracted', '📥 Extracted', '']]
+        <div class="bt-ptabs" role="tablist">${[...(linked ? [['jeo', '🎯 From Jeopardy', VALUES.some((v) => jl(v).loading) ? 'run' : jl(pt).error ? 'fail' : '']] : []), ['ai', ideasLabel(), st.loading ? 'run' : st.error ? 'fail' : ''], ['saved', '🗃️ Saved', ''], ['extracted', '📥 Extracted', ''], ...(jsearchFits(cat) ? [['jsearch', '🔎 Jeopardy', '']] : [])]
           .map(([t, label, mark]) => { const on = t === suggTab(c); return `<button role="tab" aria-selected="${on}" class="btn ed-mini bt-ptab${on ? ' on' : ''}" data-act="bt-stab" data-t="${t}">${label}${loadMark(mark)}</button>`; }).join('')}</div>
         ${sv ? '' : `<div class="bt-ptabs" role="tablist">${VALUES.map((v) => `<button role="tab" aria-selected="${!fav && pt === v ? 'true' : 'false'}" class="btn ed-mini bt-ptab${!fav && pt === v ? ' on' : ''}" data-act="bt-ptab" data-v="${v}">${v} <small>${jeo ? jl(v).list.length : st.list.filter((o) => o.points === v).length}</small>${loadMark(jeo ? (jl(v).loading ? 'run' : jl(v).error ? 'fail' : '') : st.loading && (!st.pending || !st.pending.points || st.pending.points === v) ? 'run' : '')}</button>`).join('')}<button role="tab" aria-selected="${fav}" class="btn ed-mini bt-ptab bt-fav-tab${fav ? ' on' : ''}" data-act="bt-fav" title="The ideas marked with a star, at every difficulty">★ Favourites <small>${favs.length}</small></button></div>`}
         <div class="bt-list">
-          ${sv ? btSavedHtml(c) : fav ? `${favs.length ? '' : '<p class="muted bt-wait">No favourites yet. Mark good ideas with ☆ and they gather here.</p>'}
+          ${js ? jsearchHtml(c) : sv ? btSavedHtml(c) : fav ? `${favs.length ? '' : '<p class="muted bt-wait">No favourites yet. Mark good ideas with ☆ and they gather here.</p>'}
           ${favs.map(([o, i, j]) => j ? jeoRow(o, i) : aiRow(o, i)).join('')}` : jeo ? `${lv.loading ? '<p class="muted bt-wait">Finding the Jeopardy questions…</p>' : ''}
           ${!lv.loading && !lv.list.length && lv.level === 0 ? '<p class="muted bt-wait">None at this level.</p>' : ''}
           ${lv.list.map((o, i) => jeoRow(o, i)).join('')}
@@ -4353,7 +4399,7 @@ function btHtml() {
           ${errorNote(st.error)}`}
         </div>
         ${AI_OK() && !jeo && !sv ? `<div class="row bt-steer"><textarea class="ed-grow" data-steer rows="2" maxlength="300" placeholder="Steer the ideas, for example: ${esc(steerExample(c))}">${esc(st.steer || '')}</textarea><button class="btn" data-act="bt-steer" ${st.loading ? 'disabled' : ''}>${AI_ICON}${steerLabel(st)}</button></div>` : ''}
-        <div class="row${sv ? ' hidden' : ''}">${jeo ? `<button class="btn" data-act="bt-jeo-more" ${lv.loading || lv.level === 0 ? 'disabled' : ''}>↻ More</button>` : ''}${clips ? `<button class="btn" data-act="song-open">🔎 ${cat.type === 'theme' ? 'Add a theme' : 'Add a song'}</button>` : `<button class="btn" data-act="bt-write">${PLUS}Add idea</button>`}</div>
+        <div class="row${sv ? ' hidden' : ''}">${jeo ? `<button class="btn" data-act="bt-jeo-more" ${lv.loading || lv.level === 0 ? 'disabled' : ''}>↻ More</button>` : ''}${!jeo && !fav && st.list.some((o) => o.points === pt && !o.good && !sameQuestion(o, chosenAt(o))) ? `<button class="btn" data-act="bt-clear" title="Removes this difficulty's ideas; starred ones and the one in the set stay" ${st.loading ? 'disabled' : ''}>🗑 Clear ideas</button>` : ''}${clips ? `<button class="btn" data-act="song-open">🔎 ${cat.type === 'theme' ? 'Add a theme' : 'Add a song'}</button>` : `<button class="btn" data-act="bt-write">${PLUS}Add idea</button>`}</div>
       </div>
     </div>`;
 }
@@ -4448,6 +4494,50 @@ function savedKick(counts) {
   if (SAVED_ERR || (savedKicked && (!counts || USED))) return;
   savedKicked = (async () => { try { await savedEnsure(); if (counts) await usedCounts(); } catch (e) { SAVED_ERR = e.message || "The saved questions couldn't be read."; } savedKicked = null; if (ED) render(); })();
 }
+// The Jeopardy tab's search over every real Jeopardy question, for categories of plain questions
+const JSEARCH = { q: '', list: [], total: 0, loading: false, error: '' }, JSEARCH_MAX = 60;
+const jsearchFits = (cat) => JEO_OK && !!cat && !(cat.type || '');
+let JEO_ROWS = null;
+// Every Jeopardy question once, with its category name and the words it is found by
+function jeoRows() {
+  if (!JEO_ROWS) JEO_ROWS = pageJeopardy().then((data) => Object.entries(data).flatMap(([name, lv]) => VALUES.flatMap((v) => (Array.isArray(lv[String(v)]) ? lv[String(v)] : [])
+    .filter((x) => x && String(x.q || '').trim() && String(x.a || '').trim())
+    .map((x) => ({ o: { q: String(x.q).trim(), a: String(x.a).trim(), points: v, jcat: name, ...(x['us-specific'] ? { us: true } : {}) }, hay: ` ${normName(`${x.q} ${x.a} ${name}`)} ` })))))
+    .catch((err) => { JEO_ROWS = null; throw err; });
+  return JEO_ROWS;
+}
+// Finds the questions holding every word searched, each word at the start of one of theirs
+let jsearchRun = 0;
+async function jsearch(query) {
+  const run = ++jsearchRun, words = normName(query).split(' ').filter(Boolean);
+  JSEARCH.q = query; JSEARCH.error = '';
+  if (!words.length) { JSEARCH.list = []; JSEARCH.total = 0; JSEARCH.loading = false; return; }
+  JSEARCH.loading = true;
+  try {
+    const found = (await jeoRows()).filter((r) => words.every((w) => r.hay.includes(` ${w}`)));
+    if (run !== jsearchRun) return;
+    JSEARCH.total = found.length;
+    JSEARCH.list = found.slice(0, JSEARCH_MAX).map((r) => ({ ...r.o })).sort((x, y) => x.points - y.points);
+  } catch (err) { if (run === jsearchRun) { JSEARCH.error = "The Jeopardy questions couldn't be read."; JSEARCH.list = []; JSEARCH.total = 0; } }
+  if (run === jsearchRun) JSEARCH.loading = false;
+}
+function jsearchHtml(c) {
+  const cat = ED.cats[c], j = JSEARCH, has = !!normName(j.q);
+  const at = (o) => cat.qs[VALUES.indexOf(o.points)];
+  return `<div class="bt-saved-head"><div class="row bt-saved-bar"><span class="sv-findbox"><input type="search" class="sv-search" data-jsearch value="${esc(j.q)}" placeholder="Search the Jeopardy questions, for example: volcano"></span></div></div>
+    <div id="bt-js-list">${!has ? '<p class="muted bt-wait">Type a word to find real Jeopardy questions about it.</p>'
+      : j.loading && !j.list.length ? '<p class="muted bt-wait">Searching…</p>'
+      : j.error ? errorNote(j.error)
+      : !j.list.length ? '<p class="muted bt-wait">No Jeopardy question has these words.</p>'
+      : `${j.list.map((o, i) => `
+          <div class="bt-sugg-row" draggable="true" data-drag-idea="${i}" data-jeo="s">
+            <button class="ed-option bt-sugg${sameQuestion(o, at(o)) ? ' chosen' : ''}" data-act="bt-js-use" data-i="${i}">
+              <span class="qa-pts">${o.points}</span><span>${esc(o.q)}${o.us ? ' <span class="us-pill" title="Mostly known in the US: check it suits the players">🇺🇸 US</span>' : ''}<small class="js-cat">${esc(o.jcat)}</small></span><b>${esc(o.a)}</b>
+            </button>
+            ${saveBtn(o, 'js', i)}
+            ${sameQuestion(o, at(o)) ? '<span class="bt-end"><span class="bt-chosen-mark" title="In the quiz">✓</span></span>' : ''}
+          </div>`).join('')}${j.total > j.list.length ? `<p class="muted bt-wait">The first ${j.list.length} of ${j.total}: add a word to narrow them down.</p>` : ''}`}</div>`;
+}
 // The Saved and Extracted tabs beside a category's questions: that list's questions of this category's type
 function btSavedHtml(c) {
   const e = ED, cat = e.cats[c], type = cat.type || '', used = USED || {}, kind = suggTab(c) === 'extracted' ? 'extracted' : 'saved';
@@ -4458,7 +4548,7 @@ function btSavedHtml(c) {
   const list = bankAll(kind).filter((x) => !x.review && same(x) && !(e.savedHideUsed && used[x.id]) && savedMatch(x, e.savedQ || '', !!e.savedFuzzy))
     .sort((a, b) => (a.points || 9999) - (b.points || 9999) || String(b.added || '').localeCompare(String(a.added || '')));
   const ask = e.savedAsk;
-  return `<div class="bt-saved-head"><div class="row bt-saved-bar">${findBox(`data-bt-saved-find value="${esc(e.savedQ || '')}" placeholder="Search ${kind} questions"`, 'bt-saved-fuzzy', !!e.savedFuzzy)}<button class="sv-hideused${e.savedHideUsed ? ' on' : ''}" data-act="bt-saved-hideused" role="switch" aria-checked="${!!e.savedHideUsed}" title="${e.savedHideUsed ? 'Showing only questions not used in any set: click to show all' : 'Hide the questions already used in a set'}"><span class="sw"></span>Hide used</button></div>
+  return `<div class="bt-saved-head"><div class="row bt-saved-bar">${findBox(`data-bt-saved-find value="${esc(e.savedQ || '')}" placeholder="Search ${kind} questions"`, 'bt-saved-fuzzy', !!e.savedFuzzy)}<button class="sv-hideused mini${e.savedHideUsed ? ' on' : ''}" data-act="bt-saved-hideused" role="switch" aria-checked="${!!e.savedHideUsed}" aria-label="Toggle used" title="Toggle used"><span class="sw"></span></button></div>
     </div>
     ${ask ? `<div class="def-ask"><span>Replace the ${VALUES[ask.r]} question?</span><button class="btn ed-mini danger" data-act="bt-saved-yes">Replace</button><button class="btn ed-mini" data-act="bt-saved-no">Cancel</button></div>` : ''}
     <div id="bt-saved-list">${btSavedRows(list, used, false, cat, kind)}</div>`;
@@ -4466,18 +4556,18 @@ function btSavedHtml(c) {
 // Whether a saved question is already in the set being edited
 const inThisSet = (x) => !!ED && ED.cats.some((c) => c.qs.some((q) => q.a && (q.bank === x.id || savedKey(q) === savedKey(x))));
 // How many sets use a saved question, in its own box at the end of the row
-const usedBox = (n) => `<span class="used-box${n ? '' : ' none'}"${n ? ` title="Used in ${plural(n, 'set', 'sets')}"` : ''}>${n ? `<small>used</small><b>× ${n}</b>` : ''}</span>`;
+const usedBox = (n) => `<span class="used-box${n ? '' : ' none'}"${n ? ` title="Used in ${plural(n, 'set', 'sets')}"` : ''}>${n ? `<small>used in</small><b>${n}</b>` : ''}</span>`;
 const typeName = (t) => t === 'theme' ? 'Theme tunes' : (CAT_TYPES.find(([v]) => v === (t || '')) || CAT_TYPES[0])[1].replace(/^\S+ /, '');
 // A saved song's 30-second preview, as on the ideas
-const savedListen = (x) => { const key = songTerm(x, x.type), on = PREVIEW.key === key; return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="bt-preview" data-song="${esc(key)}" title="Play a 30-second preview" aria-label="Play a 30-second preview">${on ? (PREVIEW.audio ? '■ Stop' : '…') : '▶ Listen'}</button>`; };
+const savedListen = (x) => { const key = songTerm(x, x.type), on = PREVIEW.key === key; return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="bt-preview" data-song="${esc(key)}" title="Play a 30-second preview" aria-label="Play a 30-second preview">${on ? (PREVIEW.audio ? `${STOP_SVG_L}Stop` : '…') : `${PLAY_SVG_L}Listen`}</button>`; };
 const btSavedRows = (list, used, icons, cat, kind = 'saved') => list.length ? list.map((x) => { const here = inThisSet(x), fits = fitsCat(x, cat); return `
           <div class="bt-sugg-row${fits ? '' : ' bt-nofit'}"${fits ? ` draggable="true" data-drag-saved="${x.id}"` : ''}>
             ${isClips(x) ? savedListen(x) : `<span class="sv-prev">${savedPreview(x)}</span>`}
             <button class="ed-option bt-sugg${here ? ' chosen' : ''}" data-act="bt-saved-use" data-id="${x.id}" ${fits ? '' : 'disabled'} title="${fits ? (used[x.id] ? `Used in ${plural(used[x.id], 'set', 'sets')}` : 'Click or drag it to a question') : `A ${esc(typeName(x.type))} question can't go in a ${esc(typeName(cat.type))} category`}">
               <span class="qa-pts">${x.points || ''}</span><span>${icons ? `<span title="${esc((CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0])[1])}">${typeIcon(x.type)}</span> ` : ''}${isClips(x) ? `${x.type === 'theme' ? '🎼' : '🎵'} ${esc(x.a)}` : esc(savedQText(x))}</span><b>${isClips(x) ? (x.type === 'music' ? esc(x.h || '') : '') : esc(x.a)}</b>
             </button>
-            ${usedBox(used[x.id] || 0)}
-            <span class="bt-end">${here ? '<span class="bt-chosen-mark" title="In this set">✓</span>' : ''}</span>
+            ${used[x.id] ? usedBox(used[x.id]) : ''}
+            ${here ? '<span class="bt-end"><span class="bt-chosen-mark" title="In this set">✓</span></span>' : ''}
           </div>`; }).join('') : `<p class="muted bt-wait">${kind === 'extracted' ? (bankAll('extracted').some((x) => !x.review) ? 'No extracted question here.' : 'No extracted questions yet. They come here once you keep them in the Extractor\'s To review.') : SAVED_ALL.length ? 'No saved question here.' : 'No saved questions yet. Save good ones with 💾.'}</p>`;
 // Puts a saved question in the open category's chosen points place
 function useSaved(id, r) {
@@ -4493,7 +4583,7 @@ document.addEventListener('dragstart', (e) => {
   if (saved) { DRAG_SAVED = saved.dataset.dragSaved; e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', 'saved'); return; }
   const row = ED && !ED.panel && e.target.closest && e.target.closest('[data-drag-idea]');
   if (!row) return;
-  DRAG_IDEA = { i: +row.dataset.dragIdea, jeo: !!row.dataset.jeo, v: +row.dataset.v || undefined };
+  DRAG_IDEA = { i: +row.dataset.dragIdea, jeo: row.dataset.jeo === 's' ? 's' : !!row.dataset.jeo, v: +row.dataset.v || undefined };
   e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', 'idea');
   picHoverHide();
 });
@@ -4513,13 +4603,39 @@ document.addEventListener('drop', (e) => {
 });
 document.addEventListener('dragend', () => { DRAG_IDEA = null; DRAG_SAVED = null; document.querySelectorAll('.bt-q-row.drop-on').forEach((x) => x.classList.remove('drop-on')); });
 // The open category's AI ideas, or the Jeopardy ones of points level v, the open one by default
-const ideaList = (jeo, v) => jeo ? jeoLevel(suggState(ED.tab || 0), v || ED.ptab || VALUES[0]).list : suggState(ED.tab || 0).list;
+const ideaList = (jeo, v) => jeo === 's' ? JSEARCH.list : jeo ? jeoLevel(suggState(ED.tab || 0), v || ED.ptab || VALUES[0]).list : suggState(ED.tab || 0).list;
 // Uses an idea at once when its place is empty, else asks whether to replace the question there or use an empty place
 function pickIdea(i, jeo, v) {
   const list = ideaList(jeo, v), o = list[i], cat = ED.cats[ED.tab || 0], r = o ? VALUES.indexOf(o.points) : -1;
   if (r < 0 || sameQuestion(o, cat.qs[r])) return;
   if (!cat.qs[r].a) { useSuggestion(i, list); render(); return; }
   ED.useAsk = { i, jeo, points: o.points, v }; render();
+}
+// The first-time tour of making a set: the two ways to make one, then its three steps
+const TOUR_KEY = 'dinnerQuiz.setTourSeen';
+function tourHtml() {
+  const step = ED.tour, ai = AI_OK();
+  const why = ai ? `Ready: ${esc(AI.name)} is connected.` : WEB ? 'Needs the quiz running on a computer with the quiz helper.' : !HELPER ? 'Start the quiz helper with start-quiz.command to use it.' : !AI.tool ? 'Install an AI helper on this computer to use it.' : 'Needs an internet connection.';
+  const body = step === 1 ? `
+      <p class="ed-note">There are two ways to make a question set.</p>
+      <div class="tour-modes">
+        <div class="tour-mode"><b>✍️ Manual mode</b><small>No AI</small><span>You choose the categories and write the questions, or take them from real Jeopardy questions and your saved and extracted ones.</span><span class="tour-state ok">Always available</span></div>
+        <div class="tour-mode${ai ? '' : ' off'}"><b>✨ Enhanced mode</b><small>AI suggestions</small><span>The AI helper suggests categories and questions that suit the players, finds pictures and songs, and can even make a surprise quiz you play too.</span><span class="tour-state${ai ? ' ok' : ''}">${why}</span></div>
+      </div>` : `
+      <p class="ed-note">Every set is made in three steps, and the editor saves as you go.</p>
+      <ol class="tour-steps">
+        <li><b>Categories</b><span>Pick ${SET_CAT_MIN} to ${SET_CAT_MAX} categories and the kind of each: questions, songs, logos, zoomed photos, a map and more.</span></li>
+        <li><b>Questions</b><span>Each category has 5 questions, from ${VALUES[0]} to ${VALUES[VALUES.length - 1]} points. Click an idea or drag it onto a place; ☆ keeps the good ones and 💾 saves a question for later sets.</span></li>
+        <li><b>Review &amp; save</b><span>Check the whole set, then save it and play.</span></li>
+      </ol>`;
+  return `
+  <div class="modal-backdrop">
+    <div class="modal fit tour-modal">
+      <div class="qa-head"><h2>${step === 1 ? '👋 Making a question set' : '🧭 How it works'}</h2>${closeX('tour-done')}</div>
+      ${body}
+      <div class="row modal-actions"><span class="tour-dots" aria-hidden="true">${[1, 2].map((n) => `<i class="${n === step ? 'on' : ''}"></i>`).join('')}</span><span class="spacer"></span>${step > 1 ? '<button class="btn" data-act="tour-step" data-to="1">← Back</button>' : ''}${step < 2 ? '<button class="btn primary" data-act="tour-step" data-to="2">Next ▶</button>' : '<button class="btn primary" data-act="tour-done">Got it</button>'}</div>
+    </div>
+  </div>`;
 }
 function useAskHtml() {
   const u = ED.useAsk, cat = ED.cats[ED.tab || 0], o = ideaList(u.jeo, u.v)[u.i];
@@ -4547,7 +4663,7 @@ function useSuggestion(i, list = suggState(ED.tab || 0).list, at) {
   if (r < 0 || sameQuestion(o, cat.qs[r])) return;
   // An AI idea put at other points moves there in the ideas too
   if (at && list === suggState(c).list) { o.points = at; sortSuggestions(suggState(c)); }
-  const { points, us, good, ...q } = JSON.parse(JSON.stringify(o));
+  const { points, us, good, jcat, ...q } = JSON.parse(JSON.stringify(o));
   if (list !== suggState(c).list) q.jeo = true;
   if (cat.type === 'zoom' && q.img && q.img.url && !q.img.crop) q.img = { ...q.img, ...zoomStart() };
   if (isMap(cat)) autoPin(q);
@@ -5917,7 +6033,7 @@ function fillSuggestions() {
 }
 async function askSuggestions(c, count, points) {
   const ed = ED, st = suggState(c), cat = ED.cats[c];
-  st.loading = true; st.asked = true; st.error = ''; st.pending = { count, ...(points ? { points } : {}) }; st.steerUsed = (st.steer || '').trim();
+  st.loading = true; st.asked = true; st.error = ''; st.pending = { count, ...(points ? { points } : {}) };
   if (!ED.panel) render();
   try {
     const avoid = [...cat.qs, ...st.list, ...st.hidden].map((q) => q.q || q.a).filter(Boolean);
@@ -5943,7 +6059,7 @@ function jeoLink(cat) {
   return find(cat.jeopardy) || find(cat.name);
 }
 // The open suggestions tab of category c: jeo or ai
-const suggTab = (c) => ['saved', 'extracted'].includes((ED.stab || {})[c]) ? ED.stab[c] : (jeoLink(ED.cats[c]) && (ED.stab || {})[c] !== 'ai' ? 'jeo' : 'ai');
+const suggTab = (c) => ['saved', 'extracted'].includes((ED.stab || {})[c]) || ((ED.stab || {})[c] === 'jsearch' && jsearchFits(ED.cats[c])) ? ED.stab[c] : (jeoLink(ED.cats[c]) && (ED.stab || {})[c] !== 'ai' ? 'jeo' : 'ai');
 // Jeopardy questions of a category at one points level: { list, level (how many more there are, null before asking), loading, error }
 const jeoLevel = (st, points) => (st.jeo = st.jeo || {})[points] || (st.jeo[points] = { list: [], level: null, loading: false, error: '' });
 // The helper's background work still to do for the editor, as groups of { key, label, left } and what runs now
@@ -6340,7 +6456,7 @@ function placePanelHtml(p, cat) {
 const ideasLabel = () => `${AI_OK() ? AI_ICON : '👤 '}Ideas`;
 function songPanelHtml(p, cat) {
   const theme = cat.type === 'theme';
-  const listen = (key) => { const on = PREVIEW.key === key; return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="bt-preview" data-song="${esc(key)}" title="Play a 30-second preview">${on ? (PREVIEW.audio ? '■ Stop' : '…') : '▶ Listen'}</button>`; };
+  const listen = (key) => { const on = PREVIEW.key === key; return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="bt-preview" data-song="${esc(key)}" title="Play a 30-second preview">${on ? (PREVIEW.audio ? `${STOP_SVG_L}Stop` : '…') : `${PLAY_SVG_L}Listen`}</button>`; };
   const results = p.searching ? '<p class="muted">Searching…</p>'
     : p.results === null ? `<p class="muted">The song search couldn't be reached. ${theme ? 'Type the title below.' : 'Type the song and the artist below.'}</p>`
     : p.results && !p.results.length ? `<p class="muted">${theme ? 'No themes found.' : 'No songs found.'}</p>`
@@ -6451,12 +6567,15 @@ function trimWindow(k, cat, q) {
 // The set's clip categories, by their place in the set, and the one whose tab is open
 const trimCats = () => !TRIM || !TRIM.set ? [] : TRIM.set.categories.map((cat, c) => isClips(cat) ? c : -1).filter((c) => c >= 0);
 const trimTabCat = () => { const cats = trimCats(); return cats[Math.min(TRIM.tab, cats.length - 1)]; };
+// A song played backwards shows its waveform reversed, so its part is chosen as it will be heard
+const trimRev = (q) => !!(q && q.clip && q.clip.rev);
+const trimShown = (rev, dur, start, len) => rev ? dur - start - len : start;
 // A song's waveform with its clip as a window to move or resize
 function trimWaveHtml(k, cat, q) {
   const t = TRIM, a = t.audio[k] || {}, w = a.status === 'ready' ? trimWindow(k, cat, q) : null;
-  const sel = w ? `<div class="trim-sel" style="left:${(w.start / a.duration) * 100}%;width:${(w.len / a.duration) * 100}%"><span class="trim-len">${fmtLen(w.len)}</span><i class="trim-h l"></i><i class="trim-h r"></i></div>` : '';
+  const sel = w ? `<div class="trim-sel" style="left:${(trimShown(trimRev(q), a.duration, w.start, w.len) / a.duration) * 100}%;width:${(w.len / a.duration) * 100}%"><span class="trim-len">${fmtLen(w.len)}</span><i class="trim-h l"></i><i class="trim-h r"></i></div>` : '';
   const state = !q.a ? '<span class="trim-note">Not selected yet</span>' : a.status === 'error' ? `<span class="trim-note">${esc(a.msg)}</span>` : a.status === 'ready' ? '' : '<span class="trim-note">Loading the preview…</span>';
-  return `<div class="trim-wave${a.status === 'ready' && !t.busy ? ' ready' : ''}" data-trim="${k}"><canvas></canvas>${sel}${state}</div>`;
+  return `<div class="trim-wave${a.status === 'ready' && !t.busy ? ' ready' : ''}${trimRev(q) ? ' rev' : ''}" data-trim="${k}"><canvas></canvas>${sel}${state}</div>`;
 }
 function trimHtml() {
   const t = TRIM, cats = trimCats(), open = trimTabCat(), saved = !!(t.ed && t.ed.savedEdit);
@@ -6471,7 +6590,8 @@ function trimHtml() {
           ${saved ? '' : `<span class="trim-grip${t.busy ? '' : ' ready'}" data-grip="${r}" title="Drag to change its points">${GRIP_ICON}</span>`}
           <span class="trim-song"><b>${esc(q.a)}</b><small>${esc(q.h || '')}</small></span>
           ${trimWaveHtml(k, cat, q)}
-          <button class="btn ed-mini trim-play" data-act="trim-play" data-k="${k}" ${w ? '' : 'disabled'} title="Play the clip">${trimSound && trimSound.k === k ? '❚❚' : '▶'}</button>
+          <button class="btn ed-mini trim-play" data-act="trim-play" data-k="${k}" ${w ? '' : 'disabled'} title="Play the clip">${trimSound && trimSound.k === k ? PAUSE_SVG : PLAY_SVG}</button>
+          <button class="btn ed-mini bt-rev${trimRev(q) ? ' on' : ''}" data-act="trim-rev" data-k="${k}" ${w ? '' : 'disabled'} title="${trimRev(q) ? 'Played backwards: click to play it normally' : 'Play it backwards, for songs everyone knows'}" aria-pressed="${trimRev(q)}">${trimRev(q) ? '⏩' : '⏪'}</button>
           ${saved ? '' : `<button class="btn ed-mini" data-act="trim-unpick" data-k="${k}" ${q.a ? '' : 'disabled'} title="Deselect this song, so the question needs another" aria-label="Deselect">✕</button>`}
         </div>
       </div>`;
@@ -6507,9 +6627,9 @@ function drawTrim() {
     const k = el.dataset.trim, a = TRIM.audio[k], canvas = el.querySelector('canvas');
     const ratio = window.devicePixelRatio || 1, w = el.clientWidth, h = el.clientHeight;
     canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
-    const ctx = canvas.getContext('2d'), bar = canvas.width / a.peaks.length;
+    const ctx = canvas.getContext('2d'), bar = canvas.width / a.peaks.length, peaks = el.classList.contains('rev') ? [...a.peaks].reverse() : a.peaks;
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
-    a.peaks.forEach((p, i) => {
+    peaks.forEach((p, i) => {
       const bh = Math.max(1, p * canvas.height * 0.95);
       ctx.fillRect(i * bar, (canvas.height - bh) / 2, Math.max(1, bar - 1), bh);
     });
@@ -6522,7 +6642,7 @@ function stopTrimSound() {
   drawTrimPlay();
 }
 // The play buttons show pause on the clip that is playing
-const drawTrimPlay = () => document.querySelectorAll('.trim-play').forEach((b) => { b.textContent = trimSound && trimSound.k === b.dataset.k ? '❚❚' : '▶'; b.title = trimSound && trimSound.k === b.dataset.k ? 'Stop the clip' : 'Play the clip'; });
+const drawTrimPlay = () => document.querySelectorAll('.trim-play').forEach((b) => { b.innerHTML = trimSound && trimSound.k === b.dataset.k ? PAUSE_SVG : PLAY_SVG; b.title = trimSound && trimSound.k === b.dataset.k ? 'Stop the clip' : 'Play the clip'; });
 function playTrim(k) {
   const [, cat, q] = trimSongs().find(([key]) => key === k) || [], a = TRIM.audio[k], w = q && trimWindow(k, cat, q);
   if (!a || !a.buffer || !w) return;
@@ -6533,12 +6653,21 @@ function playTrim(k) {
   gain.gain.linearRampToValueAtTime(1, now + fade);
   gain.gain.setValueAtTime(1, now + w.len - fade);
   gain.gain.linearRampToValueAtTime(0, now + w.len);
-  src.buffer = a.buffer; src.connect(gain).connect(ac().destination);
-  src.start(now, w.start, w.len);
-  const sound = trimSound = { src, k, at: ac().currentTime, start: w.start, len: w.len, duration: a.duration };
+  const rev = trimRev(q);
+  src.buffer = rev ? reversedPart(a.buffer, w.start, w.len) : a.buffer; src.connect(gain).connect(ac().destination);
+  src.start(now, rev ? 0 : w.start, w.len);
+  // The line moves along the waveform as it is shown, reversed or not
+  const sound = trimSound = { src, k, at: ac().currentTime, start: trimShown(rev, a.duration, w.start, w.len), len: w.len, duration: a.duration };
   src.onended = () => { if (trimSound === sound) stopTrimSound(); };
   drawTrimPlay();
   requestAnimationFrame(() => moveTrimHead(sound));
+}
+// A part of a song backwards, as its own short buffer
+function reversedPart(buffer, start, len) {
+  const rate = buffer.sampleRate, from = Math.floor(start * rate), n = Math.max(1, Math.min(buffer.length - from, Math.floor(len * rate)));
+  const out = ac().createBuffer(buffer.numberOfChannels, n, rate);
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) { const src = buffer.getChannelData(ch), dst = out.getChannelData(ch); for (let i = 0; i < n; i++) dst[i] = src[from + n - 1 - i]; }
+  return out;
 }
 // The line over the waveform at the part that is playing
 function moveTrimHead(t) {
@@ -6593,10 +6722,11 @@ document.addEventListener('pointerdown', (e) => {
   if (!wave) return;
   const k = wave.dataset.trim, [, cat, q] = trimSongs().find(([key]) => key === k), a = TRIM.audio[k], w = trimWindow(k, cat, q);
   if (!w) return;
-  const rect = wave.getBoundingClientRect(), at = ((e.clientX - rect.left) / rect.width) * a.duration;
+  const rect = wave.getBoundingClientRect(), at = ((e.clientX - rect.left) / rect.width) * a.duration, rev = trimRev(q);
   const mode = e.target.closest('.trim-h.l') ? 'start' : e.target.closest('.trim-h.r') ? 'end' : e.target.closest('.trim-sel') ? 'move' : 'jump';
-  const start = mode === 'jump' ? Math.min(Math.max(0, at - w.len / 2), a.duration - w.len) : w.start;
-  trimDrag = { k, q, a, type: cat.type, rect, x: e.clientX, mode: mode === 'jump' ? 'move' : mode, start, len: w.len, now: { start, len: w.len } };
+  // The drag works on the waveform as shown; a reversed song's part is mirrored back when it is kept
+  const shown = trimShown(rev, a.duration, w.start, w.len), start = mode === 'jump' ? Math.min(Math.max(0, at - w.len / 2), a.duration - w.len) : shown;
+  trimDrag = { k, q, a, rev, type: cat.type, rect, x: e.clientX, mode: mode === 'jump' ? 'move' : mode, start, len: w.len, now: { start, len: w.len } };
   wave.setPointerCapture(e.pointerId);
   e.preventDefault();
   trimMoveTo(e.clientX);
@@ -6606,12 +6736,12 @@ document.addEventListener('pointermove', (e) => { if (trimDrag) trimMoveTo(e.cli
 document.addEventListener('pointercancel', () => { if (trimDrag) { trimDrag = null; render(); } });
 document.addEventListener('pointerup', () => {
   if (!trimDrag) return;
-  const { k, q, type, now } = trimDrag;
+  const { k, q, type, now, rev } = trimDrag;
   trimDrag = null;
   // The clip's new part replaces its file when the set is saved; the old file is kept in case the cut fails
-  const a = TRIM.audio[k], old = q.clip || {};
-  q.clip = { url: old.url || a.url, start: Math.round(now.start * 100) / 100, ...(Math.abs(now.len - clipDefault(type)) > 0.01 ? { len: Math.round(now.len * 100) / 100 } : {}),
-    ...(old.file || old.was ? { was: old.file || old.was } : {}) };
+  const a = TRIM.audio[k], old = q.clip || {}, start = trimShown(rev, a.duration, now.start, now.len);
+  q.clip = { url: old.url || a.url, start: Math.round(Math.max(0, start) * 100) / 100, ...(Math.abs(now.len - clipDefault(type)) > 0.01 ? { len: Math.round(now.len * 100) / 100 } : {}),
+    ...(old.file || old.was ? { was: old.file || old.was } : {}), ...(old.rev ? { rev: true } : {}) };
   render(); playTrim(k);
 });
 function trimMoveTo(x) {
@@ -6676,16 +6806,16 @@ function setsHtml() {
       ? `<input type="text" class="ed-rename" data-rename value="${esc(name)}" maxlength="60"><button class="btn ed-mini" data-act="set-rename-save" data-id="${id}">✓ Save</button><button class="btn ed-mini" data-act="set-rename" data-id="">Cancel</button>`
       : SETS.deleting === id
         ? `<span class="ed-warn-inline">${setPlayed(id) ? 'Delete? Its games stay in the history.' : 'Delete for good?'}</span><button class="btn ed-mini danger" data-act="set-delete-yes" data-id="${id}">🗑 Delete</button><button class="btn ed-mini" data-act="set-delete" data-id="">Keep</button>`
-        : `<button class="btn ed-mini" data-act="set-view" data-id="${id}">👁 View</button>
-           <button class="btn ed-mini${editDraftOf(id) ? ' primary' : ''}" data-act="set-edit" data-id="${id}">${editDraftOf(id) ? '▶ Continue editing' : '✎ Edit'}</button>
-           <button class="btn ed-mini" data-act="set-export" data-id="${id}" title="Download the set as a .json file">${DL_ICON}Export</button>
+        : `<span class="exp-pair"><button class="btn ed-mini exp-btn" data-act="set-view" data-id="${id}" aria-label="View">👁<span class="exp-lab">View</span></button>
+           <button class="btn ed-mini exp-btn" data-act="set-export" data-id="${id}" aria-label="Export" title="Download the set as a .json file">${DL_ICON}<span class="exp-lab">Export</span></button></span>
+           <button class="btn ed-mini${editDraftOf(id) ? ' primary' : ''}" data-act="set-edit" data-id="${id}">${editDraftOf(id) ? '▶ Continue editing' : '✎ Modify'}</button>
            ${!WEB || web ? `<button class="btn ed-mini del-soft" data-act="set-delete" data-id="${id}">🗑 Delete</button>` : ''}`;
     const saved = updated ? `Saved ${esc(updated.replace('T', ' ').slice(0, 16))}` : '';
     return `
       <div class="set-row has-types${playing ? ' playing' : ''}">
         <span class="set-name"><b><span data-dbl="set-rename" data-id="${id}">${esc(name)}</span>${pencil('set-rename', `data-id="${id}"`)}</b>${saved ? `<small>${saved}</small>` : ''}</span>
         ${typeLabels(types)}
-        ${playing ? '<span class="set-active">▶ Active</span><button class="btn ed-mini set-use in-use" disabled title="This set is used for the game">Use</button>' : `<button class="btn ed-mini primary set-use" data-act="ed-play" data-id="${id}">Use</button>`}
+        ${playing ? '<span class="set-active">▶ Active</span><button class="btn ed-mini set-use in-use" disabled title="This set is used for the game">Play</button>' : `<button class="btn ed-mini primary set-use" data-act="ed-play" data-id="${id}">Play</button>`}
         <span class="set-tools">${tools}</span>
       </div>`;
   };
@@ -6748,12 +6878,33 @@ let THEME = null;
 const themeNote = () => WEB ? '<p class="ed-note">New themes are made by the AI helper, which isn\'t available on the web.</p>' : !HELPER
   ? '<p class="ed-note">To make or delete themes, start the quiz helper by double-clicking <b>start-quiz.command</b>.</p>'
   : !AI.tool ? '<p class="ed-note">No AI helper was found on this computer, so new themes can\'t be made.</p>'
+  : OFFLINE() ? `<p class="ed-note">${OFFLINE_NOTE}</p>`
   : !themeCan() ? `<p class="ed-note">${esc(aiCant(AI_CAN('read') ? 'write' : 'read'))} New themes can't be made.</p>` : '';
 // Whether the AI helper can make a theme: it reads the other themes and writes the new one
 const themeCan = () => AI_CAN('read') && AI_CAN('write');
 
+// The host's own order of the themes and the favourite ones, kept in this browser; favourites come first
+const THEME_ORDER_KEY = 'dinnerQuiz.themeOrder', THEME_FAV_KEY = 'dinnerQuiz.themeFavs';
+const themeKept = (key) => { try { const v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+function themesSorted(list) {
+  const order = themeKept(THEME_ORDER_KEY), favs = themeKept(THEME_FAV_KEY), at = (x) => { const i = order.indexOf(x.id); return i < 0 ? order.length + list.indexOf(x) : i; };
+  return [...list].sort((a, b) => (favs.includes(b.id) - favs.includes(a.id)) || at(a) - at(b));
+}
+let THEME_DRAG = null;
+document.addEventListener('dragstart', (e) => { const r = e.target.closest && e.target.closest('[data-theme-row]'); if (!r || !THEME) return; THEME_DRAG = r.dataset.themeRow; e.dataTransfer.effectAllowed = 'move'; r.classList.add('lifted'); });
+document.addEventListener('dragover', (e) => { const r = THEME_DRAG && e.target.closest && e.target.closest('[data-theme-row]'); if (!r) return; e.preventDefault(); document.querySelectorAll('[data-theme-row].drop-on').forEach((x) => x.classList.toggle('drop-on', x === r)); r.classList.add('drop-on'); });
+document.addEventListener('drop', (e) => {
+  const r = THEME_DRAG && e.target.closest && e.target.closest('[data-theme-row]'), from = THEME_DRAG; THEME_DRAG = null;
+  if (!r || !THEME) return;
+  e.preventDefault();
+  const ids = themesSorted(THEME.list).map((x) => x.id).filter((id) => id !== from), to = ids.indexOf(r.dataset.themeRow);
+  const below = e.clientY > r.getBoundingClientRect().top + r.offsetHeight / 2;
+  ids.splice(to < 0 ? ids.length : to + (below ? 1 : 0), 0, from);
+  localStorage.setItem(THEME_ORDER_KEY, JSON.stringify(ids)); render();
+});
+document.addEventListener('dragend', () => { THEME_DRAG = null; document.querySelectorAll('[data-theme-row].drop-on, [data-theme-row].lifted').forEach((x) => x.classList.remove('drop-on', 'lifted')); });
 function themeHtml() {
-  const t = THEME;
+  const t = THEME, favs = themeKept(THEME_FAV_KEY);
   const row = ({ id, name }) => {
     const inUse = id === THEME_ID;
     const tools = t.deleting === id
@@ -6763,8 +6914,11 @@ function themeHtml() {
     const nameHtml = t.renaming === id
       ? `<input type="text" class="ed-rename" data-theme-rename value="${esc(name)}" maxlength="40" aria-label="Theme name"><button class="btn ed-mini" data-act="theme-rename-save" data-id="${esc(id)}">✓ Save</button><button class="btn ed-mini" data-act="theme-rename" data-id="">Cancel</button>`
       : HELPER ? `<b><span data-dbl="theme-rename" data-id="${esc(id)}">${esc(name)}</span>${pencil('theme-rename', `data-id="${esc(id)}"`)}</b>` : `<b>${esc(name)}</b>`;
+    const fav = favs.includes(id);
     return `
-      <div class="set-row ${inUse ? 'playing' : ''}">
+      <div class="set-row theme-row ${inUse ? 'playing' : ''}"${t.renaming === id ? '' : ' draggable="true"'} data-theme-row="${esc(id)}">
+        <span class="trim-grip theme-grip ready" title="Drag to change the order">${GRIP_ICON}</span>
+        <button class="btn ed-mini bt-good theme-fav${fav ? ' on' : ''}" data-act="theme-fav" data-id="${esc(id)}" title="${fav ? 'A favourite: click to unmark it' : 'Mark as a favourite'}" aria-pressed="${fav}">${fav ? '★' : '☆'}</button>
         <span class="set-name">${nameHtml}</span>
         ${inUse ? '<span class="ed-badge">✓ in use</span>' : `<button class="btn ed-mini primary" data-act="theme-use" data-id="${esc(id)}">Use</button>`}
         <span class="set-tools">${tools}</span>
@@ -6776,7 +6930,7 @@ function themeHtml() {
       <div class="qa-head"><h2>🎨 Themes</h2><div class="row"><button class="btn" data-act="theme-new" title="Describe it in a few words and the AI helper designs it" ${themeCan() ? '' : 'disabled'}>${PLUS}New theme</button>${closeX('theme-close')}</div></div>
       ${t.making ? '' : errorNote(t.error)}
       ${t.done ? `<p class="ed-done">${t.done}</p>` : ''}
-      <div class="set-list">${t.list.length ? t.list.map(row).join('') : '<p class="muted">No themes found.</p>'}</div>
+      <div class="set-list">${t.list.length ? themesSorted(t.list).map(row).join('') : '<p class="muted">No themes found.</p>'}</div>
       ${themeNote()}
       ${t.busy && !t.making ? busyNote(t.busy) : ''}
     </div>
@@ -7682,7 +7836,10 @@ const handlers = {
   // Audio clipping for one song only
   'clip-trim'(b) { const c = ED.tab || 0; openDraftTrim({ only: `${c}:${+b.dataset.r}`, back: { tab: c } }); },
   // Question editor
-  'ed-open'() { ED = { ...newEditor(), draftKey: newDraftKey() }; qaModal = 3; render(); },
+  'ed-open'() { ED = { ...newEditor(), draftKey: newDraftKey(), ...(localStorage.getItem(TOUR_KEY) ? {} : { tour: 1 }) }; qaModal = 3; render(); },
+  'tour-step'(b) { ED.tour = +b.dataset.to; render(); },
+  'tour-open'() { ED.tour = 1; render(); },
+  'tour-done'() { localStorage.setItem(TOUR_KEY, '1'); ED.tour = 0; render(); },
   'draft-continue'(b) { continueDraft(b.dataset.id || null, b.dataset.key || null); },
   async 'draft-delete'(b) {
     SETS.deleting = null; SETS.busy = 'Deleting…'; SETS.error = ''; SETS.done = ''; render();
@@ -7931,11 +8088,12 @@ const handlers = {
   'bt-saved-retry'() { SAVED_ERR = ''; render(); },
   async 'save-q'(b) {
     const c = ED.tab || 0, cat = ED.cats[c], from = b.dataset.from, i = +b.dataset.i;
-    const q = from === 'pick' ? { ...cat.qs[i], points: VALUES[i] } : ideaList(from === 'jeo', +b.dataset.v || undefined)[i];
+    const q = from === 'pick' ? { ...cat.qs[i], points: VALUES[i] } : ideaList(from === 'js' ? 's' : from === 'jeo', +b.dataset.v || undefined)[i];
     if (!q || !q.a) return;
     await toggleSaved(cat, q);
   },
   'bt-jeo-use'(b) { pickIdea(+b.dataset.i, true, +b.dataset.v || undefined); },
+  'bt-js-use'(b) { pickIdea(+b.dataset.i, 's'); },
   // The answer to Replace?: the idea goes at the points chosen, or nowhere
   'ed-use-at'(b) { const u = ED.useAsk; ED.useAsk = null; if (u && b.dataset.v) useSuggestion(u.i, ideaList(u.jeo, u.v), +b.dataset.v); render(); },
   'bt-jeo-more'() { askJeopardy(ED.tab || 0, ED.ptab || VALUES[0]); },
@@ -8007,6 +8165,15 @@ const handlers = {
   'trim-save'() { trimClose(true); },
   'trim-discard'() { trimClose(false); },
   'trim-stay'() { TRIM.ask = false; render(); },
+  'trim-rev'(b) {
+    const [, cat, q] = trimSongs().find(([key]) => key === b.dataset.k) || [], a = TRIM && TRIM.audio[b.dataset.k];
+    if (!q) return;
+    stopTrimSound();
+    const w = trimWindow(b.dataset.k, cat, q), old = q.clip || (a && a.found ? { url: a.url, start: a.found.start } : null);
+    if (!old || !w) return;
+    q.clip = { ...old }; if (q.clip.rev) delete q.clip.rev; else q.clip.rev = true;
+    render();
+  },
   'trim-play'(b) { if (trimSound && trimSound.k === b.dataset.k) stopTrimSound(); else playTrim(b.dataset.k); },
   'trim-tab'(b) { stopTrimSound(); TRIM.tab = +b.dataset.i; render(); const l = document.querySelector('.trim-list'); if (l) l.scrollTop = 0; },
   // Takes a song out of its place, so the editor shows the question needs another
@@ -8027,14 +8194,18 @@ const handlers = {
     keepEditor(); render();
   },
   'clip-retry'(b) { const cat = ED.cats[ED.tab || 0], term = songTerm(cat.qs[+b.dataset.r], cat.type); delete CLIP_FAIL[term]; clipRetry = term; render(); },
-  // 10 new suggestions at every difficulty in the direction the host typed; later requests keep following it
-  // New ideas at every difficulty when the direction changed, else 10 more at the open one
+  // New ideas at the open difficulty, in the direction the host typed; at every difficulty from Favourites
   'bt-steer'() {
     const st = suggState(ED.tab || 0), input = document.querySelector('[data-steer]');
     if (input) st.steer = input.value;
     if (st.loading) return;
     const c = ED.tab || 0;
-    if (steerLabel(st) === 'Suggest more') askSuggestions(c, ideaCount(c), ED.ptab || VALUES[0]); else askSuggestions(c, ideaCount(c));
+    askSuggestions(c, ideaCount(c), ED.fav && ED.fav[c] ? undefined : ED.ptab || VALUES[0]);
+  },
+  // Takes the open difficulty's ideas off the list, except the starred ones and the one in the set
+  'bt-clear'() {
+    const c = ED.tab || 0, st = suggState(c), pt = ED.ptab || VALUES[0], keep = (o) => o.points !== pt || o.good || sameQuestion(o, ED.cats[c].qs[VALUES.indexOf(pt)]);
+    st.hidden.push(...st.list.filter((o) => !keep(o))); st.list = st.list.filter(keep); render();
   },
   // Takes a suggestion off the list; the AI helper is told not to suggest it again
   'bt-hide'(b) { const st = suggState(ED.tab); st.hidden.push(...st.list.splice(+b.dataset.i, 1)); render(); },
@@ -8658,9 +8829,11 @@ const handlers = {
   // Theme
   async 'theme-open'() {
     THEME = { list: [], description: '', busy: 'Loading themes…', error: '', done: '', deleting: null }; render();
-    THEME.list = await loadThemeIndex(); THEME.busy = ''; render();
+    const t = THEME, list = await loadThemeIndex();
+    if (THEME === t) { t.list = list; t.busy = ''; render(); }
   },
   'theme-close'() { THEME = null; render(); },
+  'theme-fav'(b) { const favs = themeKept(THEME_FAV_KEY), id = b.dataset.id; localStorage.setItem(THEME_FAV_KEY, JSON.stringify(favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id])); render(); },
   'theme-new'() { if (!themeCan()) return; THEME.making = true; THEME.error = ''; THEME.done = ''; render(); setTimeout(() => { const f = document.querySelector('[data-theme="description"]'); if (f) f.focus(); }); },
   'theme-new-close'() { if (THEME.busy) return; THEME.making = false; THEME.error = ''; render(); },
   // TMDB key
@@ -8879,7 +9052,7 @@ const handlers = {
 };
 
 // Clicks that choose an option, and clicks whose action already plays its own sound
-const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-stab', 'bt-jeo-use', 'bt-tab', 'pic-pick', 'pic-src', 'piggy-pick', 'first', 'mark', 'use', 'pu-cell', 'pu-set', 'ed-pick', 'ed-jeo-pick', 'ed-slot-del', 'ed-ctab', 'ed-mode', 'ed-play', 'theme-use']);
+const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-stab', 'bt-jeo-use', 'bt-js-use', 'bt-tab', 'pic-pick', 'pic-src', 'piggy-pick', 'first', 'mark', 'use', 'pu-cell', 'pu-set', 'ed-pick', 'ed-jeo-pick', 'ed-slot-del', 'ed-ctab', 'ed-mode', 'ed-play', 'theme-use']);
 // Buttons with an effect of their own: popups opening and closing, stages, saving, removing and the game's marks
 const OPEN_ACTS = new Set(['ed-open', 'ed-pics', 'ed-trim', 'set-view', 'set-edit', 'game-open', 'pic-open', 'place-open', 'ed-edit', 'bt-write', 'ed-cat', 'theme-new', 'game-settings', 'pu-show', 'song-open']);
 const CLOSE_ACTS = new Set(['qa-hide', 'game-back', 'view-back', 'trim-back', 'pics-close', 'ed-panel-close', 'pu-hide', 'ed-leave-no', 'theme-new-close', 'game-delete-no', 'ed-close', 'piggy-close']);
@@ -8919,6 +9092,8 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('.rv-info')) { const i = $('.rv-info.open'); if (i) i.classList.remove('open'); }
   // A click outside the help popup closes it
   if (ED && ED.aiHelp && !e.target.closest('.ai-help') && !(b && b.dataset.act === 'ai-help')) { ED.aiHelp = false; if (!b || b.disabled) render(); }
+  // A click outside the differences window closes it
+  if (DEFAULTS && DEFAULTS.diff && e.target.classList.contains('def-diff-back')) { DEFAULTS.diff = null; render(); return; }
   // A click outside Copy to… closes it
   if (ED && ED.copy && !e.target.closest('.ed-copy') && !(b && b.dataset.act === 'ed-copy')) { ED.copy = null; if (!b || b.disabled) render(); }
   if (!b || b.disabled) return;
@@ -8982,6 +9157,18 @@ document.addEventListener('keydown', (e) => {
   }
 });
 // Renames on the Teams & players page are saved when the box is left
+// The editor's Jeopardy tab search, as you type
+let jsearchWait = null;
+document.addEventListener('input', (e) => {
+  const t = e.target; if (!ED || !t.dataset || t.dataset.jsearch === undefined) return;
+  JSEARCH.q = t.value; clearTimeout(jsearchWait);
+  jsearchWait = setTimeout(async () => {
+    await jsearch(t.value);
+    const el = document.getElementById('bt-js-list'); if (!el || !ED) return;
+    const box = document.createElement('div'); box.innerHTML = jsearchHtml(ED.tab || 0);
+    el.innerHTML = box.querySelector('#bt-js-list').innerHTML;
+  }, 180);
+});
 // The editor's Saved tab search, as you type
 document.addEventListener('input', (e) => {
   const t = e.target; if (!ED || !t.dataset || t.dataset.btSavedFind === undefined) return;
@@ -10438,6 +10625,8 @@ async function deleteUser(id) {
 
 // The menu's full screen button follows the window going in and out of full screen
 document.addEventListener('fullscreenchange', () => { if (MENU) render(); });
+// Losing or getting back the internet changes what the AI helper can do
+['online', 'offline'].forEach((ev) => addEventListener(ev, () => { if (HELPER && AI.tool) render(); }));
 // Enter in the users menu adds the new user or saves the new name
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || !USER_MENU || !e.target.dataset) return;
@@ -10645,7 +10834,7 @@ function savedPreview(x, noMap = false) {
   const cat = { type: x.type }, src = x.img && x.img.url ? savedPicSrc(x.img) : '';
   const map = !noMap && isMap(cat) && validPin(x.pin) ? `<span class="map-ico sv-mapico" data-map-pin="${x.pin.lat},${x.pin.lon}" title="Where it is">🗺️</span>` : '';
   if (isMap(cat) && validPin(x.pin) && !WORLD) loadWorld();
-  if (isClips(cat)) { const on = PREVIEW.key === `saved:${x.id}`; return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="saved-clip" data-id="${x.id}" title="Play it" aria-label="Play it">${on ? '■' : '▶'}</button>`; }
+  if (isClips(cat)) { const on = PREVIEW.key === `saved:${x.id}`; return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="saved-clip" data-id="${x.id}" title="Play it" aria-label="Play it">${on ? STOP_SVG : PLAY_SVG}</button>`; }
   return `${src ? picThumb(cat, x.img, x, false, src) : ''}${map}`;
 }
 const savedPicSrc = (img) => !img || !img.url ? '' : isSavedPic(img.url) ? `saved-questions/media/${img.url.slice(6)}` : HELPER && !isDataPic(img.url) ? proxySrc(img.url) : img.url;
@@ -10743,7 +10932,7 @@ function panelClipHtml(c, r) {
   const k = `${c}:${r}`, cat = TRIM.set.categories[c], q = cat.qs[r], cl = q.clip || {}, w = (TRIM.audio[k] || {}).status === 'ready' ? trimWindow(k, cat, q) : null;
   return `<div class="ed-field sv-clip"><span>Clip${w ? ` <small class="muted">${fmtLen(w.len)} from ${fmtLen(w.start)}${cl.rev ? ', played backwards' : ''}</small>` : ''}</span>
     <div class="sv-clip-row">${trimWaveHtml(k, cat, q)}
-      <button class="btn ed-mini trim-play" data-act="trim-play" data-k="${k}" ${w ? '' : 'disabled'} title="Play the clip">${trimSound && trimSound.k === k ? '❚❚' : '▶'}</button>
+      <button class="btn ed-mini trim-play" data-act="trim-play" data-k="${k}" ${w ? '' : 'disabled'} title="Play the clip">${trimSound && trimSound.k === k ? PAUSE_SVG : PLAY_SVG}</button>
       <button class="btn ed-mini bt-rev${cl.rev ? ' on' : ''}" data-act="panel-clip-rev" ${q.clip ? '' : 'disabled'} title="${cl.rev ? 'Played backwards: click to play it normally' : 'Play it backwards, for songs everyone knows'}" aria-pressed="${!!cl.rev}">${cl.rev ? '⏩' : '⏪'}</button></div>
     <small class="muted">Drag the gold part to move it, or its edges to make it longer or shorter.</small>
   </div>`;
@@ -10894,7 +11083,7 @@ function extractHtml() {
   const installBtn = (tool, label) => `<button class="btn ed-mini" data-act="ex-install" data-tool="${tool}" ${inst ? 'disabled' : ''}>${inst === tool ? `Installing ${label}…` : `⬇ Install ${label}`}</button>`;
   // What the link still needs: [icon, text, button]
   const needs = [];
-  if (!AI_OK()) needs.push(['⚠️', 'No AI helper was found on this computer, so questions can\'t be extracted.', '']);
+  if (!AI_OK()) needs.push(['⚠️', AI.tool ? OFFLINE_NOTE : 'No AI helper was found on this computer, so questions can\'t be extracted.', '']);
   else if (videoLink(url) && !AI_CAN('read')) needs.push(['⚠️', `${esc(AI.name)} can't look at images here, so it can't read videos. Web pages still work.`, '']);
   if (videoLink(url) && EXTRACT.tools && !tools['yt-dlp']) needs.push(['🧩', `Videos need yt-dlp.${tools.brew ? '' : ' Install Homebrew from brew.sh, then run <code>brew install yt-dlp</code>.'}`, tools.brew ? installBtn('yt-dlp', 'yt-dlp') : '']);
   if (videoLink(url) && EXTRACT.tools && !tools.ffmpeg) needs.push(['🧩', 'Videos need ffmpeg: run <code>brew install ffmpeg</code>.', '']);
@@ -11242,20 +11431,19 @@ function defaultsHtml() {
       ${d.busy ? `<p class="muted">${esc(d.busy)}</p>` : ''}
       ${d.done ? `<p class="def-done">✓ ${esc(d.done)}${d.stored ? ' Commit the changed files in the repo to share them.' : ''}</p>` : ''}
       ${errorNote(d.error)}
-      ${d.diff ? defDiffHtml(d.diff, tab) : ''}
     </div>
-  </div>`;
+  </div>
+  ${d.diff ? defDiffHtml(d.diff, tab) : ''}`;
 }
 // What differs between the default copy of a set and yours, over the Default data window
 function defDiffHtml(f, tab) {
   const val = (v) => v ? esc(v) : '<i class="muted">none</i>';
   const body = f.loading ? '<p class="muted">Loading both copies…</p>' : f.error ? errorNote(f.error) : !f.list.length ? '<p class="muted">No differences in the questions.</p>'
     : f.list.map((g) => `<div class="def-diff-group"><h4>${g.title}</h4>${g.only ? `<p class="def-diff-only">${g.only}</p>` : `<div class="def-diff-rows">${g.rows.map(([label, a, b]) => `<span class="def-diff-what">${esc(label)}</span><span class="def-diff-a" title="${esc(a || '')}">${val(a)}</span><span class="def-diff-arrow" aria-hidden="true">→</span><span class="def-diff-b" title="${esc(b || '')}">${val(b)}</span>`).join('')}</div>`}</div>`).join('');
-  return `<div class="panel-ask"><div class="modal def-diff-modal">
+  return `<div class="modal-backdrop def-diff-back"><div class="modal def-diff-modal">
     <div class="qa-head"><h2>⇄ ${esc(f.name)}</h2>${closeX('def-diff-close')}</div>
     <p class="ed-note">${tab === 'store' ? 'Storing replaces the default copy with yours: <span class="def-diff-a">what the default data has now</span> → <span class="def-diff-b">what it becomes</span>.' : 'Restoring replaces your copy with the default one: <span class="def-diff-a">what you have now</span> → <span class="def-diff-b">what it becomes</span>.'}</p>
     <div class="def-diff-list">${body}</div>
-    <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="def-diff-close">Close</button></div>
   </div></div>`;
 }
 // The differences between two copies of a set, from → to: its name, each category's name and type, and each question's parts
