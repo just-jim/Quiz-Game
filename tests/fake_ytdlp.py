@@ -13,6 +13,9 @@ if "--dump-single-json" in args:
 elif "--write-subs" in args:
     with open(out.replace("%(ext)s", "en.srt"), "w") as f:
         f.write("1\n00:00:01,000 --> 00:00:03,000\nWhat is this?\n\n2\n00:00:06,000 --> 00:00:08,000\nIt's a test card\n")
+elif "+ba" in args[args.index("-f") + 1]:
+    print("ERROR: the extraction asked for the video's sound")
+    sys.exit(1)
 else:
     print("[download]  50.0% of 1.00MiB")
     ffmpeg = os.environ["FAKE_FFMPEG"]

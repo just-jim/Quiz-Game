@@ -48,6 +48,8 @@
     box-shadow: 0 0 16px 4px var(--c); animation: glowPulse 1.4s ease-in-out infinite alternate; animation-delay: var(--d); will-change: opacity;
   }
   @keyframes glowPulse { from { opacity: 0; } to { opacity: 1; } }
+  /* Phones keep the bulbs' fade only: a soft glow on every moving bulb makes dragging the string slow there */
+  html.phone .lights i::after, html.phone .lights-side i::after, html.phone #egg .egg-side i::after { display: none; }
   #decor-top { left: -60px; right: -60px; }
   /* Two more strings hanging down the sides, on the main menu only */
   .lights-side { display: none; position: absolute; width: 40px; pointer-events: none; }

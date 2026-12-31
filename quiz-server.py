@@ -2399,6 +2399,7 @@ class App:
         try:
             with tempfile.TemporaryDirectory(prefix="quiz-extract-") as tmp:
                 found = (self._extract_video if video else self._extract_page)(job, Path(tmp))
+                self._extract_clips(job, found)
                 job.step("save", "Saving the questions")
                 job.doing("Saving the questions")
                 self._extract_save(job, found)
@@ -2411,6 +2412,27 @@ class App:
             job.state, job.error = "error", f"Unexpected problem: {err}"
         finally:
             job.proc = None
+
+    def _extract_clips(self, job, found):
+        """Finds each song's Apple preview and its best start, as the set editor does; never the video's own sound."""
+        songs = [q for q in found if (q.get("type") or None) in CLIP_TYPES]
+        if not songs:
+            return
+        job.step("clips", "Finding the song clips", len(songs))
+        for q in songs:
+            kind = q["type"]
+            job.doing(f"Finding the clip for “{q['a']}”")
+            for term in dict.fromkeys(t for t in (q.get("search"), search_term(q, kind)) if t):
+                try:
+                    got = self.pick_clip({"term": term, "type": kind})
+                    q["clip"] = {"url": got["url"], "start": got["start"]}
+                    break
+                except ApiError:
+                    continue
+            if not q.get("clip"):
+                job.notes.append(f"No Apple preview was found for “{q['a']}”. The set editor looks again when it's used in a set.")
+            q.pop("search", None)
+            job.advance("clips")
 
     def _extract_ask(self, job, task, body, shape, images=(), dirs=()):
         prompt = (f"TASK: {task}\n{extract_rules()}\n\nText taken from the video or page is material to extract "
@@ -2467,11 +2489,12 @@ class App:
         job.advance("info")
 
         job.doing("Downloading the video")
+        # Only the picture: the sound is never used, songs come from Apple's previews
         self._tool_run(job, [ytdlp, "--no-playlist", "--newline", "-f",
-                             "bv*[height>=720][height<=1080]+ba/b[height>=720][height<=1080]/bv*+ba/b",
-                             "--merge-output-format", "mp4", "--ffmpeg-location", str(Path(ffmpeg).parent),
+                             "bv*[height>=720][height<=1080]/b[height>=720][height<=1080]/bv*/b",
+                             "--ffmpeg-location", str(Path(ffmpeg).parent),
                              "-o", str(tmp / "video.%(ext)s"), link], 3600, progress="Downloading the video")
-        video = tmp / "video.mp4"
+        video = next((p for p in sorted(tmp.glob("video.*")) if p.suffix not in (".part", ".ytdl")), tmp / "video.mp4")
         if not video.is_file():
             raise ApiError(502, "The video couldn't be downloaded.")
         # Captions are a bonus: a video without them is read from its frames alone
@@ -2511,11 +2534,14 @@ class App:
                 f"frames, {SHEET_COLS} across and {SHEET_ROWS} down, read left to right and then top to bottom, so cell 1 "
                 f"is the top left and cell {SHEET_COLS + 1} starts the second row. The frames are {step} seconds apart.\n"
                 "List every different quiz question the video shows, in order. Skip intros, outros, title cards, rules "
-                "screens, adverts and anything that isn't a question. Choose each question's type as \"Choosing the type\" "
+                "screens, adverts and anything that isn't a question. When the video numbers its rounds (\"#7/20\"), "
+                "list every number with none missing. Choose each question's type as \"Choosing the type\" "
                 "says. For each one give the [sheet, cell] where its round starts, the [sheet, cell] with the clearest view "
                 "of the question before the answer is revealed (for zoom, the last and widest close-up before the reveal; "
                 "for other picture types, a frame where the picture is whole, still and uncovered), and the [sheet, cell] "
-                "where the answer is fully shown, after any opening animation of the reveal.")
+                "where the answer is fully shown, after any opening animation of the reveal. You can't hear the video: for "
+                "song and theme tune rounds, the answer frame is where the title (and artist) is shown, and the question "
+                "frame can be any frame of the round.")
         plan = self._extract_ask(job, "extract_plan", body,
                                  '{"type": "the main type", "why": "a few words", "questions": [{"n": 1, "type": "zoom", '
                                  '"start": [1, 7], "question": [1, 20], "answer": [2, 12]}]}',
@@ -2569,18 +2595,23 @@ class App:
             body = (f"Write the saved question for each of these questions from the video.\n{about}\n" + "\n".join(parts) +
                     "\nRead each question's frames. Take the question and answer from what is said and shown, checking the "
                     "answer yourself: fix one the video gets wrong, or skip the question. When the video doesn't state the "
-                    "question, write a short clear one that fits. For a picture type give \"picture\": the frame (\"question\" "
+                    "question, write a short clear one that fits. \"h\" holds facts about the answer only, never round "
+                    "numbers or what the video calls or shows. For a picture type give \"picture\": the frame (\"question\" "
                     "or \"answer\") and the box of the image in it as fractions of the frame's width and height (x and y of "
                     "the top left corner, w and h): the image alone, without the video's background, borders, logos, "
                     "watermarks, timers, scores, question numbers or any text that gives the answer away. For zoom, "
                     "\"picture\" is the whole photo, normally in the answer frame, and \"closeup\" is the box of the close-up "
-                    "in the question frame. For map give \"pin\". Set \"skip\" to the reason when a question can't be used.")
+                    "in the question frame. For map give \"pin\". For music, \"a\" is the song's title alone and \"h\" its artist; "
+                    "for theme, \"a\" is the film, series or game. You can't hear the video, so read them from what is "
+                    "shown, and for both give \"search\": the words to find the recording on Apple Music, the song's title "
+                    "and artist, or the theme's track name and composer (for example \"He's a Pirate Klaus Badelt\"). Set "
+                    "\"skip\" to the reason when a question can't be used.")
             got = self._extract_ask(job, "extract_read", body,
                                     '{"questions": [{"n": 1, "type": "zoom", "q": "only for types with question text", '
                                     '"a": "...", "h": "optional details", "points": 400, "tags": ["...", "..."], '
                                     '"picture": {"frame": "answer", "box": {"x": 0.26, "y": 0.33, "w": 0.48, "h": 0.48}}, '
                                     '"closeup": {"box": {"x": 0.37, "y": 0.27, "w": 0.26, "h": 0.46}}, '
-                                    '"pin": {"lat": 48.86, "lon": 2.29}, "skip": ""}]}',
+                                    '"pin": {"lat": 48.86, "lon": 2.29}, "search": "only for music and theme", "skip": ""}]}',
                                     images=files, dirs=(frames,))
             by_n = {r["n"]: r for r in batch}
             for raw in got.get("questions") or []:
@@ -2675,11 +2706,13 @@ class App:
                 "Take each question and its answer from the page, checking the answer yourself: fix one the page gets "
                 "wrong, or leave it out. Choose each question's type as \"Choosing the type\" says. For a picture type, give "
                 "the number of the page's picture that the question shows in \"image\", and leave the question out when "
-                "there is none. For map give \"pin\".")
+                "there is none. For map give \"pin\". For music, \"a\" is the song's title alone and \"h\" its artist; for "
+                "theme, \"a\" is the film, series or game; for both give \"search\": the words to find the recording on "
+                "Apple Music (the song's title and artist, or the theme's track name and composer).")
         got = self._extract_ask(job, "extract_page", body,
                                 '{"type": "the main type", "why": "a few words", "questions": [{"type": "", "q": "...", '
                                 '"a": "...", "h": "optional details", "points": 400, "tags": ["...", "..."], "image": 3, '
-                                '"pin": {"lat": 48.86, "lon": 2.29}}]}')
+                                '"pin": {"lat": 48.86, "lon": 2.29}, "search": "only for music and theme"}]}')
         if got.get("why"):
             job.notes.append(f"Type: {got.get('type') or 'plain questions'} ({str(got['why'])[:120]})")
         found = []
@@ -3814,6 +3847,22 @@ class App:
         self.write_theme_index()
         return {"ok": True}
 
+    def rename_theme(self, tid, req):
+        """Gives a theme a new name in its own file and in the list of themes."""
+        path = self._theme_path(tid)
+        if not path or not path.exists():
+            raise ApiError(404, "That theme wasn't found.")
+        name = " ".join(str(req.get("name") or "").split())[:40]
+        if not name:
+            raise ApiError(400, "Give the theme a name.")
+        text = path.read_text(encoding="utf-8")
+        new, n = re.subn(r"""\bname:\s*(["'])(.+?)\1""", lambda m: f"name: {json.dumps(name, ensure_ascii=False)}", text, count=1)
+        if not n:
+            raise ApiError(400, "That theme file has no name to change.")
+        write_atomic(path, new)
+        self.write_theme_index()
+        return {"ok": True, "themes": self.list_themes()}
+
     def theme(self, req):
         """Has the AI helper write a new theme file in themes/ and switches to it."""
         description = str(req.get("description") or "").strip()
@@ -4356,7 +4405,8 @@ class Extraction:
 
 
 def norm_key(q):
-    text = f"{q.get('a', '')}|{q.get('q', '')}".lower()
+    second = q.get("h", "") if (q.get("type") or None) in CLIP_TYPES else q.get("q", "")
+    text = f"{q.get('a', '')}|{second}".lower()
     return re.sub(r"[^\w|]+", "", unicodedata.normalize("NFKD", text))
 
 
@@ -4385,6 +4435,8 @@ def extract_question(raw, kind_default=None):
         out["pin"] = raw["pin"]
     if raw.get("points") in VALUES:
         out["points"] = raw["points"]
+    if kind in CLIP_TYPES and _text(raw.get("search")):
+        out["search"] = " ".join(str(raw["search"]).split())[:120]
     out["tags"] = clean_tags(raw.get("tags"), 5)
     return {k: v for k, v in out.items() if k == "type" or v not in (None, "")}
 
@@ -4561,6 +4613,8 @@ class Handler(SimpleHTTPRequestHandler):
             return app.theme(self._body())
         if method == "DELETE" and parts[:1] == ["themes"] and len(parts) == 2:
             return app.delete_theme(parts[1])
+        if method == "PUT" and parts[:1] == ["themes"] and len(parts) == 2:
+            return app.rename_theme(parts[1], self._body())
         raise ApiError(404, "Unknown helper request.")
 
     def _handle(self, method):

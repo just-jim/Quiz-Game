@@ -1955,6 +1955,18 @@ class ClaudeTests(unittest.TestCase):
         self.assertEqual([t["id"] for t in self.app.list_themes()], ["party"])
         self.assertNotIn("christmas", (self.dir / "themes" / "index.js").read_text())
 
+    def test_a_theme_is_renamed_in_its_file_and_the_list(self):
+        self._theme_file("party", "Party")
+        got = self.app.rename_theme("party", {"name": "  Birthday   bash "})
+        self.assertEqual(got["themes"], [{"id": "party", "name": "Birthday bash"}])
+        self.assertIn('name: "Birthday bash"', (self.dir / "themes" / "party.js").read_text())
+        self.assertIn("Birthday bash", (self.dir / "themes" / "index.js").read_text())
+        for bad in ({"name": "  "}, {}):
+            with self.assertRaises(qs.ApiError):
+                self.app.rename_theme("party", bad)
+        with self.assertRaises(qs.ApiError):
+            self.app.rename_theme("../x", {"name": "X"})
+
     def test_chosen_set_is_saved_and_forgotten_when_deleted(self):
         keep = self.app.save_set(sample_set("Keep"))["id"]
         gone = self.app.save_set(sample_set("Gone"))["id"]
@@ -4035,14 +4047,29 @@ class ExtractTests(unittest.TestCase):
 
     def test_page_questions_are_saved_first_for_review_with_their_source(self):
         page = b'<html><head><title>Quiz Night</title></head><body><p>1. Which planet is the red one? Mars</p><img src="/acme.png"></body></html>'
-        with mock.patch.object(qs, "fetch_page", return_value=page):
+        asked = []
+
+        def clip(req):
+            asked.append(req["term"])
+            if "Bohemian" not in req["term"]:
+                raise qs.ApiError(404, "No preview found.")
+            return {"url": "https://audio-ssl.itunes.apple.com/itunes-assets/x/preview.m4a", "start": 12.5, "starts": [12.5]}
+        with mock.patch.object(qs, "fetch_page", return_value=page), mock.patch.object(self.app, "pick_clip", side_effect=clip):
             self.app.extract_start({"url": "https://www.example.com/quiz"})
             job = wait_job(self.app)
         self.assertEqual(job["state"], "done", job["error"])
         saved = self.app.saved()["questions"]
-        self.assertEqual([q["a"] for q in saved], ["Mars", "Acme", "Yes"])
-        self.assertEqual(job["added"], 2)
-        self.assertEqual(job["types"], {"": 1, "logo": 1})
+        self.assertEqual([q["a"] for q in saved], ["Mars", "Acme", "Bohemian Rhapsody", "Nowhere Film", "Yes"])
+        self.assertEqual(job["added"], 4)
+        self.assertEqual(job["types"], {"": 1, "logo": 1, "music": 1, "theme": 1})
+        # Songs get Apple's preview, searched with the AI helper's words first, then as the set editor searches
+        song = saved[2]
+        self.assertEqual(song["h"], "Queen")
+        self.assertEqual(song["clip"], {"url": "https://audio-ssl.itunes.apple.com/itunes-assets/x/preview.m4a", "start": 12.5})
+        self.assertNotIn("search", song)
+        self.assertNotIn("clip", saved[3])
+        self.assertEqual(asked, ["Bohemian Rhapsody Queen", "Nowhere Theme Nobody", "Nowhere Film theme"])
+        self.assertTrue(any("No Apple preview" in n and "Nowhere Film" in n for n in job["notes"]))
         new = saved[0]
         self.assertTrue(new["review"])
         self.assertRegex(new["id"], r"^s-[a-z0-9]{12}$")

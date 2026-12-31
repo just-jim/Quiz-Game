@@ -93,7 +93,7 @@ For each chosen category show a table with the points, the question and the answ
 
    - Add the set to `my-data/sets/index.js`, which lists every set: `window.QUIZ_SET_INDEX = [{ "id": "office-party", "name": "Office Party Quiz", "updated": "2026-12-24T20:00:00" }, ...];`
    - Sets whose file has `"draft": true` are the host's unfinished work: leave them, and their index entries, as they are.
-   - The host picks the set to play from ☰ → 📋 Question sets… on the setup screen. The page plays only the set chosen with Use; with no set in use the game can't start.
+   - The host picks the set to play from ☰ → ❓ Questions → 📋 Question sets… on the setup screen. The page plays only the set chosen with Use; with no set in use the game can't start.
    - The categories follow these rules:
    - Each category is `{ name, type?, qs: [...] }` with exactly 5 questions in point order.
    - A question is `{ q, a, h?, closest? }` where `h` is optional extra details shown with the answer. Movie frame and logo questions never have `h`.
@@ -109,7 +109,7 @@ For each chosen category show a table with the points, the question and the answ
    - It shows the "Year questions" bullet when any question has `closest`, without naming the categories.
    - Keep the rules short: say only what isn't obvious. Power-ups work in every kind of question, so the rules don't mention them there.
 5. **Saved games** — the browser keeps game progress in `localStorage` under `dinnerQuiz.v1`. The chosen set, theme and quiz name are in `my-data/sets/settings.js`. Teams, players and finished games are in `my-data/save.js`. Choosing a different set starts a new game.
-6. **From the page** — with the helper running (`start-quiz.command`), the host can do all of this without Claude Code: ☰ → 📋 Question sets… → + Create new Question Set. The helper (`quiz-server.py`) follows this skill's quality rules through the AI helper, whichever of Claude, ChatGPT (Codex), Copilot or Gemini is installed, and it writes the set file and the index itself. Without the helper, the host can still make a set by hand (+ Create new Question Set → 🛠️ Build from scratch) or edit, rename or delete an existing one (✎ Edit, the ✎ next to its name, 🗑 Delete in the set's row). Without the helper the browser keeps those sets itself.
+6. **From the page** — with the helper running (`start-quiz.command`), the host can do all of this without Claude Code: ☰ → ❓ Questions → 📋 Question sets… → + Create new Question Set. The helper (`quiz-server.py`) follows this skill's quality rules through the AI helper, whichever of Claude, ChatGPT (Codex), Copilot or Gemini is installed, and it writes the set file and the index itself. Without the helper, the host can still make a set by hand (+ Create new Question Set → 🛠️ Build from scratch) or edit, rename or delete an existing one (✎ Edit, the ✎ next to its name, 🗑 Delete in the set's row). Without the helper the browser keeps those sets itself.
 
 ## 6. Verify
 

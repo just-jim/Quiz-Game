@@ -2,6 +2,19 @@
 
 The main features added between the tagged versions. Smaller fixes and visual polish are left out.
 
+## Next
+
+- **The Extractor:** its own window under ☰ → Helpers, with an Extract tab that shows each step on a timeline and a progress bar while it runs, and the To review deck moved out of Saved questions.
+- **A tidier menu:** Question sets and Saved questions sit under Questions, and Game history and Numbers (the player statistics) under Statistics.
+- **Songs and theme tunes from videos:** extracted song rounds get their clip from Apple's previews, the same way the set editor finds them, never from the video's own sound.
+- **Review by type:** tabs above the deck show only the cards of one category type.
+- **Hide used** in Saved questions shows only the questions no set uses yet.
+- **Point on map opens normally:** no full screen and no forced landscape; a disqualification shows for 2 hours, and every one is kept in its own list.
+- **Snake on phones:** swipe on the board to turn, or use the cross of arrows.
+- **Settings on phones too:** Default data, Clear all data and the Changelog sit under Settings everywhere.
+- **Rename a theme** from the Themes window: a pencil on hover, or a double click.
+- **Fits better:** the quiz name stays on one line on phones, the categories on the main menu take at most two rows, and the board's power-ups have a label.
+
 ## v1.25 (2026-12-31)
 
 - **Secret rooms redrawn:** layered hills that fade into the sky, a moon, sun or retro sun, and scenery for each theme (snowy pines with a cabin, woods, a meadow with windmills, neon palms over a moving grid, a lit-up city, quiet hills). Snow, fireflies, butterflies, birds, shooting stars and fireworks, and animals going about their day.
@@ -21,6 +34,7 @@ The main features added between the tagged versions. Smaller fixes and visual po
 - **Extract questions from a link:** 📥 Extract questions in Saved questions takes a video or web page link.
   - The helper finds every question and chooses each one's type.
   - For videos it cuts the pictures out of the frames, and finds where each zoom close-up sits in its photo.
+  - Song and theme tune questions take their title and artist from the video, and their clip from Apple's previews, as in the set editor. The video's own sound is never downloaded.
   - New questions wait in To review, with their source and a link to their moment in the video.
   - The progress shows in the same loading strip as the set editor's, and the extraction can be stopped.
   - Videos need yt-dlp and ffmpeg. yt-dlp and numpy (for faster, more precise close-ups) can be installed from the window.

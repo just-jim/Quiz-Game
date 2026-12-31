@@ -43,7 +43,9 @@ elif "TASK: extract_page" in prompt:
         {"type": "", "q": "Which planet is the red one?", "a": "Mars", "points": 200, "tags": ["space", "planets"]},
         {"type": "logo", "a": "Acme", "image": 1, "tags": ["brands"]},
         {"type": "logo", "a": "Nowhere", "tags": ["brands"]},
-        {"type": "", "q": "Already saved?", "a": "Yes", "tags": ["test"]}]})
+        {"type": "", "q": "Already saved?", "a": "Yes", "tags": ["test"]},
+        {"type": "music", "a": "Bohemian Rhapsody", "h": "Queen", "search": "Bohemian Rhapsody Queen", "tags": ["rock"]},
+        {"type": "theme", "a": "Nowhere Film", "search": "Nowhere Theme Nobody", "tags": ["films"]}]})
 elif "TASK: extract_plan" in prompt:
     reply({"type": "zoom", "why": "close-ups of photos", "questions": [
         {"n": 1, "type": "zoom", "start": [1, 1], "question": [1, 2], "answer": [1, 4]},

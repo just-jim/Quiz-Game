@@ -221,6 +221,9 @@
   .cat-n { min-width: 1.6em; text-align: center; font-weight: 800; font-size: 1.2em; }
   .cat-n.timer-n { min-width: 2.2em; }
   .cat-pick { margin-top: 10px; gap: 6px; }
+  .cat-pick .chip { display: inline-flex; align-items: center; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; max-width: 100%; min-width: 0; }
+  .cat-pick .chip .cat-ico { flex: none; }
+  .cat-chip-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cat-none { font-size: clamp(16px, 1.25vw, 26px); padding: 0.55em 0; border: 1px solid transparent; color: var(--gold); font-weight: 700; }
   /* Emoji keep the message as tall as a row of chips */
   .cat-none i { font-style: normal; line-height: 0; }
@@ -281,6 +284,7 @@
   .tmeta .held { position: relative; display: inline-flex; white-space: nowrap; }
   .held-n { position: absolute; right: -0.55em; bottom: -0.35em; padding: 0 0.25em; border-radius: 0.6em; background: var(--ink); color: #1d1600; font-style: normal; font-size: 0.55em; font-weight: 900; line-height: 1.35; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
   .trk { display: inline-flex; align-items: center; gap: 0.35em; }
+  .trk-label { margin-right: 0.3em; font-size: 0.55em; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
   .trk-coin { display: inline-flex; font-size: clamp(16px, 1.6vw, 36px); transition: opacity .4s, filter .4s; }
   .trk-coin.gone { opacity: 0.25; filter: grayscale(1); }
   /* A thin line between the team's power-ups and the streak dots */
@@ -361,7 +365,7 @@
   .ed-error { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255,107,107,0.16); color: #ffd0d0; font-size: clamp(13px, 0.9vw, 18px); }
   .ed-done { font-size: clamp(15px, 1.1vw, 22px); margin: 0 0 12px; }
   .clear-list { padding-left: 1.4em; }
-  /* My selections, Extracted and To review: tabs along a line, the open one joined to the window below */
+  /* Window tabs along a line, the open one joined to the window below */
   .sv-tabs { display: flex; gap: 2px; flex: none; border-bottom: 1px solid rgba(255,255,255,0.15); }
   .btn.sv-tab { position: relative; margin-bottom: -1px; padding: 0.55em 1.3em 0.5em; font-size: clamp(15px, 1vw, 20px); font-weight: 700; color: var(--muted); background: transparent; border: 1px solid transparent; border-bottom: 3px solid transparent; border-radius: 10px 10px 0 0; }
   .btn.sv-tab:hover:not(.on) { background: rgba(255,255,255,0.06); color: var(--ink); }
@@ -396,10 +400,30 @@
   .modal-backdrop.sv-backdrop { flex-direction: column; }
   .saved-modal .qa-head .spacer, .sv-extract .spacer { flex: 1; }
   .sv-backdrop .load-drawer { width: calc(min(1200px, 96vw) - 48px); }
-  .btn.ex-open.on { border-color: var(--gold); color: var(--gold); }
+  .ex-pane { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 18px 4px; }
+  .ex-pane > .sv-extract { width: min(820px, 100%); gap: 14px; padding: 20px 22px; }
+  .ex-spin.sm { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.45em; vertical-align: -0.05em; }
+  .settings-menu .ex-spin.sm { margin: 0 0 0 0.45em; }
+  .ex-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .ex-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), var(--ok)); transition: width .6s ease; }
+  .ex-tl { list-style: none; margin: 0; padding: 0; display: grid; }
+  .ex-tl:empty { display: none; }
+  .ex-tl li { position: relative; display: flex; gap: 12px; padding: 0 0 12px; font-size: 0.95em; }
+  .ex-tl li:last-child { padding-bottom: 0; }
+  .ex-tl li:not(:last-child)::before { content: ""; position: absolute; left: 6px; top: 16px; bottom: 0; width: 2px; background: rgba(255,255,255,0.12); }
+  .ex-tl li.done:not(:last-child)::before { background: rgba(76,217,138,0.45); }
+  .ex-tl li > i { flex: none; position: relative; width: 14px; height: 14px; margin-top: 2px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); box-sizing: border-box; }
+  .ex-tl li.done > i { border-color: var(--ok); background: var(--ok); }
+  .ex-tl li.done > i::after { content: ""; position: absolute; left: 3px; top: 0.5px; width: 3px; height: 6px; border: solid #0b2a18; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .ex-tl li.now > i { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(255,209,102,0.18); animation: exDot 1.4s ease-in-out infinite; }
+  .ex-tl li.cut > i { border-color: var(--bad); }
+  .ex-tl li > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+  .ex-tl li.wait, .ex-tl li.cut { color: var(--muted); }
+  .ex-tl small { color: var(--muted); }
+  .ex-tl .ex-now { flex-basis: 100%; color: var(--gold); }
+  @keyframes exDot { 50% { box-shadow: 0 0 0 7px rgba(255,209,102,0.06); } }
   /* Extract questions: a panel in the window's own style, with the link field like the other fields */
   .sv-extract { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: linear-gradient(180deg, rgba(255,209,102,0.09), rgba(255,209,102,0.02)); border: 1px solid rgba(255,209,102,0.35); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
-  .sv-extract.ex-in { animation: dropIn .18s ease-out; }
   .sv-extract p { margin: 0; }
   .ex-head { display: flex; align-items: center; gap: 12px; }
   .ex-ico { flex: none; width: 2.3em; height: 2.3em; display: grid; place-items: center; border-radius: 50%; font-size: 1.05em; font-weight: 900; background: rgba(255,209,102,0.15); box-shadow: inset 0 0 0 1px rgba(255,209,102,0.3); color: var(--gold); }
@@ -434,6 +458,13 @@
   .sv-search { flex: 1 1 260px; min-width: 200px; }
   .sv-tagbar { display: flex; flex-wrap: wrap; gap: 5px; }
   .btn.sv-tagfold { font-weight: 700; }
+  .sv-hideused { flex: none; align-self: stretch; display: inline-flex; align-items: center; gap: 8px; font: inherit; color: var(--muted); background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; padding: 6px 11px 6px 9px; cursor: pointer; white-space: nowrap; transition: color 0.15s, border-color 0.15s; }
+  .sv-hideused:hover { color: var(--ink); border-color: rgba(255,255,255,0.32); }
+  .sv-hideused .sw { position: relative; width: 30px; height: 17px; border-radius: 9px; background: rgba(255,255,255,0.16); transition: background 0.15s; }
+  .sv-hideused .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #d8d8d8; transition: transform 0.15s, background 0.15s; }
+  .sv-hideused.on { color: var(--ink); border-color: rgba(255,209,102,0.55); }
+  .sv-hideused.on .sw { background: rgba(255,209,102,0.45); }
+  .sv-hideused.on .sw::after { transform: translateX(13px); background: var(--gold); }
   .btn.sv-tagfold b { color: var(--gold); }
   .sv-tagbar.open .btn.sv-tagfold { border-color: rgba(255,209,102,0.5); }
   .btn.sv-tag.on { border-color: var(--gold); color: var(--gold); }
@@ -496,8 +527,9 @@
   .sv-fields { flex: 1 1 380px; display: flex; flex-direction: column; gap: 8px; }
   .sv-map { flex: 1 1 520px; height: 420px; }
   /* To review: a deck of cards to swipe, with big round buttons */
-  .rv { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; --pull: 0; overflow: hidden; }
-  .rv > .rv-top, .rv > .rv-actions, .rv > .rv-hint { flex: none; }
+  .rv { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; --pull: 0; overflow: hidden; position: relative; }
+  .rv > .rv-top, .rv > .rv-actions, .rv > .rv-types { flex: none; }
+  .rv-types { justify-content: center; max-width: 100%; }
   .rv-top { width: min(560px, 90%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .rv-progress { width: 100%; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; }
   .rv-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), var(--ok)); transition: width .4s ease; }
@@ -562,7 +594,7 @@
   @keyframes rvFromLeft { from { transform: translateX(-40%) rotate(-4deg); opacity: 0; } }
   @keyframes rvBackRight { from { transform: translateX(110%) rotate(24deg); opacity: 0; } }
   @keyframes rvBackLeft { from { transform: translateX(-110%) rotate(-24deg); opacity: 0; } }
-  .rv-actions { display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .rv-actions { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 18px; }
   .rv-btn { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,255,255,0.16); background: radial-gradient(circle at 50% 30%, rgba(255,255,255,0.12), rgba(255,255,255,0.03)); color: var(--ink); font-size: 24px; font-weight: 900; cursor: pointer; box-shadow: 0 8px 20px rgba(0,0,0,0.35); transition: transform .18s cubic-bezier(.3,1.6,.5,1), background .18s, box-shadow .18s, opacity .18s; }
   .rv-btn:hover:not(:disabled) { transform: scale(1.1); }
   .rv-btn:active:not(:disabled) { transform: scale(0.94); }
@@ -574,7 +606,13 @@
   /* The button the drag leans towards lights up */
   .rv[data-lean="reject"] .rv-btn.no { transform: scale(1.15); background: rgba(255,90,90,0.2); box-shadow: 0 0 24px rgba(255,90,90,0.5); }
   .rv[data-lean="keep"] .rv-btn.yes { transform: scale(1.15); background: rgba(76,217,138,0.2); box-shadow: 0 0 24px rgba(76,217,138,0.5); }
-  .rv-hint { margin: 0; font-size: 0.82em; color: var(--muted); }
+  .rv-info { position: absolute; right: 12px; bottom: 12px; z-index: 5; }
+  .rv-info-btn { width: 28px; height: 28px; border-radius: 50%; font: italic 700 15px Georgia, serif; color: var(--muted); background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.18); cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+  .rv-info:hover .rv-info-btn, .rv-info.open .rv-info-btn { color: var(--gold); border-color: rgba(255,209,102,0.55); }
+  .rv-info-tip { position: absolute; right: 0; bottom: calc(100% + 8px); width: max-content; max-width: 320px; display: flex; flex-direction: column; gap: 4px; padding: 10px 13px; border-radius: 10px; background: var(--panel); border: 1px solid rgba(255,255,255,0.18); box-shadow: 0 8px 24px rgba(0,0,0,0.45); font-size: 0.85em; color: var(--muted); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 0.15s, transform 0.15s; }
+  .rv-info-tip b { color: var(--ink); }
+  .rv-info-tip kbd { font: inherit; padding: 0 5px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.25); color: var(--ink); }
+  .rv-info:hover .rv-info-tip, .rv-info.open .rv-info-tip { opacity: 1; transform: none; }
   .rv-end { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; animation: popIn .3s; }
   .rv-end-ico { font-size: 3.4em; animation: trophyFloat 3s ease-in-out infinite; }
   .rv-done { font-size: 1.7em; font-weight: 900; margin: 0; color: var(--gold); }
@@ -823,6 +861,8 @@
   .sum-qs .bt-thumb { cursor: zoom-in; }
   .btn.pencil { font-size: 0.8em; padding: 0 0.35em; margin-left: 0.25em; background: transparent; border-color: transparent; color: var(--muted); vertical-align: 0.05em; }
   .btn.pencil:hover:not(:disabled) { background: rgba(255,255,255,0.12); color: var(--ink); }
+  .modal.theme .set-name .btn.pencil { visibility: hidden; }
+  .modal.theme .set-row:hover .btn.pencil, .modal.theme .btn.pencil:focus-visible, html.phone .modal.theme .set-name .btn.pencil { visibility: visible; }
   [data-dbl] { cursor: text; }
   .btn.danger { background: rgba(255,107,107,0.25); border-color: var(--bad); }
   .btn.del-soft { background: rgba(255,107,107,0.12); border-color: rgba(255,107,107,0.45); }
@@ -1328,8 +1368,6 @@
   .pad-center h2 { margin: 0; font-size: clamp(26px, 3vw, 48px); }
   .pad-start { font-size: clamp(24px, 2.4vw, 40px); padding: 0.5em 1.4em; }
   .pad-start small { font-size: 0.6em; opacity: 0.75; margin-left: 0.3em; }
-  /* A phone held upright shows the map sideways, as if turned to landscape */
-  @media (orientation: portrait) { #pad-root .pad.pad-map { inset: auto; top: 0; left: 0; width: 100vh; height: 100vw; width: 100dvh; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); } }
   .pad-burger { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); width: 48px; height: 48px; padding: 0; background: transparent; border-color: transparent; }
   .pad-burger svg { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   .pad-menu { position: absolute; top: calc(66px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); z-index: 2; background: var(--panel); border: 1px solid rgba(255,255,255,0.18); border-radius: 14px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 16px 40px rgba(0,0,0,0.5); }
@@ -1349,6 +1387,9 @@
   .pad-dq-note { margin: 0; max-width: 34em; color: var(--bad); font-size: 0.9em; font-weight: 700; }
   .pad-log { align-self: stretch; max-height: 34vh; overflow-y: auto; text-align: left; font-size: 0.9em; }
   .pad-log p { margin: 0 0 4px; }
+  .pad-center .pad-dq-log { max-width: min(92vw, 30em); align-self: center; padding: 8px 12px; border-radius: 10px; background: rgba(0,0,0,0.25); }
+  .btn.pad-dq-btn { color: var(--bad); border-color: rgba(255,90,90,0.5); }
+  .btn.pad-dq-btn.on { background: rgba(255,90,90,0.15); }
   .pad-log ol { margin: 0; padding-left: 1.4em; display: grid; gap: 2px; }
   .pad-log time { font-variant-numeric: tabular-nums; color: var(--muted); }
   .pad-log li.restart, .pad-log li.dq { color: var(--gold); } .pad-log li.dq { color: var(--bad); font-weight: 700; }
@@ -1727,6 +1768,13 @@
   .egg-riddle p { margin: 6px 0 0; font-size: clamp(16px, 1.15vw, 24px); font-style: italic; line-height: 1.45; }
   .egg-riddle .er-how { font-style: normal; font-size: 0.9em; color: var(--ink); }
   .er-reveal { margin-top: 10px; }
+  /* Just_Jim's revealed secret: its own box, plain and solid, apart from the riddle above */
+  .egg-secret { margin-top: 10px; padding: 12px 16px; border-radius: 12px; background: linear-gradient(180deg, rgba(76,217,138,0.12), rgba(76,217,138,0.04)); border: 1px solid rgba(76,217,138,0.55); box-shadow: inset 4px 0 0 var(--ok); }
+  .es-head { display: flex; align-items: center; gap: 8px; }
+  .es-head b { color: var(--ok); font-size: 1.05em; }
+  .es-head small { color: var(--muted); font-size: 0.8em; }
+  .es-head .btn { margin-left: auto; }
+  .egg-secret p { margin: 6px 0 0; font-size: clamp(15px, 1.05vw, 22px); line-height: 1.45; color: var(--ink); }
   .egg-count { margin: 12px 0 10px; }
   .egg-count b { color: var(--gold); }
   .egg-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
@@ -1838,7 +1886,10 @@
   html.phone .btn.big { font-size: 17px; }
   /* Main page: one column that scrolls, the menu button beside the title */
   html.phone .setup { overflow: clip; max-width: none; min-height: 100dvh; padding-left: 12px; padding-right: 12px; padding-bottom: 0; }
-  html.phone .setup h1 { font-size: 30px; padding-right: 50px; padding-left: 46px; }
+  html.phone .setup h1 { font-size: 30px; padding-right: 50px; padding-left: 2px; white-space: nowrap; overflow: hidden; }
+  html.phone .setup h1 .title-name { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; white-space: nowrap; }
+  html.phone .setup h1 .title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  html.phone .setup h1 .title-pencil { flex: none; }
   html.phone .setup > p.muted, html.phone .setup section { font-size: 16px; }
   html.phone .setup section { padding: 0.65em 0.9em; margin-top: 10px; }
   html.phone .setup h2 { font-size: 20px; flex-wrap: wrap; }
@@ -2173,7 +2224,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.25';
+const APP_VERSION = '1.26';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -2348,7 +2399,7 @@ const catsFit = (cats) => Array.isArray(cats) && cats.length > 0 && cats.every((
 function noSetMessage() {
   if (ACTIVE) return '';
   if (GAME_HELD) return "The question set didn't load, so the game under way is kept. Reload the page to go back to it.";
-  return SET_INDEX.some((x) => !x.draft) ? 'No question set in use. Choose one with Use in ☰ → 📋 Question sets.' : 'No question set yet. Make one in ☰ → 📋 Question sets.';
+  return SET_INDEX.some((x) => !x.draft) ? 'No question set in use. Choose one with Use in ☰ → ❓ Questions → 📋 Question sets.' : 'No question set yet. Make one in ☰ → ❓ Questions → 📋 Question sets.';
 }
 // What stops the chosen categories from being played, or ''
 function catProblem() {
@@ -2831,7 +2882,7 @@ let MENU = false;
 // Whether the menu's Settings group is open
 let MENU_SETTINGS = false;
 // Whether the menu's Helpers group is open
-let MENU_HELPERS = false;
+let MENU_HELPERS = false, MENU_STATS = false, MENU_QS = false;
 function stopClip() {
   if (clip.audio) clip.audio.pause();
 }
@@ -3174,16 +3225,38 @@ function render() {
   if (PREVIEW.audio && !document.querySelector('.bt-preview')) stopPreview();
 }
 
+// The chosen categories take at most two rows: long names get a smaller font, and the longest end in …
+function fitCats() {
+  const box = $('.setup .cat-pick'), chips = box ? [...box.querySelectorAll('.chip')] : []; if (!chips.length) return;
+  chips.forEach((c) => { c.style.fontSize = ''; c.style.maxWidth = ''; });
+  const rows = () => new Set(chips.map((c) => c.offsetTop)).size;
+  const full = parseFloat(getComputedStyle(chips[0]).fontSize), least = Math.max(14, full * 0.85);
+  let size = full;
+  while (rows() > 2 && size > least) { size -= 1; chips.forEach((c) => { c.style.fontSize = `${size}px`; }); }
+  // Still too many: each gets an even share of a row, its name cut short
+  if (rows() > 2) { const gap = parseFloat(getComputedStyle(box).columnGap) || 6, per = Math.ceil(chips.length / 2); chips.forEach((c) => { c.style.maxWidth = `${Math.floor((box.clientWidth - gap * (per - 1)) / per)}px`; }); }
+}
+// On phones the quiz name and its pencil stay on one line: a long name gets a smaller font
+function fitTitle() {
+  const h = $('.setup h1'); if (!h) return;
+  h.style.fontSize = '';
+  let size = parseFloat(getComputedStyle(h).fontSize);
+  const t = h.querySelector('.title-text'), over = () => h.scrollWidth > h.clientWidth + 1 || (t && t.scrollWidth > t.clientWidth + 1);
+  while (over() && size > 16) { size -= 1; h.style.fontSize = `${size}px`; }
+}
+addEventListener('resize', () => { if (IS_PHONE) fitTitle(); });
 // Shrinks the setup screen to fit short windows
 function fitSetup() {
   const s = $('.setup'); if (!s) return;
   s.style.zoom = '';
-  if (IS_PHONE) return;
+  if (IS_PHONE) { fitTitle(); return; }
+  fitCats();
   const need = s.offsetHeight;
   if (need > innerHeight) s.style.zoom = (Math.floor((innerHeight / need) * 1000) / 1000 - 0.005).toFixed(3);
 }
 
 function renderSetup() {
+  const waiting = (SAVED_ALL || []).filter((x) => x.review).length;
   app.innerHTML = `
   <div class="setup">
     ${titleHtml()}
@@ -3217,7 +3290,7 @@ function renderSetup() {
 
     <section>
       <h2><span class="sec-icon" aria-hidden="true">🗂️</span>Categories${ACTIVE ? `<span class="cat-set">from ${esc(ACTIVE.name)}</span>` : ''}${ACTIVE && catProblem() ? `<span class="cat-warn">⚠️ ${esc(catProblem())}</span>` : ''}</h2>
-      <div class="row cat-pick">${ACTIVE ? SET_CATS.map((c, i) => `<button class="btn chip ${S.cats.includes(i) ? 'on' : ''}" data-act="cat-pick" data-i="${i}"><span class="cat-ico" aria-hidden="true">${typeIcon(c.type)}</span>${esc(plainName(c.name))}</button>`).join('') : `<span class="cat-none">${esc(noSetMessage()).replace(/\p{Extended_Pictographic}\uFE0F?/gu, '<i>$&</i>')}</span>`}</div>
+      <div class="row cat-pick">${ACTIVE ? SET_CATS.map((c, i) => `<button class="btn chip ${S.cats.includes(i) ? 'on' : ''}" data-act="cat-pick" data-i="${i}" title="${esc(plainName(c.name))}"><span class="cat-ico" aria-hidden="true">${typeIcon(c.type)}</span><span class="cat-chip-name">${esc(plainName(c.name))}</span></button>`).join('') : `<span class="cat-none">${esc(noSetMessage()).replace(/\p{Extended_Pictographic}\uFE0F?/gu, '<i>$&</i>')}</span>`}</div>
     </section>
 
     <section>
@@ -3248,20 +3321,23 @@ function renderSetup() {
     ${MENU ? `<div class="settings-menu">
       <button class="btn menu-user" data-act="user-menu" title="Users">${avatarHtml(currentUser(), 'small')}<span class="user-name">${esc(currentUser().name)}</span><span class="menu-arrow">…</span></button>
       <button class="btn menu-group" data-act="people-open">👥 Teams &amp; players</button>
-      <button class="btn" data-act="sets-open">📋 Question sets</button>
-      <button class="btn" data-act="history-open">📜 Game history</button>
-      <button class="btn" data-act="stats-open">📊 Player statistics</button>
+      <button class="btn" data-act="menu-qs">❓ Questions<span class="menu-arrow">${MENU_QS ? '▾' : '▸'}</span></button>
+      ${MENU_QS ? `<button class="btn sub" data-act="sets-open">📋 Question sets</button>
+      <button class="btn sub" data-act="saved-open">🗃️ Saved questions</button>` : ''}
+      <button class="btn" data-act="menu-stats">📈 Statistics<span class="menu-arrow">${MENU_STATS ? '▾' : '▸'}</span></button>
+      ${MENU_STATS ? `<button class="btn sub" data-act="history-open">📜 Game history</button>
+      <button class="btn sub" data-act="stats-open">📊 Numbers</button>` : ''}
       <button class="btn" data-act="theme-open">🎨 Themes</button>
-      <button class="btn${(SAVED_ALL || []).some((x) => x.review) ? ' menu-glow' : ''}" data-act="saved-open" ${(SAVED_ALL || []).some((x) => x.review) ? 'title="Questions are waiting for your review"' : ''}>🗃️ Saved questions${(SAVED_ALL || []).some((x) => x.review) ? `<span class="menu-badge">${SAVED_ALL.filter((x) => x.review).length}</span>` : ''}</button>
       <button class="btn" data-act="egg-hint">🥚 Easter eggs</button>
-      <button class="btn menu-group" data-act="menu-helpers">🧰 Helpers<span class="menu-arrow">${MENU_HELPERS ? '▾' : '▸'}</span></button>
-      ${MENU_HELPERS ? '<button class="btn sub" data-act="pad-open">🗺️ Point on map</button>' : ''}
-      ${HELPER ? `<button class="btn menu-group" data-act="menu-settings">${GEAR_ICON}Settings<span class="menu-arrow">${MENU_SETTINGS ? '▾' : '▸'}</span></button>
-      ${MENU_SETTINGS ? `<button class="btn sub" data-act="tmdb-open">🔑 TMDB key</button>
-      ${AI.tool ? '' : '<button class="btn sub" data-act="ai-open">🤖 AI helper</button>'}
+      <button class="btn menu-group${waiting && !MENU_HELPERS ? ' menu-glow' : ''}" data-act="menu-helpers">🧰 Helpers${waiting && !MENU_HELPERS ? `<span class="menu-badge">${waiting}</span>` : ''}<span class="menu-arrow">${MENU_HELPERS ? '▾' : '▸'}</span></button>
+      ${MENU_HELPERS ? `<button class="btn sub" data-act="pad-open">🗺️ Point on map</button>
+      ${HELPER || waiting ? `<button class="btn sub${waiting ? ' menu-glow' : ''}" data-act="extractor-open" ${waiting ? 'title="Questions are waiting for your review"' : 'title="Extract questions from a video or a web page"'}>📥 Extractor${extractRunning() ? ' <i class="ex-spin sm" aria-hidden="true"></i>' : ''}${waiting ? `<span class="menu-badge">${waiting}</span>` : ''}</button>` : ''}` : ''}
+      <button class="btn menu-group" data-act="menu-settings">${GEAR_ICON}Settings<span class="menu-arrow">${MENU_SETTINGS ? '▾' : '▸'}</span></button>
+      ${MENU_SETTINGS ? `${HELPER ? `<button class="btn sub" data-act="tmdb-open">🔑 TMDB key</button>
+      ${AI.tool ? '' : '<button class="btn sub" data-act="ai-open">🤖 AI helper</button>'}` : ''}
       <button class="btn sub" data-act="changelog-open">📰 Changelog</button>
       <button class="btn sub" data-act="defaults-open">📦 Default data</button>
-      <button class="btn sub" data-act="clear-open">🗑 Clear all data</button>` : ''}` : '<button class="btn menu-group" data-act="changelog-open">📰 Changelog</button><button class="btn menu-group" data-act="defaults-open">📦 Default data</button><button class="btn menu-group" data-act="clear-open">🗑 Clear all data</button>'}
+      <button class="btn sub" data-act="clear-open">🗑 Clear all data</button>` : ''}
       <p class="menu-version menu-ver">v${APP_VERSION}</p>
       ${BIG_ERROR ? `<p class="menu-version"><small>${esc(BIG_DB ? 'Some data stays in localStorage' : 'IndexedDB failed')}: ${esc(BIG_ERROR)}</small></p>` : ''}
     </div>` : ''}
@@ -6552,9 +6628,13 @@ function themeHtml() {
     const tools = t.deleting === id
       ? `<span class="ed-warn-inline">Delete for good?</span><button class="btn ed-mini danger" data-act="theme-delete-yes" data-id="${esc(id)}">🗑 Delete</button><button class="btn ed-mini" data-act="theme-delete" data-id="">Keep</button>`
       : inUse ? '' : `<button class="btn ed-mini" data-act="theme-delete" data-id="${esc(id)}" ${HELPER ? '' : 'disabled'}>🗑 Delete</button>`;
+    // With the helper the name has a pencil, and a double click renames it too
+    const nameHtml = t.renaming === id
+      ? `<input type="text" class="ed-rename" data-theme-rename value="${esc(name)}" maxlength="40" aria-label="Theme name"><button class="btn ed-mini" data-act="theme-rename-save" data-id="${esc(id)}">✓ Save</button><button class="btn ed-mini" data-act="theme-rename" data-id="">Cancel</button>`
+      : HELPER ? `<b><span data-dbl="theme-rename" data-id="${esc(id)}">${esc(name)}</span>${pencil('theme-rename', `data-id="${esc(id)}"`)}</b>` : `<b>${esc(name)}</b>`;
     return `
       <div class="set-row ${inUse ? 'playing' : ''}">
-        <span class="set-name"><b>${esc(name)}</b></span>
+        <span class="set-name">${nameHtml}</span>
         ${inUse ? '<span class="ed-badge">✓ in use</span>' : `<button class="btn ed-mini primary" data-act="theme-use" data-id="${esc(id)}">Use</button>`}
         <span class="set-tools">${tools}</span>
       </div>`;
@@ -6600,7 +6680,7 @@ let NAME = null;
 // The quiz name on the setup screen, renamed by double-clicking it
 function titleHtml() {
   if (NAME) return `<h1>${ICONS.title ? `${ICONS.title} ` : ''}<input type="text" class="title-input" data-quiz-name value="${esc(NAME.value)}" maxlength="60" ${NAME.busy ? 'disabled' : ''} aria-label="Quiz name"></h1>`;
-  return `<h1><span class="title-name" data-dbl="name-open">${titleText()}<button class="title-pencil" data-act="name-open" title="Rename the quiz" aria-label="Rename the quiz">✎</button></span></h1>`;
+  return `<h1><span class="title-name" data-dbl="name-open"><span class="title-text">${titleText()}</span><button class="title-pencil" data-act="name-open" title="Rename the quiz" aria-label="Rename the quiz">✎</button></span></h1>`;
 }
 
 // TMDB key popup state
@@ -6673,7 +6753,7 @@ function powerTracker() {
     const mine = ids.filter((id) => S.squares[id] === k), found = mine.filter((id) => S.played[id] || (S.current && S.current.id === id)).length;
     return mine.map((_, n) => `<span class="trk-coin${n < found ? ' gone' : ''}" title="${POWERS[k].name}${n < found ? ' · found' : ' · still hidden'}">${powerIcon(k)}</span>`);
   });
-  return coins.length ? `<span class="trk" aria-label="Power-ups still hidden on the board">${coins.join('')}</span>` : '';
+  return coins.length ? `<span class="trk" aria-label="Power-ups still hidden on the board"><span class="trk-label">Hidden power-ups</span>${coins.join('')}</span>` : '';
 }
 function renderBoard() {
   const finished = allPlayed();
@@ -6936,12 +7016,12 @@ const PAD_DEFAULT = 30;
 let PAD = null, PAD_TICK = null;
 let PAD_SECS = PAD_DEFAULT;
 try { localStorage.removeItem('dinnerQuiz.padSecs'); } catch (e) { /* Private mode */ }
-// Restarting within a minute of the time running out disqualifies the team; that is kept on the phone for 12 hours
-const PAD_GUARD_KEY = 'dinnerQuiz.padGuard', PAD_CHEAT_MS = 60000, PAD_DQ_KEEP = 12 * 3600 * 1000;
+// Restarting within a minute of the time running out disqualifies the team; every time is kept on the phone, and shown as a warning for 2 hours
+const PAD_GUARD_KEY = 'dinnerQuiz.padGuard', PAD_CHEAT_MS = 60000, PAD_DQ_SHOW = 2 * 3600 * 1000, PAD_DQ_MAX = 200;
 let PAD_LOG = [], PAD_DQ_TICK = null;
 function padGuard() {
   const now = Date.now();
-  try { const g = JSON.parse(localStorage.getItem(PAD_GUARD_KEY) || '{}') || {}; return { lastEnd: +g.lastEnd || 0, until: +g.until || 0, dq: (Array.isArray(g.dq) ? g.dq : []).filter((d) => d && +d.at && now - d.at < PAD_DQ_KEEP) }; } catch (e) { return { lastEnd: 0, until: 0, dq: [] }; }
+  try { const g = JSON.parse(localStorage.getItem(PAD_GUARD_KEY) || '{}') || {}; return { lastEnd: +g.lastEnd || 0, until: +g.until || 0, dq: (Array.isArray(g.dq) ? g.dq : []).filter((d) => d && +d.at).slice(-PAD_DQ_MAX) }; } catch (e) { return { lastEnd: 0, until: 0, dq: [] }; }
 }
 function padGuardSave(g) { try { localStorage.setItem(PAD_GUARD_KEY, JSON.stringify(g)); } catch (e) { /* Private mode */ } }
 const padBlocked = () => padGuard().until > Date.now();
@@ -6968,8 +7048,6 @@ function padOpen() {
 function padClose() {
   if (padBlocked()) return;
   clearInterval(PAD_TICK); clearInterval(PAD_DQ_TICK); PAD = null; PAD_LOG = [];
-  if (screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch (e) { /* Not locked */ }
-  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
   if (location.hash === '#point') history.replaceState(null, '', location.pathname + location.search);
   render();
 }
@@ -6983,10 +7061,6 @@ function padStart(again) {
     return;
   }
   padLog(again ? 'restart' : 'start');
-  const el = document.documentElement;
-  // Full screen, then landscape where the phone allows it; elsewhere the map is turned sideways by CSS
-  const landscape = () => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); };
-  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(landscape, () => {}); else landscape();
   delete MAP_VIEWS.pad;
   PAD = { step: 'live', pin: null, ends: Date.now() + PAD_SECS * 1000, menu: false, log: false };
   clearInterval(PAD_TICK); PAD_TICK = setInterval(padTick, 250);
@@ -7010,7 +7084,14 @@ function padTick() {
 function padDqHtml() {
   const g = padGuard(), now = Date.now(), last = g.dq[g.dq.length - 1];
   if (g.until > now && last) return `<div class="pad-dq" role="alert"><b>🚫 Disqualified</b><span>Restarted ${Math.round(last.gap / 1000)} s after the time ran out. Wait <b class="pad-dq-left">${Math.ceil((g.until - now) / 1000)}</b> s.</span></div>`;
-  return g.dq.length ? `<p class="pad-dq-note">🚫 Disqualified ${g.dq.map((d) => `at ${clockTime(d.at)} (restarted ${Math.round(d.gap / 1000)} s after the time ran out)`).join(', ')}</p>` : '';
+  const recent = g.dq.filter((d) => now - d.at < PAD_DQ_SHOW);
+  return recent.length ? `<p class="pad-dq-note">🚫 Disqualified ${recent.map((d) => `at ${clockTime(d.at)} (restarted ${Math.round(d.gap / 1000)} s after the time ran out)`).join(', ')}</p>` : '';
+}
+// Every disqualification on this phone, newest first, behind its own button
+const padDqBtn = () => { const n = padGuard().dq.length; return n ? `<button class="btn ed-mini pad-dq-btn${PAD && PAD.dqLog ? ' on' : ''}" data-act="pad-dq-log" aria-pressed="${!!(PAD && PAD.dqLog)}">🚫 Disqualifications (${n})</button>` : ''; };
+function padDqLogHtml() {
+  const all = padGuard().dq.slice().reverse();
+  return `<div class="pad-log pad-dq-log"><p><b>Disqualified ${all.length === 1 ? 'once' : `${all.length} times`}</b></p><ol>${all.map((d) => `<li class="dq"><time>${new Date(d.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time> restarted ${Math.round(d.gap / 1000)} s after the time ran out</li>`).join('')}</ol></div>`;
 }
 const PAD_LOG_NAMES = { open: 'Opened Point on map', start: 'Started', restart: 'Restarted', lock: 'Time ran out', finish: 'Finished early', dq: 'Restarted too soon: disqualified' };
 function padLogHtml() {
@@ -7031,6 +7112,7 @@ function padHtml() {
         <h2>🗺️ Point on map</h2>
         ${padDqHtml()}
         <button class="btn primary big pad-start" data-act="pad-start"${off}>Start ▶ <small>${PAD_SECS} s</small></button>
+        ${padDqBtn()}${p.dqLog ? padDqLogHtml() : ''}
       </div>
     </div>`;
   }
@@ -7042,8 +7124,8 @@ function padHtml() {
       ${locked ? `<div class="pad-locked">
         <p><b>Locked 🔒</b> ${p.pin ? 'Show your phone to the host' : 'No pin was placed'}</p>
         ${padDqHtml()}
-        <div class="row"><button class="btn" data-act="pad-again"${off}>↺ Start again</button><button class="btn" data-act="pad-close"${off}>☰ Main menu</button><button class="btn${p.log ? ' on' : ''}" data-act="pad-log" aria-pressed="${!!p.log}">🕘 History</button></div>
-        ${p.log ? padLogHtml() : ''}
+        <div class="row"><button class="btn" data-act="pad-again"${off}>↺ Start again</button><button class="btn" data-act="pad-close"${off}>☰ Main menu</button><button class="btn${p.log ? ' on' : ''}" data-act="pad-log" aria-pressed="${!!p.log}">🕘 History</button>${padDqBtn()}</div>
+        ${p.log ? padLogHtml() : ''}${p.dqLog ? padDqLogHtml() : ''}
       </div>` : `<div class="pad-count${left <= 5 ? ' low' : ''}"><b>${left}</b></div>${p.pin ? '<button class="btn primary pad-finish" data-act="pad-finish">✓ Finish</button>' : '<p class="pad-hint">Tap the map to place your pin</p>'}`}
     </div>`;
 }
@@ -7391,7 +7473,7 @@ const handlers = {
     if (kind) S.squares[id] = kind; else delete S.squares[id];
     PU_PICK = null; save(); render();
   },
-  menu() { if (!MENU && !SAVED_ALL) savedEnsure().then(() => { if (MENU) render(); }, () => {}); MENU = !MENU; MENU_SETTINGS = false; MENU_HELPERS = false; USER_MENU = null; render(); },
+  menu() { if (!MENU && !SAVED_ALL) savedEnsure().then(() => { if (MENU) render(); }, () => {}); MENU = !MENU; MENU_SETTINGS = false; MENU_HELPERS = false; MENU_STATS = false; MENU_QS = false; USER_MENU = null; render(); },
   'user-menu'() { USER_MENU = {}; MENU = false; render(); },
   'user-close'() { USER_MENU = null; render(); },
   'user-pick'(b) { if (b.dataset.id === USERS.current) { USER_MENU = null; render(); } else selectUser(b.dataset.id); },
@@ -7411,6 +7493,8 @@ const handlers = {
   },
   'menu-settings'() { MENU_SETTINGS = !MENU_SETTINGS; render(); },
   'menu-helpers'() { MENU_HELPERS = !MENU_HELPERS; render(); },
+  'menu-stats'() { MENU_STATS = !MENU_STATS; render(); },
+  'menu-qs'() { MENU_QS = !MENU_QS; render(); },
   'pu-show'() { if (!ACTIVE) return; puModal = true; render(); },
   'pu-hide'() { puModal = false; PU_PICK = null; render(); },
   async 'qa-hide'() { stopTrimSound(); if (ED && !await leaveEditor()) return; qaModal = 0; ED = null; VIEW = null; TRIM = null; render(); },
@@ -8242,16 +8326,16 @@ const handlers = {
   },
   'changelog-close'() { CHANGELOG = null; render(); },
   'sv-close'() { SAVED = null; if (ED && ED.savedEdit) ED = null; render(); },
-  'ex-open'() { EXTRACT.open = !EXTRACT.open || extractRunning(); EXTRACT.error = ''; render(); if (EXTRACT.open) { extractRefresh(); setTimeout(() => { const el = document.querySelector('[data-ex-url]'); if (el) el.focus(); }); } },
-  'ex-close'() { EXTRACT.open = false; extractSeen(); render(); },
-  'ex-again'() { extractSeen(); EXTRACT.open = true; EXTRACT.url = ''; EXTRACT.error = ''; render(); },
+  async 'extractor-open'() { MENU = false; MENU_HELPERS = false; const waiting = (SAVED_ALL || []).some((x) => x.review); await savedOpen(waiting && !extractRunning() ? 'review' : 'extract', 'extract'); exFocus(); },
+  'ex-again'() { extractSeen(); EXTRACT.url = ''; EXTRACT.error = ''; render(); exFocus(); },
   'ex-start'() { extractStart(); },
   async 'ex-stop'() { try { const got = await api('DELETE', 'extract'); EXTRACT.job = got.job; } catch (err) { EXTRACT.error = err.message; } render(); },
   'ex-install'(b) { extractInstall(b.dataset.tool); },
-  'ex-review'() { extractSeen(); EXTRACT.open = false; SAVED.tab = 'review'; SAVED.edit = null; REVIEW.fresh = true; render(); },
-  'sv-tab'(b) { SAVED.tab = b.dataset.t; SAVED.edit = null; SAVED.error = ''; REVIEW.fresh = true; render(); },
+  'ex-review'() { extractSeen(); SAVED.tab = 'review'; SAVED.edit = null; REVIEW.fresh = true; render(); },
+  'sv-tab'(b) { SAVED.tab = b.dataset.t; SAVED.edit = null; SAVED.error = ''; REVIEW.fresh = true; render(); if (SAVED.tab === 'extract') exFocus(); },
   'rv-keep'() { reviewDecide(true); },
   'rv-reject'() { reviewDecide(false); },
+  'rv-info'() { const i = $('.rv-info'); if (!i) return; const on = i.classList.toggle('open'); i.firstElementChild.setAttribute('aria-expanded', on); },
   async 'rv-undo'() {
     const last = REVIEW.undo.pop(); if (!last) return;
     REVIEW.id = last.item.id;
@@ -8260,8 +8344,10 @@ const handlers = {
   },
   'rv-edit'() { const x = reviewCurrent(); if (x) { REVIEW.id = x.id; handlers['sv-edit']({ dataset: { id: x.id } }); } },
   'rv-prev'() { reviewMove(-1); },
+  'rv-type'(b) { REVIEW.type = b.dataset.t === '*' ? null : b.dataset.t; REVIEW.id = null; REVIEW.at = 0; REVIEW.enter = 'in'; render(); },
   'rv-next'() { reviewMove(1); },
   'sv-fuzzy'() { SAVED.fuzzy = !SAVED.fuzzy; render(); },
+  'sv-hideused'() { SAVED.hideUsed = !SAVED.hideUsed; render(); },
   'sv-tagfold'() { SAVED.tagsOpen = !SAVED.tagsOpen; render(); },
   'sv-tagf'(b) { const t = b.dataset.t; SAVED.tags = SAVED.tags.includes(t) ? SAVED.tags.filter((x) => x !== t) : [...SAVED.tags, t]; render(); },
   'sv-del'(b) { SAVED.deleting = b.dataset.id || null; render(); },
@@ -8496,6 +8582,19 @@ const handlers = {
     THEME.busy = ''; render();
   },
   'theme-delete'(b) { THEME.deleting = b.dataset.id || null; render(); },
+  'theme-rename'(b) { if (!HELPER) return; THEME.renaming = b.dataset.id || null; THEME.deleting = null; THEME.error = ''; render(); setTimeout(() => { const f = document.querySelector('[data-theme-rename]'); if (f) { f.focus(); f.select(); } }); },
+  async 'theme-rename-save'(b) {
+    const id = b.dataset.id, f = document.querySelector('[data-theme-rename]'), name = (f ? f.value : '').trim();
+    if (!name) { THEME.error = 'Give the theme a name.'; render(); return; }
+    THEME.busy = 'Renaming…'; render();
+    try {
+      const got = await api('PUT', `themes/${id}`, { name }); THEME.list = got.themes || await loadThemeIndex(); THEME.renaming = null;
+      // The theme in use shows its new name straight away
+      if (id === THEME_ID && LOOK) LOOK.name = name;
+      if (window.QUIZ_THEMES && window.QUIZ_THEMES[id]) window.QUIZ_THEMES[id].name = name;
+    } catch (err) { THEME.error = err.message; }
+    THEME.busy = ''; render();
+  },
   async 'theme-delete-yes'(b) {
     THEME.busy = 'Deleting…'; THEME.error = ''; THEME.done = ''; render();
     try { await api('DELETE', `themes/${b.dataset.id}`); THEME.list = await loadThemeIndex(); } catch (err) { THEME.error = err.message; }
@@ -8626,6 +8725,7 @@ const handlers = {
   'pad-again'() { padStart(true); },
   'pad-finish'() { if (PAD && PAD.step === 'live') { PAD.ends = Date.now(); PAD.early = true; padTick(); } },
   'pad-log'() { if (PAD) { PAD.log = !PAD.log; render(); } },
+  'pad-dq-log'() { if (PAD) { PAD.dqLog = !PAD.dqLog; render(); } },
   'qr-show'() { QR_BIG = 'map'; render(); },
   'rules-qr'() { if (!catProblem()) { QR_BIG = 'rules'; render(); } },
   'rules-view-close'() { RULES_VIEW = null; history.replaceState(null, '', location.pathname + location.search); render(); },
@@ -8669,7 +8769,7 @@ const OWN_SOUND_ACTS = new Set(['rules-pdf', 'clip-play', 'bt-preview', 'open', 
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
-  if (MENU && (!b || !['menu', 'menu-settings', 'menu-helpers'].includes(b.dataset.act))) { MENU = false; MENU_SETTINGS = false; MENU_HELPERS = false; if (!b || b.disabled) render(); }
+  if (MENU && (!b || !['menu', 'menu-settings', 'menu-helpers', 'menu-stats', 'menu-qs'].includes(b.dataset.act))) { MENU = false; MENU_SETTINGS = false; MENU_HELPERS = false; MENU_STATS = false; MENU_QS = false; if (!b || b.disabled) render(); }
   // A click outside a square's power-up menu closes it
   if (PU_PICK && !e.target.closest('.pu-pick') && !(b && b.dataset.act === 'pu-cell')) { PU_PICK = null; if (!b || b.disabled) render(); }
   // A click outside the new category's box, or its type menu, closes it
@@ -8680,6 +8780,8 @@ document.addEventListener('click', (e) => {
   // A click outside the type menu closes it
   const typeMenuOff = ED && ED.typeMenu && !e.target.closest('.type-menu') && !(b && b.dataset.act === 'type-menu');
   if (typeMenuOff) { ED.typeMenu = null; if (!b || b.disabled) { const m = $('.type-menu'); if (m) m.remove(); } }
+  // A click outside the review tip closes it
+  if (!e.target.closest('.rv-info')) { const i = $('.rv-info.open'); if (i) i.classList.remove('open'); }
   // A click outside the help popup closes it
   if (ED && ED.aiHelp && !e.target.closest('.ai-help') && !(b && b.dataset.act === 'ai-help')) { ED.aiHelp = false; if (!b || b.disabled) render(); }
   // A click outside Copy to… closes it
@@ -8724,6 +8826,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && t.dataset.ed === 'own') { e.preventDefault(); handlers['ed-own-close'](); return; }
   if (e.key === 'Escape' && t.dataset.quizName !== undefined) { e.preventDefault(); handlers['name-close'](); return; }
   if (e.key === 'Escape' && t.dataset.rename !== undefined) { e.preventDefault(); handlers['set-rename']({ dataset: { id: '' } }); return; }
+  if (t.dataset.themeRename !== undefined && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); if (e.key === 'Enter') { const b = document.querySelector('[data-act="theme-rename-save"]'); if (b) handlers['theme-rename-save'](b); } else handlers['theme-rename']({ dataset: { id: '' } }); return; }
   if (e.key !== 'Enter') return;
   if (t.dataset.quizName !== undefined) { e.preventDefault(); handlers['name-save'](); return; }
   if (t.dataset.ed === 'own') { e.preventDefault(); handlers['ed-own-add'](); return; }
@@ -10028,7 +10131,7 @@ function statsHtml() {
   return `
   <div class="modal-backdrop">
     <div class="modal qa stats-modal">
-      <div class="qa-head"><h2>📊 Player statistics</h2>${closeX('stats-close')}</div>
+      <div class="qa-head"><h2>📊 Numbers</h2>${closeX('stats-close')}</div>
       <div class="st-tiles">${tiles}</div>
       <div class="st-tabs" role="tablist">${[['players', '🧑 Players'], ['teams', '👥 Teams']].map(([t, label]) => `<button role="tab" aria-selected="${STATS_TAB === t}" class="st-tab${STATS_TAB === t ? ' on' : ''}" data-act="stats-tab" data-t="${t}">${label}</button>`).join('')}</div>
       <div class="stats-body st-list">${list}</div>
@@ -10155,7 +10258,7 @@ function eggHintHtml() {
   return `<div class="modal-backdrop"><div class="modal fit egg-hint-modal">
     <div class="qa-head"><h2>🥚 Easter eggs</h2>${closeX('egg-hint-close')}</div>
     ${egg.riddle || egg.hint ? `<div class="egg-riddle"><span class="er-label">A riddle for the ${esc(LOOK.name || 'current')} theme</span><p>${esc(egg.riddle || egg.hint)}</p>
-      ${jim && egg.hint ? (H.reveal ? `<p class="er-how"><b>How to get in:</b> ${esc(egg.hint)} <button class="btn ed-mini" data-act="egg-reveal">Hide</button></p>` : '<button class="btn ed-mini er-reveal" data-act="egg-reveal">🔓 Reveal secret</button>') : ''}</div>` : '<p class="muted">This theme has no secret room.</p>'}
+      </div>${jim && egg.hint ? (H.reveal ? `<div class="egg-secret" role="region" aria-label="The secret"><div class="es-head"><span class="es-ico" aria-hidden="true">🔓</span><b>How to get in</b><small>Only Just_Jim sees this</small><button class="btn ed-mini" data-act="egg-reveal">Hide</button></div><p>${esc(egg.hint)}</p></div>` : '<button class="btn ed-mini er-reveal" data-act="egg-reveal">🔓 Reveal the secret</button>') : ''}` : '<p class="muted">This theme has no secret room.</p>'}
     <p class="egg-count">${esc(me.name)} found <b>${score(found)}</b> of ${all.length} secrets</p>
     <div class="egg-cases">${themes.map(showcase).join('')}</div>
     ${jim ? `<div class="egg-jim">${H.games ? `<button class="btn ed-mini" data-act="egg-games">Hide the games</button>
@@ -10315,7 +10418,7 @@ const SAVED_SORTS = [['new', 'Newest'], ['used', 'Most used'], ['unused', 'Least
 const savedInTab = (x, tab) => !x.review && (tab === 'extracted' ? !!x.extracted : !x.extracted);
 function savedShown() {
   const w = SAVED, used = USED || {};
-  let list = (SAVED_ALL || []).filter((x) => savedInTab(x, w.tab) && (w.type === null || (x.type || '') === w.type) && w.tags.every((t) => (x.tags || []).includes(t)) && savedMatch(x, w.q, w.fuzzy));
+  let list = (SAVED_ALL || []).filter((x) => savedInTab(x, w.tab) && !(w.hideUsed && used[x.id]) && (w.type === null || (x.type || '') === w.type) && w.tags.every((t) => (x.tags || []).includes(t)) && savedMatch(x, w.q, w.fuzzy));
   const order = (SAVED_ALL || []).map((x) => x.id), at = (x) => order.indexOf(x.id);
   const by = { new: (a, b) => String(b.added || '').localeCompare(String(a.added || '')) || at(b) - at(a), used: (a, b) => (used[b.id] || 0) - (used[a.id] || 0), unused: (a, b) => (used[a.id] || 0) - (used[b.id] || 0),
     type: (a, b) => CAT_TYPES.findIndex(([v]) => v === a.type) - CAT_TYPES.findIndex(([v]) => v === b.type) || String(a.a).localeCompare(String(b.a)) };
@@ -10337,7 +10440,7 @@ const savedTagPopHtml = (x) => `<div class="sv-tagpop" role="dialog" aria-label=
   <div class="sv-tagpop-list">${(x.tags || []).length ? x.tags.map((t) => `<span class="sv-chip">${esc(t)}<button type="button" data-act="sv-tag-del" data-id="${x.id}" data-tag="${esc(t)}" title="Remove ${esc(t)}" aria-label="Remove ${esc(t)}">✕</button></span>`).join('') : '<span class="muted">No tags yet.</span>'}</div>
   <div class="row"><input type="text" data-sv-newtag="${x.id}" maxlength="24" placeholder="New tag" autocomplete="off"><button class="btn ed-mini" data-act="sv-tag-add" data-id="${x.id}">${PLUS}Add</button>${AI_OK() ? `<button class="btn ed-mini" data-act="sv-tag" data-id="${x.id}" title="The AI helper adds a few tags">✨</button>` : ''}</div>
 </div>`;
-const savedListHtml = () => { const shown = savedShown(), used = USED || {}; return shown.length ? shown.map((x) => savedRowHtml(x, used[x.id] || 0)).join('') : `<p class="muted sv-none">${(SAVED_ALL || []).some((x) => savedInTab(x, SAVED.tab)) ? 'No saved question matches.' : SAVED.tab === 'extracted' ? 'No extracted questions yet. Imported questions come here once you keep them in To review.' : 'No saved questions yet. Save questions with 💾 while making or viewing a set.'}</p>`; };
+const savedListHtml = () => { const shown = savedShown(), used = USED || {}; return shown.length ? shown.map((x) => savedRowHtml(x, used[x.id] || 0)).join('') : `<p class="muted sv-none">${(SAVED_ALL || []).some((x) => savedInTab(x, SAVED.tab)) ? 'No saved question matches.' : SAVED.tab === 'extracted' ? 'No extracted questions yet. Imported questions come here once you keep them in the Extractor, under To review.' : 'No saved questions yet. Save questions with 💾 while making or viewing a set.'}</p>`; };
 const typeOptions = (cur, all) => `${all ? `<option value="*"${cur === null ? ' selected' : ''}>All types</option>` : ''}${CAT_TYPES.map(([v, label]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${label}</option>`).join('')}`;
 // Editing a saved question opens the set editor's own window for its type, on a one-category set of its own
 function savedPanelOpen(x) {
@@ -10415,19 +10518,22 @@ function savedSuggHtml() {
     <div class="sv-sugg-list">${g.list.map((o, i) => { const done = have.has(savedKey(o)); return `<div class="sv-row"><span class="qa-pts">${o.points || ''}</span><span class="sv-text"><span class="sv-q">${esc(savedQText({ ...o, type: g.forType }))}</span> <b class="sv-a">${esc(o.a)}</b>${o.h ? ` <small class="muted">${esc(o.h)}</small>` : ''}</span><span class="sv-tools"><button class="btn ed-mini${done ? ' on' : ''}" data-act="sv-sugg-save" data-i="${i}" ${done ? 'disabled' : ''} title="${done ? 'Saved' : 'Save it'}">💾</button></span></div>`; }).join('')}</div>
   </div>`;
 }
+const svTab = (t, label, waiting) => `<button role="tab" aria-selected="${SAVED.tab === t}" class="btn sv-tab${SAVED.tab === t ? ' on' : ''}${waiting ? ' waiting' : ''}" data-act="sv-tab" data-t="${t}">${label}</button>`;
 function savedHtml() {
+  if (SAVED.box === 'extract') return extractorHtml();
   // Editing a question opens its window over Saved questions, which stays where it was behind it
   const over = ED && ED.savedEdit && ED.panel ? savedPanelHtml() : '';
   const w = SAVED, all = SAVED_ALL || [], review = all.filter((x) => x.review).length, tags = {};
   const listTab = w.tab === 'extracted' ? 'extracted' : 'all', kept = all.filter((x) => savedInTab(x, listTab)), extracted = all.filter((x) => savedInTab(x, 'extracted')).length;
   kept.forEach((x) => (x.tags || []).forEach((t) => { tags[t] = (tags[t] || 0) + 1; }));
   const tagList = Object.entries(tags).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 40);
-  const tabs = `<div class="sv-tabs" role="tablist">${[['all', `My selections <small>${all.length - review - extracted}</small>`], ['extracted', `Extracted <small>${extracted}</small>`], ['review', `To review <small>${review}</small>`]].map(([t, label]) => `<button role="tab" aria-selected="${w.tab === t}" class="btn sv-tab${w.tab === t ? ' on' : ''}${t === 'review' && review ? ' waiting' : ''}" data-act="sv-tab" data-t="${t}">${label}</button>`).join('')}</div>`;
+  const tabs = `<div class="sv-tabs" role="tablist">${[['all', `My selections <small>${all.length - review - extracted}</small>`], ['extracted', `Extracted <small>${extracted}</small>`]].map(([t, label]) => svTab(t, label)).join('')}</div>`;
   const count = (v) => kept.filter((x) => (x.type || '') === v).length;
   const types = `<div class="sv-types" role="tablist">${[[null, '🗂️ All', kept.length], ...CAT_TYPES.map(([v, label]) => [v, label, count(v)])].map(([v, label, n]) => `<button role="tab" aria-selected="${w.type === v}" class="btn ed-mini bt-ptab${w.type === v ? ' on' : ''}${n ? '' : ' empty'}" data-act="sv-type" data-t="${v === null ? '*' : v}">${label} <small>${n}</small></button>`).join('')}</div>`;
-  const body = !SAVED_ALL ? (w.error ? '' : '<p class="muted">Loading…</p>') : w.tab === 'review' ? reviewHtml() : w.edit ? savedEditHtml() : `
+  const body = !SAVED_ALL ? (w.error ? '' : '<p class="muted">Loading…</p>') : w.edit ? savedEditHtml() : `
     <div class="row sv-bar">
       ${findBox(`data-sv-find value="${esc(w.q)}" placeholder="Search questions, answers, details and tags"`, 'sv-fuzzy', w.fuzzy)}
+      <button class="sv-hideused${w.hideUsed ? ' on' : ''}" data-act="sv-hideused" role="switch" aria-checked="${!!w.hideUsed}" title="${w.hideUsed ? 'Showing only questions not used in any set: click to show all' : 'Hide the questions already used in a set'}"><span class="sw"></span>Hide used</button>
       <select data-sv-filter="sort">${SAVED_SORTS.map(([v, l]) => `<option value="${v}"${w.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
     </div>
     ${types}
@@ -10436,22 +10542,35 @@ function savedHtml() {
     <div class="row sv-foot"><span class="muted">${plural(kept.length, 'saved question', 'saved questions')}</span><span class="spacer"></span>
       ${w.clearing ? `<span class="ed-warn-inline">Delete every saved question? The default ones can be added back from 📦 Default data.</span><button class="btn ed-mini danger" data-act="sv-clear-yes">🗑 Delete all</button><button class="btn ed-mini" data-act="sv-clear">Keep</button>`
         : `<button class="btn ed-mini del-soft" data-act="sv-clear" ${all.length ? '' : 'disabled'}>🗑 Clear saved questions</button>`}</div>`;
-  const exBtn = HELPER ? `<button class="btn ed-mini ex-open${extractRunning() ? ' on' : ''}" data-act="ex-open" title="Extract questions from a video or a web page">${extractRunning() ? '⏳ Extracting…' : '📥 Extract questions'}</button>` : '';
   return `<div class="host-ui"><div class="modal-backdrop sv-backdrop">
     <div class="modal saved-modal">
-      <div class="qa-head"><h2>🗃️ Saved questions</h2><span class="spacer"></span>${exBtn}${closeX('sv-close')}</div>
+      <div class="qa-head"><h2>🗃️ Saved questions</h2><span class="spacer"></span>${closeX('sv-close')}</div>
       ${tabs}
-      ${extractHtml()}
-      ${w.busy ? `<p class="muted">${esc(w.busy)}</p>` : ''}${w.edit || w.tab === 'review' ? '' : errorNote(w.error)}
+      ${w.busy ? `<p class="muted">${esc(w.busy)}</p>` : ''}${w.edit ? '' : errorNote(w.error)}
       ${body}
     </div>
-    ${extractRunning() ? loadBarHtml() : ''}
   </div></div>${over}`;
 }
-// Extracting questions from a link through the helper: { job, tools, open, url, error, installing, seen }
+// The Extractor window: extracting from a link, and the To review deck of what came in
+function extractorHtml() {
+  const over = ED && ED.savedEdit && ED.panel ? savedPanelHtml() : '';
+  const w = SAVED, review = (SAVED_ALL || []).filter((x) => x.review).length;
+  const tabs = `<div class="sv-tabs" role="tablist">${svTab('extract', `${extractRunning() ? '<i class="ex-spin sm" aria-hidden="true"></i>' : ''}Extract`)}${svTab('review', `To review <small>${review}</small>`, review)}</div>`;
+  const body = w.tab !== 'review' ? extractHtml() : !SAVED_ALL ? (w.error ? '' : '<p class="muted">Loading…</p>') : reviewHtml();
+  return `<div class="host-ui"><div class="modal-backdrop sv-backdrop">
+    <div class="modal saved-modal ex-modal">
+      <div class="qa-head"><h2>📥 Extractor</h2><span class="spacer"></span>${closeX('sv-close')}</div>
+      ${tabs}
+      ${w.busy ? `<p class="muted">${esc(w.busy)}</p>` : ''}${w.tab === 'review' ? '' : errorNote(w.error)}
+      ${body}
+    </div>
+  </div></div>${over}`;
+}
+const exFocus = () => setTimeout(() => { const el = document.querySelector('[data-ex-url]'); if (el) el.focus(); });
+// Extracting questions from a link through the helper: { job, tools, url, error, installing, seen }
 // The finished extraction already closed is remembered, so its note doesn't come back after a refresh
 const EXTRACT_SEEN_KEY = 'dinnerQuiz.extractSeen';
-const EXTRACT = { job: null, tools: null, open: false, url: '', error: '', installing: '', seen: (() => { try { return localStorage.getItem(EXTRACT_SEEN_KEY) || ''; } catch (e) { return ''; } })() };
+const EXTRACT = { job: null, tools: null, url: '', error: '', installing: '', seen: (() => { try { return localStorage.getItem(EXTRACT_SEEN_KEY) || ''; } catch (e) { return ''; } })() };
 const extractSeen = () => { if (!EXTRACT.job) return; EXTRACT.seen = EXTRACT.job.id; try { localStorage.setItem(EXTRACT_SEEN_KEY, EXTRACT.seen); } catch (e) { /* Private mode */ } };
 const EXTRACT_POLL = 1500;
 const extractRunning = () => !!(EXTRACT.job && EXTRACT.job.state === 'running');
@@ -10469,10 +10588,14 @@ async function extractRefresh() {
   }
   clearTimeout(extractTimer);
   if (extractRunning()) extractTimer = setTimeout(extractRefresh, EXTRACT_POLL);
-  // While it runs only the step shown changes, in place, so nothing on screen starts over
-  const step = document.querySelector('.sv-extract .ex-step b');
-  if (step && was === 'running' && extractRunning()) { const now = job.now || 'Starting'; if (step.textContent !== now) step.textContent = now; return; }
-  if (SAVED || was !== (job && job.state)) render();
+  // While it runs only the timeline and the bar change, in place, so nothing on screen starts over
+  const run = document.querySelector('.ex-run');
+  if (run && was === 'running' && extractRunning()) {
+    const tl = run.querySelector('.ex-tl'), html = extractSteps(job); if (tl && tl.innerHTML !== html) tl.innerHTML = html;
+    const bar = run.querySelector('.ex-bar i'); if (bar) bar.style.width = `${extractPct(job)}%`;
+    return;
+  }
+  if ((SAVED && SAVED.box === 'extract') || was !== (job && job.state)) render();
 }
 async function extractStart() {
   const url = EXTRACT.url.trim();
@@ -10494,13 +10617,28 @@ function extractJobs(add, now) {
   if (job.now) now.unshift(`Extracting: ${job.now}`);
 }
 const typeCounts = (types) => Object.entries(types || {}).map(([t, n]) => { const label = (CAT_TYPES.find(([v]) => v === t) || CAT_TYPES[0])[1].replace(/^\S+ /, '').toLowerCase(); return `${n} ${n > 1 && !/s$|choice$/.test(label) ? `${label}s` : label}`; }).join(', ');
-// The Extract questions panel: the link, the tools it needs, then the running extraction or how it went
+// The extraction's steps so far as a timeline: done, running now with what it does, or cut short
+function extractSteps(job) {
+  const steps = job.steps || [], running = job.state === 'running', at = running ? steps.findIndex((x) => x.done < x.total) : -1;
+  const item = (cls, label, count, now) => `<li class="${cls}"><i aria-hidden="true"></i><span><b>${esc(label)}</b>${count ? ` <small>${count}</small>` : ''}${now ? `<small class="ex-now">${esc(now)}</small>` : ''}</span></li>`;
+  const list = steps.map((x, i) => { const cls = x.done >= x.total ? 'done' : i === at ? 'now' : running ? 'wait' : 'cut'; return item(cls, x.label, x.total > 1 ? `${x.done} of ${x.total}` : '', cls === 'now' ? job.now : ''); });
+  if (running && at < 0) list.push(item('now', job.now || 'Starting…', '', ''));
+  return list.join('');
+}
+// How far the extraction is, from its steps; it never goes back while one runs
+function extractPct(job) {
+  // Saving always comes last, and a video's reading step comes once its questions are found
+  const steps = job.steps || [], has = (k) => steps.some((x) => x.key === k), later = (has('save') ? 0 : 1) + (has('info') && !has('read') ? 1 : 0);
+  const pct = steps.length ? (steps.reduce((t, x) => t + (x.total ? x.done / x.total : 1), 0) / (steps.length + later)) * 100 : 2;
+  if (EXTRACT.pctJob !== job.id) { EXTRACT.pctJob = job.id; EXTRACT.pct = 0; }
+  EXTRACT.pct = Math.max(EXTRACT.pct, Math.min(job.state === 'done' ? 100 : 97, pct));
+  return Math.round(EXTRACT.pct);
+}
+// The Extract tab: the link and the tools it needs, then the running extraction or how it went
 function extractHtml() {
   const job = EXTRACT.job, tools = EXTRACT.tools || {}, url = EXTRACT.url, inst = EXTRACT.installing;
   const shown = job && (job.state === 'running' || EXTRACT.seen !== job.id);
-  if ((!EXTRACT.open && !shown) || (SAVED && SAVED.tab === 'review' && !(job && job.state === 'running') && !EXTRACT.open)) { EXTRACT.drawn = false; return ''; }
-  // It slides in once when it appears, not on every redraw
-  const fresh = !EXTRACT.drawn; EXTRACT.drawn = true;
+  if (!HELPER) return '<div class="ex-pane"><div class="sv-extract"><div class="ex-head"><span class="ex-ico">📥</span><div class="ex-title"><b>Extract questions</b><small>Extracting needs the helper: start the quiz with start-quiz.command on this computer.</small></div></div></div></div>';
   const installBtn = (tool, label) => `<button class="btn ed-mini" data-act="ex-install" data-tool="${tool}" ${inst ? 'disabled' : ''}>${inst === tool ? `Installing ${label}…` : `⬇ Install ${label}`}</button>`;
   // What the link still needs: [icon, text, button]
   const needs = [];
@@ -10510,25 +10648,26 @@ function extractHtml() {
   if (videoLink(url) && EXTRACT.tools && !tools.ffmpeg) needs.push(['🧩', 'Videos need ffmpeg: run <code>brew install ffmpeg</code>.', '']);
   if (videoLink(url) && EXTRACT.tools && !tools.numpy) needs.push(['💡', "numpy finds zoom close-ups faster and more precisely. Without it they're found the slower way.", installBtn('numpy', 'numpy')]);
   const needsHtml = needs.length ? `<div class="ex-needs">${needs.map(([i, t, btn]) => `<div class="ex-need"><i aria-hidden="true">${i}</i><span>${t}</span>${btn}</div>`).join('')}</div>` : '';
-  const close = '<button class="btn ed-mini" data-act="ex-close" title="Close" aria-label="Close">✕</button>';
   const from = (j) => `<a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.source || j.url)} ↗</a>`;
   let body;
   if (job && job.state === 'running') {
     body = `<div class="ex-head"><span class="ex-ico"><i class="ex-spin" aria-hidden="true"></i></span><div class="ex-title"><b>Extracting questions…</b><small>From ${from(job)}</small></div><div class="ex-acts"><button class="btn ed-mini danger" data-act="ex-stop">■ Stop</button></div></div>
-      <p class="ex-step"><b>${esc(job.now || 'Starting')}</b> · You can close this window: the progress also shows at the bottom of the set editor.</p>`;
+      <div class="ex-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i style="width:${extractPct(job)}%"></i></div>
+      <ol class="ex-tl">${extractSteps(job)}</ol>
+      <p class="ex-step">You can close this window: the extraction keeps going.</p>`;
   } else if (shown) {
     const done = job.state === 'done', ok = done && job.added;
     const chips = ok && job.types ? `<div class="ex-chips">${Object.entries(job.types).filter(([, n]) => n).map(([t, n]) => `<span class="ex-chip">${typeIcon(t)} ${n} ${esc(typeName(t))}</span>`).join('')}</div>` : '';
     body = `<div class="ex-head"><span class="ex-ico ${done ? 'ok' : 'bad'}">${done ? '✓' : job.state === 'stopped' ? '■' : '✗'}</span><div class="ex-title"><b>${done ? (job.added ? `Added ${plural(job.added, 'question', 'questions')} to To review` : 'No new questions were found') : job.state === 'stopped' ? 'The extraction was stopped' : 'The extraction failed'}</b><small>From ${from(job)}</small></div>
-      <div class="ex-acts">${ok ? '<button class="btn ed-mini primary" data-act="ex-review">Review them ▶</button>' : ''}<button class="btn ed-mini" data-act="ex-again">Extract another</button>${close}</div></div>
-      ${chips}${job.error ? errorNote(job.error) : ''}${(job.notes || []).length ? `<ul class="ex-notes">${job.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`;
+      <div class="ex-acts">${ok ? '<button class="btn ed-mini primary" data-act="ex-review">Review them ▶</button>' : ''}<button class="btn ed-mini" data-act="ex-again">Extract another</button></div></div>
+      ${chips}<ol class="ex-tl">${extractSteps(job)}</ol>${job.error ? errorNote(job.error) : ''}${(job.notes || []).length ? `<ul class="ex-notes">${job.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`;
   } else {
-    body = `<div class="ex-head"><span class="ex-ico">📥</span><div class="ex-title"><b>Extract questions</b><small>The helper finds every question in a video or web page, chooses each one's type, cuts out the pictures and adds them to To review.</small></div><div class="ex-acts">${close}</div></div>
+    body = `<div class="ex-head"><span class="ex-ico">📥</span><div class="ex-title"><b>Extract questions</b><small>The helper finds every question in a video or web page, chooses each one's type, cuts out the pictures and adds them to To review.</small></div></div>
       <div class="ex-row"><span class="ex-field"><i class="ex-link" aria-hidden="true">🔗</i><input type="text" inputmode="url" class="ex-url" data-ex-url value="${esc(url)}" placeholder="Paste a link to a video or a web page" autocomplete="off"></span>
       <button class="btn primary ex-go" data-act="ex-start" ${AI_OK() && url.trim() ? '' : 'disabled'}>Extract ▶</button></div>
       ${needsHtml}${errorNote(EXTRACT.error)}`;
   }
-  return `<div class="sv-extract${fresh ? ' ex-in' : ''}">${body}</div>`;
+  return `<div class="ex-pane"><div class="sv-extract${job && job.state === 'running' ? ' ex-run' : ''}">${body}</div></div>`;
 }
 // To review: imported questions one card at a time; keep clears the flag, reject deletes; undo goes back one step
 const REVIEW = { undo: [], done: 0, fresh: true };
@@ -10564,22 +10703,33 @@ function reviewAt(left) {
   const i = left.findIndex((y) => y.id === REVIEW.id);
   return i >= 0 ? i : Math.min(Math.max(0, REVIEW.at || 0), Math.max(0, left.length - 1));
 }
-const reviewCurrent = () => { const left = (SAVED_ALL || []).filter((y) => y.review); return left[reviewAt(left)] || null; };
+// The cards waiting, of the type tab chosen; a tab left empty goes back to all of them
+function reviewLeft() {
+  const all = (SAVED_ALL || []).filter((y) => y.review);
+  const mine = REVIEW.type === null || REVIEW.type === undefined ? all : all.filter((y) => (y.type || '') === REVIEW.type);
+  if (mine.length || !all.length) return mine;
+  REVIEW.type = null; return all;
+}
+const reviewCurrent = () => { const left = reviewLeft(); return left[reviewAt(left)] || null; };
 function reviewMove(step) {
-  const left = (SAVED_ALL || []).filter((y) => y.review), at = reviewAt(left) + step;
+  const left = reviewLeft(), at = reviewAt(left) + step;
   if (at < 0 || at >= left.length) return;
   REVIEW.id = left[at].id; REVIEW.at = at; REVIEW.enter = step > 0 ? 'next' : 'prev'; render();
 }
 function reviewHtml() {
   if (SAVED.edit) return savedEditHtml();
-  const left = (SAVED_ALL || []).filter((x) => x.review), at = reviewAt(left), x = left[at];
-  if (!x) return `<div class="rv-end"><span class="rv-end-ico">${REVIEW.done ? '🎉' : '🗂️'}</span><p class="rv-done">${REVIEW.done ? 'All reviewed!' : 'Nothing to review'}</p><p class="muted">${REVIEW.done ? `You went through ${plural(REVIEW.done, 'question', 'questions')}. The kept ones are in Extracted.` : 'Questions you extract or import wait here until you keep or reject them.'}</p>${REVIEW.undo.length ? `<button class="btn" data-act="rv-undo" title="Undo the last choice">${UNDO_ICON}Undo the last one</button>` : ''}</div>`;
-  const total = REVIEW.done + left.length, enter = REVIEW.enter || (REVIEW.fresh ? 'in' : '');
+  const left = reviewLeft(), at = reviewAt(left), x = left[at], waiting = (SAVED_ALL || []).filter((y) => y.review);
+  if (!x) return `<div class="rv-end"><span class="rv-end-ico">${REVIEW.done ? '🎉' : '🗂️'}</span><p class="rv-done">${REVIEW.done ? 'All reviewed!' : 'Nothing to review'}</p><p class="muted">${REVIEW.done ? `You went through ${plural(REVIEW.done, 'question', 'questions')}. The kept ones are in Saved questions, under Extracted.` : 'Questions you extract or import wait here until you keep or reject them.'}</p>${REVIEW.undo.length ? `<button class="btn" data-act="rv-undo" title="Undo the last choice">${UNDO_ICON}Undo the last one</button>` : ''}</div>`;
+  const total = REVIEW.done + waiting.length, enter = REVIEW.enter || (REVIEW.fresh ? 'in' : '');
+  // One tab per category type that has cards waiting
+  const count = (v) => waiting.filter((y) => (y.type || '') === v).length;
+  const types = `<div class="sv-types rv-types" role="tablist">${[[null, '🗂️ All', waiting.length], ...CAT_TYPES.map(([v, label]) => [v, label, count(v)]).filter(([, , n]) => n)].map(([v, label, n]) => `<button role="tab" aria-selected="${(REVIEW.type ?? null) === v}" class="btn ed-mini bt-ptab${(REVIEW.type ?? null) === v ? ' on' : ''}" data-act="rv-type" data-t="${v === null ? '*' : v}">${label} <small>${n}</small></button>`).join('')}</div>`;
   REVIEW.fresh = false; REVIEW.enter = '';
   // The cards waiting behind the top one peek out underneath, as a deck
   const under = left.slice(at + 1, at + 3).map((_, i) => `<div class="rv-card rv-under" style="--d:${i + 1}" aria-hidden="true"></div>`).reverse().join('');
   const kind = CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0];
   return `<div class="rv">
+    ${types}
     <div class="rv-top">
       <div class="rv-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${REVIEW.done}"><i style="width:${total ? (REVIEW.done / total) * 100 : 0}%"></i></div>
       <div class="rv-countrow"><p class="rv-count"><b>${at + 1}</b> of ${left.length} waiting${REVIEW.done ? ` · <span class="rv-ok">${REVIEW.done} done</span>` : ''}</p>
@@ -10607,7 +10757,8 @@ function reviewHtml() {
       <button class="rv-btn small" data-act="rv-edit" title="Edit it first" aria-label="Edit">✎</button>
       <button class="rv-btn yes" data-act="rv-keep" title="Keep it (→)" aria-label="Keep">✓</button>
     </div>
-    <p class="rv-hint">Drag or flick the card: right keeps it, left rejects it · ← → decide · ↑ ↓ move between cards</p>
+    <div class="rv-info"><button class="rv-info-btn" data-act="rv-info" aria-label="How to review" aria-expanded="false">i</button>
+      <div class="rv-info-tip" role="tooltip"><b>How to review</b><span>Drag or flick the card: right keeps it, left rejects it.</span><span><kbd>←</kbd> <kbd>→</kbd> decide · <kbd>↑</kbd> <kbd>↓</kbd> move between cards</span></div></div>
   </div>`;
 }
 // Keeps or rejects the card on top: it flies off from where it is, at the speed it was thrown, and the next one rises
@@ -10615,7 +10766,7 @@ let rvBusy = false;
 const buzz = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* No vibration */ } };
 async function reviewDecide(keep, fling = {}) {
   const x = reviewCurrent(); if (!x || rvBusy) return;
-  const left = (SAVED_ALL || []).filter((y) => y.review), at = reviewAt(left); REVIEW.at = at; REVIEW.id = (left[at + 1] || left[at - 1] || {}).id || null;
+  const left = reviewLeft(), at = reviewAt(left); REVIEW.at = at; REVIEW.id = (left[at + 1] || left[at - 1] || {}).id || null;
   rvBusy = true; buzz(12);
   const card = document.querySelector('.rv-top-card'), rv = document.querySelector('.rv');
   if (card) {
@@ -10677,11 +10828,13 @@ document.addEventListener('keydown', (e) => {
 });
 // The list part only, so typing in the search keeps its focus
 function savedListRender() { const el = document.getElementById('sv-list'); if (el) el.innerHTML = savedListHtml(); }
-async function savedOpen(tab = 'all') {
-  Object.assign(REVIEW, { undo: [], done: 0, fresh: true, id: null, at: 0 });
+async function savedOpen(tab = 'all', box = 'saved') {
+  if (tab === 'review' || tab === 'extract') box = 'extract';
+  Object.assign(REVIEW, { undo: [], done: 0, fresh: true, id: null, at: 0, type: null });
   SAVED_ALL = null; SAVED_ERR = '';
-  SAVED = { tab, q: '', fuzzy: false, type: null, tags: [], sort: 'new', edit: null, sugg: null, deleting: null, clearing: false, busy: '', error: '', tagging: null };
+  SAVED = { box, tab, q: '', fuzzy: false, type: null, tags: [], sort: 'new', edit: null, sugg: null, deleting: null, clearing: false, busy: '', error: '', tagging: null };
   USED = null; render();
+  if (box === 'extract') extractRefresh();
   try { await savedEnsure(); render(); await usedCounts(); } catch (err) { if (SAVED) SAVED.error = err.message; }
   if (SAVED) render();
 }
@@ -10995,7 +11148,7 @@ function uiSnapshot() {
   }
   if (TMDB) ui.tmdb = TMDB.busy ? { error: RELOADED_BUSY } : {};
   // Saved questions with its tab, filters and the question being edited; the other windows of the menu
-  if (SAVED) ui.saved = { tab: SAVED.tab, q: SAVED.q, fuzzy: SAVED.fuzzy, type: SAVED.type, tags: SAVED.tags, sort: SAVED.sort, tagsOpen: !!SAVED.tagsOpen, ...(ED && ED.savedEdit ? { editing: ED.savedEdit.id } : {}) };
+  if (SAVED) ui.saved = { ...(REVIEW.type != null ? { reviewType: REVIEW.type } : {}), box: SAVED.box, tab: SAVED.tab, q: SAVED.q, fuzzy: SAVED.fuzzy, type: SAVED.type, tags: SAVED.tags, sort: SAVED.sort, tagsOpen: !!SAVED.tagsOpen, hideUsed: !!SAVED.hideUsed, ...(ED && ED.savedEdit ? { editing: ED.savedEdit.id } : {}) };
   if (DEFAULTS) ui.defaults = { tab: DEFAULTS.tab || null };
   if (USER_MENU) ui.users = true;
   if (EGG_HINT) ui.eggHint = { reveal: EGG_HINT.reveal, games: EGG_HINT.games };
@@ -11070,9 +11223,9 @@ async function restoreUi() {
   if (ui.theme) { await handlers['theme-open'](); Object.assign(THEME, ui.theme); }
   if (ui.tmdb) TMDB = { value: '', busy: '', error: ui.tmdb.error || '', done: '' };
   if (ui.saved) {
-    await savedOpen(ui.saved.tab || 'all');
+    await savedOpen(ui.saved.tab || 'all', ui.saved.box);
     if (SAVED) {
-      const { editing, ...w } = ui.saved; Object.assign(SAVED, w);
+      const { editing, reviewType, ...w } = ui.saved; Object.assign(SAVED, w); if (reviewType != null) REVIEW.type = reviewType;
       const x = editing && (SAVED_ALL || []).find((y) => y.id === editing); if (x && !ED) savedPanelOpen(x);
     }
   }

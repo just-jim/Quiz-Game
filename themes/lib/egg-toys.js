@@ -471,7 +471,7 @@
   });
 
   game('snake', '🐍', 'Snake', 'Eat five without bumping into anything', (b, c, win) => {
-    const N = 10, g = el('div', 'eg-snake'), pad = el('div', 'eg-opts', ['⬅️', '⬆️', '⬇️', '➡️'].map((a, i) => `<button class="btn eg-b" data-d="${i}">${a}</button>`).join('')), go = btn('▶ Play'), info = el('p', 'eg-note', 'Arrow keys or the buttons.');
+    const N = 10, g = el('div', 'eg-snake'), pad = el('div', 'eg-dpad', [['↑', 1, 'up'], ['←', 0, 'left'], ['↓', 2, 'down'], ['→', 3, 'right']].map(([a, i, k]) => `<button class="btn eg-b ${k}" data-d="${i}" aria-label="${k}">${a}</button>`).join('')), go = btn('▶ Play'), info = el('p', 'eg-note', 'Swipe on the board, or use the arrows or the arrow keys.');
     b.append(g, pad, go, info);
     let body, dir, food, iv = null, eaten = 0;
     const D = [[-1, 0], [0, -1], [0, 1], [1, 0]];
@@ -488,6 +488,11 @@
     };
     const turn = (d) => { if (D[d][0] !== -D[dir][0] || D[d][1] !== -D[dir][1]) dir = d; };
     pad.addEventListener('click', (e) => { const x = e.target.closest('[data-d]'); if (x) turn(+x.dataset.d); });
+    // A swipe on the board turns the snake the way the finger went; it turns as soon as the swipe is clear
+    let sw = null;
+    g.addEventListener('pointerdown', (e) => { sw = { x: e.clientX, y: e.clientY }; try { g.setPointerCapture(e.pointerId); } catch (err) { /* Released */ } });
+    g.addEventListener('pointermove', (e) => { if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return; turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 0) : (dy > 0 ? 2 : 1)); sw = { x: e.clientX, y: e.clientY }; });
+    const swEnd = () => { sw = null; }; g.addEventListener('pointerup', swEnd); g.addEventListener('pointercancel', swEnd);
     c.key((k) => { if (!g.offsetParent || !iv) return; const d = { ArrowLeft: 0, ArrowUp: 1, ArrowDown: 2, ArrowRight: 3 }[k]; if (d !== undefined) turn(d); });
     go.addEventListener('click', start);
     body = [44, 43, 42]; food = 47; draw();
@@ -1126,7 +1131,10 @@
   .eg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .eg-swatch { aspect-ratio: 0.55; border: none; border-radius: 10px; cursor: pointer; box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), inset 0 -6px 10px rgba(0,0,0,0.2), 0 4px 8px rgba(0,0,0,0.3); transition: transform .15s cubic-bezier(.3,1.6,.5,1); }
   .eg-swatch.sel { transform: translateY(-8px); box-shadow: 0 0 0 3px var(--ink), 0 10px 16px rgba(0,0,0,0.4); }
-  .eg-snake { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; aspect-ratio: 1; padding: 6px; border-radius: 14px; background: radial-gradient(circle, rgba(90,160,70,0.25), rgba(0,0,0,0.3)); box-shadow: inset 0 2px 10px rgba(0,0,0,0.5); }
+  .eg-dpad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 48px); gap: 6px; justify-content: center; }
+  .eg-dpad .up { grid-column: 2; grid-row: 1; } .eg-dpad .left { grid-column: 1; grid-row: 2; } .eg-dpad .down { grid-column: 2; grid-row: 2; } .eg-dpad .right { grid-column: 3; grid-row: 2; }
+  .egg-card .eg-dpad .btn.eg-b { min-height: 0; font-size: 22px; padding: 0; }
+  .eg-snake { touch-action: none; display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; aspect-ratio: 1; padding: 6px; border-radius: 14px; background: radial-gradient(circle, rgba(90,160,70,0.25), rgba(0,0,0,0.3)); box-shadow: inset 0 2px 10px rgba(0,0,0,0.5); }
   .eg-snake i { border-radius: 4px; font-style: normal; font-size: 14px; display: grid; place-items: center; background: rgba(255,255,255,0.03); }
   .eg-snake i.on { border-radius: 40%; background: radial-gradient(circle at 40% 35%, #a8f0a0, #3fae4a 70%); box-shadow: 0 0 6px rgba(80,220,100,0.5); }
   .eg-snake i.head { border-radius: 45%; background: radial-gradient(circle at 30% 35%, #1a1a1a 0 9%, transparent 10%), radial-gradient(circle at 70% 35%, #1a1a1a 0 9%, transparent 10%), radial-gradient(circle at 40% 35%, #c8ffbf, #3fae4a 70%); }
