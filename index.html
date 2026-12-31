@@ -2043,7 +2043,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.18';
+const APP_VERSION = '1.19';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -9903,8 +9903,9 @@ function eggHintHtml() {
         <small>${owned ? esc(art.name) : room ? `${picked(t.id).filter((g) => found.has(`game:${t.id}:${g}`)).length} of 5 games` : 'Undiscovered room'}</small></div>
     </div>`;
   };
-  const others = visibleUsers().filter((u) => u.id !== me.id);
   const jim = !!me.repo;
+  // Only Just_Jim sees how far the other users got
+  const others = jim ? visibleUsers().filter((u) => u.id !== me.id) : [];
   return `<div class="modal-backdrop"><div class="modal fit egg-hint-modal">
     <div class="qa-head"><h2>🥚 Easter eggs</h2>${closeX('egg-hint-close')}</div>
     ${egg.riddle || egg.hint ? `<div class="egg-riddle"><span class="er-label">A riddle for the ${esc(LOOK.name || 'current')} theme</span><p>${esc(egg.riddle || egg.hint)}</p>
