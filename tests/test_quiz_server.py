@@ -867,6 +867,22 @@ class PictureTests(unittest.TestCase):
         img = self.app.store.get_set(sid)["categories"][1]["qs"][0]["img"]
         self.assertEqual((img["was"], img["url"]), ("200.jpg", "https://image.tmdb.org/t/p/original/dead.jpg"))
 
+    def test_a_logo_keeps_its_picture_when_its_answer_changes(self):
+        sid = self.app.save_set(logo_set())["id"]
+        cat = self.app.store.get_set(sid)["categories"][1]
+        path = self.dir / "my-data" / "sets" / sid / cat["media"] / "200.png"
+        first = path.read_bytes()
+        data = self.app.store.get_set(sid)
+        data["categories"][1]["qs"][0]["a"] = "X (formerly Twitter)"
+        data["categories"][1]["qs"][0]["img"]["checked"] = False
+        # Downloading the picture again would fail, so only the kept file can stay
+        with mock.patch.object(qs, "cached_image", side_effect=qs.ApiError(502, "That image couldn't be loaded.")):
+            out = self.app.save_set(data, sid)
+        self.assertNotIn("No image could be saved", out.get("note", ""))
+        img = self.app.store.get_set(sid)["categories"][1]["qs"][0]["img"]
+        self.assertEqual(img.get("file"), "200.png")
+        self.assertEqual(path.read_bytes(), first)
+
     def test_a_dead_logo_link_drops_the_old_file(self):
         sid = self.app.save_set(logo_set())["id"]
         cat = self.app.store.get_set(sid)["categories"][1]
@@ -1918,7 +1934,6 @@ class ClaudeTests(unittest.TestCase):
     def test_new_theme_gets_its_own_file_and_is_used(self):
         page = self.dir / "index.html"
         page.write_text("<title>Old</title><script></script></html>")
-        self.app.page = page
         os.environ["FAKE_CLAUDE_MODE"] = "theme"
         os.environ["FAKE_CLAUDE_ROOT"] = str(self.dir)
         out = self.app.theme({"description": "Halloween night"})
@@ -1989,7 +2004,7 @@ class ClaudeTests(unittest.TestCase):
     def test_quiz_name_is_saved(self):
         sid = self.app.save_set(sample_set("Party"))["id"]
         self.app.set_name({"name": "  Family Quiz Night "})
-        self.assertEqual(self.app.quiz_name(), "Family Quiz Night")
+        self.assertEqual(self.app.store.get_settings()["name"], "Family Quiz Night")
         self.assertEqual([s["id"] for s in self.app.store.list_sets()], [sid])
 
     def test_save_file_is_written_as_a_script(self):
@@ -2000,11 +2015,6 @@ class ClaudeTests(unittest.TestCase):
         self.assertEqual(json.loads(text[text.index("= ") + 2: text.rindex("}") + 1]), data)
         with self.assertRaises(qs.ApiError):
             self.app.write_save({"players": "nope"})
-
-    def test_quiz_name_falls_back_to_page_title(self):
-        self.app.page = self.dir / "index.html"
-        self.app.page.write_text("<title>Old Quiz</title>")
-        self.assertEqual(self.app.quiz_name(), "Old Quiz")
 
     def test_empty_quiz_name_is_refused(self):
         with self.assertRaises(qs.ApiError) as ctx:
@@ -3788,6 +3798,16 @@ class DefaultDataTests(PrivateDataTests):
         app.delete_all_sets()
         self.assertTrue(any(app.uploads.glob(url.split(":")[1] + ".*")))
 
+    def test_a_removed_question_takes_its_picture_unless_another_uses_it(self):
+        app = qs.App(self.dir)
+        own, shared = qs.store_upload(make_png(120, 120), app.uploads), qs.store_upload(make_png(90, 90), app.uploads)
+        app.write_saved([{"id": "s-keep01", "type": "logo", "a": "Kept", "img": {"url": shared}}])
+        app.write_extracted([{"id": "s-gone01", "type": "logo", "a": "Gone", "img": {"url": own}},
+                             {"id": "s-gone02", "type": "logo", "a": "Shared", "img": {"url": shared}}])
+        app.write_extracted([])
+        self.assertFalse(any(app.uploads.glob(own.split(":")[1] + ".*")))
+        self.assertTrue(any(app.uploads.glob(shared.split(":")[1] + ".*")))
+
     def test_store_saved_says_which_pictures_were_lost(self):
         app = qs.App(self.dir)
         app.write_saved([{"id": "s-pic555", "type": "logo", "a": "Brand", "img": {"url": "upload:0123456789abcdef"}}])
@@ -3937,6 +3957,8 @@ class JeopardyMixTests(unittest.TestCase):
         self.assertEqual(out[1]["name"], "WORLD")
         self.assertEqual(out[1]["jeopardy"], "WORLD")
         self.assertEqual([q["q"] for q in out[1]["qs"]], [f"Q {v}?" for v in qs.VALUES])
+        self.assertTrue(all(q["jeo"] for q in out[1]["qs"]))
+        self.assertTrue(qs.clean_question({"q": "Q?", "a": "A", "jeo": True})["jeo"])
 
     def test_keeps_the_quiz_on_a_high_roll_or_without_plain_categories(self):
         self.assertEqual(qs.jeopardy_mix(self.cats(), self.data(), set(), self.Rng(0.9)), self.cats())
@@ -4196,6 +4218,27 @@ class ExtractTests(unittest.TestCase):
         self.assertEqual(job["types"], {"zoom": 1, "": 1})
         self.assertEqual([s["done"] for s in job["steps"]], [s["total"] for s in job["steps"]])
 
+    def test_an_extraction_keeps_no_pictures_of_questions_it_leaves_out(self):
+        self.app.write_saved([{"id": "s-dup001", "type": "logo", "a": "Brand", "img": {"url": "https://example.com/b.png"}}])
+        job, made = qs.Extraction("https://example.com/q"), []
+        def page(job, tmp):
+            made.append(self.app._job_upload(job, make_png(50, 50)))
+            return [{"type": "logo", "a": "Brand", "img": {"url": made[0]}}]
+        with mock.patch.object(self.app, "_extract_page", page), mock.patch.object(self.app, "_extract_clips", lambda j, f: None):
+            self.app._extract_run(job, False)
+        self.assertEqual(job.state, "done")
+        self.assertFalse(any(self.app.uploads.glob(made[0].split(":")[1] + ".*")))
+
+    def test_a_stopped_extraction_keeps_no_pictures(self):
+        job, made = qs.Extraction("https://example.com/q"), []
+        def page(job, tmp):
+            made.append(self.app._job_upload(job, make_png(60, 60)))
+            job.stopped = True
+            raise qs.ApiError(499, "Stopped")
+        with mock.patch.object(self.app, "_extract_page", page):
+            self.app._extract_run(job, False)
+        self.assertEqual(job.state, "stopped")
+        self.assertFalse(any(self.app.uploads.glob(made[0].split(":")[1] + ".*")))
 
 class ExtractMapTests(unittest.TestCase):
     def setUp(self):

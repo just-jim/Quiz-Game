@@ -218,8 +218,6 @@
   .cat-count { align-items: center; gap: 10px; flex-wrap: nowrap; }
   .cat-count .btn { padding: 0.35em 0.5em; }
   .cat-count .btn svg.icon { margin: 0; }
-  .cat-n { min-width: 1.6em; text-align: center; font-weight: 800; font-size: 1.2em; }
-  .cat-n.timer-n { min-width: 2.2em; }
   .cat-pick { margin-top: 10px; gap: 6px; }
   .cat-pick .chip { display: inline-flex; align-items: center; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; max-width: 100%; min-width: 0; }
   .cat-pick .chip .cat-ico { flex: none; display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; margin: -0.2em 0.45em -0.2em -0.25em; border-radius: 50%; font-size: 0.85em; line-height: 1;
@@ -317,6 +315,9 @@
   .qa-grid.can-save .qa-row { grid-template-columns: 3em 1.4fr 1fr 2.4em; align-items: start; }
   .qa-save { opacity: 0; transition: opacity .15s; }
   .qa-row:hover .qa-save, .qa-save:focus-visible { opacity: 1; }
+  /* A saved question shows its mark all the time, as the icon alone */
+  .qa-save.on { opacity: 1; background: none; border-color: transparent; box-shadow: none; }
+  .qa-save.on:hover { background: rgba(255,255,255,0.08); }
   .qa-row { display: grid; grid-template-columns: 3em 1.4fr 1fr; gap: 8px; padding: 5px 0; border-top: 1px solid rgba(255,255,255,0.08); font-size: clamp(12px, 0.8vw, 17px); line-height: 1.25; }
   .qa-pts { color: var(--gold); font-weight: 800; }
   .qa-a { font-weight: 700; }
@@ -331,6 +332,11 @@
   .settings > .btn.burger:hover { background: rgba(255,255,255,0.1); }
   .settings > .btn.burger svg { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   /* The menu: plain rows that light up under the pointer, Settings and its items under a divider */
+  .menu-icons { display: flex; gap: 6px; padding: 4px 6px 6px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 4px; }
+  .settings-menu .btn.menu-ico { flex: none; width: 2.3em; height: 2.3em; padding: 0; justify-content: center; border-radius: 50%; background: rgba(255,255,255,0.06); color: var(--muted); }
+  .settings-menu .btn.menu-ico.on { color: var(--gold); }
+  .settings-menu .btn.menu-ico:hover { background: rgba(255,255,255,0.14); color: var(--ink); }
+  .settings-menu .btn.menu-ico svg { width: 1.25em; height: 1.25em; }
   .settings-menu .btn.menu-user { display: flex; align-items: center; gap: 0.6em; white-space: normal; }
   .menu-user .user-name { width: 0; white-space: normal; overflow-wrap: anywhere; }
   .avatar { display: inline-flex; align-items: center; justify-content: center; width: 2.1em; height: 2.1em; border-radius: 50%; border: 2px solid var(--uc); color: var(--uc); font-weight: 800; font-size: 1.05em; line-height: 1; flex: none; background: rgba(0,0,0,0.25); }
@@ -508,31 +514,20 @@
   .btn.bt-save.on:hover .bt-save-check .ck { display: none; }
   .btn.bt-save.on:hover .bt-save-check .un { display: inline; }
   .btn.sv-tag small { margin-left: 4px; opacity: 0.65; }
-  .sv-bar select, .sv-sugg select, .sv-search, .sv-sugg input[type=text], .sv-fields select { font: inherit; color: var(--ink); background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; padding: 6px 9px; }
-  .sv-bar select option, .sv-sugg select option, .sv-fields select option { background: var(--panel); }
-  .sv-list, .sv-sugg-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
-  .sv-sugg-list { flex: none; max-height: 30vh; }
-  .sv-row { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,0.05); }
+  .sv-bar select, .sv-search { font: inherit; color: var(--ink); background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; padding: 6px 9px; }
+  .sv-bar select option { background: var(--panel); }
+  .sv-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .sv-row { display: grid; grid-template-columns: 2.2em 3em minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,0.05); }
   .sv-ico { text-align: center; font-size: 1.2em; }
   .sv-q { color: #fff; }
   .sv-a { color: var(--gold); }
   .sv-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; vertical-align: middle; }
   .sv-tags i { position: relative; font-style: normal; font-size: 0.8em; padding: 1px 7px; border-radius: 9px; background: rgba(255,255,255,0.1); color: var(--muted); }
-  .sv-tag-x { position: absolute; top: -6px; right: -6px; width: 14px; height: 14px; padding: 0; border: none; border-radius: 50%; background: rgba(0,0,0,0.75); color: #fff; font-size: 8px; line-height: 14px; text-align: center; cursor: pointer; opacity: 0; transition: opacity .15s; }
-  .sv-tags i:hover .sv-tag-x, .sv-tag-x:focus-visible { opacity: 1; }
   .sv-tag-x:hover { background: var(--bad); }
   .sv-tools { display: flex; gap: 4px; }
   .sv-foot { gap: 8px; }
   .sv-foot .spacer { flex: 1; }
   .sv-none { padding: 2em; text-align: center; }
-  .sv-sugg { padding: 10px; border-radius: 12px; border: 1px dashed rgba(255,209,102,0.4); display: flex; flex-direction: column; gap: 8px; }
-  .sv-sugg .row { gap: 8px; }
-  .sv-sugg input[type=text] { flex: 1; min-width: 160px; }
-  .sv-edit { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-  .sv-edit h3 { margin: 0; }
-  .sv-edit-cols { display: flex; gap: 16px; min-height: 0; }
-  .sv-fields { flex: 1 1 380px; display: flex; flex-direction: column; gap: 8px; }
-  .sv-map { flex: 1 1 520px; height: 420px; }
   /* To review: a deck of cards to swipe, with big round buttons */
   .rv { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; --pull: 0; overflow: hidden; position: relative; }
   .rv > .rv-top, .rv > .rv-actions, .rv > .rv-types { flex: none; }
@@ -582,7 +577,6 @@
   .rv-h { margin: 0; color: var(--muted); }
   .rv-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
   .rv-map { width: 100%; height: 220px; pointer-events: none; }
-  .rv-img { max-width: 100%; max-height: 220px; border-radius: 12px; object-fit: contain; pointer-events: none; }
   .rv-shots { display: flex; gap: 12px; width: 100%; height: 210px; pointer-events: none; }
   .rv-shots.one .rv-shot { flex: 1; }
   .rv-shot { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -650,11 +644,12 @@
   .def-tabs .bt-ptab { font-size: clamp(14px, 0.95vw, 20px); }
   .def-part { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.08); }
   .def-part p { margin: 2px 0 0; }
-  .def-part > .btn { flex: none; white-space: nowrap; }
+  .def-part > .btn, .def-btns .btn { flex: none; white-space: nowrap; font-size: clamp(13px, 0.85vw, 17px); padding: 0.4em 0.9em; }
+  .def-diff-btn { flex: none; width: 1.7em; height: 1.7em; padding: 0; border: 1px solid rgba(255,209,102,0.35); border-radius: 50%; background: rgba(255,209,102,0.08); color: var(--gold); font: inherit; font-weight: 900; font-size: 0.85em; line-height: 1; cursor: pointer; }
+  .def-diff-btn:hover { background: rgba(255,209,102,0.2); border-color: var(--gold); }
   .def-sets { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
   .def-set { display: flex; align-items: center; gap: 6px; cursor: pointer; min-width: 0; }
-  .def-set-row { display: flex; align-items: center; gap: 10px; }
-  .btn.def-diff-btn { flex: none; padding: 2px 9px; font-size: 0.82em; }
+  .def-set-row { display: flex; align-items: center; gap: 6px; }
   .modal.def-diff-modal { width: min(900px, 94vw); max-height: 86vh; display: flex; flex-direction: column; gap: 10px; }
   .def-diff-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 6px; }
   .def-diff-group { padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.08); }
@@ -682,7 +677,6 @@
   .seg .btn:last-child { border-radius: 0 8px 8px 0; }
   .seg .btn.on { background: var(--gold); color: #1d1600; border-color: var(--gold); }
   .clear-list li { margin: 2px 0; }
-  .ed-hint { margin: 12px 0 0; font-size: clamp(12px, 0.85vw, 16px); }
   .ed-busy { position: absolute; inset: 0; border-radius: 18px; background: var(--veil); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; z-index: 3; }
   .ed-busy p { margin: 0; max-width: 32em; font-size: clamp(15px, 1.1vw, 22px); }
   .ed-spinner { width: 46px; height: 46px; border-radius: 50%; border: 5px solid rgba(255,255,255,0.15); border-top-color: var(--gold); animation: spin 0.9s linear infinite; }
@@ -693,7 +687,6 @@
   .ed-mode.on, .ed-idea.on { border-color: var(--gold); background: rgba(255,209,102,0.12); }
   .ed-field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; font-size: clamp(14px, 1vw, 20px); }
   .ed-field.ed-short { max-width: 28em; }
-  .ed-mode-opts { align-items: flex-end; gap: 16px; }
   /* The language, small, on the left of the instructions */
   .ed-instr { align-items: stretch; gap: 14px; flex-wrap: nowrap; }
   .ed-instr .ed-lang { flex: none; display: flex; flex-direction: column; }
@@ -735,7 +728,6 @@
   .sur-count { justify-content: center; align-items: center; gap: 14px; font-weight: 700; padding: 0 4px; font-size: 1.15em; }
   /* Questions and hints show the line breaks they were written with */
   .question, .qa-q, .qa-a small, .bt-sugg > span, .gv-q small, #overlay .hint { white-space: pre-line; }
-  .ed-mode-opts .ed-field.ed-short { flex: 1; }
   .ed-field textarea, .ed-field input, .ed-field select, .ed-rename, .ed-slot input, .bt-steer textarea, .song-find input {
     background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.25); color: var(--ink);
     border-radius: 8px; padding: 0.45em 0.7em; font: inherit; resize: none;
@@ -898,6 +890,8 @@
   .modal.theme .set-row:hover .btn.pencil, .modal.theme .btn.pencil:focus-visible, html.phone .modal.theme .set-name .btn.pencil { visibility: visible; }
   [data-dbl] { cursor: text; }
   .btn.danger { background: rgba(255,107,107,0.25); border-color: var(--bad); }
+  .btn.btn-abandon { background: rgba(255,107,107,0.1); border-color: rgba(255,107,107,0.45); }
+  .btn.btn-abandon:hover { background: rgba(255,107,107,0.18); }
   .btn.del-soft { background: rgba(255,107,107,0.12); border-color: rgba(255,107,107,0.45); }
   .btn.del-soft:hover:not(:disabled) { background: rgba(255,107,107,0.25); }
   .ed-panel {
@@ -946,7 +940,10 @@
   .bt-qs { flex: 1; min-height: 0; display: flex; flex-direction: column; container-type: size; }
   .bt-qs.pics > .bt-q-row { flex: 1 1 0; min-height: 0; }
   .bt-qs.pics .bt-thumb { width: auto; height: calc(20cqh - 16px); max-height: 9em; min-height: 2.6em; }
-  .bt-qs.pics .bt-pick { grid-template-columns: 1fr; }
+  /* The answer in gold at the right end of the line, as on the ideas */
+  .bt-qs .bt-pick { grid-template-columns: minmax(0, 1fr) minmax(0, max-content); }
+  .bt-pick .qa-a { color: var(--gold); text-align: right; max-width: 24em; }
+  .jeo-mark { display: inline-block; padding: 0 0.35em; border-radius: 4px; background: #0b2a8c; color: #ffcc33; font-weight: 900; font-size: 0.72em; letter-spacing: 0.02em; line-height: 1.5; vertical-align: 0.1em; font-style: normal; text-shadow: 0 1px 0 #000; cursor: help; }
   .bt-qs .bt-pick { align-self: center; align-content: center; }
   .bt-pick [title] { cursor: help; }
   .bt-q-row { display: grid; grid-template-columns: 3em 1fr; gap: 6px; align-items: center; border-top: 1px solid rgba(255,255,255,0.08); padding: 4px 0; }
@@ -1054,11 +1051,39 @@
   /* The bigger picture next to the pointer over an editor thumbnail or candidate */
   #pic-hover { position: fixed; left: 0; top: 0; z-index: 200; pointer-events: none; box-sizing: border-box; border: 2px solid var(--gold); border-radius: 10px; overflow: hidden; background: rgba(0,0,0,0.85); box-shadow: 0 16px 40px rgba(0,0,0,0.6); }
   #pic-hover.plate { background: #fff; padding: 8px; }
+  /* A history picture's question and answer looks, split by a line to drag */
+  #ba-hover { position: fixed; left: 0; top: 0; z-index: 200; display: none; box-sizing: border-box; padding: 8px; border: 2px solid var(--gold); border-radius: 10px; background: #fff; box-shadow: 0 16px 40px rgba(0,0,0,0.6); cursor: ew-resize; user-select: none; touch-action: none; }
+  #ba-hover.on { display: block; }
+  #ba-hover .ba-stage { position: relative; width: 100%; height: 100%; }
+  #ba-hover .ba-after, #ba-hover .ba-before { position: absolute; inset: 0; background: #fff; }
+  #ba-hover .ba-before { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+  #ba-hover .hv-frame { position: relative; width: 100%; height: 100%; }
+  #ba-hover .hv-trim { overflow: hidden; }
+  #ba-hover img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  #ba-hover .hv-trim img { position: absolute; max-width: none; max-height: none; object-fit: fill; }
+  #ba-hover .hv-shape { filter: brightness(0); }
+  #ba-hover .ba-line { position: absolute; top: -8px; bottom: -8px; left: var(--x); width: 3px; margin-left: -1.5px; background: var(--gold); box-shadow: 0 0 0 1px rgba(0,0,0,0.35); }
+  #ba-hover .ba-line b { position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--gold); box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
+  #ba-hover .ba-line b::before { content: '‹ ›'; position: absolute; inset: 0; display: grid; place-items: center; color: #3a2600; font-weight: 900; font-size: 15px; font-style: normal; letter-spacing: 1px; }
+  #ba-hover .ba-tag { position: absolute; top: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.62); color: #fff; font-size: 12px; font-weight: 800; }
+  #ba-hover .ba-tag.l { left: 4px; } #ba-hover .ba-tag.r { right: 4px; }
+  /* History thumbnails: beside each question, the map around its pin, a crossed picture when it can't be loaded */
+  .gv-q .gv-thumb { float: left; margin: 2px 12px 2px 0; }
+  .gv-thumb .pic-frame.plate, .gv-ba { background: #fff; }
+  .gv-map svg { width: 100%; height: 100%; display: block; background: #9fc3d9; }
+  .gv-map .gv-pin { fill: #e23a3a; stroke: #fff; stroke-width: 1; }
+  .gv-world { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .gv-gone svg { width: 44%; height: auto; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .gv-gone svg .cut { stroke: #e06c6c; }
   #pic-hover img { display: block; width: 100%; height: 100%; object-fit: contain; }
   #pic-hover .hv-frame { position: relative; width: 100%; height: 100%; }
   #pic-hover .hv-trim { overflow: hidden; }
   #pic-hover .hv-trim img { position: absolute; max-width: none; max-height: none; object-fit: fill; }
   #pic-hover .hv-pair { display: flex; gap: 3%; width: 100%; height: 100%; }
+  #pic-hover .hv-stack { display: flex; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; background: #0b0f14; }
+  #pic-hover .hv-stack .hv-frame { flex: none; }
+  #pic-hover .hv-close { position: relative; flex: none; overflow: hidden; border-top: 2px solid var(--gold); }
+  #pic-hover .hv-close img { position: absolute; max-width: none; max-height: none; object-fit: fill; }
   #pic-hover .hv-pair img { flex: 1; min-width: 0; }
   #pic-hover .hv-shape { filter: brightness(0); }
   /* An idea's four images in a grid */
@@ -1067,6 +1092,9 @@
   #pic-hover .hv-grid > span { min-width: 0; min-height: 0; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,0.04); }
   #pic-hover.grid-plate .hv-grid > span { background: #fff; padding: 4px; }
   /* The picture panel covers the editor: the picture and its text on the left, the pictures to choose from on the right */
+  /* A song's window spans the editor, for a long waveform, and is only as tall as it needs */
+  .ed-panel.song-edit { left: 22px; right: 22px; bottom: auto; width: auto; }
+  .modal.qa.ed.sv-ed.edit:has(.song-edit) { width: min(1500px, 94vw); }
   .ed-panel.pic-panel { top: 14px; left: 14px; right: 14px; bottom: 14px; width: auto; }
   /* A saved question's window fills its own popup */
   .modal.qa.ed.sv-ed { background: none; border: none; box-shadow: none; padding: 0; }
@@ -1256,7 +1284,6 @@
   .numstep.big { font-size: clamp(20px, 1.8vw, 38px); }
   .cat-count .numstep { font-size: 1.15em; }
   .cat-count.timer-field { display: flex; flex-direction: column; align-items: center; width: max-content; gap: 6px; }
-  .timer-value { font-size: clamp(32px, 3vw, 64px); font-weight: 900; color: var(--gold); min-width: 3.5em; text-align: center; }
   .topbar .menu .btn { font-size: clamp(13px, 0.95vw, 20px); padding: 0.45em 0.8em; display: inline-flex; align-items: center; }
   .btn svg.icon.ai { fill: currentColor; stroke: none; }
   .btn svg.icon { width: 1.1em; height: 1.1em; margin-right: 0.4em; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -1265,7 +1292,7 @@
   .btn svg.badge.add circle { fill: var(--gold); }
   .btn svg.badge path { stroke: var(--ink); stroke-width: 2.6; }
   .btn svg.badge.add path { stroke: #1d1600; }
-  .board { --cols: 6; --shrink: min(1, 6 / var(--cols)); position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: auto repeat(5, 1fr); gap: 0.9vh 0.7vw; min-height: 0; }
+  .board { --cols: 6; --shrink: min(1, 6 / var(--cols)); position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: auto repeat(5, 1fr); gap: 0.9vh 0.7vw; min-height: 0; margin-top: calc(clamp(12px, calc(1.55vw * var(--shrink)), 34px) * 0.95); }
   .cat {
     background: linear-gradient(#2b4058, #1e2e40);
     border-top: 5px solid rgba(255,255,255,0.16); border-radius: 10px; display: flex; align-items: center; justify-content: center;
@@ -1406,7 +1433,6 @@
   .pad-menu { position: absolute; top: calc(66px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); z-index: 2; background: var(--panel); border: 1px solid rgba(255,255,255,0.18); border-radius: 14px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 16px 40px rgba(0,0,0,0.5); }
   .pad-menu-title { margin: 0; font-weight: 700; }
   .pad-menu .timer-set { margin: 4px 0 10px; gap: 14px; }
-  .pad-menu .timer-value { font-size: 30px; min-width: 2.8em; }
   .pad-map .map-wrap { border-radius: 0; flex: 1; }
   .pad-map .map-wrap { --ps: calc(1.5 * var(--k, 1)); }
   .pad-count { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); min-width: 2.6em; padding: 0.15em 0.6em; border-radius: 999px; background: rgba(0,0,0,0.6); color: #fff; font-size: 34px; font-weight: 900; text-align: center; pointer-events: none; }
@@ -1702,7 +1728,8 @@
   .egg-exit:hover { transform: translateY(-2px); border-color: var(--gold); }
   .egg-exit:hover .door, .egg-exit:hover .knob { transform: scaleX(0.55); }
   html.phone .egg-exit { top: 10px; right: 10px; padding: 6px 12px 6px 8px; font-size: 15px; }
-  .egg-ask-at { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; }
+  html.phone .egg-ask-at { top: 58px; right: 10px; }
+  .egg-ask-at { position: absolute; top: 82px; right: 22px; z-index: 9; }
   .egg-ask { padding: 18px 26px; border-radius: 16px; background: var(--panel); border: 1px solid rgba(255,209,102,0.5); box-shadow: 0 20px 50px rgba(0,0,0,0.6); text-align: center; animation: fadeIn .2s; }
   .egg-ask p { margin: 0 0 12px; font-size: clamp(18px, 1.5vw, 32px); font-weight: 800; }
   .egg-ask .row { justify-content: center; gap: 10px; }
@@ -1710,7 +1737,7 @@
   .egg-toys, .egg-eco { position: absolute; inset: 0; pointer-events: none; }
   .egg-toys { z-index: 4; } .egg-eco { z-index: 5; }
   .egg-toys > *, .egg-eco > * { pointer-events: auto; }
-  .egg-toys > .egg-spark, .egg-toys > .egg-trail, .egg-toys > .egg-kal, .egg-toys > canvas, .egg-toys > svg, .egg-toys > .egg-flake, .egg-toys > .egg-fly, .egg-toys > .egg-rain, .egg-toys > .egg-lantern, .egg-toys > .egg-mini-heart, .egg-toys > .egg-flower, .egg-toys > .egg-magnet, .egg-toys > .egg-swim { pointer-events: none; }
+  .egg-toys > .egg-spark, .egg-toys > .egg-trail, .egg-toys > .egg-kal, .egg-toys > canvas, .egg-toys > svg, .egg-toys > .egg-flake, .egg-toys > .egg-fly, .egg-toys > .egg-rain, .egg-toys > .egg-lantern, .egg-toys > .egg-mini-heart, .egg-toys > .egg-flower, .egg-toys > .egg-magnet { pointer-events: none; }
   .egg-spark { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); font-style: normal; font-size: 18px; line-height: 10px; text-align: center; animation: eggSpark 1s cubic-bezier(.2,.8,.3,1) forwards; }
   .egg-spark:not(:empty) { background: none; box-shadow: none; }
   @keyframes eggSpark { to { transform: translate(var(--dx), var(--dy)) scale(var(--s)); opacity: 0; } }
@@ -1807,7 +1834,6 @@
   .egg-riddle { padding: 12px 16px; border-radius: 12px; background: rgba(255,209,102,0.08); border: 1px dashed rgba(255,209,102,0.45); }
   .er-label { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
   .egg-riddle p { margin: 6px 0 0; font-size: clamp(16px, 1.15vw, 24px); font-style: italic; line-height: 1.45; }
-  .egg-riddle .er-how { font-style: normal; font-size: 0.9em; color: var(--ink); }
   .er-reveal { margin-top: 10px; }
   /* Just_Jim's revealed secret: its own box, plain and solid, apart from the riddle above */
   .egg-secret { margin-top: 10px; padding: 12px 16px; border-radius: 12px; background: linear-gradient(180deg, rgba(76,217,138,0.12), rgba(76,217,138,0.04)); border: 1px solid rgba(76,217,138,0.55); box-shadow: inset 4px 0 0 var(--ok); }
@@ -1851,6 +1877,8 @@
   .egg-users li { display: flex; align-items: center; gap: 8px; }
   .egg-users li .eu-name { flex: 1; }
   #decor-top { position: fixed; top: 0; left: 0; right: 0; z-index: 2; pointer-events: none; }
+  /* An open window's dimming covers the hanging lights and flags too */
+  body:has(.modal-backdrop) #decor-top { z-index: 0; }
   .top-space { height: 2vh; }
   .setup { position: relative; overflow: hidden; }
   #map-hover { position: fixed; z-index: 80; width: 420px; height: 280px; pointer-events: none; border: 2px solid var(--gold); border-radius: 12px; overflow: hidden; box-shadow: 0 16px 40px rgba(0,0,0,0.6); }
@@ -1994,6 +2022,7 @@
   html.phone .bt-q-row > .qa-pts, html.phone .bt-pick, html.phone .ed-option, html.phone .ed-sugg-list, html.phone .ed-idea, html.phone .ed-idea-box, html.phone .qa-row, html.phone .sum-row, html.phone .sum-qs { font-size: 14px; }
   html.phone .bt-q { flex-wrap: wrap; gap: 6px; padding: 2px 0; }
   html.phone .bt-q .bt-pick { flex: 1 1 calc(100% - 40px); grid-template-columns: 1fr; gap: 2px; }
+  html.phone .bt-pick .qa-a { text-align: left; }
   html.phone .bt-qs.pics .bt-q .bt-pick { flex-basis: calc(100% - 120px); }
   html.phone .bt-q .bt-pick + * { margin-left: auto; }
   html.phone .ed-panel h3 { font-size: 17px; }
@@ -2030,7 +2059,7 @@
   html.phone .settings-menu.board-menu .btn { font-size: 16px; }
   html.phone .paused-actions .btn { flex: 1; }
   html.phone .paused-teams { grid-template-columns: 1fr; }
-  html.phone .board { gap: 4px; }
+  html.phone .board { gap: 4px; margin-top: 8px; }
   html.phone .cat > .cat-ico { border-width: 2px; }
   html.phone .cat { min-height: 0; padding: calc(6px + 0.8em) 2px 6px; border-top-width: 3px; border-radius: 6px; font-size: min(11px, calc((100vw - 12px) / var(--cols) * 0.17)); letter-spacing: 0; overflow-wrap: normal; word-break: normal; hyphens: auto; }
   html.phone .cell { padding: 0; border-radius: 6px; font-size: min(20px, calc((100vw - 12px) / var(--cols) * 0.29)); }
@@ -2112,7 +2141,6 @@
   html.phone .timer-set { gap: 10px; }
   html.phone .st-btn { min-width: 48px; min-height: 48px; }
   html.phone .numstep .st-val input { font-size: max(1.5em, 16px); }
-  html.phone .timer-value { font-size: 30px; min-width: 2.6em; }
   /* End screen */
   html.phone .end { height: 100dvh; padding: 12px; }
   html.phone .end h1 { font-size: 44px; }
@@ -2265,7 +2293,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.30';
+const APP_VERSION = '1.31';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -2764,7 +2792,10 @@ function ac() {
   if (AC.state === 'suspended') AC.resume();
   return AC;
 }
+// The host can turn the sound effects off; song clips still play
+let MUTED = localStorage.getItem('dinnerQuiz.mute') === '1';
 function tone(freq, start, dur, type = 'sine', vol = 0.2) {
+  if (MUTED) return;
   const a = ac(), t0 = a.currentTime + start;
   const o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t0);
@@ -2793,6 +2824,7 @@ function sfxLoad(name) {
 const sfxWarm = () => Object.keys(window.QUIZ_SFX || {}).forEach(sfxLoad);
 // Plays a recorded effect, k times its usual volume and at the given speed (higher sounds higher), after a delay, or the fallback while it isn't ready
 function sfx(name, fallback, k = 1, rate = 1, delay = 0) {
+  if (MUTED) return;
   const buf = SFX_BUF[name];
   if (!buf) { sfxLoad(name); if (fallback) fallback(); return; }
   const a = ac(), src = a.createBufferSource(), g = a.createGain();
@@ -2920,6 +2952,13 @@ let puModal = false;
 let qaModal = 0;
 // Whether the settings menu on the setup screen is open
 let MENU = false;
+// Marks a question taken from the real Jeopardy questions
+const JEO_MARK = ' <span class="jeo-mark" title="Original Jeopardy question" aria-label="Original Jeopardy question">J!</span>';
+// The menu's row of toggles: sound effects on and off, full screen in and out
+const SOUND_ON_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const SOUND_OFF_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const FULL_ON_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const FULL_OFF_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // Whether the menu's Settings group is open
 let MENU_SETTINGS = false;
 // Whether the menu's Helpers group is open
@@ -3166,7 +3205,7 @@ function eggOpen(trick = false) {
   ready('themes/lib/rope.js', 'QUIZ_ROPE_HANG').then(() => { if (page.isConnected) page.querySelectorAll('.egg-side').forEach((side) => window.QUIZ_ROPE_HANG(side, { W: 20, H: 1000 })); }, () => {});
   ready('themes/lib/egg-toys.js', 'QUIZ_EGG_TOYS').then(() => {
     if (!page.isConnected) return;
-    page.eggApi = window.QUIZ_EGG_TOYS(page, { theme: THEME_ID || 'page', colors, symbols: egg.symbols, drop: egg.drop, words: egg.words, lures: egg.lures, actions: egg.actions, artifact: egg.artifact, ground: egg.ground, scene: egg.scene, tone, bell, ac,
+    page.eggApi = window.QUIZ_EGG_TOYS(page, { theme: THEME_ID || 'page', colors, symbols: egg.symbols, drop: egg.drop, words: egg.words, lures: egg.lures, actions: egg.actions, artifact: egg.artifact, ground: egg.ground, scene: egg.scene, tone, bell, ac: () => { if (MUTED) throw new Error('Muted'); return ac(); },
       has: (id) => eggFound().has(id), unlock: (id) => { if (eggFound().has(id)) return false; eggUnlock(id); return true; }, strings: [...page.querySelectorAll('.egg-side')] });
   }, () => {});
 }
@@ -3232,6 +3271,8 @@ function scrollsAfter(was) {
 }
 function render() {
   if (ED && ED.savedEdit && !ED.panel) savedPanelDone();
+  if (BA && !BA.drag) baHide();
+  if (TRIM && TRIM.inPanel && (!ED || TRIM.ed !== ED || !ED.panel || ED.panel.kind !== 'edit')) { stopTrimSound(); TRIM = null; }
   if (SUGGEST) SUGGEST.classList.remove('open');
   const scrolls = scrollsBefore();
   if (ED) edMapPins();
@@ -3365,6 +3406,10 @@ function renderSetup() {
   <div class="settings">
     <button class="btn burger" data-act="menu" title="Menu" aria-label="Menu">${BURGER_ICON}</button>
     ${MENU ? `<div class="settings-menu">
+      <div class="menu-icons">
+        <button class="btn menu-ico${MUTED ? '' : ' on'}" data-act="mute-toggle" aria-pressed="${!MUTED}" title="${MUTED ? 'Sound effects are off: click to turn them on' : 'Sound effects are on: click to turn them off'}" aria-label="Sound effects">${MUTED ? SOUND_OFF_ICON : SOUND_ON_ICON}</button>
+        ${document.fullscreenEnabled ? `<button class="btn menu-ico${document.fullscreenElement ? ' on' : ''}" data-act="full-toggle" title="${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}" aria-label="${document.fullscreenElement ? 'Leave full screen' : 'Full screen'}">${document.fullscreenElement ? FULL_OFF_ICON : FULL_ON_ICON}</button>` : ''}
+      </div>
       <button class="btn menu-user" data-act="user-menu" title="Users">${avatarHtml(currentUser(), 'small')}<span class="user-name">${esc(currentUser().name)}</span><span class="menu-arrow">…</span></button>
       <button class="btn menu-group" data-act="people-open">👥 Teams &amp; players</button>
       <button class="btn" data-act="menu-qs">❓ Questions<span class="menu-arrow">${MENU_QS ? '▾' : '▸'}</span></button>
@@ -3468,7 +3513,7 @@ function pausedHtml() {
       <div class="paused-track"><i style="width:${total ? (played / total) * 100 : 0}%"></i></div>
       <div class="paused-teams">${S.teams.map((t) => `<div class="paused-team${played && t.score === top ? ' lead' : ''}"><span>${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}</div>
       <div class="paused-actions">
-        <button class="btn big" data-act="game-new">Abandon game</button>
+        <button class="btn big btn-abandon" data-act="game-new">🗑 Abandon game</button>
         <button class="btn primary big" data-act="game-resume">Resume game ▶</button>
       </div>
     </section>`;
@@ -3480,7 +3525,7 @@ function newAskHtml() {
     <div class="modal confirm-modal">
       <div class="qa-head"><h2>Abandon this game?</h2>${closeX('game-new-no')}</div>
       <p class="muted">The game in progress will be lost: its scores and the questions already played.</p>
-      <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="game-new-no">Keep the game</button><button class="btn primary" data-act="game-new-yes">Abandon game</button></div>
+      <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="game-new-no">Keep the game</button><button class="btn danger" data-act="game-new-yes">🗑 Abandon game</button></div>
     </div>
   </div>`;
 }
@@ -3565,8 +3610,6 @@ const typeBadge = (type) => type === 'choice' ? '<span class="ed-badge">🔢 mul
 
 // A set as it would be saved, to tell whether the editor has changes
 const editedSet = (name, cats) => JSON.stringify(cleanSet({ name: String(name || '').trim(), categories: cats }, false));
-// Whether the editor has changes to the set or its suggestions since the last save
-const edDirty = (ed) => editedSet(ed.name, ed.cats) !== ed.savedAs || (ed.suggSaved != null && JSON.stringify(suggToStore(ed)) !== ed.suggSaved);
 // Whether a saved set's questions or name differ from the saved set; new ideas alone don't count
 const setDirty = (ed) => !!ed.savedAs && editedSet(ed.name, ed.cats) !== ed.savedAs;
 // Leaving the editor; false while a saved set's changes wait for the host's answer
@@ -3604,7 +3647,7 @@ function qaGrid(cats, setId, canSave = false) {
     const done = isSaved({ ...q, points: VALUES[r] });
     return `<button class="btn ed-mini bt-save qa-save${done ? ' on' : ''}" data-act="view-save" data-c="${c}" data-r="${r}" title="${done ? 'Remove from saved' : 'Keep it in Saved questions'}" aria-label="${done ? 'Remove from saved' : 'Save it'}">💾${done ? '<i class="bt-save-check" aria-hidden="true"><span class="ck">✓</span><span class="un">✕</span></i>' : ''}</button>`;
   };
-  const thumb = (cat, q) => { const src = (isPictures(cat) || isMap(cat)) && q.img ? pictureSrc(cat, q, setId) : ''; return src ? picThumb(cat, q.img, q, false, src) : ''; };
+  const thumb = (cat, q) => { const src = (isPictures(cat) || isMap(cat) || isText(cat)) && q.img ? pictureSrc(cat, q, setId) : ''; return src ? picThumb(cat, q.img, q, false, src) : ''; };
   const listen = (cat, q, c, r) => {
     if (!isClips(cat) || !q.clip || !((cat.clips && (q.clip.file || q.clip.was)) || (q.clip.url && q.clip.start != null))) return '';
     const on = PREVIEW.key === `view:${c}:${r}`;
@@ -3619,7 +3662,7 @@ function qaGrid(cats, setId, canSave = false) {
           <div class="qa-row">
             <span class="qa-pts">${VALUES[r]}</span>
             <span class="qa-q">${thumb(cat, q)}${listen(cat, q, c, r)}${cat.type === 'music' ? '🎵 Song clip' : cat.type === 'theme' ? '🎼 Theme tune' : isPictures(cat) ? `${PICTURE_ICONS[cat.type]} ${esc(q.q || PICTURE_PROMPTS[cat.type])}` : isMap(cat) ? `<span class="map-ico"${validPin(q.pin) ? ` data-map-pin="${q.pin.lat},${q.pin.lon}"` : ''}>🗺️</span> ${esc(q.q || MAP_PROMPT)}` : q.q ? esc(q.q) : '<span class="qa-empty">Not written yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
-            <span class="qa-a">${q.a ? esc(q.a) : '<span class="qa-empty">—</span>'}${q.h && hasDetails(cat) ? `<small>${esc(q.h)}</small>` : ''}</span>
+            <span class="qa-a">${q.a ? esc(q.a) : '<span class="qa-empty">—</span>'}${q.jeo ? JEO_MARK : ''}${q.h && hasDetails(cat) ? `<small>${esc(q.h)}</small>` : ''}</span>
             ${save(cat, q, c, r)}
           </div>`).join('')}
         </div>`).join('')}
@@ -4113,7 +4156,7 @@ function editorHtml() {
   </div>
   ${e.useAsk ? useAskHtml() : ''}
   ${e.leaveAsk ? leaveAskHtml() : ''}
-  ${TRIM && TRIM.only && TRIM.ed === e ? trimHtml() : ''}`;
+  ${TRIM && TRIM.only && !TRIM.inPanel && TRIM.ed === e ? trimHtml() : ''}`;
 }
 
 // The 🖼 Pictures window: a picture category's five pictures with crops and covers, each with Change for the picture panel
@@ -4240,7 +4283,7 @@ function btHtml() {
   const clipTools = (q, r) => {
     if (!clips || !q.a) return '';
     const cl = q.clip, key = `clip:${c}:${r}`, on = PREVIEW.key === key, fail = CLIP_FAIL[songTerm(q, cat.type)];
-    if (needsClip(q)) return fail ? `<span class="bt-clip-none" title="${esc(fail)}">No clip</span><button class="btn ed-mini" data-act="clip-retry" data-r="${r}" title="Try again">↻ Try again</button>`
+    if (needsClip(q)) return fail ? `<span class="bt-clip-none" title="${esc(fail)}">No clip</span><button class="btn ed-mini" data-act="clip-retry" data-r="${r}">↻ Try again</button>`
       : '<span class="bt-clip-none">Finding the clip…</span>';
     return `<span class="bt-clip">
       <button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="clip-play" data-r="${r}" title="Play the clip">${on ? '■' : '▶'}</button>
@@ -4259,12 +4302,12 @@ function btHtml() {
           </div>`;
   const aiRow = (o, i) => `
           <div class="bt-sugg-row${o.good ? ' good' : ''}" draggable="true" data-drag-idea="${i}" data-jeo="">
+            ${listen(o)}
             ${pics ? `<span class="thumb-wrap"><span class="bt-thumb-open" data-act="bt-use" data-i="${i}"${ideaAlts(cat, o)}>${picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o, true)}</span>${o.a && !o.img && !picList(cat, o) && picRetryable(cat, o) ? `<button class="thumb-retry" data-act="pic-retry" data-i="${i}" title="Try again: ${esc(PIC_FAIL[picTerm(cat, o)])}" aria-label="Try again">↻</button>` : ''}</span>` : ''}
             ${map && edPicSrc(cat, o.img) ? `<span class="bt-thumb-open" data-act="bt-use" data-i="${i}">${picThumb(cat, o.img, o, true)}</span>` : ''}
             <button class="ed-option bt-sugg${sameQuestion(o, chosenAt(o)) ? ' chosen' : ''}" data-act="bt-use" data-i="${i}">
               <span class="qa-pts">${o.points}</span><span>${qText(o)}</span><b>${aText(o)}</b>
             </button>
-            ${listen(o)}
             ${goodStar(o, i, false)}${saveBtn(o, 'idea', i)}
             <span class="bt-end">${sameQuestion(o, chosenAt(o)) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : `<button class="btn ed-mini bt-hide" data-act="bt-hide" data-i="${i}" title="Not wanted" aria-label="Not wanted">✕</button>`}</span>
           </div>`;
@@ -4282,9 +4325,10 @@ function btHtml() {
           <span class="trim-grip bt-grip${e.panel || e.busy ? '' : ' ready'}" data-bt-grip="${r}" title="Drag to change its points">${GRIP_ICON}</span>
           ${pics && q.a ? `<span class="bt-thumb-open" data-act="pic-open" data-c="${c}" data-r="${r}" title="Change the image">${picThumb(cat, q.img, q)}</span>` : ''}
           ${map && edPicSrc(cat, q.img) ? `<span class="bt-thumb-open" data-act="place-open" data-c="${c}" data-r="${r}" title="Change the photo">${picThumb(cat, q.img, q)}</span>` : ''}
+          ${isText(cat) && q.a && edPicSrc(cat, q.img) ? `<span class="bt-thumb-open" data-act="ed-edit" data-c="${c}" data-r="${r}" title="Change the photo">${picThumb(cat, q.img, q)}</span>` : ''}
           <button class="bt-pick" data-act="bt-ptab" data-v="${VALUES[r]}">
-            <span class="qa-q"${pics && q.h && hasDetails(cat) ? ` title="${esc(q.h)}"` : ''}>${q.a ? qText(q) : '<span class="qa-empty">Not selected yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}</span>
-            ${pics ? '' : `<span class="qa-a"${!clips && q.h ? ` title="${esc(q.h)}"` : ''}>${q.a ? aText(q) : ''}</span>`}
+            <span class="qa-q"${pics && q.h && hasDetails(cat) ? ` title="${esc(q.h)}"` : ''}>${q.a ? qText(q) : '<span class="qa-empty">Not selected yet</span>'}${cat.type === 'ballpark' || q.closest ? ' <span class="qa-tag">🎯 closest wins</span>' : ''}${q.jeo ? JEO_MARK : ''}</span>
+            <span class="qa-a"${!clips && !pics && q.h ? ` title="${esc(q.h)}"` : ''}>${q.a ? (pics ? esc(q.a) : aText(q)) : ''}</span>
           </button>
           ${clipTools(q, r)}${picTools(q, r)}
           <button class="btn ed-mini" data-act="${pics ? 'pic-open' : map ? 'place-open' : 'ed-edit'}" data-c="${c}" data-r="${r}">${map && q.a && !validPin(q.pin) ? '🗺️ Place pin' : '✎ Edit'}</button>
@@ -4411,10 +4455,10 @@ function btSavedHtml(c) {
   if (!SAVED_ALL || !EXT_ALL || !USED) { savedKick(true); return `<p class="muted bt-wait">Loading the ${kind} questions…</p>`; }
   // Only saved questions of this category's type, songs and theme tunes together
   const clip = ['music', 'theme'], same = (x) => (x.type || '') === type || (clip.includes(type) && clip.includes(x.type));
-  const list = bankAll(kind).filter((x) => !x.review && same(x) && savedMatch(x, e.savedQ || '', !!e.savedFuzzy))
+  const list = bankAll(kind).filter((x) => !x.review && same(x) && !(e.savedHideUsed && used[x.id]) && savedMatch(x, e.savedQ || '', !!e.savedFuzzy))
     .sort((a, b) => (a.points || 9999) - (b.points || 9999) || String(b.added || '').localeCompare(String(a.added || '')));
   const ask = e.savedAsk;
-  return `<div class="bt-saved-head"><div class="row bt-saved-bar">${findBox(`data-bt-saved-find value="${esc(e.savedQ || '')}" placeholder="Search ${kind} questions"`, 'bt-saved-fuzzy', !!e.savedFuzzy)}</div>
+  return `<div class="bt-saved-head"><div class="row bt-saved-bar">${findBox(`data-bt-saved-find value="${esc(e.savedQ || '')}" placeholder="Search ${kind} questions"`, 'bt-saved-fuzzy', !!e.savedFuzzy)}<button class="sv-hideused${e.savedHideUsed ? ' on' : ''}" data-act="bt-saved-hideused" role="switch" aria-checked="${!!e.savedHideUsed}" title="${e.savedHideUsed ? 'Showing only questions not used in any set: click to show all' : 'Hide the questions already used in a set'}"><span class="sw"></span>Hide used</button></div>
     </div>
     ${ask ? `<div class="def-ask"><span>Replace the ${VALUES[ask.r]} question?</span><button class="btn ed-mini danger" data-act="bt-saved-yes">Replace</button><button class="btn ed-mini" data-act="bt-saved-no">Cancel</button></div>` : ''}
     <div id="bt-saved-list">${btSavedRows(list, used, false, cat, kind)}</div>`;
@@ -4424,11 +4468,13 @@ const inThisSet = (x) => !!ED && ED.cats.some((c) => c.qs.some((q) => q.a && (q.
 // How many sets use a saved question, in its own box at the end of the row
 const usedBox = (n) => `<span class="used-box${n ? '' : ' none'}"${n ? ` title="Used in ${plural(n, 'set', 'sets')}"` : ''}>${n ? `<small>used</small><b>× ${n}</b>` : ''}</span>`;
 const typeName = (t) => t === 'theme' ? 'Theme tunes' : (CAT_TYPES.find(([v]) => v === (t || '')) || CAT_TYPES[0])[1].replace(/^\S+ /, '');
+// A saved song's 30-second preview, as on the ideas
+const savedListen = (x) => { const key = songTerm(x, x.type), on = PREVIEW.key === key; return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="bt-preview" data-song="${esc(key)}" title="Play a 30-second preview" aria-label="Play a 30-second preview">${on ? (PREVIEW.audio ? '■ Stop' : '…') : '▶ Listen'}</button>`; };
 const btSavedRows = (list, used, icons, cat, kind = 'saved') => list.length ? list.map((x) => { const here = inThisSet(x), fits = fitsCat(x, cat); return `
           <div class="bt-sugg-row${fits ? '' : ' bt-nofit'}"${fits ? ` draggable="true" data-drag-saved="${x.id}"` : ''}>
-            <span class="sv-prev">${savedPreview(x)}</span>
+            ${isClips(x) ? savedListen(x) : `<span class="sv-prev">${savedPreview(x)}</span>`}
             <button class="ed-option bt-sugg${here ? ' chosen' : ''}" data-act="bt-saved-use" data-id="${x.id}" ${fits ? '' : 'disabled'} title="${fits ? (used[x.id] ? `Used in ${plural(used[x.id], 'set', 'sets')}` : 'Click or drag it to a question') : `A ${esc(typeName(x.type))} question can't go in a ${esc(typeName(cat.type))} category`}">
-              <span class="qa-pts">${x.points || ''}</span><span>${icons ? `<span title="${esc((CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0])[1])}">${typeIcon(x.type)}</span> ` : ''}${esc(savedQText(x))}</span><b>${esc(x.a)}</b>
+              <span class="qa-pts">${x.points || ''}</span><span>${icons ? `<span title="${esc((CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0])[1])}">${typeIcon(x.type)}</span> ` : ''}${isClips(x) ? `${x.type === 'theme' ? '🎼' : '🎵'} ${esc(x.a)}` : esc(savedQText(x))}</span><b>${isClips(x) ? (x.type === 'music' ? esc(x.h || '') : '') : esc(x.a)}</b>
             </button>
             ${usedBox(used[x.id] || 0)}
             <span class="bt-end">${here ? '<span class="bt-chosen-mark" title="In this set">✓</span>' : ''}</span>
@@ -4502,6 +4548,7 @@ function useSuggestion(i, list = suggState(ED.tab || 0).list, at) {
   // An AI idea put at other points moves there in the ideas too
   if (at && list === suggState(c).list) { o.points = at; sortSuggestions(suggState(c)); }
   const { points, us, good, ...q } = JSON.parse(JSON.stringify(o));
+  if (list !== suggState(c).list) q.jeo = true;
   if (cat.type === 'zoom' && q.img && q.img.url && !q.img.crop) q.img = { ...q.img, ...zoomStart() };
   if (isMap(cat)) autoPin(q);
   cat.qs[r] = q;
@@ -4879,11 +4926,17 @@ function picHoverPlace() {
   if (!pic || !picPointer) return;
   const pad = box.classList.contains('plate') ? 20 : 4, one = (pic.naturalWidth / pic.naturalHeight > 0 ? pic.naturalWidth / pic.naturalHeight : PIC_AR[pic.getAttribute('src')] || 16 / 9) * (+box.dataset.part || 1);
   // A silhouette shows twice, side by side
-  const pair = box.classList.contains('pair'), r = box.classList.contains('grid') ? 16 / 9 : pair ? one * 2 + 0.06 : one;
-  const mw = innerWidth * (pair ? 0.6 : 0.4) - pad, mh = innerHeight * 0.4 - pad, w = Math.min(mw, mh * r) + pad, h = Math.min(mh, mw / r) + pad, gap = 18;
-  let x = picPointer.x + gap, y = picPointer.y + gap;
+  const pair = box.classList.contains('pair'), stack = box.classList.contains('stack') && box.dataset.crop;
+  // A zoom shows the close-up players see under the whole photo, as wide as it
+  const cr = stack ? box.dataset.crop.split(' ').map(Number) : null, close = cr ? one * cr[2] / cr[3] : 0;
+  const r = box.classList.contains('grid') ? 16 / 9 : pair ? one * 2 + 0.06 : stack ? 1 / (1 / one + 1 / close + 0.02) : one;
+  const top = stack ? (1 / one) / (1 / one + 1 / close + 0.02) : 0;
+  if (stack) { box.querySelector('.hv-frame').style.height = `${top * 100}%`; box.querySelector('.hv-close').style.height = `${(1 - top - 0.02 / (1 / one + 1 / close + 0.02)) * 100}%`; }
+  // The two looks of a zoom stand taller, split at the pointer's height
+  const mw = innerWidth * (pair ? 0.6 : 0.4) - pad, mh = innerHeight * (stack ? 0.8 : 0.4) - pad, w = Math.min(mw, mh * r) + pad, h = Math.min(mh, mw / r) + pad, gap = 18;
+  let x = picPointer.x + gap, y = stack ? picPointer.y - pad / 2 - (h - pad) * top : picPointer.y + gap;
   if (x + w > innerWidth - 8) x = picPointer.x - gap - w;
-  if (y + h > innerHeight - 8) y = picPointer.y - gap - h;
+  if (!stack && y + h > innerHeight - 8) y = picPointer.y - gap - h;
   x = clamp(x, 8, Math.max(8, innerWidth - w - 8)); y = clamp(y, 8, Math.max(8, innerHeight - h - 8));
   Object.assign(box.style, { width: `${w}px`, height: `${h}px`, transform: `translate(${x}px, ${y}px)` });
 }
@@ -4893,7 +4946,7 @@ function picHoverCheck(target) {
   if (IS_PHONE) return;
   const under = target || (picPointer && document.elementFromPoint(picPointer.x, picPointer.y));
   const t = under && under.closest && !edRowDrag && !picDraw ? under.closest(PIC_HOVER) : null, pic = t && t.querySelector('img'), src = pic && pic.getAttribute('src');
-  if (!src) { if (picHoverFrom) picHoverHide(); return; }
+  if (!src || t.classList.contains('gv-ba')) { if (picHoverFrom) picHoverHide(); return; }
   let box = document.getElementById('pic-hover');
   if (!box) { box = document.createElement('div'); box.id = 'pic-hover'; box.className = 'hidden'; document.body.appendChild(box); }
   // A logo's covers show on the preview too
@@ -4902,7 +4955,7 @@ function picHoverCheck(target) {
   // A cropped logo shows only its part
   const tf = t.querySelector('.pic-frame.trim'), tr = tf ? tf.dataset.trim.split(' ').map(Number) : null;
   // A zoom crop shows as its outline on the whole picture, as on the answer screen
-  const cf = t.querySelector('.pic-frame.crop'), cr = cf ? cf.dataset.crop.split(' ').map(Number) : null;
+  const cf = t.querySelector('.pic-frame.crop'), cr = cf ? cf.dataset.crop.split(' ').map(Number) : t.dataset.outline ? t.dataset.outline.split(' ').map(Number) : null;
   const outline = cr ? `<div class="pic-outline" style="left:${cr[0] * 100}%;top:${cr[1] * 100}%;width:${cr[2] * 100}%;height:${cr[3] * 100}%"></div>` : '';
   let fig = null; try { const f = t.closest('[data-figure]'); fig = f ? JSON.parse(f.dataset.figure) : null; } catch (e) { /* Not a silhouette */ }
   const pair = !!fig, key = (fig ? fig.o : src) + covers + (fig ? `|pair${fig.s}|${fig.p}|${fig.k}` : '') + (tr ? `|${tr}` : '') + (cr ? `|crop${cr}` : '');
@@ -4924,10 +4977,12 @@ function picHoverCheck(target) {
     return;
   }
   box.dataset.part = tr ? tr[2] / tr[3] : '';
+  box.classList.toggle('stack', !!cr && !pair && !tr); box.dataset.crop = cr && !pair && !tr ? cr.join(' ') : '';
   if (box.dataset.key !== key) {
     box.dataset.key = key;
     box.innerHTML = pair ? `<div class="hv-pair"><img src="${esc(fig.o)}" alt=""><img${fig.k ? ' class="hv-shape"' : ''} src="${esc(fig.p ? (PIXEL_CACHE[`${fig.p}|${fig.o}`] || fig.o) : fig.s)}"${fig.p ? ` data-pixel="${fig.p}" data-pixel-src="${esc(fig.o)}"` : ''} alt=""></div>`
       : tr ? `<div class="hv-frame hv-trim"><img src="${esc(src)}" alt="" style="width:${100 / tr[2]}%;height:${100 / tr[3]}%;left:${-tr[0] / tr[2] * 100}%;top:${-tr[1] / tr[3] * 100}%">${covers}</div>`
+      : cr ? `<div class="hv-stack"><div class="hv-frame"><img src="${esc(src)}" alt="">${covers}${outline}</div><div class="hv-close"><img src="${esc(src)}" alt="" style="width:${100 / cr[2]}%;height:${100 / cr[3]}%;left:${-cr[0] / cr[2] * 100}%;top:${-cr[1] / cr[3] * 100}%"></div></div>`
       : `<div class="hv-frame"><img src="${esc(src)}" alt="">${covers}${outline}</div>`;
     box.querySelector('img').onload = picHoverPlace;
     box.querySelector('img').onerror = picHoverHide;
@@ -5442,7 +5497,7 @@ const logoRevealHtml = (img, figure = false) => {
   const own = figure ? img.seen : img.reveal, r = own && revealSrc(own.url);
   const remove = r ? `<div class="row reveal-del"><button class="btn ed-mini del-soft" data-act="pic-reveal-del">✕ Remove the ${figure ? 'custom silhouette' : 'answer photo'}</button></div>` : '';
   return `<div class="pic-big logo">${r ? pictureFrame(r, { plate: true }) : `<div class="pic-box logo-reveal-none"><p><b>${figure ? 'No custom silhouette' : 'No answer photo'}</b>${figure ? 'Players see the silhouette, or the pixelated picture if you chose that.' : 'The answer reveal shows the first photo whole, without its crop and covers.'}</p></div>`}</div>
-            ${remove}<p class="ed-note logo-note">${figure ? 'Players see this photo instead of the silhouette. Pick an image on the right, paste a link or upload one.' : 'Optional: a different photo for the answer reveal, for example the full logo with its name. Pick one of the images on the right, paste a link or upload one while this tab is open.'}</p>`;
+            ${remove}<p class="ed-note logo-note">${figure ? 'Players see this photo instead of the silhouette. Pick an image on the right, paste a link or upload one.' : 'Optional: a photo for the answer reveal, such as the full logo. Pick, paste or upload one.'}</p>`;
 };
 // How a silhouette is shown when it has no photo of its own: a black silhouette, or pixelated as much as chosen
 const figureStyleHtml = (img) => {
@@ -6108,7 +6163,7 @@ function panelHtml() {
   const write = p.kind === 'write', q = { ...(write ? { a: '' } : cat.qs[p.r]), ...(p.keep || {}) }, music = cat.type === 'music', clips = isClips(cat), pics = isPictures(cat);
   const where = write ? esc(cat.name) : `${esc(cat.name)} · ${VALUES[p.r]}`;
   return `
-      <div class="ed-panel">
+      <div class="ed-panel${!write && clips && q.a ? ' song-edit' : ''}">
         <h3>${write ? 'Write an idea' : 'Edit the question'} <small class="muted">· ${where}</small></h3>
         ${clips ? '' : `<label class="ed-field">${pics ? 'Question (optional)' : 'Question'} <textarea class="ed-grow" data-panel="q" rows="${pics ? 1 : 2}"${pics ? ` placeholder="${esc(PICTURE_PROMPTS[cat.type])}"` : ''}>${esc(q.q || '')}</textarea></label>`}
         <label class="ed-field">${music ? 'Song' : pics ? PICTURE_FIELDS[cat.type][0] : 'Answer'} <input type="text" data-panel="a" value="${esc(q.a)}"></label>
@@ -6116,6 +6171,7 @@ function panelHtml() {
         ${write ? `<label class="ed-field ed-short">Points <select data-panel="points">${VALUES.map((v) => `<option value="${v}"${v === ((p.keep && p.keep.points) || ED.ptab || VALUES[0]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
         ${clips || pics || cat.type === 'ballpark' ? '' : `<label class="ed-check"><input type="checkbox" data-panel="closest" ${q.closest ? 'checked' : ''}> Closest answer wins (for years and big numbers)</label>`}
         ${!write && isText(cat) ? qPhotoHtml(p, cat, cat.qs[p.r]) : ''}
+        ${!write && clips && q.a ? panelClipHtml(p.c, p.r) : ''}
         ${errorNote(ED.error)}<div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-panel-close">Cancel</button><button class="btn primary" data-act="${write ? 'bt-write-apply' : 'ed-apply'}">${write ? 'Add idea' : 'Save'}</button></div>
       </div>`;
 }
@@ -6322,6 +6378,7 @@ function openDraftTrim(kept) {
   // One song's clipping opens over the editor; the whole set's takes the editor's place
   VIEW = null;
   TRIM.from = trimSnap();
+  if (kept && kept.inPanel) TRIM.inPanel = true;
   if (!TRIM.only) { ED = null; qaModal = 5; }
   render();
   loadTrimAudio();
@@ -6843,7 +6900,7 @@ function renderBoard() {
         <span class="board-menu-at">
           <button class="btn board-burger" data-act="menu" title="Menu" aria-label="Menu">${BURGER_ICON}</button>
           ${MENU ? `<div class="settings-menu board-menu">
-            <button class="btn" data-act="undo" ${S.history.length ? '' : 'disabled'} title="Undo the last question">${UNDO_ICON}Undo last question</button>
+            <button class="btn" data-act="undo" ${S.history.length ? '' : 'disabled'}>${UNDO_ICON}Undo last question</button>
             <button class="btn" data-act="game-settings">⏱ Answer time</button>
             <button class="btn" data-act="theme-open">🎨 Themes</button>
             <button class="btn menu-group" data-act="exit-game">🚪 Exit game</button>
@@ -7254,6 +7311,17 @@ document.addEventListener('pointerdown', (e) => {
   };
   document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 });
+// A zoomed photo's answer starts on the part players saw, filling the whole photo's frame, and zooms out to show it all
+function zoomReveal(root, crop) {
+  const c = cleanBox(crop), frame = root.querySelector('.ov-body .pic-frame'), img = frame && frame.querySelector('img');
+  if (!c || !img || !img.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const s = Math.max(1 / c.w, 1 / c.h), at = (v, size) => clamp(0.5 - s * (v + size / 2), 1 - s, 0) * 100;
+  img.style.transformOrigin = '0 0';
+  img.animate([{ transform: `translate(${at(c.x, c.w)}%, ${at(c.y, c.h)}%) scale(${s})` }, { transform: 'translate(0, 0) scale(1)' }],
+    { duration: 2300, delay: 450, easing: 'cubic-bezier(0.75, 0, 0.2, 1)', fill: 'backwards' });
+  const line = frame.querySelector('.pic-outline');
+  if (line) line.animate([{ opacity: 0 }, { opacity: 0, offset: 0.85 }, { opacity: 1 }], { duration: 2900, fill: 'backwards' });
+}
 function renderOverlay() {
   keepUi();
   const ov = $('#overlay');
@@ -7351,7 +7419,7 @@ function renderOverlay() {
     ${PIGGY !== null && (cur.step === 'cards' || cur.step === 'answer' || cur.step === 'pins') ? piggyHtml(cur) : ''}`;
 
   fitQuestion();
-  if (cur.step === 'answer') { animatedAnswer = cur.id; fitOverlay(); }
+  if (cur.step === 'answer') { const fresh = animatedAnswer !== cur.id; animatedAnswer = cur.id; fitOverlay(); if (fresh && cat.type === 'zoom' && q.img) zoomReveal(ov, q.img.crop); }
   if (cur.step === 'pins' && cur.revealed) animatedReveal = cur.id;
   if (cur.step === 'pins') fitPinsSide();
   if (cur.step === 'cards') animatedCards = cur.id;
@@ -7448,7 +7516,7 @@ function finishQuestion() {
   (cur.doubled || []).forEach((i) => spend(i, 'doubles'));
 
   S.log = (S.log || []).concat({
-    cat: c, catName: CATS[c].name, value: v, type: CATS[c].type || null, closest, picker: prevPicker, found: foundOf(cur), copies: copiesOf(cur), doubled: [...(cur.doubled || [])],
+    cat: c, from: S.cats[c], catName: CATS[c].name, value: v, type: CATS[c].type || null, closest, picker: prevPicker, found: foundOf(cur), copies: copiesOf(cur), doubled: [...(cur.doubled || [])],
     q: q.q || null, a: q.a, h: q.h || null,
     ...(isMap(CATS[c]) ? { pins: S.teams.map((_, i) => validPin((cur.pins || {})[i]) ? cleanPin(cur.pins[i]) : null), km: S.teams.map((_, i) => teamKm(cur, q, i)),
       ...(S.teams.some((_, i) => validPin((cur.pins || {})[`${i}b`])) ? { pins2: S.teams.map((_, i) => validPin((cur.pins || {})[`${i}b`]) ? cleanPin(cur.pins[`${i}b`]) : null) } : {}) } : {}),
@@ -7852,7 +7920,6 @@ const handlers = {
   'bt-unpick-yes'() { const u = ED.unpickAsk; ED.unpickAsk = null; if (!u) return; listChosen(u.c); ED.cats[u.c].qs[u.r] = { q: '', a: '' }; ED.panel = null; render(); },
   'bt-stab'(b) { stopPreview(); ED.stab = { ...ED.stab, [ED.tab || 0]: b.dataset.t }; ED.savedAsk = null; if (b.dataset.t === 'saved' || b.dataset.t === 'extracted') { USED = null; SAVED_ALL = null; EXT_ALL = null; SAVED_ERR = ''; } render(); fillJeopardy(); },
   'bt-saved-fuzzy'() { ED.savedFuzzy = !ED.savedFuzzy; render(); },
-  'bt-saved-only'(b) { ED.savedOnly = !!b.dataset.o; render(); },
   // A saved question goes to its own points place when that is empty, else the first empty one, else it asks to replace its own
   'bt-saved-use'(b) {
     const cat = ED.cats[ED.tab || 0], x = bankFind(b.dataset.id); if (!x || !fitsCat(x, cat)) return;
@@ -7979,7 +8046,10 @@ const handlers = {
     const c = +b.dataset.c, r = +b.dataset.r, cat = ED.cats[c];
     // An empty song question opens the song search, for its points
     if (isClips(cat) && !cat.qs[r].a) { handlers['song-open'](); ED.panel.c = c; ED.panel.points = VALUES[r]; render(); const f = document.querySelector('[data-panel="find"]'); if (f) f.focus(); return; }
-    ED.panel = { kind: 'edit', c, r }; ED.error = ''; render();
+    ED.panel = { kind: 'edit', c, r }; ED.error = '';
+    // A song's window has its clip ready on the waveform
+    if (isClips(cat) && cat.qs[r].a && !ED.savedEdit) { openDraftTrim({ only: `${c}:${r}`, back: { tab: c }, inPanel: true }); return; }
+    render();
   },
   // Closing a panel with changes asks first; the question stays as it was until it is saved
   'ed-panel-close'() { if (panelDirty()) { keepPanelFields(); ED.panel.ask = true; render(); return; } ED.panel = null; ED.error = ''; render(); },
@@ -8013,6 +8083,9 @@ const handlers = {
     // The same song keeps its clip
     const old = cat.qs[p.r];
     if (isClips(cat) && old && old.clip && songTerm(old, cat.type) === songTerm(q, cat.type)) Object.assign(q, { clip: old.clip, clipStarts: old.clipStarts, clipLen: old.clipLen });
+    // The part chosen on its waveform goes with it, unless it became another song
+    const tq = !ED.savedEdit && TRIM && TRIM.inPanel && TRIM.ed === ED ? TRIM.set.categories[p.c].qs[p.r] : null;
+    if (tq && tq.clip && (trimDirty() || songTerm(tq, cat.type) === songTerm(q, cat.type))) Object.assign(q, { clip: tq.clip, ...(tq.clipStarts ? { clipStarts: tq.clipStarts } : {}), ...(tq.clipLen ? { clipLen: tq.clipLen } : {}) });
     // A text question keeps its picture, the one chosen in the panel, and the images found for it
     if (isText(cat)) {
       const img = p.img !== undefined ? p.img : old && old.img, found = p.found || (old && old.imgs);
@@ -8360,7 +8433,7 @@ const handlers = {
     DELETING_GAME = null; render();
     await writeSave(); toast('Game deleted');
   },
-  'game-open'(b) { GAME = b.dataset.id; render(); },
+  'game-open'(b) { GAME = b.dataset.id; HIST_SETS = {}; render(); },
   'game-back'() { GAME = null; render(); },
   'stats-pdf'() { openPdf(statsPdf, "Couldn't make the PDF", 'player-statistics.pdf'); },
   'game-pdf'(b) { openPdf(() => gamePdf(b.dataset.id), "Couldn't make the PDF", gamePdfName(SAVE.games.find((g) => g.id === b.dataset.id))); },
@@ -8421,6 +8494,8 @@ const handlers = {
     try { const res = await fetch(`CHANGELOG.md?v=${Date.now()}`); if (!res.ok) throw new Error(); CHANGELOG.text = await res.text(); } catch (e) { if (CHANGELOG) CHANGELOG.error = "The changelog couldn't be loaded."; }
     if (CHANGELOG) render();
   },
+  'mute-toggle'() { MUTED = !MUTED; localStorage.setItem('dinnerQuiz.mute', MUTED ? '1' : '0'); render(); },
+  'full-toggle'() { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => toast("Full screen isn't available here")); },
   'changelog-close'() { CHANGELOG = null; render(); },
   'sv-close'() { SAVED = null; if (ED && ED.savedEdit) ED = null; render(); },
   async 'extractor-open'() { MENU = false; MENU_HELPERS = false; try { await savedEnsure(); } catch (e) { /* Shown in the window */ } const waiting = waitingAll().length > 0; await savedOpen(waiting && !extractRunning() ? 'review' : 'extract', 'extract'); exFocus(); },
@@ -8428,8 +8503,8 @@ const handlers = {
   'ex-start'() { extractStart(); },
   async 'ex-stop'(b) { try { const got = await api('DELETE', `extract/${encodeURIComponent(b.dataset.id)}`); if (got.jobs) EXTRACT.jobs = got.jobs; } catch (err) { EXTRACT.error = err.message; } render(); },
   'ex-install'(b) { extractInstall(b.dataset.tool); },
-  'ex-review'(b) { extractSeen(b.dataset.id); SAVED.tab = 'review'; SAVED.edit = null; REVIEW.fresh = true; render(); },
-  'sv-tab'(b) { SAVED.tab = b.dataset.t; SAVED.edit = null; SAVED.error = ''; REVIEW.fresh = true; render(); if (SAVED.tab === 'extract') exFocus(); },
+  'ex-review'(b) { extractSeen(b.dataset.id); SAVED.tab = 'review'; REVIEW.fresh = true; render(); },
+  'sv-tab'(b) { SAVED.tab = b.dataset.t; SAVED.error = ''; REVIEW.fresh = true; render(); if (SAVED.tab === 'extract') exFocus(); },
   'rv-keep'() { reviewDecide(true); },
   'rv-reject'() { reviewDecide(false); },
   'rv-info'() { const i = $('.rv-info'); if (!i) return; const on = i.classList.toggle('open'); i.firstElementChild.setAttribute('aria-expanded', on); },
@@ -8441,10 +8516,11 @@ const handlers = {
   },
   'rv-edit'() { const x = reviewCurrent(); if (x) { REVIEW.id = x.id; handlers['sv-edit']({ dataset: { id: x.id } }); } },
   'rv-prev'() { reviewMove(-1); },
-  'sv-clip-rev'() { const q = TRIM && TRIM.ed === ED && TRIM.set.categories[0].qs[ED.panel.r]; if (!q || !q.clip) return; stopTrimSound(); q.clip = { ...q.clip }; if (q.clip.rev) delete q.clip.rev; else q.clip.rev = true; render(); },
+  'panel-clip-rev'() { const q = TRIM && TRIM.ed === ED && TRIM.set.categories[ED.panel.c].qs[ED.panel.r]; if (!q || !q.clip) return; stopTrimSound(); q.clip = { ...q.clip }; if (q.clip.rev) delete q.clip.rev; else q.clip.rev = true; render(); },
   'rv-type'(b) { REVIEW.type = b.dataset.t === '*' ? null : b.dataset.t; REVIEW.id = null; REVIEW.at = 0; REVIEW.enter = 'in'; render(); },
   'rv-next'() { reviewMove(1); },
   'sv-fuzzy'() { SAVED.fuzzy = !SAVED.fuzzy; render(); },
+  'bt-saved-hideused'() { ED.savedHideUsed = !ED.savedHideUsed; render(); },
   'sv-hideused'() { SAVED.hideUsed = !SAVED.hideUsed; render(); },
   'sv-tagfold'() { SAVED.tagsOpen = !SAVED.tagsOpen; render(); },
   'sv-tagf'(b) { const t = b.dataset.t; SAVED.tags = SAVED.tags.includes(t) ? SAVED.tags.filter((x) => x !== t) : [...SAVED.tags, t]; render(); },
@@ -8453,31 +8529,10 @@ const handlers = {
   'sv-clear'() { SAVED.clearing = !SAVED.clearing; render(); },
   // Each tab clears its own list; the extracted ones still waiting for review stay
   async 'sv-clear-yes'() { SAVED.clearing = false; await bankChange(svKind(), (list) => list.filter((x) => x.review)); },
-  'sv-new'() { SAVED.edit = { id: null, type: SAVED.type === null ? '' : SAVED.type, q: '', a: '', h: '', points: '', tags: '', img: '', pin: null }; SAVED.error = ''; delete MAP_VIEWS.saved; render(); },
   'sv-tag-del'(b) { const { id, tag } = b.dataset; itemChange(id, (x) => ({ ...x, tags: (x.tags || []).filter((t) => t !== tag) })); },
   'sv-edit'(b) {
     const x = bankFind(b.dataset.id); if (!x) return;
     savedPanelOpen(x);
-  },
-  'sv-edit-form'(b) {
-    const x = bankFind(b.dataset.id); if (!x) return;
-    SAVED.edit = { id: x.id, type: x.type, q: x.q || '', a: x.a, h: x.h || '', points: x.points || '', tags: (x.tags || []).join(', '), img: (x.img && x.img.url) || '', pin: x.pin || null };
-    SAVED.error = ''; delete MAP_VIEWS.saved; render();
-  },
-  'sv-edit-close'() { SAVED.edit = null; SAVED.error = ''; render(); },
-  'sv-auto'() { const e = SAVED.edit, place = findPlace(e.a); if (place) { e.pin = { lat: place.lat, lon: place.lon }; render(); } },
-  async 'sv-edit-save'() {
-    const e = SAVED.edit, cat = { type: e.type }, a = String(e.a || '').trim(), q = String(e.q || '').trim(), img = String(e.img || '').trim();
-    SAVED.error = !a ? 'Write the answer.' : !answerOnly(cat) && !q ? 'Write the question.' : isMap(cat) && !validPin(e.pin) ? 'Place the answer pin on the map.'
-      : isPictures(cat) && !img ? 'Paste a link to the image.' : img && !/^(https?:\/\/\S+|saved:\S+|upload:[0-9a-f]{16}|data:image\/)/i.test(img) ? "That image link doesn't look right." : '';
-    if (SAVED.error) { render(); return; }
-    const old = (e.id && bankFind(e.id)) || {}, kind = old.id ? bankOf(old.id) : svKind();
-    const item = { id: e.id || newSavedId(), type: e.type, a, ...(q ? { q } : {}), ...(String(e.h || '').trim() && (hasDetails(cat) || e.type === 'music') ? { h: String(e.h).trim() } : {}),
-      ...(VALUES.includes(+e.points) ? { points: +e.points } : {}), ...(isMap(cat) ? { pin: cleanPin(e.pin) } : {}), ...(img ? { img: { url: img } } : {}),
-      ...(old.clip && isClips(cat) ? { clip: old.clip } : {}), tags: [...new Set(String(e.tags || '').split(',').map((t) => t.trim().toLowerCase()).filter((t) => t && t.length <= 24))].slice(0, 8),
-      added: old.added || localStamp(), ...(old.review ? { review: true } : {}), ...(old.source ? { source: old.source } : {}), ...(old.sourceUrl ? { sourceUrl: old.sourceUrl } : {}) };
-    if (await bankChange(kind, (list) => old.id ? list.map((x) => x.id === old.id ? item : x) : [item, ...list])) SAVED.edit = null;
-    render();
   },
   'sv-tags'(b) {
     const x = bankFind(b.dataset.id); if (!x) return;
@@ -8501,25 +8556,6 @@ const handlers = {
     if (SAVED) SAVED.tagging = null; render();
   },
   'sv-type'(b) { SAVED.type = b.dataset.t === '*' ? null : b.dataset.t; SAVED.tagPop = null; render(); },
-  'sv-sugg-open'() { SAVED.sugg = { type: SAVED.type === null ? '' : SAVED.type, forType: '', steer: '', list: [], loading: false, error: '' }; render(); },
-  'sv-sugg-close'() { SAVED.sugg = null; render(); },
-  async 'sv-sugg-go'() {
-    const g = SAVED.sugg; if (!g || g.loading) return;
-    if (g.forType !== g.type) g.list = [];
-    g.loading = true; g.error = ''; g.forType = g.type; render();
-    try {
-      const label = (CAT_TYPES.find(([v]) => v === g.type) || CAT_TYPES[0])[1].replace(/^\S+ /, '');
-      const avoid = [...(SAVED_ALL || []), ...(EXT_ALL || []), ...g.list].map((x) => x.q || x.a).slice(-200);
-      const out = await api('POST', 'ai/suggestions', { category: { name: g.steer || label, type: g.type || null }, count: 2, avoid, ...(g.steer ? { steer: g.steer } : {}) });
-      g.list = [...g.list, ...(out.options || [])];
-    } catch (err) { g.error = err.message; }
-    g.loading = false; render();
-  },
-  async 'sv-sugg-save'(b) {
-    const g = SAVED.sugg, o = g && g.list[+b.dataset.i]; if (!o) return;
-    const item = questionToSaved({ type: g.forType }, o);
-    await bankChange('saved', (list) => [item, ...list]);
-  },
   'def-ask'(b) {
     const d = DEFAULTS; d.ask = b.dataset.what || ''; d.done = ''; d.error = '';
     if (d.ask === 'restore-sets' || d.ask === 'restore-all') d.keep = d.info.sets.filter((x) => x.mine && !x.same).map((x) => x.id);
@@ -8868,7 +8904,7 @@ const OWN_SOUND_ACTS = new Set(['rules-pdf', 'clip-play', 'bt-preview', 'open', 
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
-  if (MENU && (!b || !['menu', 'menu-settings', 'menu-helpers', 'menu-stats', 'menu-qs'].includes(b.dataset.act))) { MENU = false; MENU_SETTINGS = false; MENU_HELPERS = false; MENU_STATS = false; MENU_QS = false; if (!b || b.disabled) render(); }
+  if (MENU && (!b || !['menu', 'menu-settings', 'menu-helpers', 'menu-stats', 'menu-qs', 'mute-toggle', 'full-toggle'].includes(b.dataset.act))) { MENU = false; MENU_SETTINGS = false; MENU_HELPERS = false; MENU_STATS = false; MENU_QS = false; if (!b || b.disabled) render(); }
   // A click outside a square's power-up menu closes it
   if (PU_PICK && !e.target.closest('.pu-pick') && !(b && b.dataset.act === 'pu-cell')) { PU_PICK = null; if (!b || b.disabled) render(); }
   // A click outside the new category's box, or its type menu, closes it
@@ -8965,16 +9001,12 @@ document.addEventListener('input', (e) => {
     if (videoLink(was) !== videoLink(t.value)) { const at = t.selectionStart; render(); const el = document.querySelector('[data-ex-url]'); if (el) { el.focus(); el.setSelectionRange(at, at); } }
     return;
   }
-  if (t.dataset.sv && SAVED.edit && t.tagName !== 'SELECT') SAVED.edit[t.dataset.sv] = t.value;
-  if (t.dataset.svSugg && SAVED.sugg && t.tagName !== 'SELECT') SAVED.sugg[t.dataset.svSugg] = t.value;
 });
 document.addEventListener('change', (e) => {
   const t = e.target; if (!SAVED || !t.dataset || t.tagName !== 'SELECT') return;
   if (t.dataset.exType !== undefined) { EXTRACT.type = t.value; render(); return; }
   if (t.dataset.svFilter === 'type') { SAVED.type = t.value === '*' ? null : t.value; render(); }
   if (t.dataset.svFilter === 'sort') { SAVED.sort = t.value; render(); }
-  if (t.dataset.sv && SAVED.edit) { SAVED.edit[t.dataset.sv] = t.value; if (t.dataset.sv === 'type') { SAVED.edit.pin = null; delete MAP_VIEWS.saved; render(); } }
-  if (t.dataset.svSugg && SAVED.sugg) SAVED.sugg[t.dataset.svSugg] = t.value;
 });
 // Ticking a set in the Default data window
 document.addEventListener('change', (e) => {
@@ -9150,6 +9182,7 @@ function cleanSet(data, found = true) {
       ...(q.closest === true && cat.type !== 'ballpark' && !isMap(cat) ? { closest: true } : {}),
       ...(isMap(cat) && validPin(q.pin) ? { pin: cleanPin(q.pin) } : {}),
       ...(typeof q.bank === 'string' && /^s-[a-z0-9]{6,20}$/.test(q.bank) ? { bank: q.bank } : {}),
+      ...(q.jeo === true ? { jeo: true } : {}),
       ...(isClips(cat) && cleanClip(q.clip) && Object.keys(cleanClip(q.clip)).length ? { clip: cleanClip(q.clip) } : {}),
       ...((isPictures(cat) || isMap(cat) || isText(cat)) && cleanImg(q.img) ? { img: cleanImg(q.img) } : {}),
       ...(found && (isPictures(cat) || isMap(cat) || isText(cat)) ? cleanFound(q) : {}),
@@ -9287,7 +9320,7 @@ function importSet(text) {
     throw new Error("That file isn't a question set.");
   if (data.categories.length < SET_CAT_MIN || data.categories.length > SET_CAT_MAX) throw new Error(`A question set has ${SET_CAT_MIN} to ${SET_CAT_MAX} categories.`);
   const cats = data.categories.map((cat) => ({ name: cat.name.trim(), ...(cat.type && CAT_TYPES.some(([v]) => v === cat.type) ? { type: cat.type } : {}), ...(typeof cat.jeopardy === 'string' ? { jeopardy: cat.jeopardy } : {}),
-    qs: cat.qs.map((q) => ({ q: String(q.q || ''), a: String(q.a || ''), ...(q.h ? { h: String(q.h) } : {}), ...(q.closest === true ? { closest: true } : {}),
+    qs: cat.qs.map((q) => ({ q: String(q.q || ''), a: String(q.a || ''), ...(q.h ? { h: String(q.h) } : {}), ...(q.closest === true ? { closest: true } : {}), ...(q.jeo === true ? { jeo: true } : {}),
       ...(q.clip && typeof q.clip.url === 'string' ? { clip: { url: q.clip.url, ...(typeof q.clip.start === 'number' ? { start: q.clip.start } : {}), ...(typeof q.clip.len === 'number' ? { len: q.clip.len } : {}) } } : {}),
       ...(q.img && typeof q.img.url === 'string' ? { img: { ...q.img, checked: true } } : {}) })) }));
   ED = { ...newEditor(), mode: 'together', step: 'save', name: data.name.trim().slice(0, 60), cats, sugg: suggFromStore(Array.isArray(data.suggestions) ? data.suggestions : [], cats),
@@ -9750,11 +9783,11 @@ function pdfDoc(title, k = 1, scale = 3) {
     header();
     for (const row of rows) {
       const laid = row.map((cell, i) => (cell || []).flatMap((part) => {
-        if (part.badge) return [part];
+        if (part.badge || part.image) return [part];
         const lines = doc.wrap(part.text, cols[i].w - pad * 2 - (part.tag ? doc.badgeW(part.tag.text, part.tag.size, part.tag.coin) + 4 * k : 0), part);
         return lines.map((t, n) => ({ ...part, text: t, tag: n === lines.length - 1 ? part.tag : null }));
       }));
-      const step = (p) => (p.size || 9) * k * (p.badge ? 1.75 : lh) + (p.tag ? 2 * k : 0);
+      const step = (p) => p.image ? p.h + 2 : (p.size || 9) * k * (p.badge ? 1.75 : lh) + (p.tag ? 2 * k : 0);
       const h = Math.max(...laid.map((ls) => ls.reduce((n, p) => n + step(p), 0))) + pad * 2;
       if (doc.room(h)) header();
       const tint = tints[rows.indexOf(row)];
@@ -9765,7 +9798,8 @@ function pdfDoc(title, k = 1, scale = 3) {
       laid.forEach((ls, i) => {
         let y = doc.y + pad;
         for (const p of ls) {
-          if (p.badge) doc.badge(p.text, at(cols[i], i), y, p.badge, p.size, cols[i].align, p.coin);
+          if (p.image) { doc.ctx.drawImage(p.image, xs[i] + pad, y, p.w, p.h); doc.ctx.strokeStyle = '#d2d2d7'; doc.ctx.lineWidth = 0.4; doc.ctx.strokeRect(xs[i] + pad, y, p.w, p.h); }
+          else if (p.badge) doc.badge(p.text, at(cols[i], i), y, p.badge, p.size, cols[i].align, p.coin);
           else doc.text(p.text, at(cols[i], i), y, { ...p, align: cols[i].align });
           if (p.tag) { const tg = p.tag, bh = tg.size * k * 1.45; doc.badge(tg.text, at(cols[i], i) + doc.width(p.text, p) + 4 * k, y + ((p.size || 9) * k - bh) / 2, tg.color, tg.size, 'left', tg.coin, true); }
           y += step(p);
@@ -9858,6 +9892,7 @@ async function statsPdf() {
 // the largest text that still leaves the rows some air, with as much air as fits
 async function gamePdf(id) {
   const g = SAVE.games.find((x) => x.id === id);
+  g.thumbs = await histPdfThumbs(g);
   const fits = (k, air) => drawGamePdf(g, k, air, 0.05).pages.length <= 2;
   // Most air between lo and hi that fits at text size k, or 0
   const mostAir = (k, lo, hi) => {
@@ -9868,7 +9903,78 @@ async function gamePdf(id) {
   let pick = null;
   for (const k of [1, 0.97, 0.94, 0.91]) { const air = mostAir(k, 1.2, 2.4); if (air) { pick = [k, air]; break; } }
   if (!pick) for (const k of [1, 0.97, 0.94, 0.91, 0.88, 0.84, 0.8, 0.76]) { const air = mostAir(k, 1, 1.2); if (air || k === 0.76) { pick = [k, air || 1]; break; } }
-  return drawGamePdf(g, pick[0], pick[1]).pdf();
+  const out = drawGamePdf(g, pick[0], pick[1]).pdf();
+  delete g.thumbs;
+  return out;
+}
+// Each history question's small picture for the PDF, as a canvas: two looks split corner to corner, the question's below the diagonal
+const PDF_THUMB = [120, 68];
+const pdfImg = (src) => new Promise((ok) => {
+  if (!src) return ok(null);
+  // Pictures from other sites can't be drawn into the PDF
+  try { if (!src.startsWith('data:') && !src.startsWith('blob:') && new URL(src, location.href).origin !== location.origin) return ok(null); } catch (e) { return ok(null); }
+  const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src;
+});
+async function histPdfThumbs(g) {
+  const id = g.set && g.set.id;
+  if (id && HIST_SETS[id] === undefined) { try { HIST_SETS[id] = await loadSet(id); } catch (e) { HIST_SETS[id] = null; } }
+  if (gameSteps(g).some((s) => isMap(s))) await loadWorld().catch(() => {});
+  const world = WORLD ? await pdfImg(URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="4000" height="${MAP_H * 4}" viewBox="0 0 1000 ${MAP_H}"><rect width="1000" height="${MAP_H}" fill="#9fc3d9"/><path d="${WORLD.land}" fill="#e9dfc4" stroke="#8c7b55" stroke-width="0.3"/>${WORLD.countries.filter((c) => c.d).map((c) => `<path d="${c.d}" fill="#e9dfc4" stroke="#8c7b55" stroke-width="0.2"/>`).join('')}</svg>`], { type: 'image/svg+xml' }))) : null;
+  return Promise.all(gameSteps(g).map(async (s) => {
+    const h = histQuestion(g, s); if (!h) return null;
+    const { cat, q, setId } = h, [W, H] = PDF_THUMB, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    if (isMap(cat)) {
+      if (!world || !validPin(q.pin)) return null;
+      const [x, y] = geoToMap(q.pin.lat, q.pin.lon), w = 80, hh = w * H / W;
+      ctx.drawImage(world, (x - w / 2) * 4, (y - hh / 2) * 4, w * 4, hh * 4, 0, 0, W, H);
+      ctx.fillStyle = '#e23a3a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(W / 2, H / 2, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      return c;
+    }
+    const src = q.img ? pictureSrc(cat, q, setId) : '', img = q.img || {};
+    if (!src) return null;
+    const main = await pdfImg(src); if (!main) return null;
+    // Draws a picture, or its part, to fill (photos) or fit (logos and silhouettes) the thumbnail
+    const put = (im, part, fit, paint) => {
+      const p = part || { x: 0, y: 0, w: 1, h: 1 }, sw = im.naturalWidth * p.w, sh = im.naturalHeight * p.h;
+      const k = fit ? Math.min(W / sw, H / sh) * 0.9 : Math.max(W / sw, H / sh), dw = sw * k, dh = sh * k, dx = (W - dw) / 2, dy = (H - dh) / 2;
+      ctx.drawImage(im, im.naturalWidth * p.x, im.naturalHeight * p.y, sw, sh, dx, dy, dw, dh);
+      if (paint) paint(dx, dy, dw, dh, p);
+    };
+    // The question's look in the lower left triangle, over the answer's
+    const split = (answer, question) => {
+      answer();
+      ctx.save(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, H); ctx.lineTo(W, H); ctx.closePath(); ctx.clip();
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); question(); ctx.restore();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, H); ctx.stroke();
+    };
+    if (cat.type === 'logo') {
+      const real = img.reveal ? await pdfImg(revealSrc(img.reveal.url)) : null, trim = logoCrop(img.crop);
+      split(() => (real ? put(real, null, true) : put(main, trim, true)), () => put(main, trim, true, (dx, dy, dw, dh, p) => {
+        if (real) return;
+        ctx.fillStyle = '#2b3a33';
+        (img.cover || []).map(cleanCover).filter(Boolean).forEach((b) => {
+          const bx = dx + ((b.x - p.x) / p.w) * dw, by = dy + ((b.y - p.y) / p.h) * dh, bw = (b.w / p.w) * dw, bh = (b.h / p.h) * dh;
+          if (!b.pts) { ctx.fillRect(bx, by, bw, bh); return; }
+          ctx.beginPath(); b.pts.forEach(([u, v], n) => ctx[n ? 'lineTo' : 'moveTo'](bx + u * bw, by + v * bh)); ctx.closePath(); ctx.fill();
+        });
+      }));
+    } else if (cat.type === 'figure') {
+      const look = figureLook(img, src), own = look.own ? await pdfImg(look.src) : null;
+      split(() => put(main, null, true), () => {
+        if (own) { put(own, null, true); return; }
+        const t = document.createElement('canvas'); t.width = W; t.height = H; const tc = t.getContext('2d');
+        const sw = main.naturalWidth, sh = main.naturalHeight, k = Math.min(W / sw, H / sh) * 0.9, dw = sw * k, dh = sh * k;
+        if (look.pixel) { const n = Math.max(4, Math.round(look.pixel)), sm = document.createElement('canvas'); sm.width = n; sm.height = Math.max(1, Math.round(n * sh / sw)); sm.getContext('2d').drawImage(main, 0, 0, sm.width, sm.height); tc.imageSmoothingEnabled = false; tc.drawImage(sm, (W - dw) / 2, (H - dh) / 2, dw, dh); }
+        else { tc.drawImage(main, (W - dw) / 2, (H - dh) / 2, dw, dh); tc.globalCompositeOperation = 'source-in'; tc.fillStyle = '#111'; tc.fillRect(0, 0, W, H); }
+        ctx.drawImage(t, 0, 0);
+      });
+    } else if (cat.type === 'zoom' && img.crop) {
+      const cr = cleanBox(img.crop);
+      split(() => put(main, null, false), () => put(main, cr, false));
+    } else put(main, null, false);
+    return c;
+  }));
 }
 
 // Print colours for each power-up: the badge, and the tint of the row where it was found
@@ -9935,7 +10041,8 @@ function drawGamePdf(g, k, air, scale = 3) {
 
   const marks = { right: '✓ Right', artist: '✓ Song + artist', only: '✓ Artist', exact: '✓ Exact', wrong: '✗ Wrong', blank: '– Blank' };
   const teamW = Math.min(88, (doc.CW - 20 - 150) / g.teams.length);
-  const cols = [{ label: '#', w: 20, indent: 4 * k }, { label: 'Question', w: doc.CW - 20 - teamW * g.teams.length }, ...g.teams.map((t) => ({ label: t.name, w: teamW, align: 'right' }))];
+  const thumbs = g.thumbs || [], tw = thumbs.some(Boolean) ? 36 : 0;
+  const cols = [{ label: '#', w: 20, indent: 4 * k }, ...(tw ? [{ label: '', w: tw }] : []), { label: 'Question', w: doc.CW - 20 - tw - teamW * g.teams.length }, ...g.teams.map((t) => ({ label: t.name, w: teamW, align: 'right' }))];
   const tints = [];
   const rows = steps.map((s, n) => {
     const what = isClips(s) ? `♪ ${s.a}${s.h ? ` – ${s.h}` : ''}` : isMap(s) ? `🗺️ ${s.a}${s.h ? ` – ${s.h}` : ''}` : isPictures(s) ? `${PICTURE_ICONS[s.type]} ${s.a}${s.h ? ` – ${s.h}` : ''}` : s.q ? `${s.q} → ${s.a}` : '';
@@ -9943,6 +10050,7 @@ function drawGamePdf(g, k, air, scale = 3) {
     if (kind) tints[n] = { bg: CARD_PRINT[kind].bg, bar: CARD_PRINT[kind].color };
     return [
       [{ text: String(n + 1), color: kind ? CARD_PRINT[kind].color : doc.grey, bold: !!kind }],
+      ...(tw ? [thumbs[n] ? [{ image: thumbs[n], w: 29, h: 29 * PDF_THUMB[1] / PDF_THUMB[0] }] : []] : []),
       [
         { text: `${s.catName || `Category ${s.cat + 1}`} · ${s.value}`, bold: true },
         { text: `Chosen by ${name(s.picker)}`, size: 7.5, color: kind ? CARD_PRINT[kind].color : doc.grey, bold: !!kind, ...(kind ? { tag: { text: `Found ${POWERS[kind].name}`, color: CARD_PRINT[kind].color, coin: kind, size: 7 } } : {}) },
@@ -10328,6 +10436,8 @@ async function deleteUser(id) {
   if (USERS.current === id) await selectUser(visibleUsers()[0].id); else { await writeSave(); render(); }
 }
 
+// The menu's full screen button follows the window going in and out of full screen
+document.addEventListener('fullscreenchange', () => { if (MENU) render(); });
 // Enter in the users menu adds the new user or saves the new name
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || !USER_MENU || !e.target.dataset) return;
@@ -10559,7 +10669,8 @@ const savedRowHtml = (x, n) => {
   return `
   <div class="sv-row">
     <span class="sv-ico${isMap({ type: x.type }) && validPin(x.pin) ? ' map-ico' : ''}"${isMap({ type: x.type }) && validPin(x.pin) ? ` data-map-pin="${x.pin.lat},${x.pin.lon}"` : ''} title="${esc((CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0])[1].replace(/^\S+ /, ''))}">${typeIcon(x.type)}</span>
-    <span class="sv-text"><span class="sv-prev">${savedPreview(x, true)}</span><span class="sv-q">${esc(savedQText(x))}</span> <b class="sv-a">${esc(x.a)}</b>${x.h ? ` <small class="muted">${esc(x.h)}</small>` : ''}</span>
+    <span class="qa-pts sv-points" title="${x.points ? 'Suggested points' : 'Any points'}">${x.points || ''}</span>
+    <span class="sv-text"><span class="sv-prev">${savedPreview(x, true)}</span><span class="sv-q">${esc(savedQText(x))}</span> <b class="sv-a">${esc(x.a)}</b>${x.h && x.type === 'music' ? ` <small class="muted">${esc(x.h)}</small>` : ''}</span>
     <span class="sv-tools">${SAVED.deleting === x.id ? `<button class="btn ed-mini danger" data-act="sv-del-yes" data-id="${x.id}">🗑 Delete</button><button class="btn ed-mini" data-act="sv-del" data-id="">Keep</button>`
       : `<button class="btn ed-mini" data-act="sv-edit" data-id="${x.id}" title="Edit">✎</button><span class="sv-tag-at"><button class="btn ed-mini sv-tagbtn${tags.length ? ' has' : ''}${pop ? ' on' : ''}" data-act="sv-tags" data-id="${x.id}" title="${tags.length ? `Tags: ${esc(tags.join(', '))}` : AI_OK() ? 'No tags yet: click and the AI helper adds some' : 'No tags yet: click to add some'}" ${SAVED.tagging === x.id ? 'disabled' : ''}>${SAVED.tagging === x.id ? '…' : `🏷${tags.length ? `<small>${tags.length}</small>` : ''}`}</button>${pop ? savedTagPopHtml(x) : ''}</span>${sourcePill(x)}<button class="btn ed-mini del-soft" data-act="sv-del" data-id="${x.id}" title="Delete">🗑</button>`}</span>
     ${usedBox(n)}
@@ -10570,7 +10681,7 @@ const savedTagPopHtml = (x) => `<div class="sv-tagpop" role="dialog" aria-label=
   <div class="sv-tagpop-list">${(x.tags || []).length ? x.tags.map((t) => `<span class="sv-chip">${esc(t)}<button type="button" data-act="sv-tag-del" data-id="${x.id}" data-tag="${esc(t)}" title="Remove ${esc(t)}" aria-label="Remove ${esc(t)}">✕</button></span>`).join('') : '<span class="muted">No tags yet.</span>'}</div>
   <div class="row"><input type="text" data-sv-newtag="${x.id}" maxlength="24" placeholder="New tag" autocomplete="off"><button class="btn ed-mini" data-act="sv-tag-add" data-id="${x.id}">${PLUS}Add</button>${AI_OK() ? `<button class="btn ed-mini" data-act="sv-tag" data-id="${x.id}" title="The AI helper adds a few tags">✨</button>` : ''}</div>
 </div>`;
-const savedListHtml = () => { const shown = savedShown(), used = USED || {}; return shown.length ? shown.map((x) => savedRowHtml(x, used[x.id] || 0)).join('') : `<p class="muted sv-none">${svKept().length ? 'No saved question matches.' : SAVED.tab === 'extracted' ? 'No extracted questions yet. Imported questions come here once you keep them in the Extractor, under To review.' : 'No saved questions yet. Save questions with 💾 while making or viewing a set.'}</p>`; };
+const savedListHtml = () => { const shown = savedShown(), used = USED || {}; return shown.length ? shown.map((x) => savedRowHtml(x, used[x.id] || 0)).join('') : `<p class="muted sv-none">${svKept().length ? 'No saved question matches.' : SAVED.tab === 'extracted' ? 'No extracted questions yet. They come here once you keep them in the Extractor\'s To review.' : 'No saved questions yet. Save questions with 💾 while making or viewing a set.'}</p>`; };
 const typeOptions = (cur, all) => `${all ? `<option value="*"${cur === null ? ' selected' : ''}>All types</option>` : ''}${CAT_TYPES.map(([v, label]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${label}</option>`).join('')}`;
 // Editing a saved question opens the set editor's own window for its type, on a one-category set of its own
 function savedPanelOpen(x) {
@@ -10582,7 +10693,7 @@ function savedPanelOpen(x) {
   const b = { dataset: { c: '0', r: String(r) } };
   delete MAP_VIEWS.place;
   handlers[isPictures(cat) ? 'pic-open' : isMap(cat) ? 'place-open' : 'ed-edit'](b);
-  if (isClips(cat) && cat.qs[r].a) openDraftTrim({ only: `0:${r}`, back: { tab: 0 } });
+  if (isClips(cat) && cat.qs[r].a) openDraftTrim({ only: `0:${r}`, back: { tab: 0 }, inPanel: true });
   render();
 }
 // Once its window closes, a changed saved question is written back with its tags, points and review mark
@@ -10609,8 +10720,9 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.figPixel !== undefined && ED) { keepEditor(); picRender(); } });
 // A saved question's window remembers its points, and whether it was closed with Save
 document.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.svPoints !== undefined && ED && ED.savedEdit) ED.savedEdit.points = e.target.value; });
-// Closing a saved song's window with only its clip changed asks first, like any change
-const markSavedClip = () => { const f = handlers['ed-panel-close']; if (!f || f.savedWrap) return; handlers['ed-panel-close'] = Object.assign(function (...a) { if (ED && ED.savedEdit && ED.panel && TRIM && TRIM.ed === ED && trimDirty() && !ED.panel.ask) { keepPanelFields(); ED.panel.ask = true; render(); return; } return f.apply(this, a); }, { savedWrap: true }); };
+// Closing a song's window with only its clip changed asks first, like any change
+const markSavedClip = () => { const f = handlers['ed-panel-close']; if (!f || f.savedWrap) return; handlers['ed-panel-close'] = Object.assign(function (...a) { if (ED && ED.panel && TRIM && TRIM.inPanel && TRIM.ed === ED && trimDirty() && !ED.panel.ask) { keepPanelFields(); ED.panel.ask = true; render(); return; } return f.apply(this, a); }, { savedWrap: true }); };
+markSavedClip();
 const markSavedApply = () => ['ed-apply', 'pic-apply', 'place-apply'].forEach((k) => { const f = handlers[k]; if (!f || f.savedWrap) return; handlers[k] = Object.assign(function (...a) { const ed = ED && ED.savedEdit ? ED : null; if (ed) ed.savedApplied = true; const out = f.apply(this, a); if (ed && ed.panel) ed.savedApplied = false; return out; }, { savedWrap: true }); });
 // The saved question's window, on its own over Saved questions
 function savedPanelHtml() {
@@ -10621,54 +10733,19 @@ function savedPanelHtml() {
   // The points are chosen here; Any leaves them open
   const pts = ED.savedEdit.points !== undefined ? ED.savedEdit.points : x.points || '';
   html = html.replace(` · ${VALUES[p.r]}</small>`, '</small>').replace('</h3>', `<label class="sv-pts">Points <select data-sv-points><option value="">Any</option>${VALUES.map((v) => `<option value="${v}"${+pts === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label></h3>`);
-  // A song keeps the set editor's clip tools: hear it, choose the part on the waveform, play it backwards
-  const cat = ED.cats[p.c], q = cat.qs[p.r];
-  if (p.kind === 'edit' && isClips(cat) && q && q.a) html = html.replace('<div class="row modal-actions">', `${savedClipHtml(p.r)}<div class="row modal-actions">`);
   // It pops in when it opens, not again on each redraw
   const fresh = Date.now() - (ED.savedEdit.at || 0) < 200 ? ' pop-in' : '';
   return `<div class="host-ui"><div class="modal-backdrop sv-ed-over${fresh}"><div class="modal qa ed sv-ed has-panel ${p.kind}">${html}${p.ask ? panelAskHtml() : ''}</div></div></div>`;
 }
-// A saved song's clip in its own window: the waveform with the part to play, playing it, and backwards
-function savedClipHtml(r) {
-  if (!TRIM || TRIM.ed !== ED) return '';
-  const k = `0:${r}`, cat = TRIM.set.categories[0], q = cat.qs[r], cl = q.clip || {}, w = (TRIM.audio[k] || {}).status === 'ready' ? trimWindow(k, cat, q) : null;
+// A song's clip in its edit window: the waveform with the part to play, playing it, and backwards
+function panelClipHtml(c, r) {
+  if (!TRIM || TRIM.ed !== ED || !TRIM.inPanel) return '';
+  const k = `${c}:${r}`, cat = TRIM.set.categories[c], q = cat.qs[r], cl = q.clip || {}, w = (TRIM.audio[k] || {}).status === 'ready' ? trimWindow(k, cat, q) : null;
   return `<div class="ed-field sv-clip"><span>Clip${w ? ` <small class="muted">${fmtLen(w.len)} from ${fmtLen(w.start)}${cl.rev ? ', played backwards' : ''}</small>` : ''}</span>
     <div class="sv-clip-row">${trimWaveHtml(k, cat, q)}
       <button class="btn ed-mini trim-play" data-act="trim-play" data-k="${k}" ${w ? '' : 'disabled'} title="Play the clip">${trimSound && trimSound.k === k ? '❚❚' : '▶'}</button>
-      <button class="btn ed-mini bt-rev${cl.rev ? ' on' : ''}" data-act="sv-clip-rev" ${q.clip ? '' : 'disabled'} title="${cl.rev ? 'Played backwards: click to play it normally' : 'Play it backwards, for songs everyone knows'}" aria-pressed="${!!cl.rev}">${cl.rev ? '⏩' : '⏪'}</button></div>
+      <button class="btn ed-mini bt-rev${cl.rev ? ' on' : ''}" data-act="panel-clip-rev" ${q.clip ? '' : 'disabled'} title="${cl.rev ? 'Played backwards: click to play it normally' : 'Play it backwards, for songs everyone knows'}" aria-pressed="${!!cl.rev}">${cl.rev ? '⏩' : '⏪'}</button></div>
     <small class="muted">Drag the gold part to move it, or its edges to make it longer or shorter.</small>
-  </div>`;
-}
-function savedEditHtml() {
-  const e = SAVED.edit, cat = { type: e.type }, map = isMap(cat), clips = isClips(cat), pics = isPictures(cat), place = map && findPlace(e.a);
-  const qLabel = answerOnly(cat) ? 'Question (optional)' : 'Question', aLabel = clips ? (e.type === 'theme' ? 'Film or series' : 'Song') : pics ? (PICTURE_FIELDS[e.type] || ['Answer'])[0] : map ? 'Find this' : 'Answer';
-  const hLabel = e.type === 'music' ? 'Artist' : DETAILS_LABEL;
-  const mapBox = map ? `<div class="sv-map">${mapSvg({ key: 'saved', borders: true, names: true, pins: validPin(e.pin) ? [{ id: 'a', ...e.pin, star: true }] : [],
-    on: { onTap: (ll) => { e.pin = cleanPin(ll); render(); }, onPin: (id, ll) => { e.pin = cleanPin(ll); render(); } } })}</div>` : '';
-  return `<div class="sv-edit">
-    <h3>${e.id ? 'Edit the saved question' : 'New saved question'}</h3>
-    <div class="sv-edit-cols"><div class="sv-fields">
-      ${e.id ? '' : `<label class="ed-field">Category type <select data-sv="type">${typeOptions(e.type, false)}</select></label>`}
-      ${clips ? '' : `<label class="ed-field">${qLabel} <textarea class="ed-grow" data-sv="q" rows="2">${esc(e.q || '')}</textarea></label>`}
-      <label class="ed-field">${aLabel} <input type="text" data-sv="a" value="${esc(e.a || '')}"></label>
-      ${map ? `<div class="row"><button class="btn ed-mini" data-act="sv-auto" ${place ? '' : 'disabled'}>📍 Auto-placement</button></div>` : ''}
-      ${hasDetails(cat) || e.type === 'music' ? `<label class="ed-field">${hLabel} <input type="text" data-sv="h" value="${esc(e.h || '')}"></label>` : ''}
-      ${pics || map ? `<label class="ed-field">Image link${map ? ' (optional)' : ''} <input type="text" data-sv="img" value="${esc(e.img || '')}" placeholder="https://…"></label>` : ''}
-      <label class="ed-field ed-short">Points <select data-sv="points"><option value="">Any</option>${VALUES.map((v) => `<option value="${v}"${+e.points === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-      <label class="ed-field">Tags <input type="text" data-sv="tags" value="${esc(e.tags || '')}" placeholder="Separated by commas"></label>
-    </div>${mapBox}</div>
-    ${errorNote(SAVED.error)}
-    <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="sv-edit-close">Cancel</button><button class="btn primary" data-act="sv-edit-save">Save</button></div>
-  </div>`;
-}
-function savedSuggHtml() {
-  const g = SAVED.sugg, have = new Set((SAVED_ALL || []).map((x) => savedKey(x)));
-  return `<div class="sv-sugg">
-    <div class="row"><b>💡 Suggestions</b><select data-sv-sugg="type">${typeOptions(g.type, false)}</select>
-      <input type="text" data-sv-sugg="steer" value="${esc(g.steer || '')}" placeholder="Steer them, for example: 90s films" maxlength="300">
-      <button class="btn ed-mini" data-act="sv-sugg-go" ${g.loading ? 'disabled' : ''}>${g.list.length ? '↻ More' : '💡 Get ideas'}</button><button class="btn ed-mini" data-act="sv-sugg-close" aria-label="Close">✕</button></div>
-    ${g.loading ? '<p class="muted">The AI helper is thinking of ideas…</p>' : ''}${errorNote(g.error)}
-    <div class="sv-sugg-list">${g.list.map((o, i) => { const done = have.has(savedKey(o)); return `<div class="sv-row"><span class="qa-pts">${o.points || ''}</span><span class="sv-text"><span class="sv-q">${esc(savedQText({ ...o, type: g.forType }))}</span> <b class="sv-a">${esc(o.a)}</b>${o.h ? ` <small class="muted">${esc(o.h)}</small>` : ''}</span><span class="sv-tools"><button class="btn ed-mini${done ? ' on' : ''}" data-act="sv-sugg-save" data-i="${i}" ${done ? 'disabled' : ''} title="${done ? 'Saved' : 'Save it'}">💾</button></span></div>`; }).join('')}</div>
   </div>`;
 }
 const svTab = (t, label, waiting) => `<button role="tab" aria-selected="${SAVED.tab === t}" class="btn sv-tab${SAVED.tab === t ? ' on' : ''}${waiting ? ' waiting' : ''}" data-act="sv-tab" data-t="${t}">${label}</button>`;
@@ -10691,7 +10768,7 @@ function savedHtml() {
     ${types}
     ${tagList.length ? `<div class="sv-tagbar${w.tagsOpen ? ' open' : ''}"><button class="btn ed-mini sv-tagfold" data-act="sv-tagfold" aria-expanded="${!!w.tagsOpen}">🏷 Tags${w.tags.length ? ` <b>${w.tags.length} on</b>` : ` <small>${tagList.length}</small>`} <i class="fold-arrow" aria-hidden="true">${w.tagsOpen ? '▾' : '▸'}</i></button>${w.tagsOpen ? tagList.map(([t, n]) => `<button class="btn ed-mini sv-tag${w.tags.includes(t) ? ' on' : ''}" data-act="sv-tagf" data-t="${esc(t)}">${esc(t)} <small>${n}</small></button>`).join('') : w.tags.map((t) => `<button class="btn ed-mini sv-tag on" data-act="sv-tagf" data-t="${esc(t)}" title="Click to remove this filter">${esc(t)} ✕</button>`).join('')}</div>` : ''}
     <div class="sv-list" id="sv-list">${savedListHtml()}</div>
-    <div class="row sv-foot"><span class="muted">${plural(kept.length, `${kind} question`, `${kind} questions`)}</span><span class="spacer"></span>
+    <div class="row sv-foot"><span class="spacer"></span>
       ${w.clearing ? `<span class="ed-warn-inline">Delete every ${kind} question${kind === 'extracted' ? ' kept after review' : ''}? The default ones can be added back from 📦 Default data.</span><button class="btn ed-mini danger" data-act="sv-clear-yes">🗑 Delete all</button><button class="btn ed-mini" data-act="sv-clear">Keep</button>`
         : `<button class="btn ed-mini del-soft" data-act="sv-clear" ${kept.length ? '' : 'disabled'}>🗑 Clear ${kind} questions</button>`}</div>`;
   return `<div class="host-ui"><div class="modal-backdrop sv-backdrop">
@@ -10780,7 +10857,6 @@ function extractJobs(add, now) {
     if (job.now) now.unshift(`Extracting${tag}: ${job.now}`);
   });
 }
-const typeCounts = (types) => Object.entries(types || {}).map(([t, n]) => { const label = (CAT_TYPES.find(([v]) => v === t) || CAT_TYPES[0])[1].replace(/^\S+ /, '').toLowerCase(); return `${n} ${n > 1 && !/s$|choice$/.test(label) ? `${label}s` : label}`; }).join(', ');
 // The extraction's steps so far as a timeline: done, running now with what it does, or cut short
 function extractSteps(job) {
   const steps = job.steps || [], running = job.state === 'running', at = running ? steps.findIndex((x) => x.done < x.total) : -1;
@@ -10818,14 +10894,14 @@ function extractHtml() {
   const installBtn = (tool, label) => `<button class="btn ed-mini" data-act="ex-install" data-tool="${tool}" ${inst ? 'disabled' : ''}>${inst === tool ? `Installing ${label}…` : `⬇ Install ${label}`}</button>`;
   // What the link still needs: [icon, text, button]
   const needs = [];
-  if (!AI_OK()) needs.push(['⚠️', 'Extracting needs the AI helper (Claude, ChatGPT, Copilot or Gemini) on this computer.', '']);
+  if (!AI_OK()) needs.push(['⚠️', 'No AI helper was found on this computer, so questions can\'t be extracted.', '']);
   else if (videoLink(url) && !AI_CAN('read')) needs.push(['⚠️', `${esc(AI.name)} can't look at images here, so it can't read videos. Web pages still work.`, '']);
   if (videoLink(url) && EXTRACT.tools && !tools['yt-dlp']) needs.push(['🧩', `Videos need yt-dlp.${tools.brew ? '' : ' Install Homebrew from brew.sh, then run <code>brew install yt-dlp</code>.'}`, tools.brew ? installBtn('yt-dlp', 'yt-dlp') : '']);
   if (videoLink(url) && EXTRACT.tools && !tools.ffmpeg) needs.push(['🧩', 'Videos need ffmpeg: run <code>brew install ffmpeg</code>.', '']);
   if (videoLink(url) && EXTRACT.tools && !tools.numpy) needs.push(['💡', "numpy finds zoom close-ups faster and more precisely. Without it they're found the slower way.", installBtn('numpy', 'numpy')]);
   const needsHtml = needs.length ? `<div class="ex-needs">${needs.map(([i, t, btn]) => `<div class="ex-need"><i aria-hidden="true">${i}</i><span>${t}</span>${btn}</div>`).join('')}</div>` : '';
   const shown = extractShown(), running = shown.filter((j) => j.state === 'running').length, full = running >= EXTRACT_MAX;
-  const form = `<div class="sv-extract ex-form"><div class="ex-head"><span class="ex-ico">📥</span><div class="ex-title"><b>Extract questions</b><small>The helper finds every question in a video or web page, ${EXTRACT.type === 'auto' ? "chooses each one's type" : 'makes each one the type chosen'}, cuts out the pictures and adds them to To review. Up to ${EXTRACT_MAX} run at once.</small></div></div>
+  const form = `<div class="sv-extract ex-form"><div class="ex-head"><span class="ex-ico">📥</span><div class="ex-title"><b>Extract questions</b><small>The AI helper finds every question in a video or web page, ${EXTRACT.type === 'auto' ? "chooses each one's type" : 'makes each one the type chosen'}, cuts out the pictures and adds them to To review. Up to ${EXTRACT_MAX} run at once.</small></div></div>
       <div class="ex-row"><span class="ex-field"><i class="ex-link" aria-hidden="true">🔗</i><input type="text" inputmode="url" class="ex-url" data-ex-url value="${esc(url)}" placeholder="${running ? 'Paste another link to a video or a web page' : 'Paste a link to a video or a web page'}" autocomplete="off"></span>
       <select class="ex-type" data-ex-type title="The category type of the questions" aria-label="Category type"><option value="auto"${EXTRACT.type === 'auto' ? ' selected' : ''}>✨ Automatic type</option>${CAT_TYPES.map(([v, label]) => `<option value="${v}"${EXTRACT.type === v ? ' selected' : ''}>${label}</option>`).join('')}</select>
       <button class="btn primary ex-go" data-act="ex-start" ${AI_OK() && url.trim() && !full ? '' : 'disabled'} ${full ? `title="${EXTRACT_MAX} are running: wait for one to finish"` : ''}>Extract ▶</button></div>
@@ -10887,7 +10963,6 @@ function reviewMove(step) {
   REVIEW.id = left[at].id; REVIEW.at = at; REVIEW.enter = step > 0 ? 'next' : 'prev'; render();
 }
 function reviewHtml() {
-  if (SAVED.edit) return savedEditHtml();
   const left = reviewLeft(), at = reviewAt(left), x = left[at], waiting = waitingAll();
   if (!x) return `<div class="rv-end"><span class="rv-end-ico">${REVIEW.done ? '🎉' : '🗂️'}</span><p class="rv-done">${REVIEW.done ? 'All reviewed!' : 'Nothing to review'}</p><p class="muted">${REVIEW.done ? `You went through ${plural(REVIEW.done, 'question', 'questions')}. The kept ones are in Saved questions, under Extracted.` : 'Questions you extract or import wait here until you keep or reject them.'}</p>${REVIEW.undo.length ? `<button class="btn" data-act="rv-undo" title="Undo the last choice">${UNDO_ICON}Undo the last one</button>` : ''}</div>`;
   const total = REVIEW.done + waiting.length, enter = REVIEW.enter || (REVIEW.fresh ? 'in' : '');
@@ -11032,7 +11107,7 @@ document.addEventListener('pointerdown', (e) => {
   card.addEventListener('pointermove', move); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', up);
 });
 document.addEventListener('keydown', (e) => {
-  if (!SAVED || SAVED.tab !== 'review' || SAVED.edit || (ED && ED.savedEdit) || e.target.closest('input, textarea, select')) return;
+  if (!SAVED || SAVED.tab !== 'review' || (ED && ED.savedEdit) || e.target.closest('input, textarea, select')) return;
   if (e.key === 'ArrowUp') { e.preventDefault(); reviewMove(-1); }
   if (e.key === 'ArrowDown') { e.preventDefault(); reviewMove(1); }
   if (e.key === 'ArrowRight') { e.preventDefault(); reviewDecide(true); }
@@ -11125,7 +11200,7 @@ function defaultsHtml() {
   const ask = (act, text) => d.ask === act ? `<div class="def-ask"><span>${text}</span><button class="btn ed-mini danger" data-act="def-yes" data-what="${act}" ${busy ? 'disabled' : ''}>Yes</button><button class="btn ed-mini" data-act="def-ask" data-what="">Cancel</button></div>` : '';
   // A set whose two copies differ can show how
   const differs = (x, which) => (which === 'restore' ? x.mine : x.inDefaults) && !x.same;
-  const pick = (list, which, note) => `<div class="def-sets">${list.length ? list.map((x) => `<div class="def-set-row"><label class="def-set"><input type="checkbox" data-def-pick="${which}" value="${esc(x.id)}" ${d.pick[which].includes(x.id) ? 'checked' : ''}><span class="def-set-name">${esc(x.name)}${note(x) ? ` <small class="muted">· ${note(x)}</small>` : ''}</span></label>${differs(x, which) ? `<button class="btn ed-mini def-diff-btn" data-act="def-diff" data-id="${esc(x.id)}" title="See how your copy and the default copy differ">⇄ Differences</button>` : ''}</div>`).join('') : '<p class="muted">None.</p>'}</div>`;
+  const pick = (list, which, note) => `<div class="def-sets">${list.length ? list.map((x) => `<div class="def-set-row"><label class="def-set"><input type="checkbox" data-def-pick="${which}" value="${esc(x.id)}" ${d.pick[which].includes(x.id) ? 'checked' : ''}><span class="def-set-name">${esc(x.name)}${note(x) ? ` <small class="muted">· ${note(x)}</small>` : ''}</span></label>${differs(x, which) ? `<button class="def-diff-btn" data-act="def-diff" data-id="${esc(x.id)}" title="See differences" aria-label="See differences">⇄</button>` : ''}</div>`).join('') : '<p class="muted">None.</p>'}</div>`;
   const sel = (which, list) => d.pick[which].filter((id) => list.some((x) => x.id === id));
   const tab = HELPER && d.tab === 'store' ? 'store' : 'restore';
   const tabs = HELPER ? `<div class="bt-ptabs def-tabs" role="tablist">${[['restore', '↺ Restore'], ['store', '📦 Store']].map(([t, l]) => `<button role="tab" aria-selected="${t === tab}" class="btn ed-mini bt-ptab${t === tab ? ' on' : ''}" data-act="def-tab" data-t="${t}" ${busy ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : '';
@@ -11237,7 +11312,7 @@ function clearHtml() {
     <div class="modal fit confirm-modal">
       <div class="qa-head"><h2>🗑 Clear all data</h2>${closeX('clear-close')}</div>
       <ul class="ed-done clear-list">${counts.map((c) => `<li>${c}</li>`).join('')}</ul>
-      <p class="ed-note">${WEB ? 'The quiz name, theme and saved questions stay.' : 'The quiz name, theme, TMDB key and saved questions stay.'} The default sets can be brought back from 📦 Default data.</p>
+      <p class="ed-note">${WEB ? 'The quiz name, theme, and saved and extracted questions stay.' : 'The quiz name, theme, TMDB key, and saved and extracted questions stay.'} The default sets can be brought back from 📦 Default data.</p>
       ${blocked ? `<p class="ed-note">${SETS_HELPER}</p>` : ''}
       ${errorNote(CLEAR.error)}
       <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="clear-close" ${CLEAR.busy ? 'disabled' : ''}>Keep</button><button class="btn danger" data-act="clear-yes" ${blocked || CLEAR.busy ? 'disabled' : ''}>🗑 Delete everything</button></div>
@@ -11311,9 +11386,110 @@ function scoreChart(g, steps) {
 }
 
 // One saved game, question by question
+// The sets a game history points to, loaded once while it is open: undefined while loading, null when it can't be
+let HIST_SETS = {};
+function histSet(id) {
+  if (!id) return null;
+  if (!(id in HIST_SETS)) {
+    HIST_SETS[id] = undefined;
+    loadSet(id).then((set) => { HIST_SETS[id] = set; }, () => { HIST_SETS[id] = null; }).then(() => { if (GAME) render(); });
+  }
+  return HIST_SETS[id];
+}
+// The set's question a history step was: by its category's place, else its name, and its points, while its answer still matches
+const sameText = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+function histQuestion(g, s) {
+  const set = histSet(g.set && g.set.id);
+  if (!set) return set;
+  const cats = set.categories, at = Number.isInteger(s.from) ? cats[s.from] : null;
+  const cat = at && sameText(at.name, s.catName) ? at : cats.find((c) => sameText(c.name, s.catName)) || at;
+  const q = cat && cat.qs[VALUES.indexOf(s.value)];
+  return q && sameText(q.a, s.a) ? { cat, q, setId: g.set.id } : null;
+}
+const HIST_GONE = `<span class="bt-thumb gv-thumb gv-gone" title="The picture can't be loaded: its question set was changed or deleted"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><path class="cut" d="M4 4l16 16"/></svg></span>`;
+// A picture's two looks, what players saw and the answer: a logo's covers or changed version, a silhouette's shape
+function histLooks(cat, q, src) {
+  const img = q.img || {};
+  if (cat.type === 'logo') {
+    const real = img.reveal && revealSrc(img.reveal.url);
+    return { before: { src, cover: real ? [] : img.cover || [], trim: img.crop || null }, after: { src: real || src, trim: real ? null : img.crop || null } };
+  }
+  const l = figureLook(img, src);
+  return { before: { src: l.src, shape: !!l.shape, pixel: l.pixel || 0 }, after: { src } };
+}
+// A history step's thumbnail: the answer picture, a zoom's whole photo with its part outlined, or the map around the pin
+function histThumb(g, s) {
+  if (!isPictures(s) && !isMap(s) && !isText({ type: s.type })) return '';
+  const h = histQuestion(g, s), text = isText({ type: s.type });
+  if (h === undefined) return text ? '' : '<span class="bt-thumb gv-thumb"><span class="thumb-spin" aria-label="Loading the picture"></span></span>';
+  if (!h) return text ? '' : HIST_GONE;
+  const { cat, q, setId } = h;
+  if (isMap(cat)) return validPin(q.pin) ? histMapThumb(q.pin) : '';
+  const src = q.img ? pictureSrc(cat, q, setId) : '';
+  if (!src) return text ? '' : HIST_GONE;
+  if (cat.type === 'zoom' && q.img.crop) { const c = q.img.crop; return `<span class="bt-thumb gv-thumb" data-outline="${c.x} ${c.y} ${c.w} ${c.h}">${pictureFrame(src, { outline: c, lazy: true })}</span>`; }
+  if (cat.type === 'logo' || cat.type === 'figure') {
+    const looks = histLooks(cat, q, src);
+    return `<span class="bt-thumb gv-thumb gv-ba" data-ba="${esc(JSON.stringify(looks))}">${pictureFrame(looks.after.src, { plate: true, trim: looks.after.trim, lazy: true })}</span>`;
+  }
+  return `<span class="bt-thumb gv-thumb">${pictureFrame(src, { lazy: true })}</span>`;
+}
+// The map a few countries around a pin, drawn from one shared copy of the world
+function histMapThumb(pin) {
+  if (!WORLD) return '<span class="bt-thumb gv-thumb"><span class="thumb-spin" aria-label="Loading the map"></span></span>';
+  const [x, y] = geoToMap(pin.lat, pin.lon), w = 80, h = 45;
+  return `<span class="bt-thumb gv-thumb gv-map map-ico" data-map-pin="${pin.lat},${pin.lon}"><svg viewBox="${(x - w / 2).toFixed(1)} ${(y - h / 2).toFixed(1)} ${w} ${h}" aria-hidden="true"><use href="#gv-world" width="1000" height="${MAP_H}"/><circle class="gv-pin" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/></svg></span>`;
+}
+const histWorld = () => WORLD ? `<svg class="gv-world" width="0" height="0" aria-hidden="true"><symbol id="gv-world" viewBox="0 0 1000 ${MAP_H}"><path d="${WORLD.land}" fill="#e9dfc4" stroke="#8c7b55" stroke-width="0.4"/>${WORLD.countries.filter((c) => c.d).map((c) => `<path d="${c.d}" fill="#e9dfc4" stroke="#8c7b55" stroke-width="0.3"/>`).join('')}</symbol></svg>` : '';
+
+// A history picture's two looks under one line to drag: what players saw on its left, the answer on its right
+let BA = null;
+function baLayer(p) {
+  const t = p.trim && logoCrop(p.trim), cover = (p.cover || []).map(cleanCover).filter(Boolean).map((b) => t ? { ...b, x: (b.x - t.x) / t.w, y: (b.y - t.y) / t.h, w: b.w / t.w, h: b.h / t.h } : b);
+  const covers = cover.map((b) => `<div class="pic-cover${b.pts ? ' shape' : ''}" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%">${b.pts ? `<i class="pic-cover-fill" style="clip-path:polygon(${b.pts.map(([x, y]) => `${+(x * 100).toFixed(2)}% ${+(y * 100).toFixed(2)}%`).join(',')})"></i>` : ''}</div>`).join('');
+  const img = `<img src="${esc(p.src)}" alt=""${p.shape ? ' class="hv-shape"' : ''}${p.pixel ? ` data-pixel="${p.pixel}" data-pixel-src="${esc(p.src)}"` : ''}${t ? ` style="width:${100 / t.w}%;height:${100 / t.h}%;left:${-t.x / t.w * 100}%;top:${-t.y / t.h * 100}%"` : ''}>`;
+  return `<div class="hv-frame${t ? ' hv-trim' : ''}">${img}${covers}</div>`;
+}
+function baShow(t) {
+  if (BA && BA.from === t) return;
+  let looks; try { looks = JSON.parse(t.dataset.ba); } catch (e) { return; }
+  let box = document.getElementById('ba-hover');
+  if (!box) { box = document.createElement('div'); box.id = 'ba-hover'; document.body.appendChild(box); }
+  BA = { from: t, x: 50, drag: false };
+  box.innerHTML = `<div class="ba-stage" style="--x:50%"><div class="ba-after">${baLayer(looks.after)}</div><div class="ba-before">${baLayer(looks.before)}</div><i class="ba-line"><b></b></i><small class="ba-tag l">Question</small><small class="ba-tag r">Answer</small></div>`;
+  pixelateAll(box);
+  const pic = box.querySelector('.ba-after img'), place = () => {
+    const tr = looks.after.trim && logoCrop(looks.after.trim), ar = (pic.naturalWidth && pic.naturalHeight ? pic.naturalWidth / pic.naturalHeight : 16 / 9) * (tr ? tr.w / tr.h : 1);
+    const mw = innerWidth * 0.4, mh = innerHeight * 0.45, w = Math.min(mw, mh * ar) + 16, h = Math.min(mh, mw / ar) + 16, r = t.getBoundingClientRect();
+    let x = r.right + 8; if (x + w > innerWidth - 8) x = r.left - 8 - w;
+    const y = clamp(r.top + r.height / 2 - h / 2, 8, Math.max(8, innerHeight - h - 8));
+    Object.assign(box.style, { width: `${w}px`, height: `${h}px`, transform: `translate(${Math.max(8, x)}px, ${y}px)` });
+  };
+  pic.onload = place; place();
+  box.classList.add('on');
+}
+function baHide() { BA = null; const box = document.getElementById('ba-hover'); if (box) { box.classList.remove('on'); box.innerHTML = ''; } }
+function baMove(e) {
+  const stage = document.querySelector('#ba-hover .ba-stage'); if (!stage || !BA) return;
+  const r = stage.getBoundingClientRect(); BA.x = clamp(((e.clientX - r.left) / r.width) * 100, 0, 100);
+  stage.style.setProperty('--x', `${BA.x}%`);
+}
+document.addEventListener('mouseover', (e) => {
+  if (IS_PHONE) return;
+  const t = e.target.closest && e.target.closest('.gv-ba');
+  if (t) { clearTimeout(baShow.later); baShow(t); return; }
+  if (!BA || BA.drag) return;
+  if (e.target.closest && e.target.closest('#ba-hover')) { clearTimeout(baShow.later); return; }
+  clearTimeout(baShow.later); baShow.later = setTimeout(baHide, 250);
+});
+document.addEventListener('pointerdown', (e) => { if (!BA || !e.target.closest || !e.target.closest('#ba-hover')) return; e.preventDefault(); BA.drag = true; baMove(e); });
+document.addEventListener('pointermove', (e) => { if (BA && BA.drag) baMove(e); });
+document.addEventListener('pointerup', () => { if (BA) BA.drag = false; });
+
 function gameHtml() {
   const g = SAVE.games.find((x) => x.id === GAME);
   if (!g) { GAME = null; return historyHtml(); }
+  if (g.questions.some((s) => isMap(s)) && !WORLD) loadWorld();
   const steps = gameSteps(g), top = Math.max(...g.teams.map((t) => t.score));
   const dot = (i) => `<i class="gv-dot" style="background:${TEAM_COLORS[i % TEAM_COLORS.length]}"></i>`;
   const legend = g.teams.map((t, i) => `<span class="gv-team${t.score === top ? ' winner' : ''}">${dot(i)}${esc(t.name)} <b>${t.score}</b>${t.players.length ? `<small>${esc(t.players.map((p) => p.name).join(', '))}</small>` : ''}</span>`).join('');
@@ -11321,7 +11497,7 @@ function gameHtml() {
     const what = isClips(s) ? `${s.type === 'theme' ? '🎼' : '🎵'} ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : isMap(s) ? `🗺️ ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : isPictures(s) ? `${PICTURE_ICONS[s.type]} ${esc(s.a)}${s.h ? ` – ${esc(s.h)}` : ''}` : s.q ? `${esc(s.q)} <span class="gv-a">${esc(s.a)}</span>` : '';
     return `<tr${foundOf(s) ? ` class="gv-found-row pu-${foundOf(s)}"` : ''}>
       <td class="muted">${k + 1}</td>
-      <td class="gv-q"><b>${esc(s.catName || `Category ${s.cat + 1}`)} · ${s.value}</b><span class="gv-by">Chosen by ${esc((g.teams[s.picker] || {}).name || 'a team')}${foundOf(s) ? ` <span class="gv-found pu-${foundOf(s)}">Found ${powerLabel(foundOf(s))}</span>` : ''}</span>${what ? `<small>${what}</small>` : ''}</td>
+      <td class="gv-q">${histThumb(g, s)}<b>${esc(s.catName || `Category ${s.cat + 1}`)} · ${s.value}</b><span class="gv-by">Chosen by ${esc((g.teams[s.picker] || {}).name || 'a team')}${foundOf(s) ? ` <span class="gv-found pu-${foundOf(s)}">Found ${powerLabel(foundOf(s))}</span>` : ''}</span>${what ? `<small>${what}</small>` : ''}</td>
       ${g.teams.map((_, i) => `<td class="gv-cell${i === s.picker ? ' chose' : ''}">
         <span class="gv-res r-${s.results[i]}">${RESULT_MARKS[s.results[i]] || ''}${cardsPlayed(s, i).map((k) => ` ${powerIcon(k)}${k === 'piggy' ? ` ${esc(g.teams[copyBy(s, i).from] ? g.teams[copyBy(s, i).from].name : '')}` : ''}`).join('')}</span>
         <b class="${s.points[i] > 0 ? 'up' : s.points[i] < 0 ? 'down' : ''}">${signed(s.points[i])}</b>
@@ -11330,7 +11506,7 @@ function gameHtml() {
   }).join('');
   return `
   <div class="modal-backdrop">
-    <div class="modal qa stats-modal">
+    <div class="modal qa stats-modal">${histWorld()}
       <div class="qa-head gv-head"><h2>${esc(gameDate(g))}${g.set ? ` · ${esc(g.set.name)}` : ''}</h2><span class="row gv-tools">${closeX('game-back')}</span></div>
       <div class="stats-body">
         <div class="gv-legend">${legend}</div>
@@ -11413,7 +11589,7 @@ function uiSnapshot() {
   if (qaModal === 4) ui.sets = { renaming: SETS.renaming, deleting: SETS.deleting, clearing: SETS.clearing, ...(SETS.busy && !SETS.busy.startsWith('Loading') ? { error: RELOADED_BUSY } : {}) };
   // A new set's clipping page comes back over its editor
   if (qaModal === 5 && TRIM && TRIM.ed) { const { busy, ...ed } = TRIM.ed; ui.ed = ed; }
-  if (TRIM && TRIM.ed && !TRIM.ed.savedEdit) ui.trim = { draft: true, tab: TRIM.tab, back: TRIM.back, ...(TRIM.only ? { only: TRIM.only } : {}) };
+  if (TRIM && TRIM.ed && !TRIM.ed.savedEdit && !TRIM.inPanel) ui.trim = { draft: true, tab: TRIM.tab, back: TRIM.back, ...(TRIM.only ? { only: TRIM.only } : {}) };
   if (THEME) {
     const making = THEME.busy.startsWith('The AI helper'), other = THEME.busy && !making && !THEME.busy.startsWith('Loading');
     ui.theme = { description: THEME.description, deleting: THEME.deleting, making: !!THEME.making,

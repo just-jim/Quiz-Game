@@ -3,7 +3,6 @@
 
 # Claude app internals and this computer's own Claude settings
 .cc-writes/
-songs/.claude/
 .claude/settings.local.json
 .claude/*.local.*
 .claude/launch.json

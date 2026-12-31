@@ -2,7 +2,7 @@
 
 The main features added between the tagged versions. Smaller fixes and visual polish are left out.
 
-## Next
+## v1.31 (2026-12-31)
 
 - **Logos from videos:** extracted logo questions keep the video's changed logo for the question and the real logo from the reveal as their answer photo.
 - **Saved and extracted questions apart:** the questions you save and the extracted ones are now two lists. The set editor's ideas have a Saved and an Extracted tab, and Default data stores and restores each list on its own.
@@ -11,6 +11,11 @@ The main features added between the tagged versions. Smaller fixes and visual po
 - **See the differences** before restoring or storing a question set in Default data.
 - **Undo in the game menu:** Undo last question moved into the board's ☰ menu.
 - **Secret room tricks:** clicking the room's centrepiece plays one of five tricks of its own theme (fireworks, a tune, a quake, a vortex and more), and an Exit door in the top right corner leads out. New themes come with their five.
+- **Pictures in the game history:** each question shows its picture from its set: a logo or silhouette with a before/after line to drag, a zoomed photo with its part outlined, the map around a place's pin. The game's PDF has small thumbnails, split corner to corner for pictures with two looks.
+- **Sound effects on or off,** and **Full screen** for the TV, as two toggles at the top of the ☰ menu.
+- **Zoomed photos reveal themselves:** the answer starts on the part players saw and zooms out to the whole photo. Their previews show that part under the whole photo.
+- **Real Jeopardy questions are marked** with a J! badge in the set editor and the set view.
+- **Saved and Extracted ideas like the others:** in the set editor they look like the ideas, songs with ▶ Listen first, and a Hide used switch leaves out the questions already used.
 
 ## v1.28 (2026-12-31)
 

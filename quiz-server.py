@@ -550,6 +550,9 @@ def clean_question(q, kind=None):
     # The saved question it came from
     if isinstance(q.get("bank"), str) and SAVED_ID.fullmatch(q["bank"]):
         out["bank"] = q["bank"]
+    # A real Jeopardy question
+    if q.get("jeo") is True:
+        out["jeo"] = True
     return out
 
 
@@ -600,16 +603,26 @@ def saved_names(cat):
     return [(q, name) for q in cat["qs"] for name in ((q.get(item) or {}).get("file"), (q.get(item) or {}).get("was")) if name]
 
 
+def owner_ids(q, cat):
+    """What a saved file belongs to: its question's answer, or the picture or clip it was made from."""
+    _, item, key = file_kind(cat)
+    ids = {("q", key(q, cat.get("type")))}
+    found = q.get(item) or {}
+    if isinstance(found.get("url"), str) and found["url"]:
+        ids.add(("u", found["url"], found.get("start"), found.get("len"), bool(found.get("rev"))))
+    return ids
+
+
 def file_owners(data, types):
-    """Which question each saved file of these category types belongs to, as {(category folder, file): key}; None for a new set."""
+    """Which question each saved file of these category types belongs to, as {(category folder, file): ids}; None for a new set."""
     if not data:
         return None
     owners = {}
     for cat in data["categories"]:
         if cat.get("type") in types:
-            folder, _, key = file_kind(cat)
+            folder, _, _ = file_kind(cat)
             for q, name in saved_names(cat):
-                owners[(cat[folder], name)] = key(q, cat.get("type"))
+                owners[(cat[folder], name)] = owner_ids(q, cat)
     return owners
 
 
@@ -2273,7 +2286,7 @@ def jeopardy_mix(cats, data, taken, rng=random):
             if not pool:
                 break
             q = rng.choice(pool)
-            picked.append({"q": q["q"].strip(), "a": q["a"].strip()})
+            picked.append({"q": q["q"].strip(), "a": q["a"].strip(), "jeo": True})
         if len(picked) == len(VALUES):
             i = rng.choice(plain)
             return cats[:i] + [{"name": name, "jeopardy": name, "qs": picked}] + cats[i + 1:]
@@ -2293,7 +2306,6 @@ class App:
         # Pictures chosen on this computer, kept with the sets so drafts keep them
         self.uploads = self.store.root / "uploads"
         self.seed()
-        self.page = self.root / "index.html"
         self.themes = self.root / "themes"
         self._jeopardy = (None, {})
         # The extraction running now or the last one, and the lock for writing saved questions
@@ -2350,8 +2362,17 @@ class App:
             raise ApiError(400, "The saved questions are not valid.")
         out = clean_bank(questions, False)
         with self.saved_lock:
+            gone = self._bank_uploads(self.bank_path)
             write_atomic(self.bank_path, saved_file_text(out))
+        self.remove_uploads(gone - set(UPLOAD_URL.findall(json.dumps(out))))
         return {"ok": True, "questions": out}
+
+    def _bank_uploads(self, path):
+        """The pictures from this computer a saved or extracted list links to."""
+        try:
+            return set(UPLOAD_URL.findall(path.read_text(encoding="utf-8")))
+        except OSError:
+            return set()
 
     def extracted(self):
         """The extracted questions on this computer, the ones waiting for review marked so."""
@@ -2364,7 +2385,9 @@ class App:
             raise ApiError(400, "The extracted questions are not valid.")
         out = clean_bank(questions, True)
         with self.saved_lock:
+            gone = self._bank_uploads(self.ext_path)
             write_atomic(self.ext_path, saved_file_text(out, EXTRACTED_VAR))
+        self.remove_uploads(gone - set(UPLOAD_URL.findall(json.dumps(out))))
         return {"ok": True, "questions": out}
 
     # Extracting questions from videos or web pages in the background, a few at a time
@@ -2468,6 +2491,11 @@ class App:
             job.state, job.error = "error", f"Unexpected problem: {err}"
         finally:
             job.proc = None
+            # Pictures of questions left out, or of a stopped extraction, aren't kept
+            try:
+                self.remove_uploads(set(getattr(job, "uploads", [])))
+            except OSError:
+                pass
 
     def _forced(self, job, kind):
         """The host's chosen type when there is one, else the AI helper's."""
@@ -2742,6 +2770,12 @@ class App:
             job.advance("read")
         return found
 
+    def _job_upload(self, job, raw):
+        """Keeps a picture cut by an extraction, remembering it so the ones no question keeps go at the end."""
+        url = store_upload(raw, self.uploads)
+        job.uploads = [*getattr(job, "uploads", []), url.split(":", 1)[1]]
+        return url
+
     def _extract_picture(self, job, ffmpeg, video, tmp, r, raw, q):
         """The picture of a question cut out of its frame and kept as an upload, with a zoom's crop; None when it fails."""
         pic = raw.get("picture") if isinstance(raw.get("picture"), dict) else {}
@@ -2773,13 +2807,13 @@ class App:
         size = cut(r[which], pic.get("box"), photo)
         if not size:
             return None
-        img = {"url": store_upload(photo.read_bytes(), self.uploads)}
+        img = {"url": self._job_upload(job, photo.read_bytes())}
         # A logo quiz shows a changed logo first and the real one at the reveal: that one is the answer photo
         if q["type"] == "logo":
             reveal = raw.get("reveal") if isinstance(raw.get("reveal"), dict) else {}
             real = work / "reveal.png"
             if reveal.get("box") and cut(r["a"], reveal["box"], real):
-                img["reveal"] = {"url": store_upload(real.read_bytes(), self.uploads)}
+                img["reveal"] = {"url": self._job_upload(job, real.read_bytes())}
             else:
                 job.notes.append(f"The real logo of “{q['a']}” wasn't cut out of the reveal: add its answer photo when you review it.")
         if q["type"] == "zoom":
@@ -3418,8 +3452,9 @@ class App:
             for r, q in enumerate(cat["qs"]):
                 for name_field, store in (("file", keep), ("was", was)):
                     name = (q.get(item) or {}).get(name_field)
-                    # A file is only reused for the question it was made for, in case the editor sent an old name
-                    if owners is not None and owners.get((cat.get(field), name)) != key(q, cat.get("type")):
+                    # A file is only reused for the question it was made for, in case the editor sent an old name:
+                    # the same answer, or the same picture or clip with a changed answer
+                    if owners is not None and not owners.get((cat.get(field), name), set()) & owner_ids(q, cat):
                         continue
                     if old and name and (old / name).is_file():
                         store[(k, r)] = (Path(name).suffix, (old / name).read_bytes())
@@ -3918,13 +3953,6 @@ class App:
         return {"ok": True}
 
     # Quiz name
-
-    def quiz_name(self):
-        name = self.store.get_settings().get("name")
-        if _text(name):
-            return name.strip()
-        match = re.search(r"<title>(.*?)</title>", self.page.read_text(encoding="utf-8"), flags=re.S) if self.page.exists() else None
-        return match.group(1).strip() if match else "The Quiz"
 
     def set_name(self, req):
         name = str(req.get("name") or "").strip()
@@ -4744,7 +4772,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return app.delete_set(parts[1])
         if method == "POST" and parts[:1] == ["ai"] and len(parts) == 2:
             step = {"categories": app.ai_categories, "questions": app.ai_questions,
-                    "alternatives": app.ai_alternatives, "suggestions": app.ai_suggestions, "surprise": app.ai_surprise, "tags": app.ai_tags}.get(parts[1])
+                    "suggestions": app.ai_suggestions, "surprise": app.ai_surprise, "tags": app.ai_tags}.get(parts[1])
             if step:
                 return step(self._body())
         if method == "POST" and parts == ["jeopardy", "categories"]:
