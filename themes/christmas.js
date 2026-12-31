@@ -95,6 +95,14 @@
     symbols: ["🎄", "🎅", "⛄", "🎁", "🔔", "⭐"],
     drop: "🎁",
     artifact: { icon: "🔔", name: "The golden bell" },
+    actions: [
+      { fx: "rain", items: ["❄️", "🎁", "⭐", "🍬", "❄️"] },
+      // Jingle Bells, public domain
+      { fx: "tune", sound: "bell", notes: [[659, 0], [659, 0.22], [659, 0.44], [659, 0.88], [659, 1.1], [659, 1.32], [659, 1.76], [784, 1.98], [523, 2.2], [587, 2.48], [659, 2.7]] },
+      { fx: "supernova" },
+      { fx: "orbit", items: ["🔔", "⭐", "🎁"] },
+      { fx: "confetti" },
+    ],
     lures: ["🦌", "🐧", "⛄", "🧝", "🐿️", "🦉"],
     words: ["snow", "gift", "tree", "star", "bell", "elf", "candy", "reindeer", "sleigh", "holly"],
     ground: ["#a9bfd4", "#eef5fb"],

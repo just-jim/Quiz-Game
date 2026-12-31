@@ -87,6 +87,13 @@
     symbols: ["⚡", "🔥", "💧", "🌿", "⭐", "🥚"],
     drop: "⚡",
     artifact: { icon: "🥇", name: "The champion medal" },
+    actions: [
+      { fx: "spin" },
+      { fx: "quake" },
+      { fx: "orbit", items: ["⭐", "⚡", "🍃", "🔥", "💧"] },
+      { fx: "vortex", items: ["⚡", "⭐", "✨"] },
+      { fx: "tune", sound: "chip", notes: [[784, 0], [784, 0.15], [784, 0.3], [1047, 0.5], [988, 0.8], [880, 1.0], [784, 1.2], [1175, 1.5], [1568, 1.8]] },
+    ],
     lures: ["🐛", "🐦", "🐭", "🐢", "🦎", "🐸"],
     words: ["catch", "trainer", "spark", "thunder", "battle", "evolve", "berry", "badge", "journey", "rival"],
     ground: ["#5fae4f", "#2f6e2c"],

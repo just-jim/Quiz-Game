@@ -60,6 +60,14 @@
     symbols: ["🥂", "🎆", "🍾", "🕛", "🎉", "✨"],
     drop: "🍾",
     artifact: { icon: "🕛", name: "The midnight clock" },
+    actions: [
+      { fx: "fireworks" },
+      { fx: "confetti" },
+      // Auld Lang Syne, public domain
+      { fx: "tune", sound: "piano", notes: [[392, 0], [523, 0.36], [523, 0.81], [523, 0.96], [659, 1.26], [587, 1.62], [523, 2.07], [587, 2.22], [659, 2.52]] },
+      { fx: "disco" },
+      { fx: "rain", items: ["🥂", "🎉", "✨", "🍾"] },
+    ],
     lures: ["🦉", "🐈‍⬛", "🎩", "🦋", "🐞", "🪄"],
     words: ["midnight", "toast", "cheers", "fireworks", "sparkle", "countdown", "party", "confetti", "bubbly", "wishes"],
     ground: ["#2a356f", "#0a0f2a"],

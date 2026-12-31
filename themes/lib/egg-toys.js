@@ -27,7 +27,7 @@
     const g = el('div', 'eg-bubbles'); b.appendChild(g);
     let down = false;
     const fill = () => { g.innerHTML = '<i></i>'.repeat(20); };
-    const pop = (x) => { if (!x || x.classList.contains('popped')) return; x.classList.add('popped'); c.beep(rand(900, 1500), 0.06, 'square', 0.05); if (![...g.children].some((y) => !y.classList.contains('popped'))) { win(); setTimeout(() => { if (c.alive()) fill(); }, 1500); } };
+    const pop = (x) => { if (!x || x.classList.contains('popped')) return; x.classList.add('popped'); c.pop(); if (![...g.children].some((y) => !y.classList.contains('popped'))) { win(); setTimeout(() => { if (c.alive()) fill(); }, 1500); } };
     fill();
     g.addEventListener('pointerdown', (e) => { down = true; if (g.hasPointerCapture && g.hasPointerCapture(e.pointerId)) g.releasePointerCapture(e.pointerId); pop(e.target.closest('i')); });
     g.addEventListener('pointerover', (e) => { if (down) pop(e.target.closest('i')); });
@@ -300,7 +300,7 @@
     b.append(bal, zone, go, info);
     const fill = zone.querySelector('.eg-fill'); let v = 0, hold = false, got = 0, lo = 0.7;
     const setZone = () => { lo = rand(0.55, 0.78); zone.querySelector('.eg-zone').style.cssText = `left:${lo * 100}%;width:12%`; };
-    const loop = () => { if (!c.alive() || !hold) return; v += 0.008; fill.style.width = `${Math.min(100, v * 100)}%`; bal.style.setProperty('--v', v.toFixed(3)); if (v >= 1) { hold = false; v = 0; fill.style.width = '0%'; bal.style.setProperty('--v', 0); got = 0; info.textContent = 'Pop! From the start.'; const r = bal.getBoundingClientRect(); c.burst(r.left + r.width / 2, r.top + r.height * 0.3, 20); c.buzz(); return; } requestAnimationFrame(loop); };
+    const loop = () => { if (!c.alive() || !hold) return; v += 0.008; fill.style.width = `${Math.min(100, v * 100)}%`; bal.style.setProperty('--v', v.toFixed(3)); if (v >= 1) { hold = false; v = 0; fill.style.width = '0%'; bal.style.setProperty('--v', 0); got = 0; info.textContent = 'Pop! From the start.'; const r = bal.getBoundingClientRect(); c.burst(r.left + r.width / 2, r.top + r.height * 0.3, 20); c.pop(true); return; } requestAnimationFrame(loop); };
     go.addEventListener('pointerdown', () => { hold = true; requestAnimationFrame(loop); });
     const up = () => { if (!hold) return; hold = false; if (v >= lo && v <= lo + 0.12) { got += 1; c.ding(900 + got * 150); info.textContent = `${got} of 3`; if (got >= 3) { win(); got = 0; } } else { info.textContent = `Missed · ${got} of 3`; c.beep(300, 0.1); } v = 0; fill.style.width = '0%'; bal.style.setProperty('--v', 0); setZone(); };
     go.addEventListener('pointerup', up); go.addEventListener('pointerleave', up);
@@ -549,7 +549,7 @@
         if (!c.alive() || !run) return;
         const bl = el('button', 'eg-balloon', balloonSvg(pick(c.colors))); bl.style.left = `${rand(5, 85)}%`; bl.style.animationDuration = `${rand(2.4, 3.6)}s`; box.appendChild(bl);
         bl.addEventListener('animationend', () => { if (bl.isConnected) { bl.remove(); lost += 1; info.textContent = `${pop} popped · ${lost} away`; if (lost >= 5) { run = false; info.textContent = 'Five got away. Again!'; } } });
-        bl.addEventListener('pointerdown', (e) => { c.burst(e.clientX, e.clientY, 10); bl.remove(); pop += 1; c.beep(rand(800, 1300), 0.05, 'square', 0.05); info.textContent = `${pop} popped · ${lost} away`; if (pop >= 12) { run = false; win(); info.textContent = 'Pop star!'; } });
+        bl.addEventListener('pointerdown', (e) => { c.burst(e.clientX, e.clientY, 10); bl.remove(); pop += 1; c.pop(true); info.textContent = `${pop} popped · ${lost} away`; if (pop >= 12) { run = false; win(); info.textContent = 'Pop star!'; } });
         setTimeout(spawn, rand(450, 800));
       };
       spawn();
@@ -561,7 +561,7 @@
     b.append(pond, go, info);
     const fish = pond.querySelector('.eg-fish'); let fx = 0, v = 1.2, got = 0;
     const loop = () => { if (!c.alive()) return; fx += v; if (fx > 92 || fx < 0) { v = -v; fish.style.scale = v > 0 ? '1 1' : '-1 1'; } fish.style.left = `${fx}%`; requestAnimationFrame(loop); };
-    go.addEventListener('click', () => { pond.classList.remove('cast'); void pond.offsetWidth; pond.classList.add('cast'); if (Math.abs(fx - 46) < 8) { got += 1; c.ding(1047 + got * 100); info.textContent = `Caught! ${got} of 3`; v = (Math.abs(v) + 0.5) * (Math.random() < 0.5 ? 1 : -1); if (got >= 3) { win(); got = 0; v = 1.2; } } else { c.beep(220, 0.12); info.textContent = `Splash! ${got} of 3`; } });
+    go.addEventListener('click', () => { pond.classList.remove('cast'); void pond.offsetWidth; pond.classList.add('cast'); if (Math.abs(fx - 46) < 8) { got += 1; c.ding(1047 + got * 100); info.textContent = `Caught! ${got} of 3`; v = (Math.abs(v) + 0.5) * (Math.random() < 0.5 ? 1 : -1); if (got >= 3) { win(); got = 0; v = 1.2; } fish.style.scale = v > 0 ? '1 1' : '-1 1'; } else { c.beep(220, 0.12); info.textContent = `Splash! ${got} of 3`; } });
     requestAnimationFrame(loop);
   });
 
@@ -665,12 +665,12 @@
   });
 
   const balloonSvg = (col) => `<svg viewBox="0 0 60 120"><path d="M30,74 Q26,92 32,104 Q36,112 30,120" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/><path d="M30,4 C46,4 56,18 56,34 C56,54 42,70 30,72 C18,70 4,54 4,34 C4,18 14,4 30,4 Z" fill="${col}"/><path d="M27,72 L33,72 L31,77 L29,77 Z" fill="${col}"/><ellipse cx="19" cy="24" rx="5" ry="10" fill="rgba(255,255,255,0.45)" transform="rotate(-20 19 24)"/></svg>`;
-  toy('balloons', false, (c) => { const id = setInterval(() => { if (!c.alive()) { clearInterval(id); return; } const b = el('button', 'egg-floaty', balloonSvg(pick(c.colors))); b.setAttribute('aria-label', 'Balloon'); b.style.left = `${rand(4, 94)}%`; b.style.animationDuration = `${rand(11, 17)}s`; b.addEventListener('pointerdown', (e) => { c.burst(e.clientX, e.clientY, 14); c.beep(rand(700, 1100), 0.06, 'square', 0.05); b.remove(); }); b.addEventListener('animationend', () => b.remove()); c.layer.appendChild(b); }, 2600); });
+  toy('balloons', false, (c) => { const id = setInterval(() => { if (!c.alive()) { clearInterval(id); return; } const b = el('button', 'egg-floaty', balloonSvg(pick(c.colors))); b.setAttribute('aria-label', 'Balloon'); b.style.left = `${rand(4, 94)}%`; b.style.animationDuration = `${rand(11, 17)}s`; b.addEventListener('pointerdown', (e) => { c.burst(e.clientX, e.clientY, 14); c.pop(true); b.remove(); }); b.addEventListener('animationend', () => b.remove()); c.layer.appendChild(b); }, 2600); });
 
   toy('dominoes', 'ground', (c, box) => { const d = el('div', 'egg-dominoes', '<i></i>'.repeat(9)); box.appendChild(d); let busy = false; d.addEventListener('click', () => { if (busy) return; busy = true; [...d.children].forEach((x, i) => setTimeout(() => { x.classList.add('fall'); c.beep(1500 - i * 80, 0.03, 'square', 0.04); }, i * 110)); setTimeout(() => { [...d.children].forEach((x, i) => setTimeout(() => x.classList.remove('fall'), (8 - i) * 60)); setTimeout(() => { busy = false; }, 700); }, 2600); }); });
 
   // A toy piano on little legs
-  toy('piano', 'ground', (c, box) => { const N = [523, 587, 659, 698, 784, 880, 988, 1047]; const p = el('div', 'egg-piano', `<div class="body" style="--c:${c.colors[0]}"><div class="keys">${N.map((f, i) => `<button data-f="${f}" style="--c:${c.colors[i % c.colors.length]}" aria-label="Key ${i + 1}"></button>`).join('')}${[0, 1, 3, 4, 5].map((k) => `<i style="left:${((k + 1) * 12.5).toFixed(1)}%"></i>`).join('')}</div></div><i class="leg"></i><i class="leg r"></i>`); box.appendChild(p); const hit = (e) => { const k = e.target.closest('[data-f]'); if (!k) return; c.ding(+k.dataset.f, 0.6); k.classList.add('on'); setTimeout(() => k.classList.remove('on'), 150); }; p.addEventListener('pointerdown', hit); p.addEventListener('pointerover', (e) => { if (e.buttons === 1) hit(e); }); });
+  toy('piano', 'ground', (c, box) => { const N = [523, 587, 659, 698, 784, 880, 988, 1047]; const p = el('div', 'egg-piano', `<div class="body" style="--c:${c.colors[0]}"><div class="keys">${N.map((f, i) => `<button data-f="${f}" style="--c:${c.colors[i % c.colors.length]}" aria-label="Key ${i + 1}"></button>`).join('')}${[0, 1, 3, 4, 5].map((k) => `<i style="left:${((k + 1) * 12.5).toFixed(1)}%"></i>`).join('')}</div></div><i class="leg"></i><i class="leg r"></i>`); box.appendChild(p); const hit = (e) => { const k = e.target.closest('[data-f]'); if (!k) return; c.sound('piano', +k.dataset.f, () => c.ding(+k.dataset.f, 0.6)); k.classList.add('on'); setTimeout(() => k.classList.remove('on'), 150); }; p.addEventListener('pointerdown', hit); p.addEventListener('pointerover', (e) => { if (e.buttons === 1) hit(e); }); });
 
   toy('swirl', false, (c) => {
     const ps = Array.from({ length: 46 }, () => { const p = el('i', 'egg-flake'); p.style.setProperty('--s', rand(0.5, 1.4).toFixed(2)); c.layer.appendChild(p); return { p, x: rand(0, innerWidth), y: rand(0, innerHeight), vx: 0, vy: rand(0.3, 1) }; });
@@ -761,8 +761,12 @@
     const G = [[58, 72, 34, 12], [116, 46, 24, 9], [150, 92, 18, 7]];
     const g = el('div', 'egg-gears', `<svg viewBox="0 0 200 150"><defs><linearGradient id="eg-brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset="0.5" stop-color="#d4a23c"/><stop offset="1" stop-color="#8a5f17"/></linearGradient></defs><rect x="14" y="20" width="172" height="112" rx="10" fill="#6b4524"/><rect x="20" y="26" width="160" height="100" rx="7" fill="#7d5430"/>${[[26, 32], [174, 32], [26, 120], [174, 120]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#c9a56a"/>`).join('')}<rect x="34" y="132" width="10" height="18" fill="#5a3b1f"/><rect x="156" y="132" width="10" height="18" fill="#5a3b1f"/>${G.map(([x, y, r, n]) => `<g transform="translate(${x} ${y})"><g class="gr"><path d="${gearPath(r, n)}" fill="url(#eg-brass)" fill-rule="evenodd" stroke="#6e4a12" stroke-width="1"/></g><circle r="3.5" fill="#4a3210"/></g>`).join('')}</svg>`);
     box.appendChild(g);
-    let a = 0, v = 0.3, last = null; g.addEventListener('pointerdown', (e) => { g.setPointerCapture(e.pointerId); last = e.clientX; }); g.addEventListener('pointermove', (e) => { if (last === null) return; v = (e.clientX - last) * 0.8; last = e.clientX; }); g.addEventListener('pointerup', () => { last = null; });
-    const [g1, g2, g3] = g.querySelectorAll('.gr'); c.loop(() => { a += v; v *= last === null ? 0.97 : 1; g1.setAttribute('transform', `rotate(${a.toFixed(1)})`); g2.setAttribute('transform', `rotate(${(-a * 34 / 24 + 10).toFixed(1)})`); g3.setAttribute('transform', `rotate(${(a * 34 / 18).toFixed(1)})`); if (Math.abs(v) > 2 && Math.random() < 0.08) c.beep(2000, 0.01, 'square', 0.02); });
+    let a = 0, v = 0.3, last = null, lastTooth = 0, lastTick = 0; const letGo = () => { last = null; if (!g.isConnected) { removeEventListener('pointerup', letGo); removeEventListener('blur', letGo); } };
+    g.addEventListener('pointerdown', (e) => { try { g.setPointerCapture(e.pointerId); } catch (err) { /* Moves still come while over the gears */ } last = e.clientX; });
+    // The gears turn only while the button is held; a release anywhere lets them go
+    g.addEventListener('pointermove', (e) => { if (last === null) return; if (!e.buttons) { letGo(); return; } v = (e.clientX - last) * 0.8; last = e.clientX; });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => g.addEventListener(t, letGo)); addEventListener('pointerup', letGo); addEventListener('blur', letGo);
+    const [g1, g2, g3] = g.querySelectorAll('.gr'); c.loop(() => { a += v; v *= last === null ? 0.94 : 1; g1.setAttribute('transform', `rotate(${a.toFixed(1)})`); g2.setAttribute('transform', `rotate(${(-a * 34 / 24 + 10).toFixed(1)})`); g3.setAttribute('transform', `rotate(${(a * 34 / 18).toFixed(1)})`); const tooth = Math.floor(a / 30); if (tooth !== lastTooth && Math.abs(v) > 0.4 && performance.now() - lastTick > 35) { lastTick = performance.now(); c.sound('tick', Math.min(1, Math.abs(v) / 12)); } lastTooth = tooth; });
   });
 
   // A mosaic on an easel whose tiles flip as the pointer passes
@@ -772,7 +776,7 @@
 
   // A little drum kit: bass drum, snare, tom and a cymbal
   toy('drums', 'ground', (c, box) => {
-    const S = [() => c.beep(90, 0.25, 'sine', 0.3), () => { c.beep(180, 0.15, 'triangle', 0.25); for (let k = 0; k < 2; k++) c.beep(rand(1800, 3000), 0.05, 'square', 0.03); }, () => c.beep(140, 0.2, 'sine', 0.25), () => { for (let k = 0; k < 4; k++) c.beep(rand(3500, 6000), 0.25, 'square', 0.015); c.ding(1568, 0.8); }];
+    const S = [() => c.sound('kick', 0, () => c.beep(90, 0.25, 'sine', 0.3)), () => c.sound('snare', 0, () => c.beep(180, 0.15, 'triangle', 0.25)), () => c.sound('tom', 0, () => c.beep(140, 0.2, 'sine', 0.25)), () => c.sound('crash', 0, () => c.ding(1568, 0.8))];
     const col = c.colors[0];
     const d = el('div', 'egg-drums', `<svg viewBox="0 0 220 150">
       <g class="dr" data-i="3"><path d="M44,16 L44,110" stroke="#9aa0a6" stroke-width="3"/><path d="M34,110 L44,100 L54,110" fill="none" stroke="#9aa0a6" stroke-width="3"/><ellipse class="hit" cx="44" cy="18" rx="34" ry="7" fill="#e8c35a" stroke="#b8902a" stroke-width="1.5"/></g>
@@ -793,7 +797,7 @@
   });
 
   // Glass orbs on brass stands that ring and glow as the pointer passes
-  toy('orbs', 'ground', (c, box) => { const o = el('div', 'egg-orbs', c.colors.slice(0, 5).map((h, i) => `<i style="--c:${h};--h:${[30, 44, 56, 44, 30][i]}px" data-i="${i}">${sphere(h)}</i>`).join('')); box.appendChild(o); o.addEventListener('pointerover', (e) => { const x = e.target.closest('[data-i]'); if (!x) return; c.ding(NOTES[+x.dataset.i * 2 + 2], 0.8); x.classList.remove('glow'); void x.offsetWidth; x.classList.add('glow'); }); });
+  toy('orbs', 'ground', (c, box) => { const o = el('div', 'egg-orbs', c.colors.slice(0, 5).map((h, i) => `<i style="--c:${h};--h:${[30, 44, 56, 44, 30][i]}px" data-i="${i}">${sphere(h)}</i>`).join('')); box.appendChild(o); o.addEventListener('pointerover', (e) => { const x = e.target.closest('[data-i]'); if (!x) return; c.sound('glass', NOTES[+x.dataset.i * 2 + 2], () => c.ding(NOTES[+x.dataset.i * 2 + 2], 0.8)); x.classList.remove('glow'); void x.offsetWidth; x.classList.add('glow'); }); });
 
   // A bouncy mushroom
   toy('bounce-text', 'ground', (c, box) => {
@@ -809,9 +813,13 @@
   toy('shaker', 'ground', (c, box) => {
     const s = el('div', 'egg-shaker', `<svg viewBox="0 0 120 150"><rect x="30" y="8" width="60" height="16" rx="4" fill="#b8bcc4"/><rect x="30" y="8" width="60" height="5" rx="2" fill="rgba(255,255,255,0.5)"/><path d="M28,26 L92,26 Q104,26 104,40 L104,132 Q104,146 90,146 L30,146 Q16,146 16,132 L16,40 Q16,26 28,26 Z" fill="rgba(200,230,255,0.14)" stroke="rgba(230,245,255,0.6)" stroke-width="2"/><path d="M26,44 L26,128" stroke="rgba(255,255,255,0.45)" stroke-width="5" stroke-linecap="round"/></svg>` + '<b></b>'.repeat(16)); box.appendChild(s);
     const bits = [...s.querySelectorAll('b')].map((b, i) => { b.style.setProperty('--c', c.colors[i % c.colors.length]); return { b, x: rand(24, 76), y: rand(70, 90), vx: 0, vy: 0 }; });
-    let lx = null; s.addEventListener('pointermove', (e) => { if (lx !== null) { const dx = e.clientX - lx; bits.forEach((o) => { o.vx += dx * 0.2 * rand(0.5, 1.5); o.vy -= Math.abs(dx) * 0.2 * rand(0.5, 1.5); }); if (Math.abs(dx) > 8) c.beep(rand(2500, 4000), 0.02, 'square', 0.02); s.style.setProperty('--tilt', `${Math.max(-8, Math.min(8, dx * 0.4))}deg`); } lx = e.clientX; });
+    let lx = null; s.addEventListener('pointermove', (e) => { if (lx !== null) { const dx = e.clientX - lx; bits.forEach((o) => { o.vx = Math.max(-6, Math.min(6, o.vx + dx * 0.08 * rand(0.5, 1.5))); o.vy = Math.max(-7, o.vy - Math.abs(dx) * 0.08 * rand(0.5, 1.5)); }); if (Math.abs(dx) > 8) c.sound('rattle', Math.min(1, Math.abs(dx) / 40), () => c.beep(rand(2500, 4000), 0.02, 'square', 0.02)); s.style.setProperty('--tilt', `${Math.max(-8, Math.min(8, dx * 0.4))}deg`); } lx = e.clientX; });
     s.addEventListener('pointerleave', () => { lx = null; s.style.setProperty('--tilt', '0deg'); });
-    c.loop(() => bits.forEach((o) => { o.vy += 0.4; o.vx *= 0.92; o.vy *= 0.92; o.x = Math.max(22, Math.min(78, o.x + o.vx)); o.y = Math.max(28, Math.min(90, o.y + o.vy)); o.b.style.left = `${o.x.toFixed(1)}%`; o.b.style.top = `${o.y.toFixed(1)}%`; }));
+    // Gravity pulls the beads down; they bounce off the glass and settle on the bottom
+    c.loop(() => bits.forEach((o) => { o.vy += 0.35; o.vx *= 0.985; o.vy *= 0.99; o.x += o.vx; o.y += o.vy;
+      if (o.x < 22) { o.x = 22; o.vx = Math.abs(o.vx) * 0.5; } else if (o.x > 78) { o.x = 78; o.vx = -Math.abs(o.vx) * 0.5; }
+      if (o.y < 28) { o.y = 28; o.vy = Math.abs(o.vy) * 0.4; } else if (o.y > 90) { o.y = 90; o.vy = Math.abs(o.vy) > 1 ? -Math.abs(o.vy) * 0.35 : 0; o.vx *= 0.85; }
+      o.b.style.left = `${o.x.toFixed(1)}%`; o.b.style.top = `${o.y.toFixed(1)}%`; }));
   });
 
   // A heart balloon tied to a peg in the grass
@@ -825,6 +833,16 @@
 
   // The toys' look; sizes go through the page's own px scaling
   const TOY_CSS = `
+  .egg-fx { position: fixed; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; }
+  .egg-fx-it { position: absolute; font-style: normal; line-height: 1; will-change: transform; }
+  .egg-fx-ring { position: absolute; width: 200px; height: 200px; border-radius: 50%; border: 6px solid var(--c); box-shadow: 0 0 30px var(--c), inset 0 0 30px var(--c); }
+  .egg-fx-rays { width: 120vmax; height: 120vmax; border-radius: 50%; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--c) 70%, #fff) 0deg 6deg, transparent 6deg 24deg); mask: radial-gradient(circle, #000 10%, transparent 65%); -webkit-mask: radial-gradient(circle, #000 10%, transparent 65%); mix-blend-mode: screen; }
+  .egg-fx-flash { inset: 0; background: radial-gradient(circle, #fff, rgba(255,255,255,0.5)); }
+  .egg-fx-rocket { width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 14px 4px var(--c), 0 0 40px var(--c); }
+  .egg-fx-spark { width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px 2px var(--c); }
+  .egg-fx-note { font-size: 54px; font-weight: 900; color: var(--c); text-shadow: 0 0 18px var(--c), 0 3px 0 rgba(0,0,0,0.35); }
+  .egg-fx-paper { border-radius: 2px; background: var(--c); box-shadow: inset 0 -4px 0 rgba(0,0,0,0.18); }
+  .egg-fx-spot { width: 30vw; height: 140vh; margin-left: -15vw; transform-origin: 50% 0; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 80%, #fff), transparent 80%); clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); mix-blend-mode: screen; filter: blur(6px); }
   .eg-sphere { display: block; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 0 5%, color-mix(in srgb, var(--c) 70%, #fff) 13%, var(--c) 42%, color-mix(in srgb, var(--c) 45%, #000) 100%); box-shadow: inset -3px -5px 10px rgba(0,0,0,0.3), inset 2px 3px 6px rgba(255,255,255,0.25); }
   .egg-spot { position: absolute; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
   .egg-spot.ground { bottom: var(--gnd, 6vh); transform: translateX(-50%); }
@@ -1221,6 +1239,10 @@
 
   // Creatures that fly stay in the sky; the others walk on the ground
   const FLIERS = new Set(['🐝', '🦋', '🦉', '🐦', '🛸', '👻', '🦇', '🐞', '🪄', '🧚', '🐉', '🎈', '🚀']);
+  // Emoji animals face left unless listed; front-facing ones are never mirrored
+  const FACE_RIGHT = new Set(['🐌', '🦎', '🚀', '🪄']);
+  const FACE_FRONT = new Set(['🐞', '🦋', '🐸', '🦉', '🦊', '🐙', '🦀', '📜', '🗝️', '🔮', '🎩', '🧭', '👻', '🛸', '🤖', '🍒', '⛄', '🧝', '🐭', '🦇', '🧚', '🎈', '🐛']);
+  const facing = (who, dir) => (FACE_FRONT.has(who) ? false : FACE_RIGHT.has(who) ? dir < 0 : dir > 0) ? ' scaleX(-1)' : '';
   const LURES = ['🐞', '🦋', '🐌', '🐝', '🦔', '🐸', '🦉', '🐿️', '🐢', '🦊', '🐙', '🦀', '🐧', '🐇', '📜', '🗝️', '🔮', '🎩', '🧭', '🪄'];
 
   // ---- The landscape: layered hills fading into the sky, drawn scenery and the life living in it ----
@@ -1387,7 +1409,7 @@
     const critters = (sc.critters || CRITTERS[kind]).map(([who, how], i) => {
       const e = el('i', `eg-critter ${how}`, `<span>${who}</span>`);
       life.appendChild(e);
-      return { e, how, x: rand(0.08, 0.92) * innerWidth, lane: rand(0.015, 0.07), dir: Math.random() < 0.5 ? -1 : 1, rest: int(60, 300), go: 0, size: { '🦌': 46, '🐑': 38, '🐕': 34, '🐈': 30 }[who] || 26 };
+      return { e, who, how, x: rand(0.08, 0.92) * innerWidth, lane: rand(0.015, 0.07), dir: Math.random() < 0.5 ? -1 : 1, rest: int(60, 300), go: 0, size: { '🦌': 46, '🐑': 38, '🐕': 34, '🐈': 30 }[who] || 26 };
     });
     let t = 0;
     c.loop(() => {
@@ -1402,7 +1424,7 @@
         o.e.classList.toggle('moving', o.go > 0);
         const s = `${((0.85 + o.lane * 4) * o.size * Math.min(1.4, scale())).toFixed(0)}px`;
         if (o.fs !== s) { o.fs = s; o.e.style.fontSize = s; }
-        o.e.style.transform = `translate(${o.x.toFixed(0)}px, ${(gt + o.lane * innerHeight).toFixed(0)}px)${o.dir < 0 ? ' scaleX(-1)' : ''}`;
+        o.e.style.transform = `translate(${o.x.toFixed(0)}px, ${(gt + o.lane * innerHeight).toFixed(0)}px)${facing(o.who, o.dir)}`;
       });
       if (kind === 'palms') { const ls = scene.querySelectorAll('.eg-grid line'); for (let j = 0; j < 10; j++) { const v = ((j + (t * 0.35) % 1) / 10) ** 2, y = FRONT + (H - FRONT) * v; ls[25 + j].setAttribute('y1', y.toFixed(1)); ls[25 + j].setAttribute('y2', y.toFixed(1)); } }
     });
@@ -1419,6 +1441,230 @@
     m.animate([{ transform: 'translate(0,0)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.75 }, { transform: `translate(${dx}px,${dy}px)`, opacity: 0 }], { duration: clickable ? 3200 : rand(1100, 1800), easing: 'cubic-bezier(.3,.1,.7,1)' }).onfinish = () => m.remove();
   }
 
+  // ---- Synth sounds for the toys: noise, a small room echo and the instruments ----
+  const SYN = new WeakMap();
+  function syn(a) {
+    let x = SYN.get(a);
+    if (x) return x;
+    const noise = a.createBuffer(1, Math.floor(a.sampleRate * 1.5), a.sampleRate), d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.1 ? 1 : 0.55);
+    const room = a.createBuffer(2, Math.floor(a.sampleRate * 1.4), a.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const r = room.getChannelData(ch); for (let i = 0; i < r.length; i++) r[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / r.length, 3.5); }
+    const out = a.createDynamicsCompressor(), verb = a.createConvolver(), wet = a.createGain();
+    out.threshold.value = -10; out.ratio.value = 4; out.connect(a.destination);
+    verb.buffer = room; wet.gain.value = 0.22; verb.connect(wet).connect(out);
+    x = { noise, out, verb };
+    SYN.set(a, x);
+    return x;
+  }
+  // Sends a node to the output, with some of it to the room echo
+  const send = (a, node, echo = 0) => { const x = syn(a); node.connect(x.out); if (echo) { const g = a.createGain(); g.gain.value = echo; node.connect(g).connect(x.verb); } };
+  // A burst of noise through a filter, with a fast attack and an exponential fade
+  function hiss(a, t, len, vol, type, f, q = 0.8, echo = 0, f2) {
+    const src = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = syn(a).noise; src.playbackRate.value = rand(0.9, 1.1);
+    fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + len); fl.Q.value = q;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(fl).connect(g); send(a, g, echo);
+    src.start(t, rand(0, 0.8)); src.stop(t + len + 0.02);
+    return fl;
+  }
+  // An oscillator whose pitch glides from f to f2 while it fades
+  function osc(a, t, len, vol, type, f, f2, glide, echo = 0, attack = 0.002) {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + (glide || len));
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); send(a, g, echo); o.start(t); o.stop(t + len + 0.02);
+  }
+  const SOUNDS = {
+    // Bubble wrap or a balloon: a crackly snap over a short low thump
+    pop(a, big) {
+      const t = a.currentTime, len = big ? rand(0.16, 0.22) : rand(0.05, 0.08);
+      const src = a.createBufferSource(), bp = a.createBiquadFilter(), hp = a.createBiquadFilter(), g = a.createGain();
+      src.buffer = syn(a).noise; src.playbackRate.value = rand(0.85, 1.15);
+      bp.type = 'bandpass'; bp.frequency.setValueAtTime(big ? rand(900, 1400) : rand(1800, 3000), t); bp.frequency.exponentialRampToValueAtTime(big ? 400 : 900, t + len); bp.Q.value = 0.8;
+      hp.type = 'highpass'; hp.frequency.value = big ? 150 : 400;
+      g.gain.setValueAtTime(big ? 0.55 : 0.4, t); g.gain.exponentialRampToValueAtTime(big ? 0.12 : 0.06, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      src.connect(bp).connect(hp).connect(g).connect(a.destination);
+      src.start(t, rand(0, 0.05)); src.stop(t + len + 0.02);
+      const o = a.createOscillator(), og = a.createGain(), th = big ? 0.1 : 0.04;
+      o.type = 'sine'; o.frequency.setValueAtTime(big ? 190 : 320, t); o.frequency.exponentialRampToValueAtTime(big ? 45 : 110, t + th);
+      og.gain.setValueAtTime(big ? 0.4 : 0.22, t); og.gain.exponentialRampToValueAtTime(0.0001, t + th);
+      o.connect(og).connect(a.destination); o.start(t); o.stop(t + th + 0.02);
+    },
+    // A gear tooth catching: a metal tick with a short ring
+    tick(a, k) {
+      const t = a.currentTime, v = 0.3 + 0.7 * k;
+      hiss(a, t, 0.008, v, 'highpass', 2500);
+      hiss(a, t, 0.035, v * 0.8, 'bandpass', rand(3000, 3600), 12);
+      osc(a, t, 0.02, v * 0.5, 'triangle', rand(700, 800), 500);
+    },
+    // A piano note: a hammer knock and string partials that fade, the high ones first
+    piano(a, f) {
+      const t = a.currentTime, lp = a.createBiquadFilter(), bus = a.createGain();
+      lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 8, t); lp.frequency.exponentialRampToValueAtTime(f * 2.5, t + 0.6);
+      bus.gain.value = 1; bus.connect(lp); send(a, lp, 0.6);
+      [1, 2, 3, 4, 5, 6].forEach((n) => {
+        const fn = f * n * Math.sqrt(1 + 0.0004 * n * n), len = 1.8 / Math.pow(n, 0.7);
+        [-1.5, 1.5].forEach((cents) => {
+          const o = a.createOscillator(), g = a.createGain();
+          o.frequency.value = fn * Math.pow(2, cents / 1200);
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12 / Math.pow(n, 1.1), t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+          o.connect(g).connect(bus); o.start(t); o.stop(t + len + 0.05);
+        });
+      });
+      hiss(a, t, 0.03, 0.05, 'lowpass', f * 4, 0.7);
+    },
+    // A glass orb: a soft struck glass with bar-like partials and a long ring
+    glass(a, f) {
+      const t = a.currentTime;
+      [[1, 0.16, 2.4], [2.76, 0.06, 1.2], [5.4, 0.03, 0.6], [8.93, 0.015, 0.3]].forEach(([m, v, len]) => osc(a, t, len, v, 'sine', f * m, 0, 0, 0.9, 0.006));
+      osc(a, t, 2.4, 0.05, 'sine', f * 1.003, 0, 0, 0.9, 0.006);
+    },
+    // Drums: kick, snare, tom and crash
+    kick(a) { const t = a.currentTime; osc(a, t, 0.45, 0.9, 'sine', 160, 42, 0.12, 0.15); hiss(a, t, 0.012, 0.25, 'highpass', 3000); },
+    snare(a) { const t = a.currentTime; osc(a, t, 0.12, 0.35, 'triangle', 200, 150, 0.1, 0.3); hiss(a, t, 0.22, 0.8, 'highpass', 1500, 0.7, 0.4); hiss(a, t, 0.08, 0.5, 'bandpass', 3500, 1.5); },
+    tom(a) { const t = a.currentTime; osc(a, t, 0.4, 0.6, 'sine', 150, 95, 0.3, 0.35); hiss(a, t, 0.05, 0.12, 'bandpass', 1200, 1); },
+    crash(a) {
+      const t = a.currentTime, hp = a.createBiquadFilter(), g = a.createGain();
+      hp.type = 'highpass'; hp.frequency.value = 6500; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+      hp.connect(g); send(a, g, 0.5);
+      [205.3, 304.4, 369.6, 522.7, 540, 800].forEach((f) => { const o = a.createOscillator(); o.type = 'square'; o.frequency.value = f * 1.7; o.connect(hp); o.start(t); o.stop(t + 1.45); });
+      hiss(a, t, 1.6, 0.3, 'highpass', 5000, 0.5, 0.5, 8000);
+    },
+    // Air rushing past, rising or falling
+    whoosh(a, up) { const t = a.currentTime; hiss(a, t, 0.9, 0.35, 'bandpass', up ? 300 : 2500, 1.2, 0.3, up ? 2500 : 300); },
+    // A deep boom with a rumble
+    boom(a) { const t = a.currentTime; osc(a, t, 1.1, 0.9, 'sine', 90, 30, 0.8, 0.4); hiss(a, t, 0.9, 0.5, 'lowpass', 900, 0.7, 0.5, 120); },
+    // A rising sparkle of bell notes
+    sparkle(a, f = 1047) { const t0 = a.currentTime; [1, 1.25, 1.5, 2, 2.5, 3].forEach((m, i) => { const t = t0 + i * 0.06; osc(a, t, 0.7, 0.07, 'sine', f * m, 0, 0, 0.8, 0.004); osc(a, t, 0.35, 0.03, 'sine', f * m * 2.01, 0, 0, 0.8, 0.004); }); },
+    // Firework crackle: many tiny snaps
+    crackle(a) { const t = a.currentTime; for (let i = 0; i < 26; i++) hiss(a, t + rand(0, 0.6), 0.01, rand(0.15, 0.4), 'highpass', rand(2000, 5000), 0.7, 0.3); },
+    // One note of a tune: bell, glass, piano or chip
+    note(a, [f, kind]) { if (kind === 'chip') { osc(a, a.currentTime, 0.18, 0.08, 'square', f, 0, 0, 0.2); return; } if (kind === 'piano') { SOUNDS.piano(a, f); return; } if (kind === 'glass') { SOUNDS.glass(a, f); return; } const t = a.currentTime; osc(a, t, 1.2, 0.18, 'sine', f, 0, 0, 0.6, 0.004); osc(a, t, 0.6, 0.06, 'sine', f * 2, 0, 0, 0.6, 0.004); osc(a, t, 0.3, 0.03, 'sine', f * 3, 0, 0, 0.6, 0.004); },
+    // Beads in a glass jar
+    rattle(a, k) { const t = a.currentTime; for (let i = 0; i < 3 + Math.round(k * 4); i++) hiss(a, t + rand(0, 0.05), 0.012, rand(0.4, 0.8) * (0.5 + k), 'bandpass', rand(3500, 7000), 3); },
+  };
+
+  // ---- The main element's tricks: clicking it plays one of five, picked at random ----
+  // Each takes f = { art, fx, cx, cy, colors, items, notes, sound(name, arg), burst(n, big, x, y), ring(col, delay), later(ms, fn) } and returns how long it runs
+  const fly = (f, html, cls = '') => { const e = el('i', `egg-fx-it ${cls}`, html); f.fx.appendChild(e); return e; };
+  const gone = (anim, e) => { anim.onfinish = () => e.remove(); };
+  const FX = {
+    // Spins twice with a whoosh and lands with a ring of sparks
+    spin(f) {
+      f.art.animate([{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(360deg) scale(1.3)', offset: 0.5 }, { transform: 'rotate(720deg) scale(1)' }], { duration: 1400, easing: 'cubic-bezier(.5,0,.3,1)' });
+      f.sound('whoosh', true);
+      f.later(1300, () => { f.ring(); f.ring(null, 120); f.burst(30, true); f.sound('sparkle'); });
+      return 2000;
+    },
+    // A blinding flash, rays of light turning around it and three waves of sparks
+    supernova(f) {
+      const rays = fly(f, '', 'egg-fx-rays'); rays.style.cssText = `left:${f.cx}px;top:${f.cy}px;--c:${f.colors[0]}`;
+      gone(rays.animate([{ transform: 'translate(-50%,-50%) scale(0) rotate(0)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'translate(-50%,-50%) scale(3) rotate(120deg)', opacity: 0 }], { duration: 2400, easing: 'ease-out' }), rays);
+      const flash = fly(f, '', 'egg-fx-flash'); gone(flash.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' }), flash);
+      f.art.animate([{ filter: 'brightness(3) drop-shadow(0 0 80px #fff)', transform: 'scale(1.15)' }, { filter: 'none', transform: 'scale(1)' }], { duration: 1200, easing: 'ease-out' });
+      f.sound('boom'); f.later(80, () => f.sound('sparkle', 1568));
+      [0, 250, 500].forEach((d, i) => f.later(d, () => { f.burst(26, true); f.ring(f.colors[i % f.colors.length]); }));
+      return 2400;
+    },
+    // Its own things rain down over the whole room
+    rain(f) {
+      for (let i = 0; i < 60; i++) f.later(rand(0, 2200), () => {
+        const e = fly(f, pick(f.items)), x = rand(0, innerWidth), d = rand(1600, 2800), r = rand(-540, 540);
+        e.style.cssText = `left:${x}px;top:-60px;font-size:${rand(28, 60).toFixed(0)}px`;
+        gone(e.animate([{ transform: 'translateY(0) rotate(0)' }, { transform: `translate(${rand(-80, 80)}px, ${innerHeight + 120}px) rotate(${r}deg)` }], { duration: d, easing: 'cubic-bezier(.4,0,.8,.6)' }), e);
+        if (Math.random() < 0.3) f.sound('tick', 0.1);
+      });
+      f.sound('sparkle', 784);
+      return 3200;
+    },
+    // Rockets shoot out of it and burst into fireworks around the room
+    fireworks(f) {
+      for (let k = 0; k < 6; k++) f.later(k * 380, () => {
+        const tx = rand(0.12, 0.88) * innerWidth, ty = rand(0.12, 0.45) * innerHeight, col = pick(f.colors), rk = fly(f, '', 'egg-fx-rocket');
+        rk.style.cssText = `left:${f.cx}px;top:${f.cy}px;--c:${col}`; f.sound('whoosh', true);
+        const go = rk.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${tx - f.cx}px, ${ty - f.cy}px)` }], { duration: 650, easing: 'cubic-bezier(.2,.7,.4,1)' });
+        go.onfinish = () => { rk.remove(); f.sound('pop', true); f.later(120, () => f.sound('crackle'));
+          for (let i = 0; i < 34; i++) { const s = fly(f, '', 'egg-fx-spark'), a = (i / 34) * Math.PI * 2, d = rand(80, 200); s.style.cssText = `left:${tx}px;top:${ty}px;--c:${i % 3 ? col : pick(f.colors)}`;
+            gone(s.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 60}px) scale(0.3)`, opacity: 0 }], { duration: rand(1000, 1500), easing: 'cubic-bezier(.1,.8,.3,1)' }), s); } };
+      });
+      return 3400;
+    },
+    // A ring of its things circles it, widening, then flies off in every direction
+    orbit(f) {
+      const n = 12, its = Array.from({ length: n }, (_, i) => { const e = fly(f, f.items[i % f.items.length]); e.style.cssText = `left:${f.cx}px;top:${f.cy}px;font-size:44px`; return e; });
+      const t0 = performance.now(), R = Math.min(innerWidth, innerHeight) * 0.36;
+      f.sound('whoosh', true);
+      const step = () => {
+        const t = (performance.now() - t0) / 1000; if (!f.art.isConnected) return;
+        const out = t > 2.2 ? (t - 2.2) * 2.4 : 0, r = R * Math.min(1, t / 1.2) * (1 + out * out);
+        its.forEach((e, i) => { const a = (i / n) * Math.PI * 2 + t * 3; e.style.transform = `translate(-50%,-50%) translate(${(Math.cos(a) * r).toFixed(0)}px, ${(Math.sin(a) * r * 0.8).toFixed(0)}px) rotate(${(t * 200).toFixed(0)}deg)`; e.style.opacity = String(Math.max(0, 1 - out)); });
+        if (t < 2.7) requestAnimationFrame(step); else its.forEach((e) => e.remove());
+      };
+      requestAnimationFrame(step);
+      f.later(2200, () => { f.sound('sparkle'); f.ring(); });
+      return 2800;
+    },
+    // Jumps and slams down: the room shakes, waves run out and every creature hops
+    quake(f) {
+      f.art.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.2, 0.75)', offset: 0.15 }, { transform: 'translateY(-22vh) scale(0.9, 1.15)', offset: 0.5 }, { transform: 'translateY(0) scale(1.35, 0.7)', offset: 0.8 }, { transform: 'scale(1)' }], { duration: 1200, easing: 'ease-in-out' });
+      f.sound('whoosh', true);
+      f.later(960, () => {
+        f.sound('boom'); f.sound('kick');
+        f.page.animate([0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ transform: `translate(${i % 2 ? 9 : -9}px, ${i % 3 ? 6 : -6}px)` })).concat([{ transform: 'none' }]), { duration: 500 });
+        [0, 150, 300].forEach((d) => f.ring(null, d));
+        f.page.querySelectorAll('.egg-lure span, .eg-critter span').forEach((e, i) => { const t = getComputedStyle(e).translate, [x = '0px', y = '0px'] = t === 'none' ? [] : t.split(' '); e.animate([{ translate: `${x} ${y}` }, { translate: `${x} calc(${y} - 70px)` }, { translate: `${x} ${y}` }], { duration: 600, delay: i * 30, easing: 'ease-out' }); });
+      });
+      return 1900;
+    },
+    // Plays its tune; notes float up from it as it bounces to the beat
+    tune(f) {
+      const [notes, kind] = f.notes;
+      notes.forEach(([n, at], i) => f.later(at * 1000, () => {
+        f.sound('note', [n, kind]);
+        f.art.animate([{ transform: 'scale(1)' }, { transform: `scale(1.08) rotate(${i % 2 ? 4 : -4}deg)` }, { transform: 'scale(1)' }], { duration: 260 });
+        const e = fly(f, pick(['♪', '♫', '♩', '♬']), 'egg-fx-note'); e.style.cssText = `left:${f.cx + rand(-120, 120)}px;top:${f.cy - 60}px;--c:${pick(f.colors)}`;
+        gone(e.animate([{ transform: 'translate(-50%,0) scale(0.4)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: `translate(calc(-50% + ${rand(-140, 140)}px), -38vh) scale(1.3) rotate(${rand(-30, 30)}deg)`, opacity: 0 }], { duration: 2200, easing: 'ease-out' }), e);
+      }));
+      return (notes[notes.length - 1][1] + 1) * 1000;
+    },
+    // Grows huge, wobbles and bursts into a shower of confetti over the room
+    confetti(f) {
+      f.art.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.6) rotate(-6deg)', offset: 0.5 }, { transform: 'scale(1.5) rotate(6deg)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 1300, easing: 'ease-in-out' });
+      f.sound('whoosh', true);
+      f.later(900, () => {
+        f.sound('pop', true); f.sound('sparkle', 1319); f.burst(30, true);
+        for (let i = 0; i < 140; i++) { const e = fly(f, '', 'egg-fx-paper'), x = rand(0, innerWidth); e.style.cssText = `left:${x}px;top:-20px;--c:${pick(f.colors)};width:${rand(8, 14).toFixed(0)}px;height:${rand(14, 22).toFixed(0)}px`;
+          gone(e.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${rand(-60, 60)}px, ${innerHeight * 0.5}px) rotate(${rand(200, 500)}deg) rotateX(360deg)`, offset: 0.5 }, { transform: `translate(${rand(-120, 120)}px, ${innerHeight + 40}px) rotate(${rand(500, 900)}deg) rotateX(720deg)` }], { duration: rand(2400, 3600), delay: rand(0, 500), easing: 'linear', fill: 'backwards' }), e); }
+      });
+      return 3600;
+    },
+    // Its things swirl in from the edges of the room and it glows as it takes them in
+    vortex(f) {
+      f.sound('whoosh', false);
+      for (let i = 0; i < 30; i++) {
+        const a = rand(0, Math.PI * 2), R = Math.hypot(innerWidth, innerHeight) * 0.55, e = fly(f, pick(f.items)); e.style.cssText = `left:${f.cx}px;top:${f.cy}px;font-size:${rand(26, 46).toFixed(0)}px`;
+        const pts = [1, 0.66, 0.33, 0].map((k, j) => { const b = a + j * 1.2; return { transform: `translate(-50%,-50%) translate(${(Math.cos(b) * R * k).toFixed(0)}px, ${(Math.sin(b) * R * k).toFixed(0)}px) scale(${(0.3 + k).toFixed(2)})`, opacity: k ? 1 : 0 }; });
+        gone(e.animate(pts, { duration: 1500, delay: rand(0, 400), easing: 'ease-in', fill: 'backwards' }), e);
+      }
+      f.later(1500, () => { f.art.animate([{ filter: 'brightness(2.2) drop-shadow(0 0 70px #fff)', transform: 'scale(1.2)' }, { filter: 'none', transform: 'scale(1)' }], { duration: 900, easing: 'ease-out' }); f.burst(34, true); f.ring(); f.sound('sparkle', 1568); f.sound('kick'); });
+      return 2600;
+    },
+    // Spotlights sweep the room to a beat while it dances
+    disco(f) {
+      const lights = f.colors.slice(0, 5).map((col, i) => { const e = fly(f, '', 'egg-fx-spot'); e.style.cssText = `--c:${col};left:${(i + 0.5) * 20}vw;top:-20vh`; return e; });
+      lights.forEach((e, i) => gone(e.animate([{ transform: `rotate(${i % 2 ? 35 : -35}deg)`, opacity: 0 }, { opacity: 0.8, offset: 0.1 }, { transform: `rotate(${i % 2 ? -35 : 35}deg)`, offset: 0.5 }, { transform: `rotate(${i % 2 ? 35 : -35}deg)`, opacity: 0.8, offset: 0.9 }, { opacity: 0 }], { duration: 3400, easing: 'ease-in-out' }), e));
+      for (let b = 0; b < 8; b++) f.later(b * 400, () => { f.sound(b % 2 ? 'snare' : 'kick'); f.art.animate([{ transform: 'scale(1) rotate(0)' }, { transform: `scale(1.1) rotate(${b % 2 ? 8 : -8}deg)` }, { transform: 'scale(1)' }], { duration: 380 }); });
+      f.later(3200, () => { f.sound('crash'); f.burst(24, true); });
+      return 3500;
+    },
+  };
+  // Five tricks for a theme without its own list, always the same for that theme
+  const fxFor = (theme) => shuffle(Object.keys(FX), seeded(hash(`fx:${theme}`))).slice(0, 5);
+  // A short public-domain tune when a theme has none
+  const TUNE = [[[523, 0], [659, 0.2], [784, 0.4], [1047, 0.6], [784, 0.9], [1047, 1.1]], 'bell'];
+
   window.QUIZ_EGG_TOYS = (page, kit) => {
     const pickSet = window.QUIZ_EGG_PICK(kit.theme || 'page');
     const play = (fn) => { try { fn(); } catch (e) { /* No sound */ } };
@@ -1434,6 +1680,9 @@
       strings: kit.strings || [], alive: () => page.isConnected,
       beep: (f, d, type = 'triangle', v = 0.07) => play(() => kit.tone(f, 0, d, type, v)),
       ding: (f, d = 0.6) => play(() => kit.bell(f, 0, d)),
+      pop: (big = false) => play(() => (kit.ac ? SOUNDS.pop(kit.ac(), big) : kit.tone(rand(800, 1300), 0, 0.05, 'square', 0.05))),
+      // Plays an instrument sound, or the plain beep when the page has no sound engine for it
+      sound: (name, arg, plain) => play(() => (kit.ac ? SOUNDS[name](kit.ac(), arg) : plain && plain())),
       buzz: () => { play(() => kit.tone(140, 0.02, 0.35, 'sawtooth', 0.06)); const card = page.querySelector('.egg-window.open .egg-card:not([hidden])'); if (card) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); } },
       key: (f) => keys.push(f),
       loop: (f) => loops.push(f),
@@ -1534,7 +1783,7 @@
       }
       if (kind === 'peek') {
         const east = k % 2 === 1;
-        o.x = east ? innerWidth - 30 : 30; if (!flies) o.y = groundTop() + lane; l.classList.add(east ? 'east' : 'west');
+        o.x = east ? innerWidth - 30 : 30; o.dir = east ? -1 : 1; if (!flies) o.y = groundTop() + lane; l.classList.add(east ? 'east' : 'west');
         setInterval(() => { if (!c.alive()) return; o.shown = true; l.classList.add('out'); setTimeout(() => { o.shown = false; l.classList.remove('out'); }, 2600); }, 9000 + k * 1300);
       }
       l.addEventListener('click', () => { if (!o.awake || (kind === 'peek' && !o.shown)) { l.classList.remove('nope'); void l.offsetWidth; l.classList.add('nope'); return; } openGame(g); });
@@ -1553,11 +1802,30 @@
             if (Math.random() < 0.002) o.dir = -o.dir;
           }
         }
-        l.style.transform = `translate(${o.x.toFixed(0)}px, ${o.y.toFixed(0)}px)${kind !== 'peek' && o.dir < 0 ? ' scaleX(-1)' : ''}`;
+        l.style.transform = `translate(${o.x.toFixed(0)}px, ${o.y.toFixed(0)}px)${facing(who, o.dir)}`;
       });
     });
 
     progress();
-    return { openGame };
+    // The main element's tricks: { fx, items, notes } entries from the theme, or a name, or the theme's own function
+    const fxLayer = el('div', 'egg-fx'); page.appendChild(fxLayer);
+    const acts = (Array.isArray(kit.actions) && kit.actions.length ? kit.actions : fxFor(kit.theme || 'page')).map((x) => (typeof x === 'string' ? { fx: x } : typeof x === 'function' ? { run: x } : x)).filter((x) => x && (x.run || FX[x.fx]));
+    let lastAct = -1, busyTill = 0;
+    function artAct() {
+      const art = page.querySelector('.egg-art'); if (!art || !acts.length) return;
+      if (performance.now() < busyTill) { art.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.94)' }, { transform: 'scale(1)' }], { duration: 200 }); return; }
+      let i = Math.floor(Math.random() * acts.length); if (acts.length > 1 && i === lastAct) i = (i + 1 + Math.floor(Math.random() * (acts.length - 1))) % acts.length;
+      lastAct = i;
+      const r = art.getBoundingClientRect(), a = acts[i];
+      const f = { art, fx: fxLayer, page, cx: r.left + r.width / 2, cy: r.top + r.height / 2, colors: c.colors, items: a.items && a.items.length ? a.items : c.symbols, notes: a.notes ? [a.notes, a.sound || 'bell'] : TUNE,
+        sound: (name, arg) => play(() => kit.ac && SOUNDS[name](kit.ac(), arg)), later: (ms, fn) => setTimeout(() => { if (page.isConnected) try { fn(); } catch (e) { /* A broken trick stops alone */ } }, ms),
+        burst: (n, big, x, y) => burst(x == null ? r.left + r.width / 2 : x, y == null ? r.top + r.height / 2 : y, n, big),
+        ring: (col, delay = 0) => f.later(delay, () => { const e = el('i', 'egg-fx-ring'); e.style.cssText = `left:${f.cx}px;top:${f.cy}px;--c:${col || pick(c.colors)}`; fxLayer.appendChild(e); gone(e.animate([{ transform: 'translate(-50%,-50%) scale(0.2)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(5)', opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.2,.8,.4,1)' }), e); }),
+        tone: kit.tone, bell: kit.bell, rand, pick, el };
+      let ms = 2000;
+      try { ms = a.run ? a.run(f) || 2500 : FX[a.fx](f); } catch (e) { /* A broken trick does nothing */ }
+      busyTill = performance.now() + Math.min(ms, 4000);
+    }
+    return { openGame, artAct };
   };
 })();

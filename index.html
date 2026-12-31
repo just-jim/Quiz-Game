@@ -1694,6 +1694,14 @@
   .egg-progress i { font-style: normal; width: 1.6em; height: 1.6em; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,0.08); color: var(--muted); font-weight: 800; }
   .egg-progress i.on { background: rgba(255,209,102,0.22); box-shadow: 0 0 0 1px var(--gold); }
   .egg-progress span { margin-left: 4px; white-space: nowrap; }
+  .egg-exit { position: absolute; top: 18px; right: 22px; z-index: 9; display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 12px; border-radius: 14px; border: 1px solid rgba(255,209,102,0.45); background: color-mix(in srgb, var(--panel) 85%, transparent); color: var(--ink); font: inherit; font-weight: 900; font-size: 20px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,0.45); transition: transform .15s, border-color .15s; }
+  .egg-exit svg { width: 26px; height: 36px; }
+  .egg-exit .frame { fill: #3b2614; stroke: var(--gold); stroke-width: 2.5; }
+  .egg-exit .door { fill: #8a5a2b; stroke: #5a3815; stroke-width: 1.5; transform-origin: 8px 30px; transition: transform .25s; }
+  .egg-exit .knob { fill: var(--gold); transition: transform .25s; transform-origin: 8px 30px; }
+  .egg-exit:hover { transform: translateY(-2px); border-color: var(--gold); }
+  .egg-exit:hover .door, .egg-exit:hover .knob { transform: scaleX(0.55); }
+  html.phone .egg-exit { top: 10px; right: 10px; padding: 6px 12px 6px 8px; font-size: 15px; }
   .egg-ask-at { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; }
   .egg-ask { padding: 18px 26px; border-radius: 16px; background: var(--panel); border: 1px solid rgba(255,209,102,0.5); box-shadow: 0 20px 50px rgba(0,0,0,0.6); text-align: center; animation: fadeIn .2s; }
   .egg-ask p { margin: 0 0 12px; font-size: clamp(18px, 1.5vw, 32px); font-weight: 800; }
@@ -2257,7 +2265,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.29';
+const APP_VERSION = '1.30';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -3150,7 +3158,7 @@ function eggOpen(trick = false) {
   }).join('');
   const page = document.createElement('div');
   page.id = 'egg';
-  page.innerHTML = `${strings}<button class="egg-art" data-act="egg-art" title="Back">${egg.art || ICONS.winner}</button><h2 class="egg-note"><b>Congrats!!</b><span>You found the secret!</span></h2><div class="egg-ask-at"></div>`;
+  page.innerHTML = `${strings}<button class="egg-art" data-act="egg-art" title="Click me">${egg.art || ICONS.winner}</button><button class="egg-exit" data-act="egg-exit" title="Leave the secret room"><svg viewBox="0 0 40 56" aria-hidden="true"><rect x="3" y="3" width="34" height="50" rx="3" class="frame"/><path d="M8 8 L30 12 L30 52 L8 50 Z" class="door"/><circle cx="25" cy="32" r="2.4" class="knob"/></svg><span>Exit</span></button><h2 class="egg-note"><b>Congrats!!</b><span>You found the secret!</span></h2><div class="egg-ask-at"></div>`;
   document.body.appendChild(page);
   document.documentElement.classList.add('egg-on');
   EGG_ASK = false;
@@ -3158,7 +3166,7 @@ function eggOpen(trick = false) {
   ready('themes/lib/rope.js', 'QUIZ_ROPE_HANG').then(() => { if (page.isConnected) page.querySelectorAll('.egg-side').forEach((side) => window.QUIZ_ROPE_HANG(side, { W: 20, H: 1000 })); }, () => {});
   ready('themes/lib/egg-toys.js', 'QUIZ_EGG_TOYS').then(() => {
     if (!page.isConnected) return;
-    page.eggApi = window.QUIZ_EGG_TOYS(page, { theme: THEME_ID || 'page', colors, symbols: egg.symbols, drop: egg.drop, words: egg.words, lures: egg.lures, artifact: egg.artifact, ground: egg.ground, scene: egg.scene, tone, bell,
+    page.eggApi = window.QUIZ_EGG_TOYS(page, { theme: THEME_ID || 'page', colors, symbols: egg.symbols, drop: egg.drop, words: egg.words, lures: egg.lures, actions: egg.actions, artifact: egg.artifact, ground: egg.ground, scene: egg.scene, tone, bell, ac,
       has: (id) => eggFound().has(id), unlock: (id) => { if (eggFound().has(id)) return false; eggUnlock(id); return true; }, strings: [...page.querySelectorAll('.egg-side')] });
   }, () => {});
 }
@@ -4323,6 +4331,18 @@ function listChosen(c) {
     if (q.a && !st.list.some((o) => o.points === VALUES[r] && sameQuestion(o, q)) && !jeo.some((o) => sameQuestion(o, q))) st.list.push({ ...unfiled(q), points: VALUES[r] });
   });
   sortSuggestions(st);
+}
+// An edited question's own suggestion takes the new version, so no second copy is added
+function followEdit(c, r, old, q) {
+  if (!old || !old.a || sameQuestion(old, q)) return;
+  const st = suggState(c), v = VALUES[r], here = (o) => o.points === v || !o.points;
+  [st.list, ((st.jeo || {})[v] || {}).list || []].forEach((list) => {
+    const i = list.findIndex((o) => here(o) && sameQuestion(o, old));
+    if (i < 0) return;
+    if (list.some((o) => here(o) && sameQuestion(o, q))) { list.splice(i, 1); return; }
+    const { points, us, good } = list[i];
+    list[i] = { ...unfiled(q), points, ...(us ? { us } : {}), ...(good ? { good } : {}) };
+  });
 }
 // Dragging a question by its handle moves it to other points; its place in the suggestions moves with it
 let edRowDrag = null;
@@ -8000,6 +8020,7 @@ const handlers = {
       if (found && found.length) q.imgs = found;
       if (old && old.bank) q.bank = old.bank;
     }
+    followEdit(p.c, p.r, old, q);
     cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
   },
   'bt-write'() {
@@ -8164,7 +8185,7 @@ const handlers = {
       st.list.push({ ...q, points: +(pts ? pts.value : p.points) || VALUES[0] });
       sortSuggestions(st);
       ED.stab = { ...ED.stab, [p.c]: 'ai' };
-    } else cat.qs[p.r] = q;
+    } else { followEdit(p.c, p.r, cat.qs[p.r], q); cat.qs[p.r] = q; }
     ED.panel = null; ED.error = ''; render();
   },
   'pic-apply'() {
@@ -8173,6 +8194,7 @@ const handlers = {
     const q = { ...(text ? { q: text } : {}), a, ...(h && hasDetails(cat) ? { h } : {}) };
     const changed = a.toLowerCase() !== String(old.a || '').trim().toLowerCase();
     Object.assign(q, { ...(old.img ? { img: changed ? { ...old.img, checked: false } : old.img } : {}), ...(old.imgs ? { imgs: old.imgs, imgsFrom: old.imgsFrom } : {}), ...(old.imgsBy ? { imgsBy: old.imgsBy } : {}), ...(old.imgsHidden ? { imgsHidden: old.imgsHidden } : {}), ...(old.imgsFav ? { imgsFav: old.imgsFav } : {}) });
+    followEdit(p.c, p.r, old, q);
     cat.qs[p.r] = q; ED.panel = null; ED.error = ''; render();
   },
   // Asks again for the pictures of a question or suggestion that got none
@@ -8379,7 +8401,8 @@ const handlers = {
   },
   'def-tab'(b) { DEFAULTS.tab = b.dataset.t; DEFAULTS.ask = null; DEFAULTS.done = ''; DEFAULTS.error = ''; render(); },
   'saved-open'() { MENU = false; savedOpen(); },
-  'egg-art'() { eggAsk(!EGG_ASK); },
+  'egg-art'() { const p = $('#egg'); if (p && p.eggApi && p.eggApi.artAct) p.eggApi.artAct(); },
+  'egg-exit'() { eggAsk(!EGG_ASK); },
   'egg-leave'() { eggLeave(); },
   'egg-stay'() { eggAsk(false); },
   async 'egg-hint'() {
@@ -8673,7 +8696,7 @@ const handlers = {
   },
   async 'theme-delete-yes'(b) {
     THEME.busy = 'Deleting…'; THEME.error = ''; THEME.done = ''; render();
-    try { await api('DELETE', `themes/${b.dataset.id}`); THEME.list = await loadThemeIndex(); } catch (err) { THEME.error = err.message; }
+    try { await api('DELETE', `themes/${b.dataset.id}`); delete (window.QUIZ_THEMES || {})[b.dataset.id]; THEME.list = await loadThemeIndex(); } catch (err) { THEME.error = err.message; }
     THEME.deleting = null; THEME.busy = ''; render();
   },
   async 'theme-apply'() {

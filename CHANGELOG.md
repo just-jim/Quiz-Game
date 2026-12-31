@@ -10,13 +10,12 @@ The main features added between the tagged versions. Smaller fixes and visual po
 - **Points on the review card:** a dropdown on each card sets its difficulty without opening the edit window.
 - **See the differences** before restoring or storing a question set in Default data.
 - **Undo in the game menu:** Undo last question moved into the board's ☰ menu.
+- **Secret room tricks:** clicking the room's centrepiece plays one of five tricks of its own theme (fireworks, a tune, a quake, a vortex and more), and an Exit door in the top right corner leads out. New themes come with their five.
 
 ## v1.28 (2026-12-31)
 
 - **Songs in review:** a song card's edit window has its waveform ready, to choose the part, hear it and play it backwards.
 - **Crop on the card:** a zoomed photo's crop box moves and resizes on the review card itself.
-- **Steadier review:** the type tabs stay at the top, and theme tunes get their own tab.
-- **Start game always on screen,** however many long categories the set has.
 - **Places from videos:** extracted Find on Map questions keep the place's photo from the video and get their answer pin. The Extractor also has a type choice, Automatic by default, to make every question one type, for example a landmarks video as Find on Map.
 
 ## v1.27 (2026-12-31)
@@ -30,13 +29,9 @@ The main features added between the tagged versions. Smaller fixes and visual po
 - **Snake on phones:** swipe on the board to turn, or use the cross of arrows.
 - **Settings on phones too:** Default data, Clear all data and the Changelog sit under Settings everywhere.
 - **Rename a theme** from the Themes window: a pencil on hover, or a double click.
-- **Fits better:** the quiz name stays on one line on phones, the categories on the main menu take at most two rows, and the board's power-ups have a label.
 
 ## v1.25 (2026-12-31)
 
-- **Secret rooms redrawn:** layered hills that fade into the sky, a moon, sun or retro sun, and scenery for each theme (snowy pines with a cabin, woods, a meadow with windmills, neon palms over a moving grid, a lit-up city, quiet hills). Snow, fireflies, butterflies, birds, shooting stars and fireworks, and animals going about their day.
-- **Toys that belong in the scene:** they stand on the grass or hang from the ceiling, drawn instead of emoji.
-- **Mini games polished:** a new game window, tactile pieces, a shake on a wrong answer and a "Solved!" stamp, with drawn dice, cups, a Simon pad, bulbs, a jar, a safe, moles, a pond and a hungry monster.
 - **Shape masks on logos:** besides rectangles, a cover can be drawn point by point around odd-shaped parts of a logo.
 - **Point on map watches restarts:** a history of when it was opened, started and restarted, and a team that restarts within a minute of the time running out is disqualified, locked for a minute and marked on that phone.
 - **Saved questions:** each one edits in the set editor's own window for its type, and the questions you extract and keep get their own Extracted tab, apart from My selections.
@@ -47,7 +42,6 @@ The main features added between the tagged versions. Smaller fixes and visual po
 - **Silhouettes can use their own photo or pixels:** a silhouette photo players see instead of the black shape, or the picture pixelated as much as you like.
 - **Faster on phones:** the main menu and board do almost no work at rest, the light strings respond at once, and the secret room is much lighter and pauses the page beneath it.
 - **More windows come back after a refresh:** Saved questions with its tab and filters, Default data, Users, Easter eggs, the Changelog and a secret room.
-- **Category type badges** on top of each category on the board, and type icons before the categories on the main menu.
 - **Extract questions from a link:** 📥 Extract questions in Saved questions takes a video or web page link.
   - The helper finds every question and chooses each one's type.
   - For videos it cuts the pictures out of the frames, and finds where each zoom close-up sits in its photo.
@@ -80,7 +74,6 @@ The main features added between the tagged versions. Smaller fixes and visual po
 - **Pictures on text questions**, found from the answer on demand. Saved questions can also be dragged into a set, and only into categories of the right type.
 - **Point on map** has a zoom slider.
 - **The game history chart** shows the power-ups played and found.
-- **Hanging side strings** of lights or flags on the main menu (not on phones).
 - **An easter egg in every theme:** a secret room full of swinging strings and toys, where creatures hide five mini games. Solving all five wins the room's artifact. ☰ → 🥚 Easter eggs shows a riddle and a showcase of each user's finds.
 - **📰 Changelog** in the menu.
 - **The board** shows every power-up still hidden, dimming each one as it is found.
@@ -117,7 +110,7 @@ The main features added between the tagged versions. Smaller fixes and visual po
 - **Clear all data**, and a Delete all for each list.
 - **The website version** (GitHub Pages): sets, images and game history are kept in the browser.
 - **A phone layout:** one scrolling column, full-screen popups and touch-sized controls.
-- **More themes** (Generic, Cozy Green), stretchy light and flag strings, and an in-game menu with Exit and Resume.
+- **More themes** (Generic, Cozy Green), and an in-game menu with Exit and Resume.
 - **Power-up squares** with a menu for each square, and a new statistics page.
 
 ## v0.3 (2026-12-26)

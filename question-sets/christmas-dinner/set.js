@@ -756,12 +756,6 @@
           "points": 800
         },
         {
-          "q": "Apart from the Sun, what's the closest star system to Earth?",
-          "a": "Alpha Centauri",
-          "h": "Also accept Proxima Centauri",
-          "points": 800
-        },
-        {
           "q": "Apart from the Sun, what's the closest star to Earth?",
           "a": "Alpha Centauri",
           "h": "Also accept Proxima Centauri",

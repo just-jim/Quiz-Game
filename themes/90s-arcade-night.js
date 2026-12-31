@@ -69,6 +69,13 @@
     symbols: ["👾", "🕹️", "🍒", "💎", "🚀", "⭐"],
     drop: "🍒",
     artifact: { icon: "🕹️", name: "The golden joystick" },
+    actions: [
+      { fx: "disco" },
+      { fx: "rain", items: ["👾", "🍒", "🪙", "⭐"] },
+      { fx: "quake" },
+      { fx: "tune", sound: "chip", notes: [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.36], [784, 0.6], [1047, 0.72], [1319, 0.84], [1568, 1.08], [1319, 1.2], [1568, 1.32], [2093, 1.56]] },
+      { fx: "vortex", items: ["👾", "🛸", "⭐"] },
+    ],
     lures: ["👻", "🛸", "🤖", "🐛", "🍒", "🚀"],
     words: ["pixel", "arcade", "joystick", "score", "coin", "level", "retro", "neon", "bonus", "player"],
     ground: ["#3a1070", "#12042e"],

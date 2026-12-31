@@ -78,6 +78,14 @@
     symbols: ["🎲", "☕", "🧸", "🍪", "🕯️", "🧶"],
     drop: "🍪",
     artifact: { icon: "🕯️", name: "The everlasting candle" },
+    actions: [
+      { fx: "spin" },
+      { fx: "rain", items: ["🎲", "🍂", "🍁", "🃏"] },
+      // Für Elise, public domain
+      { fx: "tune", sound: "piano", notes: [[659, 0], [622, 0.18], [659, 0.36], [622, 0.54], [659, 0.72], [494, 0.9], [587, 1.08], [523, 1.26], [440, 1.44]] },
+      { fx: "quake" },
+      { fx: "fireworks" },
+    ],
     lures: ["🐈", "🐕", "🦔", "🐌", "🐇", "🦊"],
     words: ["dice", "tea", "cozy", "board", "cards", "blanket", "cookie", "candle", "game", "friends"],
     ground: ["#3f7a52", "#173a27"],

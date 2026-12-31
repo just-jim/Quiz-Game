@@ -72,6 +72,13 @@
     symbols: ["🔷", "🟣", "🟢", "🟠", "⭐", "💠"],
     drop: "⭐",
     artifact: { icon: "💎", name: "The perfect diamond" },
+    actions: [
+      { fx: "supernova" },
+      { fx: "vortex", items: ["🔷", "💠", "⭐", "🟣"] },
+      { fx: "orbit", items: ["💎", "🔷", "✨"] },
+      { fx: "tune", sound: "glass", notes: [[784, 0], [988, 0.25], [1175, 0.5], [1568, 0.75], [1175, 1.15], [1319, 1.4], [1568, 1.65]] },
+      { fx: "fireworks" },
+    ],
     lures: ["🐞", "🦋", "🐌", "🐝", "🐢", "🦔"],
     words: ["quiz", "smart", "answer", "puzzle", "secret", "clever", "bright", "winner", "riddle", "trivia"],
     ground: ["#3a4670", "#1a2038"],
