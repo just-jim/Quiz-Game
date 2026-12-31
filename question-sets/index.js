@@ -2,7 +2,7 @@ window.QUIZ_SET_INDEX = [
   {
     "id": "christmas-dinner",
     "name": "Christmas Dinner Quiz",
-    "updated": "2026-12-27T21:30:45",
+    "updated": "2026-12-30T13:49:33",
     "songs": true,
     "types": [
       "",

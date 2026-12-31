@@ -2288,6 +2288,8 @@ class App:
         self.defaults_dir = self.root / "question-sets"
         self.save_path = self.private / "save.js"
         self.bank_path = self.private / "saved-questions.js"
+        # Extracted questions: their own list, apart from the ones saved by hand
+        self.ext_path = self.private / "extracted-questions.js"
         # Pictures chosen on this computer, kept with the sets so drafts keep them
         self.uploads = self.store.root / "uploads"
         self.seed()
@@ -2295,7 +2297,7 @@ class App:
         self.themes = self.root / "themes"
         self._jeopardy = (None, {})
         # The extraction running now or the last one, and the lock for writing saved questions
-        self.extract_job, self.extract_lock, self.saved_lock = None, threading.Lock(), threading.RLock()
+        self.extract_jobs, self.extract_lock, self.saved_lock = [], threading.Lock(), threading.RLock()
 
     # Private data: the first run copies the default sets and saved questions
 
@@ -2312,35 +2314,72 @@ class App:
                     copied += 1
             if (self.defaults_dir / "settings.js").is_file() and not self.store.settings_file.exists():
                 shutil.copy2(self.defaults_dir / "settings.js", self.store.settings_file)
-        bank = self.root / "saved-questions" / "questions.js"
-        if bank.is_file() and not self.bank_path.exists():
-            shutil.copy2(bank, self.bank_path)
+        for default, mine in ((DEFAULT_SAVED, self.bank_path), (DEFAULT_EXTRACTED, self.ext_path)):
+            bank = self.root / default
+            if bank.is_file() and not mine.exists():
+                shutil.copy2(bank, mine)
         self.store.write_index()
         mark.write_text("The default data was copied here once.\n", encoding="utf-8")
         return {"sets": copied}
 
+    def split_banks(self):
+        """Moves extracted questions, and ones waiting for review, out of the saved list into the extracted one."""
+        with self.saved_lock:
+            raw = read_saved(self.bank_path)
+            moved = [q for q in raw if q.get("extracted") is True or q.get("review") is True]
+            if not moved:
+                return 0
+            # The list as it was before the first split stays next to it, once
+            keep = self.private / "saved-questions.before-split.js"
+            if not keep.exists():
+                shutil.copy2(self.bank_path, keep)
+            ext = read_saved(self.ext_path)
+            have = {q.get("id") for q in ext}
+            write_atomic(self.ext_path, saved_file_text(clean_bank([q for q in moved if q.get("id") not in have] + ext, True), EXTRACTED_VAR))
+            write_atomic(self.bank_path, saved_file_text(clean_bank([q for q in raw if q not in moved], False)))
+            return len(moved)
+
     def saved(self):
-        """The saved questions kept on this computer."""
-        return {"questions": [q for q in map(clean_saved, read_saved(self.bank_path)) if q]}
+        """The questions saved by hand on this computer."""
+        self.split_banks()
+        return {"questions": clean_bank(read_saved(self.bank_path), False)}
 
     def write_saved(self, questions):
         """Keeps the saved questions, dropping invalid ones and repeated ids."""
         if not isinstance(questions, list):
             raise ApiError(400, "The saved questions are not valid.")
-        out, ids = [], set()
-        for q in map(clean_saved, questions):
-            if q and q["id"] not in ids:
-                out.append(q)
-                ids.add(q["id"])
+        out = clean_bank(questions, False)
         with self.saved_lock:
             write_atomic(self.bank_path, saved_file_text(out))
         return {"ok": True, "questions": out}
 
-    # Extracting questions from a video or a web page, one at a time in the background
+    def extracted(self):
+        """The extracted questions on this computer, the ones waiting for review marked so."""
+        self.split_banks()
+        return {"questions": clean_bank(read_saved(self.ext_path), True)}
+
+    def write_extracted(self, questions):
+        """Keeps the extracted questions, dropping invalid ones and repeated ids."""
+        if not isinstance(questions, list):
+            raise ApiError(400, "The extracted questions are not valid.")
+        out = clean_bank(questions, True)
+        with self.saved_lock:
+            write_atomic(self.ext_path, saved_file_text(out, EXTRACTED_VAR))
+        return {"ok": True, "questions": out}
+
+    # Extracting questions from videos or web pages in the background, a few at a time
+
+    @property
+    def extract_job(self):
+        """The newest extraction."""
+        return self.extract_jobs[0] if self.extract_jobs else None
+
+    def _jobs_json(self):
+        return [j.json() for j in list(self.extract_jobs)]
 
     def extract_info(self):
         job = self.extract_job
-        return {"tools": extract_tools(), "job": job.json() if job else None}
+        return {"tools": extract_tools(), "job": job.json() if job else None, "jobs": self._jobs_json()}
 
     def extract_start(self, req):
         url = str(req.get("url") or "").strip()
@@ -2356,8 +2395,11 @@ class App:
         elif kind not in TYPES:
             raise ApiError(400, "That category type isn't known.")
         with self.extract_lock:
-            if self.extract_job and self.extract_job.state == "running":
-                raise ApiError(409, "An extraction is already running. Wait for it to finish or stop it first.")
+            running = [j for j in self.extract_jobs if j.state == "running"]
+            if any(j.url == url for j in running):
+                raise ApiError(409, "That link is already being extracted.")
+            if len(running) >= EXTRACT_MAX:
+                raise ApiError(409, f"{EXTRACT_MAX} extractions are already running. Wait for one to finish or stop one first.")
             tool = find_ai()
             if not tool:
                 raise ApiError(503, "Extracting questions needs the AI helper on this computer.")
@@ -2367,19 +2409,26 @@ class App:
                     raise ApiError(503, f"Videos need {' and '.join(missing)} on this computer.", missing=missing)
                 if "read" not in AI_CAN[tool]:
                     raise ApiError(501, f"{AI_NAMES[tool]} can't look at images here, so it can't read videos.")
-            job = self.extract_job = Extraction(url, kind)
+            job = Extraction(url, kind)
+            # The running ones and the newest finished ones are kept
+            done = [j for j in self.extract_jobs if j.state != "running"][:EXTRACT_KEEP]
+            self.extract_jobs = [job] + [j for j in self.extract_jobs if j.state == "running" or j in done]
         threading.Thread(target=self._extract_run, args=(job, video), daemon=True).start()
-        return {"job": job.json()}
+        return {"job": job.json(), "jobs": self._jobs_json()}
 
-    def extract_stop(self):
-        job = self.extract_job
-        if job and job.state == "running":
-            job.stopped = True
-            job.now = "Stopping…"
-            proc = job.proc
-            if proc and proc.poll() is None:
-                proc.terminate()
-        return {"job": job.json() if job else None}
+    def extract_stop(self, jid=None):
+        """Stops one extraction by its id, or every running one."""
+        jobs = [j for j in list(self.extract_jobs) if jid is None or j.id == jid]
+        if jid is not None and not jobs:
+            raise ApiError(404, "That extraction wasn't found.")
+        for job in jobs:
+            if job.state == "running":
+                job.stopped = True
+                job.now = "Stopping…"
+                proc = job.proc
+                if proc and proc.poll() is None:
+                    proc.terminate()
+        return {"job": jobs[0].json() if jobs else None, "jobs": self._jobs_json()}
 
     def install_tool(self, req):
         """Installs yt-dlp with Homebrew, or numpy for the helper's own Python."""
@@ -2573,7 +2622,8 @@ class App:
                 "where the answer is fully shown, after any opening animation of the reveal. You can't hear the video: for "
                 "song and theme tune rounds, the answer frame is where the title (and artist) is shown, and the question "
                 "frame can be any frame of the round. For map rounds, the question frame shows the photo of the place "
-                "before its name is revealed.")
+                "before its name is revealed. For logo rounds, the question frame shows the logo as players first see it "
+                "(often changed) and the answer frame shows the real logo.")
         plan = self._extract_ask(job, "extract_plan", body,
                                  '{"type": "the main type", "why": "a few words", "questions": [{"n": 1, "type": "zoom", '
                                  '"start": [1, 7], "question": [1, 20], "answer": [2, 12]}]}',
@@ -2634,7 +2684,10 @@ class App:
                     "the top left corner, w and h): the image alone, without the video's background, borders, logos, "
                     "watermarks, timers, scores, question numbers or any text that gives the answer away. For zoom, "
                     "\"picture\" is the whole photo, normally in the answer frame, and \"closeup\" is the box of the close-up "
-                    "in the question frame. For map, \"a\" is the place's name, \"h\" where it is (city and country), "
+                    "in the question frame. For logo, \"picture\" is the logo as players see it during the question, in the "
+                    "question frame: logo quizzes usually change it first (the name taken out, letters swapped, colours "
+                    "changed). \"reveal\" is the box of the real, whole logo in the answer frame, without the name written "
+                    "under it. For map, \"a\" is the place's name, \"h\" where it is (city and country), "
                     "\"q\" a short question that doesn't give the place away (\"Where is this landmark?\"), \"pin\" the "
                     "place's exact spot (lat and lon with 2 decimals, checked yourself), and \"picture\" the box of its photo "
                     "in the question frame. For music, \"a\" is the song's title alone and \"h\" its artist; "
@@ -2647,6 +2700,7 @@ class App:
                                     '"a": "...", "h": "optional details", "points": 400, "tags": ["...", "..."], '
                                     '"picture": {"frame": "answer", "box": {"x": 0.26, "y": 0.33, "w": 0.48, "h": 0.48}}, '
                                     '"closeup": {"box": {"x": 0.37, "y": 0.27, "w": 0.26, "h": 0.46}}, '
+                                    '"reveal": {"box": {"x": 0.3, "y": 0.25, "w": 0.4, "h": 0.4}}, '
                                     '"pin": {"lat": 48.86, "lon": 2.29}, "search": "only for music and theme", "skip": ""}]}',
                                     images=files, dirs=(frames,))
             by_n = {r["n"]: r for r in batch}
@@ -2692,8 +2746,8 @@ class App:
         """The picture of a question cut out of its frame and kept as an upload, with a zoom's crop; None when it fails."""
         pic = raw.get("picture") if isinstance(raw.get("picture"), dict) else {}
         which = "q" if pic.get("frame") == "question" else "a" if pic.get("frame") == "answer" else ("a" if q["type"] == "zoom" else "q")
-        # A map photo shown before the reveal keeps the place's name hidden
-        if q["type"] == "map":
+        # A map photo or a logo as shown before the reveal keeps the answer hidden
+        if q["type"] in ("map", "logo"):
             which = "q"
         work = tmp / f"pic-{r['n']}"
         work.mkdir(exist_ok=True)
@@ -2720,6 +2774,14 @@ class App:
         if not size:
             return None
         img = {"url": store_upload(photo.read_bytes(), self.uploads)}
+        # A logo quiz shows a changed logo first and the real one at the reveal: that one is the answer photo
+        if q["type"] == "logo":
+            reveal = raw.get("reveal") if isinstance(raw.get("reveal"), dict) else {}
+            real = work / "reveal.png"
+            if reveal.get("box") and cut(r["a"], reveal["box"], real):
+                img["reveal"] = {"url": store_upload(real.read_bytes(), self.uploads)}
+            else:
+                job.notes.append(f"The real logo of “{q['a']}” wasn't cut out of the reveal: add its answer photo when you review it.")
         if q["type"] == "zoom":
             close_box = (raw.get("closeup") or {}).get("box") if isinstance(raw.get("closeup"), dict) else None
             close = work / "close.png"
@@ -2788,10 +2850,11 @@ class App:
         return found
 
     def _extract_save(self, job, found):
-        """Puts the new questions first in Saved questions, marked for review, leaving out ones already there."""
+        """Puts the new questions first in the extracted list, marked for review, leaving out ones already saved or extracted."""
         with self.saved_lock:
-            existing = read_saved(self.bank_path)
-            seen, ids = {norm_key(q) for q in existing}, {q.get("id") for q in existing}
+            self.split_banks()
+            existing, mine = read_saved(self.ext_path), read_saved(self.bank_path)
+            seen, ids = {norm_key(q) for q in existing + mine}, {q.get("id") for q in existing + mine}
             stamp = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
             new = []
             for q in found:
@@ -2810,7 +2873,7 @@ class App:
                 new.append(item)
                 job.types[item["type"]] = job.types.get(item["type"], 0) + 1
             if new:
-                self.write_saved(new + existing)
+                self.write_extracted(new + existing)
             job.added = len(new)
 
     # Default data: the repo's sets, saved questions, teams, players and games
@@ -2833,11 +2896,21 @@ class App:
         save = self.default_save()
         same = lambda sid: sid in mine_ids and self.store.read_set(sid) == default.read_set(sid)
         return {"sets": [{**s, "mine": s["id"] in mine_ids, "same": same(s["id"])} for s in sets],
-                "saved": len(read_saved(self.root / "saved-questions" / "questions.js")),
+                "saved": len(read_saved(self.root / DEFAULT_SAVED)),
+                "extracted": len(read_saved(self.root / DEFAULT_EXTRACTED)),
                 **{k: len(save[k]) for k in ("teams", "players", "games")},
-                "mine": {"sets": [{"id": s["id"], "name": s["name"], "inDefaults": s["id"] in default_ids} for s in mine],
-                         "saved": len([q for q in self.saved()["questions"] if not q.get("review")]),
+                "mine": {"sets": [{"id": s["id"], "name": s["name"], "inDefaults": s["id"] in default_ids, "same": s["id"] in default_ids and same(s["id"])} for s in mine],
+                         "saved": len(self.saved()["questions"]),
+                         "extracted": len([q for q in self.extracted()["questions"] if not q.get("review")]),
                          **{k: len(self.read_save()[k]) for k in ("teams", "players", "games")}}}
+
+    def defaults_compare(self, sid):
+        """This computer's copy of a set and the default data's, to show how they differ."""
+        default = self.default_store()
+        mine, theirs = self.store.get_set(sid), default.get_set(sid) if default else None
+        if not mine and not theirs:
+            raise ApiError(404, "That question set wasn't found.")
+        return {"mine": mine, "default": theirs}
 
     def _set_ids(self, req, source):
         ids = req.get("ids")
@@ -2859,12 +2932,13 @@ class App:
                 shutil.copytree(default.root / sid, self.store.root / sid)
             self.store.write_index()
             return {"done": f"{len(ids)} {'set' if len(ids) == 1 else 'sets'} restored."}
-        if part == "saved":
-            mine = self.saved()["questions"]
-            have = {q["id"] for q in mine}
-            extra = [q for q in map(clean_saved, read_saved(self.root / "saved-questions" / "questions.js")) if q and q["id"] not in have]
-            self.write_saved(mine + extra)
-            return {"done": f"{len(extra)} saved {'question' if len(extra) == 1 else 'questions'} added."}
+        if part in ("saved", "extracted"):
+            ext = part == "extracted"
+            mine = (self.extracted() if ext else self.saved())["questions"]
+            have = {q["id"] for q in mine + (self.saved() if ext else self.extracted())["questions"]}
+            extra = [q for q in clean_bank(read_saved(self.root / (DEFAULT_EXTRACTED if ext else DEFAULT_SAVED)), ext) if q["id"] not in have]
+            (self.write_extracted if ext else self.write_saved)(mine + extra)
+            return {"done": f"{len(extra)} {part} {'question' if len(extra) == 1 else 'questions'} added."}
         if part == "people":
             mine, theirs = self.read_save(), self.default_save()
             added = {}
@@ -2890,10 +2964,11 @@ class App:
                 shutil.copytree(self.store.root / sid, self.defaults_dir / sid)
             Store(self.defaults_dir).write_index()
             return {"done": f"{len(ids)} {'set' if len(ids) == 1 else 'sets'} stored in the default data."}
-        if part == "saved":
+        if part in ("saved", "extracted"):
+            ext = part == "extracted"
             media = self.root / "saved-questions" / "media"
             out, lost = [], 0
-            for q in self.saved()["questions"]:
+            for q in (self.extracted() if ext else self.saved())["questions"]:
                 if q.get("review"):
                     continue
                 url = (q.get("img") or {}).get("url")
@@ -2921,9 +2996,9 @@ class App:
                             q = {**q, "img": {k: v for k, v in q["img"].items() if k != field}}
                             lost += 1
                 out.append(q)
-            write_atomic(self.root / "saved-questions" / "questions.js", saved_file_text(out))
+            write_atomic(self.root / (DEFAULT_EXTRACTED if ext else DEFAULT_SAVED), saved_file_text(out, EXTRACTED_VAR if ext else SAVED_VAR))
             note = f" {lost} {'picture' if lost == 1 else 'pictures'} couldn't be kept." if lost else ""
-            return {"done": f"{len(out)} saved {'question' if len(out) == 1 else 'questions'} stored in the default data.{note}"}
+            return {"done": f"{len(out)} {part} {'question' if len(out) == 1 else 'questions'} stored in the default data.{note}"}
         if part == "people":
             # Just_Jim's teams, players and games, as one user's lists
             whole = read_save_file(self.save_path)
@@ -3980,11 +4055,12 @@ class App:
         if not self.uploads.is_dir():
             return
         used = set().union(*(self.upload_keys(sid) for sid in self.store.ids()))
-        # Saved questions keep their pictures too
-        try:
-            used |= set(UPLOAD_URL.findall(self.bank_path.read_text(encoding="utf-8")))
-        except OSError:
-            pass
+        # Saved and extracted questions keep their pictures too
+        for bank in (self.bank_path, self.ext_path):
+            try:
+                used |= set(UPLOAD_URL.findall(bank.read_text(encoding="utf-8")))
+            except OSError:
+                pass
         for f in self.uploads.iterdir():
             found = re.fullmatch(r"([0-9a-f]{16})\.[a-z]+", f.name)
             if found and f.is_file() and found.group(1) not in used and (keys is None or found.group(1) in keys):
@@ -4041,8 +4117,8 @@ def clean_tags(tags, most=MAX_TAGS):
     return out[:most]
 
 
-def clean_saved(q):
-    """A saved question: its id, category type, the question's own fields, tags, when it was added and whether it waits for review."""
+def clean_saved(q, extracted=True):
+    """A saved or extracted question: its id, category type, the question's own fields, tags and when it was added; an extracted one also whether it waits for review."""
     if not isinstance(q, dict) or not isinstance(q.get("id"), str) or not SAVED_ID.fullmatch(q["id"]):
         return None
     kind = q.get("type") or None
@@ -4059,10 +4135,8 @@ def clean_saved(q):
     out["tags"] = clean_tags(q.get("tags"))
     if isinstance(q.get("added"), str) and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?", q["added"]):
         out["added"] = q["added"]
-    if q.get("review") is True:
+    if extracted and q.get("review") is True:
         out["review"] = True
-    if q.get("extracted") is True:
-        out["extracted"] = True
     # Where an extracted question came from: a short name and its link
     if _text(q.get("source")):
         out["source"] = " ".join(q["source"].split())[:160]
@@ -4072,8 +4146,23 @@ def clean_saved(q):
     return out
 
 
-def saved_file_text(questions):
-    return f"window.QUIZ_SAVED = {json.dumps(questions, indent=2, ensure_ascii=False)};\n"
+# The two lists' files: the questions saved by hand and the extracted ones, on this computer and as the repo's defaults
+SAVED_VAR, EXTRACTED_VAR = "QUIZ_SAVED", "QUIZ_EXTRACTED"
+DEFAULT_SAVED, DEFAULT_EXTRACTED = "saved-questions/questions.js", "saved-questions/extracted.js"
+
+
+def clean_bank(questions, extracted):
+    """A list's valid questions, each id once."""
+    out, ids = [], set()
+    for q in (clean_saved(x, extracted) for x in questions):
+        if q and q["id"] not in ids:
+            out.append(q)
+            ids.add(q["id"])
+    return out
+
+
+def saved_file_text(questions, var=SAVED_VAR):
+    return f"window.{var} = {json.dumps(questions, indent=2, ensure_ascii=False)};\n"
 
 
 def write_atomic(path, text):
@@ -4164,6 +4253,10 @@ def numpy_module():
         return numpy
     except Exception:
         return None
+
+
+# At most this many extractions run at once, and this many finished ones are kept to show
+EXTRACT_MAX, EXTRACT_KEEP = 3, 12
 
 
 def extract_tools():
@@ -4599,8 +4692,10 @@ class Handler(SimpleHTTPRequestHandler):
             if not self._from_page() and not served_as_is(url):
                 raise ApiError(403, "missing X-Quiz header")
             return cached_image(url, app.uploads, app.root)
-        if route == ("GET", "defaults"):
+        if route == ("GET", "defaults") and len(parts) == 1:
             return app.defaults_info()
+        if method == "GET" and len(parts) == 3 and parts[:2] == ["defaults", "compare"]:
+            return app.defaults_compare(parts[2])
         if method == "POST" and parts == ["defaults", "restore"]:
             return app.restore(self._body())
         if method == "POST" and parts == ["defaults", "store"]:
@@ -4609,12 +4704,18 @@ class Handler(SimpleHTTPRequestHandler):
             return app.saved()
         if route == ("PUT", "saved"):
             return app.write_saved(self._body().get("questions"))
+        if route == ("GET", "extracted"):
+            return app.extracted()
+        if route == ("PUT", "extracted"):
+            return app.write_extracted(self._body().get("questions"))
         if route == ("GET", "extract") and len(parts) == 1:
             return app.extract_info()
         if route == ("POST", "extract") and len(parts) == 1:
             return app.extract_start(self._body())
         if route == ("DELETE", "extract") and len(parts) == 1:
             return app.extract_stop()
+        if method == "DELETE" and len(parts) == 2 and parts[0] == "extract":
+            return app.extract_stop(parts[1])
         if method == "POST" and parts == ["extract", "install"]:
             return app.install_tool(self._body())
         if route == ("PUT", "tmdb-key"):

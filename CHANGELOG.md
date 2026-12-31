@@ -2,6 +2,15 @@
 
 The main features added between the tagged versions. Smaller fixes and visual polish are left out.
 
+## Next
+
+- **Logos from videos:** extracted logo questions keep the video's changed logo for the question and the real logo from the reveal as their answer photo.
+- **Saved and extracted questions apart:** the questions you save and the extracted ones are now two lists. The set editor's ideas have a Saved and an Extracted tab, and Default data stores and restores each list on its own.
+- **Several extractions at once:** up to 3 run side by side from the Extract tab, each in its own block with its progress, Stop and Review them.
+- **Points on the review card:** a dropdown on each card sets its difficulty without opening the edit window.
+- **See the differences** before restoring or storing a question set in Default data.
+- **Undo in the game menu:** Undo last question moved into the board's ☰ menu.
+
 ## v1.28 (2026-12-31)
 
 - **Songs in review:** a song card's edit window has its waveform ready, to choose the part, hear it and play it backwards.

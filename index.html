@@ -222,7 +222,10 @@
   .cat-n.timer-n { min-width: 2.2em; }
   .cat-pick { margin-top: 10px; gap: 6px; }
   .cat-pick .chip { display: inline-flex; align-items: center; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; max-width: 100%; min-width: 0; }
-  .cat-pick .chip .cat-ico { flex: none; }
+  .cat-pick .chip .cat-ico { flex: none; display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; margin: -0.2em 0.45em -0.2em -0.25em; border-radius: 50%; font-size: 0.85em; line-height: 1;
+    background: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.14), rgba(255,255,255,0.04)); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
+    filter: drop-shadow(0 0 1px rgba(255,255,255,0.55)); }
+  .cat-pick .chip.on .cat-ico { background: radial-gradient(circle at 50% 30%, rgba(120,72,0,0.28), rgba(120,72,0,0.42)); box-shadow: inset 0 1px 3px rgba(80,45,0,0.55), 0 1px 0 rgba(255,255,255,0.45); filter: drop-shadow(0 1px 1.5px rgba(60,30,0,0.55)); }
   .cat-chip-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cat-none { font-size: clamp(16px, 1.25vw, 26px); padding: 0.55em 0; border: 1px solid transparent; color: var(--gold); font-weight: 700; }
   /* Emoji keep the message as tall as a row of chips */
@@ -401,7 +404,10 @@
   .saved-modal .qa-head .spacer, .sv-extract .spacer { flex: 1; }
   .sv-backdrop .load-drawer { width: calc(min(1200px, 96vw) - 48px); }
   .ex-pane { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 18px 4px; }
-  .ex-pane > .sv-extract { width: min(820px, 100%); gap: 14px; padding: 20px 22px; }
+  .ex-pane { gap: 14px; }
+  .ex-pane > .sv-extract { flex: none; width: min(820px, 100%); gap: 14px; padding: 20px 22px; }
+  .ex-pane > .ex-job { padding: 14px 18px; gap: 10px; background: rgba(0,0,0,0.18); border-color: rgba(255,255,255,0.14); }
+  .ex-pane > .ex-job.ex-run { border-color: rgba(255,209,102,0.35); }
   .ex-spin.sm { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.45em; vertical-align: -0.05em; }
   .settings-menu .ex-spin.sm { margin: 0 0 0 0.45em; }
   .ex-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; }
@@ -565,6 +571,11 @@
   .rv-head { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
   .rv-chip { padding: 0.2em 0.75em; border-radius: 999px; font-size: 0.85em; font-weight: 700; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); }
   .rv-chip.pts { color: var(--gold); border-color: rgba(255,209,102,0.4); background: rgba(255,209,102,0.1); }
+  .rv-pts { position: relative; display: inline-flex; align-items: center; gap: 0.3em; cursor: pointer; transition: background .15s, border-color .15s; }
+  .rv-pts:hover { background: rgba(255,209,102,0.2); border-color: var(--gold); }
+  .rv-pts select { appearance: none; -webkit-appearance: none; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; outline: none; }
+  .rv-pts select option { color: var(--ink); background: var(--panel); }
+  .rv-pts i { font-style: normal; font-size: 0.8em; opacity: 0.8; pointer-events: none; }
   .rv-q { margin: 0; font-size: 1.35em; font-weight: 700; color: #fff; line-height: 1.3; }
   .rv-a { margin: 0; }
   .rv-a span { display: inline-block; padding: 0.15em 0.8em; border-radius: 12px; font-size: 1.45em; font-weight: 900; color: var(--gold); background: rgba(255,209,102,0.1); box-shadow: inset 0 0 0 1px rgba(255,209,102,0.3); }
@@ -641,7 +652,23 @@
   .def-part p { margin: 2px 0 0; }
   .def-part > .btn { flex: none; white-space: nowrap; }
   .def-sets { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
-  .def-set { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .def-set { display: flex; align-items: center; gap: 6px; cursor: pointer; min-width: 0; }
+  .def-set-row { display: flex; align-items: center; gap: 10px; }
+  .btn.def-diff-btn { flex: none; padding: 2px 9px; font-size: 0.82em; }
+  .modal.def-diff-modal { width: min(900px, 94vw); max-height: 86vh; display: flex; flex-direction: column; gap: 10px; }
+  .def-diff-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 6px; }
+  .def-diff-group { padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.08); }
+  .def-diff-group h4 { margin: 0 0 8px; font-size: 1em; }
+  .def-diff-rows { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto minmax(0, 1fr); gap: 5px 10px; align-items: baseline; font-size: 0.92em; }
+  .def-diff-what { color: var(--muted); white-space: nowrap; }
+  .def-diff-a, .def-diff-b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 7px; border-radius: 6px; }
+  .def-diff-a { background: rgba(255,90,90,0.12); color: #ffb3b3; text-decoration: line-through; text-decoration-color: rgba(255,140,140,0.6); }
+  .def-diff-b { background: rgba(76,217,138,0.12); color: #a9f0c6; }
+  .def-diff-a i, .def-diff-b i { text-decoration: none; }
+  .def-diff-arrow { color: var(--muted); }
+  .def-diff-only { margin: 0; color: var(--muted); }
+  .def-set-name { min-width: 0; line-height: 1.3; }
+  .def-set-name small { font-size: 0.85em; white-space: nowrap; }
   .def-ask { display: flex; align-items: center; gap: 8px; justify-content: flex-end; padding: 6px 0 10px; color: var(--gold); }
   .def-done { color: var(--ok); font-weight: 700; }
   .def-btns { display: flex; flex-direction: column; gap: 6px; flex: none; }
@@ -2230,7 +2257,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.28';
+const APP_VERSION = '1.29';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -2311,7 +2338,7 @@ const BROWSER_FULL = "This browser's storage is full. Delete a browser set or so
 const STORE_FAILED = new Set();
 // The big things this browser keeps (drafts, browser sets, ideas and the save) live in IndexedDB, which has room for far more
 // than localStorage's few megabytes; they are read into memory once at start. The small ones stay in localStorage.
-const isBig = (key) => key === 'dinnerQuiz.draft' || key.startsWith('dinnerQuiz.draft.') || key.startsWith('dinnerQuiz.sugg.') || key === 'dinnerQuiz.webSets' || key === 'dinnerQuiz.save' || key === 'dinnerQuiz.saved';
+const isBig = (key) => key === 'dinnerQuiz.draft' || key.startsWith('dinnerQuiz.draft.') || key.startsWith('dinnerQuiz.sugg.') || key === 'dinnerQuiz.webSets' || key === 'dinnerQuiz.save' || key === 'dinnerQuiz.saved' || key === 'dinnerQuiz.extracted';
 const BIG = new Map();
 // The open database, or null, and why IndexedDB couldn't be used, shown in the menu
 let BIG_DB = null, BIG_ERROR = '';
@@ -3267,7 +3294,7 @@ function fitSetup() {
 }
 
 function renderSetup() {
-  const waiting = (SAVED_ALL || []).filter((x) => x.review).length;
+  const waiting = waitingAll().length;
   app.innerHTML = `
   <div class="setup">
     ${titleHtml()}
@@ -4178,7 +4205,7 @@ function removeHtml(c) {
 // One category's questions next to the suggestions for it: the AI helper's when it is available, and any the host writes
 function btHtml() {
   const e = ED, c = e.tab || 0, cat = e.cats[c], clips = isClips(cat), pics = isPictures(cat), map = isMap(cat), st = suggState(c), pt = e.ptab || VALUES[0];
-  const linked = !!jeoLink(cat), sv = suggTab(c) === 'saved', jeo = suggTab(c) === 'jeo', jl = (v) => (st.jeo || {})[v] || { list: [], level: null }, lv = jl(pt);
+  const linked = !!jeoLink(cat), sv = ['saved', 'extracted'].includes(suggTab(c)), jeo = suggTab(c) === 'jeo', jl = (v) => (st.jeo || {})[v] || { list: [], level: null }, lv = jl(pt);
   listChosen(c);
   // The favourites tab: the starred ideas of every points level, AI and Jeopardy ones together
   const fav = !!(e.fav && e.fav[c]);
@@ -4261,7 +4288,7 @@ function btHtml() {
       </div>
       <div class="bt-col">
         <h3>Ideas</h3>
-        <div class="bt-ptabs" role="tablist">${[...(linked ? [['jeo', '🎯 From Jeopardy', VALUES.some((v) => jl(v).loading) ? 'run' : jl(pt).error ? 'fail' : '']] : []), ['ai', ideasLabel(), st.loading ? 'run' : st.error ? 'fail' : ''], ['saved', '🗃️ Saved', '']]
+        <div class="bt-ptabs" role="tablist">${[...(linked ? [['jeo', '🎯 From Jeopardy', VALUES.some((v) => jl(v).loading) ? 'run' : jl(pt).error ? 'fail' : '']] : []), ['ai', ideasLabel(), st.loading ? 'run' : st.error ? 'fail' : ''], ['saved', '🗃️ Saved', ''], ['extracted', '📥 Extracted', '']]
           .map(([t, label, mark]) => { const on = t === suggTab(c); return `<button role="tab" aria-selected="${on}" class="btn ed-mini bt-ptab${on ? ' on' : ''}" data-act="bt-stab" data-t="${t}">${label}${loadMark(mark)}</button>`; }).join('')}</div>
         ${sv ? '' : `<div class="bt-ptabs" role="tablist">${VALUES.map((v) => `<button role="tab" aria-selected="${!fav && pt === v ? 'true' : 'false'}" class="btn ed-mini bt-ptab${!fav && pt === v ? ' on' : ''}" data-act="bt-ptab" data-v="${v}">${v} <small>${jeo ? jl(v).list.length : st.list.filter((o) => o.points === v).length}</small>${loadMark(jeo ? (jl(v).loading ? 'run' : jl(v).error ? 'fail' : '') : st.loading && (!st.pending || !st.pending.points || st.pending.points === v) ? 'run' : '')}</button>`).join('')}<button role="tab" aria-selected="${fav}" class="btn ed-mini bt-ptab bt-fav-tab${fav ? ' on' : ''}" data-act="bt-fav" title="The ideas marked with a star, at every difficulty">★ Favourites <small>${favs.length}</small></button></div>`}
         <div class="bt-list">
@@ -4357,27 +4384,27 @@ function savedKick(counts) {
   if (SAVED_ERR || (savedKicked && (!counts || USED))) return;
   savedKicked = (async () => { try { await savedEnsure(); if (counts) await usedCounts(); } catch (e) { SAVED_ERR = e.message || "The saved questions couldn't be read."; } savedKicked = null; if (ED) render(); })();
 }
-// The Saved tab beside a category's questions: every saved question, or only this category's type; used ones hidden until asked
+// The Saved and Extracted tabs beside a category's questions: that list's questions of this category's type
 function btSavedHtml(c) {
-  const e = ED, cat = e.cats[c], type = cat.type || '', used = USED || {};
+  const e = ED, cat = e.cats[c], type = cat.type || '', used = USED || {}, kind = suggTab(c) === 'extracted' ? 'extracted' : 'saved';
   if (SAVED_ERR) return `${errorNote(SAVED_ERR)}<button class="btn ed-mini" data-act="bt-saved-retry">↻ Try again</button>`;
-  if (!SAVED_ALL || !USED) { savedKick(true); return '<p class="muted bt-wait">Loading the saved questions…</p>'; }
+  if (!SAVED_ALL || !EXT_ALL || !USED) { savedKick(true); return `<p class="muted bt-wait">Loading the ${kind} questions…</p>`; }
   // Only saved questions of this category's type, songs and theme tunes together
   const clip = ['music', 'theme'], same = (x) => (x.type || '') === type || (clip.includes(type) && clip.includes(x.type));
-  const list = SAVED_ALL.filter((x) => !x.review && same(x) && savedMatch(x, e.savedQ || '', !!e.savedFuzzy))
+  const list = bankAll(kind).filter((x) => !x.review && same(x) && savedMatch(x, e.savedQ || '', !!e.savedFuzzy))
     .sort((a, b) => (a.points || 9999) - (b.points || 9999) || String(b.added || '').localeCompare(String(a.added || '')));
   const ask = e.savedAsk;
-  return `<div class="bt-saved-head"><div class="row bt-saved-bar">${findBox(`data-bt-saved-find value="${esc(e.savedQ || '')}" placeholder="Search saved questions"`, 'bt-saved-fuzzy', !!e.savedFuzzy)}</div>
+  return `<div class="bt-saved-head"><div class="row bt-saved-bar">${findBox(`data-bt-saved-find value="${esc(e.savedQ || '')}" placeholder="Search ${kind} questions"`, 'bt-saved-fuzzy', !!e.savedFuzzy)}</div>
     </div>
     ${ask ? `<div class="def-ask"><span>Replace the ${VALUES[ask.r]} question?</span><button class="btn ed-mini danger" data-act="bt-saved-yes">Replace</button><button class="btn ed-mini" data-act="bt-saved-no">Cancel</button></div>` : ''}
-    <div id="bt-saved-list">${btSavedRows(list, used, false, cat)}</div>`;
+    <div id="bt-saved-list">${btSavedRows(list, used, false, cat, kind)}</div>`;
 }
 // Whether a saved question is already in the set being edited
 const inThisSet = (x) => !!ED && ED.cats.some((c) => c.qs.some((q) => q.a && (q.bank === x.id || savedKey(q) === savedKey(x))));
 // How many sets use a saved question, in its own box at the end of the row
 const usedBox = (n) => `<span class="used-box${n ? '' : ' none'}"${n ? ` title="Used in ${plural(n, 'set', 'sets')}"` : ''}>${n ? `<small>used</small><b>× ${n}</b>` : ''}</span>`;
 const typeName = (t) => t === 'theme' ? 'Theme tunes' : (CAT_TYPES.find(([v]) => v === (t || '')) || CAT_TYPES[0])[1].replace(/^\S+ /, '');
-const btSavedRows = (list, used, icons, cat) => list.length ? list.map((x) => { const here = inThisSet(x), fits = fitsCat(x, cat); return `
+const btSavedRows = (list, used, icons, cat, kind = 'saved') => list.length ? list.map((x) => { const here = inThisSet(x), fits = fitsCat(x, cat); return `
           <div class="bt-sugg-row${fits ? '' : ' bt-nofit'}"${fits ? ` draggable="true" data-drag-saved="${x.id}"` : ''}>
             <span class="sv-prev">${savedPreview(x)}</span>
             <button class="ed-option bt-sugg${here ? ' chosen' : ''}" data-act="bt-saved-use" data-id="${x.id}" ${fits ? '' : 'disabled'} title="${fits ? (used[x.id] ? `Used in ${plural(used[x.id], 'set', 'sets')}` : 'Click or drag it to a question') : `A ${esc(typeName(x.type))} question can't go in a ${esc(typeName(cat.type))} category`}">
@@ -4385,10 +4412,10 @@ const btSavedRows = (list, used, icons, cat) => list.length ? list.map((x) => { 
             </button>
             ${usedBox(used[x.id] || 0)}
             <span class="bt-end">${here ? '<span class="bt-chosen-mark" title="In this set">✓</span>' : ''}</span>
-          </div>`; }).join('') : `<p class="muted bt-wait">${SAVED_ALL.length ? 'No saved question here.' : 'No saved questions yet. Save good ones with 💾.'}</p>`;
+          </div>`; }).join('') : `<p class="muted bt-wait">${kind === 'extracted' ? (bankAll('extracted').some((x) => !x.review) ? 'No extracted question here.' : 'No extracted questions yet. They come here once you keep them in the Extractor\'s To review.') : SAVED_ALL.length ? 'No saved question here.' : 'No saved questions yet. Save good ones with 💾.'}</p>`;
 // Puts a saved question in the open category's chosen points place
 function useSaved(id, r) {
-  const x = (SAVED_ALL || []).find((y) => y.id === id), c = ED.tab || 0, cat = ED.cats[c]; if (!x || !fitsCat(x, cat)) return;
+  const x = bankFind(id), c = ED.tab || 0, cat = ED.cats[c]; if (!x || !fitsCat(x, cat)) return;
   listChosen(c);
   cat.qs[r] = savedToQuestion(x, cat);
   ED.savedAsk = null; keepEditor(); render();
@@ -5841,7 +5868,7 @@ function jeoLink(cat) {
   return find(cat.jeopardy) || find(cat.name);
 }
 // The open suggestions tab of category c: jeo or ai
-const suggTab = (c) => (ED.stab || {})[c] === 'saved' ? 'saved' : (jeoLink(ED.cats[c]) && (ED.stab || {})[c] !== 'ai' ? 'jeo' : 'ai');
+const suggTab = (c) => ['saved', 'extracted'].includes((ED.stab || {})[c]) ? ED.stab[c] : (jeoLink(ED.cats[c]) && (ED.stab || {})[c] !== 'ai' ? 'jeo' : 'ai');
 // Jeopardy questions of a category at one points level: { list, level (how many more there are, null before asking), loading, error }
 const jeoLevel = (st, points) => (st.jeo = st.jeo || {})[points] || (st.jeo[points] = { list: [], level: null, loading: false, error: '' });
 // The helper's background work still to do for the editor, as groups of { key, label, left } and what runs now
@@ -6793,10 +6820,10 @@ function renderBoard() {
       <div class="turn">${finished ? 'All questions played!' : powerTracker()}</div>
       <div class="menu">
         ${finished ? '<button class="btn primary" data-act="results">🏆 Results</button>' : ''}
-        <button class="btn" data-act="undo" ${S.history.length ? '' : 'disabled'} title="Undo the last question">${UNDO_ICON}Undo</button>
         <span class="board-menu-at">
           <button class="btn board-burger" data-act="menu" title="Menu" aria-label="Menu">${BURGER_ICON}</button>
           ${MENU ? `<div class="settings-menu board-menu">
+            <button class="btn" data-act="undo" ${S.history.length ? '' : 'disabled'} title="Undo the last question">${UNDO_ICON}Undo last question</button>
             <button class="btn" data-act="game-settings">⏱ Answer time</button>
             <button class="btn" data-act="theme-open">🎨 Themes</button>
             <button class="btn menu-group" data-act="exit-game">🚪 Exit game</button>
@@ -7500,7 +7527,7 @@ const handlers = {
     if (kind) S.squares[id] = kind; else delete S.squares[id];
     PU_PICK = null; save(); render();
   },
-  menu() { if (!MENU && !SAVED_ALL) savedEnsure().then(() => { if (MENU) render(); }, () => {}); MENU = !MENU; MENU_SETTINGS = false; MENU_HELPERS = false; MENU_STATS = false; MENU_QS = false; USER_MENU = null; render(); },
+  menu() { if (!MENU && (!SAVED_ALL || !EXT_ALL)) savedEnsure().then(() => { if (MENU) render(); }, () => {}); MENU = !MENU; MENU_SETTINGS = false; MENU_HELPERS = false; MENU_STATS = false; MENU_QS = false; USER_MENU = null; render(); },
   'user-menu'() { USER_MENU = {}; MENU = false; render(); },
   'user-close'() { USER_MENU = null; render(); },
   'user-pick'(b) { if (b.dataset.id === USERS.current) { USER_MENU = null; render(); } else selectUser(b.dataset.id); },
@@ -7803,12 +7830,12 @@ const handlers = {
   'bt-unpick'(b) { ED.unpickAsk = { c: b.dataset.c != null ? +b.dataset.c : ED.tab || 0, r: +b.dataset.r }; render(); },
   'bt-unpick-no'() { ED.unpickAsk = null; render(); },
   'bt-unpick-yes'() { const u = ED.unpickAsk; ED.unpickAsk = null; if (!u) return; listChosen(u.c); ED.cats[u.c].qs[u.r] = { q: '', a: '' }; ED.panel = null; render(); },
-  'bt-stab'(b) { stopPreview(); ED.stab = { ...ED.stab, [ED.tab || 0]: b.dataset.t }; ED.savedAsk = null; if (b.dataset.t === 'saved') { USED = null; SAVED_ALL = null; SAVED_ERR = ''; } render(); fillJeopardy(); },
+  'bt-stab'(b) { stopPreview(); ED.stab = { ...ED.stab, [ED.tab || 0]: b.dataset.t }; ED.savedAsk = null; if (b.dataset.t === 'saved' || b.dataset.t === 'extracted') { USED = null; SAVED_ALL = null; EXT_ALL = null; SAVED_ERR = ''; } render(); fillJeopardy(); },
   'bt-saved-fuzzy'() { ED.savedFuzzy = !ED.savedFuzzy; render(); },
   'bt-saved-only'(b) { ED.savedOnly = !!b.dataset.o; render(); },
   // A saved question goes to its own points place when that is empty, else the first empty one, else it asks to replace its own
   'bt-saved-use'(b) {
-    const cat = ED.cats[ED.tab || 0], x = (SAVED_ALL || []).find((y) => y.id === b.dataset.id); if (!x || !fitsCat(x, cat)) return;
+    const cat = ED.cats[ED.tab || 0], x = bankFind(b.dataset.id); if (!x || !fitsCat(x, cat)) return;
     const own = VALUES.indexOf(x.points), empty = cat.qs.findIndex((q) => !q.a), r = own >= 0 && !cat.qs[own].a ? own : empty >= 0 ? empty : own >= 0 ? own : VALUES.indexOf(ED.ptab || VALUES[0]);
     if (cat.qs[r].a) { ED.savedAsk = { id: x.id, r }; render(); } else useSaved(x.id, r);
   },
@@ -7835,7 +7862,7 @@ const handlers = {
   // Plays a viewed set's saved clip
   // A saved question's clip, or a preview of its song when it has no clip
   'saved-clip'(b) {
-    const x = (SAVED_ALL || []).find((y) => y.id === b.dataset.id); if (!x) return;
+    const x = bankFind(b.dataset.id); if (!x) return;
     const key = `saved:${x.id}`, cl = x.clip || {};
     if (PREVIEW.key === key) { stopPreview(); previewRender(); return; }
     stopPreview();
@@ -8330,6 +8357,26 @@ const handlers = {
   'clear-open'() { CLEAR = { busy: '', error: '' }; render(); loadIndex().then(render); },
   'defaults-open'() { MENU = false; DEFAULTS = { info: null, busy: '', error: '', done: '', ask: '', keep: [], pick: { restore: [], store: [] } }; render(); defaultsLoad(); },
   'def-close'() { DEFAULTS = null; render(); },
+  'def-diff-close'() { if (DEFAULTS) { DEFAULTS.diff = null; render(); } },
+  async 'def-diff'(b) {
+    const d = DEFAULTS, id = b.dataset.id, store = d.tab === 'store';
+    const x = (store ? d.info.mine.sets : d.info.sets).find((y) => y.id === id) || { name: id };
+    d.diff = { id, name: x.name, loading: true, error: '', list: [] }; render();
+    try {
+      let mine, theirs;
+      if (HELPER) ({ mine, default: theirs } = await api('GET', `defaults/compare/${encodeURIComponent(id)}`));
+      else {
+        const kept = webSets()[id];
+        await loadScript(`question-sets/${id}/set.js`).catch(() => {});
+        theirs = (window.QUIZ_SETS || {})[id] || null;
+        mine = kept && !kept.ref ? kept.set : theirs;
+      }
+      if (!mine || !theirs) throw new Error("One of the two copies wasn't found.");
+      // Restoring turns yours into the default; storing turns the default into yours
+      if (DEFAULTS && DEFAULTS.diff && DEFAULTS.diff.id === id) Object.assign(DEFAULTS.diff, { loading: false, list: store ? setDiff(theirs, mine) : setDiff(mine, theirs) });
+    } catch (err) { if (DEFAULTS && DEFAULTS.diff) Object.assign(DEFAULTS.diff, { loading: false, error: err.message }); }
+    render();
+  },
   'def-tab'(b) { DEFAULTS.tab = b.dataset.t; DEFAULTS.ask = null; DEFAULTS.done = ''; DEFAULTS.error = ''; render(); },
   'saved-open'() { MENU = false; savedOpen(); },
   'egg-art'() { eggAsk(!EGG_ASK); },
@@ -8353,12 +8400,12 @@ const handlers = {
   },
   'changelog-close'() { CHANGELOG = null; render(); },
   'sv-close'() { SAVED = null; if (ED && ED.savedEdit) ED = null; render(); },
-  async 'extractor-open'() { MENU = false; MENU_HELPERS = false; const waiting = (SAVED_ALL || []).some((x) => x.review); await savedOpen(waiting && !extractRunning() ? 'review' : 'extract', 'extract'); exFocus(); },
-  'ex-again'() { extractSeen(); EXTRACT.url = ''; EXTRACT.error = ''; render(); exFocus(); },
+  async 'extractor-open'() { MENU = false; MENU_HELPERS = false; try { await savedEnsure(); } catch (e) { /* Shown in the window */ } const waiting = waitingAll().length > 0; await savedOpen(waiting && !extractRunning() ? 'review' : 'extract', 'extract'); exFocus(); },
+  'ex-close'(b) { extractSeen(b.dataset.id); render(); },
   'ex-start'() { extractStart(); },
-  async 'ex-stop'() { try { const got = await api('DELETE', 'extract'); EXTRACT.job = got.job; } catch (err) { EXTRACT.error = err.message; } render(); },
+  async 'ex-stop'(b) { try { const got = await api('DELETE', `extract/${encodeURIComponent(b.dataset.id)}`); if (got.jobs) EXTRACT.jobs = got.jobs; } catch (err) { EXTRACT.error = err.message; } render(); },
   'ex-install'(b) { extractInstall(b.dataset.tool); },
-  'ex-review'() { extractSeen(); SAVED.tab = 'review'; SAVED.edit = null; REVIEW.fresh = true; render(); },
+  'ex-review'(b) { extractSeen(b.dataset.id); SAVED.tab = 'review'; SAVED.edit = null; REVIEW.fresh = true; render(); },
   'sv-tab'(b) { SAVED.tab = b.dataset.t; SAVED.edit = null; SAVED.error = ''; REVIEW.fresh = true; render(); if (SAVED.tab === 'extract') exFocus(); },
   'rv-keep'() { reviewDecide(true); },
   'rv-reject'() { reviewDecide(false); },
@@ -8366,7 +8413,7 @@ const handlers = {
   async 'rv-undo'() {
     const last = REVIEW.undo.pop(); if (!last) return;
     REVIEW.id = last.item.id;
-    await savedChange((list) => last.kept ? list.map((y) => y.id === last.item.id ? last.item : y) : [...list.slice(0, last.index), last.item, ...list.slice(last.index)]);
+    await bankChange('extracted', (list) => last.kept ? list.map((y) => y.id === last.item.id ? last.item : y) : [...list.slice(0, last.index), last.item, ...list.slice(last.index)]);
     REVIEW.done = Math.max(0, REVIEW.done - 1); REVIEW.enter = last.kept ? 'undo-right' : 'undo-left'; render();
   },
   'rv-edit'() { const x = reviewCurrent(); if (x) { REVIEW.id = x.id; handlers['sv-edit']({ dataset: { id: x.id } }); } },
@@ -8379,17 +8426,18 @@ const handlers = {
   'sv-tagfold'() { SAVED.tagsOpen = !SAVED.tagsOpen; render(); },
   'sv-tagf'(b) { const t = b.dataset.t; SAVED.tags = SAVED.tags.includes(t) ? SAVED.tags.filter((x) => x !== t) : [...SAVED.tags, t]; render(); },
   'sv-del'(b) { SAVED.deleting = b.dataset.id || null; render(); },
-  async 'sv-del-yes'(b) { const id = b.dataset.id; SAVED.deleting = null; await savedChange((list) => list.filter((x) => x.id !== id)); },
+  async 'sv-del-yes'(b) { const id = b.dataset.id; SAVED.deleting = null; await bankChange(bankOf(id), (list) => list.filter((x) => x.id !== id)); },
   'sv-clear'() { SAVED.clearing = !SAVED.clearing; render(); },
-  async 'sv-clear-yes'() { SAVED.clearing = false; await savedChange(() => []); },
+  // Each tab clears its own list; the extracted ones still waiting for review stay
+  async 'sv-clear-yes'() { SAVED.clearing = false; await bankChange(svKind(), (list) => list.filter((x) => x.review)); },
   'sv-new'() { SAVED.edit = { id: null, type: SAVED.type === null ? '' : SAVED.type, q: '', a: '', h: '', points: '', tags: '', img: '', pin: null }; SAVED.error = ''; delete MAP_VIEWS.saved; render(); },
-  'sv-tag-del'(b) { const { id, tag } = b.dataset; savedChange((list) => list.map((x) => x.id === id ? { ...x, tags: (x.tags || []).filter((t) => t !== tag) } : x)); },
+  'sv-tag-del'(b) { const { id, tag } = b.dataset; itemChange(id, (x) => ({ ...x, tags: (x.tags || []).filter((t) => t !== tag) })); },
   'sv-edit'(b) {
-    const x = (SAVED_ALL || []).find((y) => y.id === b.dataset.id); if (!x) return;
+    const x = bankFind(b.dataset.id); if (!x) return;
     savedPanelOpen(x);
   },
   'sv-edit-form'(b) {
-    const x = (SAVED_ALL || []).find((y) => y.id === b.dataset.id); if (!x) return;
+    const x = bankFind(b.dataset.id); if (!x) return;
     SAVED.edit = { id: x.id, type: x.type, q: x.q || '', a: x.a, h: x.h || '', points: x.points || '', tags: (x.tags || []).join(', '), img: (x.img && x.img.url) || '', pin: x.pin || null };
     SAVED.error = ''; delete MAP_VIEWS.saved; render();
   },
@@ -8400,16 +8448,16 @@ const handlers = {
     SAVED.error = !a ? 'Write the answer.' : !answerOnly(cat) && !q ? 'Write the question.' : isMap(cat) && !validPin(e.pin) ? 'Place the answer pin on the map.'
       : isPictures(cat) && !img ? 'Paste a link to the image.' : img && !/^(https?:\/\/\S+|saved:\S+|upload:[0-9a-f]{16}|data:image\/)/i.test(img) ? "That image link doesn't look right." : '';
     if (SAVED.error) { render(); return; }
-    const old = (SAVED_ALL || []).find((x) => x.id === e.id) || {};
+    const old = (e.id && bankFind(e.id)) || {}, kind = old.id ? bankOf(old.id) : svKind();
     const item = { id: e.id || newSavedId(), type: e.type, a, ...(q ? { q } : {}), ...(String(e.h || '').trim() && (hasDetails(cat) || e.type === 'music') ? { h: String(e.h).trim() } : {}),
       ...(VALUES.includes(+e.points) ? { points: +e.points } : {}), ...(isMap(cat) ? { pin: cleanPin(e.pin) } : {}), ...(img ? { img: { url: img } } : {}),
       ...(old.clip && isClips(cat) ? { clip: old.clip } : {}), tags: [...new Set(String(e.tags || '').split(',').map((t) => t.trim().toLowerCase()).filter((t) => t && t.length <= 24))].slice(0, 8),
-      added: old.added || localStamp(), ...(old.review ? { review: true } : {}), ...(old.extracted ? { extracted: true } : {}), ...(old.source ? { source: old.source } : {}), ...(old.sourceUrl ? { sourceUrl: old.sourceUrl } : {}) };
-    if (await savedChange((list) => old.id ? list.map((x) => x.id === old.id ? item : x) : [item, ...list])) SAVED.edit = null;
+      added: old.added || localStamp(), ...(old.review ? { review: true } : {}), ...(old.source ? { source: old.source } : {}), ...(old.sourceUrl ? { sourceUrl: old.sourceUrl } : {}) };
+    if (await bankChange(kind, (list) => old.id ? list.map((x) => x.id === old.id ? item : x) : [item, ...list])) SAVED.edit = null;
     render();
   },
   'sv-tags'(b) {
-    const x = (SAVED_ALL || []).find((y) => y.id === b.dataset.id); if (!x) return;
+    const x = bankFind(b.dataset.id); if (!x) return;
     if (!(x.tags || []).length && AI_OK() && SAVED.tagPop !== x.id) { handlers['sv-tag'](b); return; }
     SAVED.tagPop = SAVED.tagPop === x.id ? null : x.id; render();
     const f = document.querySelector('[data-sv-newtag]'); if (f) f.focus();
@@ -8417,15 +8465,15 @@ const handlers = {
   'sv-tag-add'(b) {
     const f = document.querySelector(`[data-sv-newtag="${b.dataset.id}"]`), t = f ? f.value.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 24) : '';
     if (!t) return;
-    savedChange((list) => list.map((y) => y.id === b.dataset.id ? { ...y, tags: [...new Set([...(y.tags || []), t])].slice(0, 8) } : y));
+    itemChange(b.dataset.id, (y) => ({ ...y, tags: [...new Set([...(y.tags || []), t])].slice(0, 8) }));
   },
   async 'sv-tag'(b) {
-    const x = (SAVED_ALL || []).find((y) => y.id === b.dataset.id); if (!x || SAVED.tagging) return;
+    const x = bankFind(b.dataset.id); if (!x || SAVED.tagging) return;
     SAVED.tagging = x.id; render();
     try {
-      const known = [...new Set((SAVED_ALL || []).flatMap((y) => y.tags || []))];
+      const known = [...new Set([...(SAVED_ALL || []), ...(EXT_ALL || [])].flatMap((y) => y.tags || []))];
       const { tags } = await api('POST', 'ai/tags', { question: x, tags: known });
-      await savedChange((list) => list.map((y) => y.id === x.id ? { ...y, tags: [...new Set([...(y.tags || []), ...tags])].slice(0, 8) } : y));
+      await itemChange(x.id, (y) => ({ ...y, tags: [...new Set([...(y.tags || []), ...tags])].slice(0, 8) }));
     } catch (err) { if (SAVED) SAVED.error = err.message; }
     if (SAVED) SAVED.tagging = null; render();
   },
@@ -8438,7 +8486,7 @@ const handlers = {
     g.loading = true; g.error = ''; g.forType = g.type; render();
     try {
       const label = (CAT_TYPES.find(([v]) => v === g.type) || CAT_TYPES[0])[1].replace(/^\S+ /, '');
-      const avoid = [...(SAVED_ALL || []), ...g.list].map((x) => x.q || x.a).slice(-200);
+      const avoid = [...(SAVED_ALL || []), ...(EXT_ALL || []), ...g.list].map((x) => x.q || x.a).slice(-200);
       const out = await api('POST', 'ai/suggestions', { category: { name: g.steer || label, type: g.type || null }, count: 2, avoid, ...(g.steer ? { steer: g.steer } : {}) });
       g.list = [...g.list, ...(out.options || [])];
     } catch (err) { g.error = err.message; }
@@ -8447,7 +8495,7 @@ const handlers = {
   async 'sv-sugg-save'(b) {
     const g = SAVED.sugg, o = g && g.list[+b.dataset.i]; if (!o) return;
     const item = questionToSaved({ type: g.forType }, o);
-    await savedChange((list) => [item, ...list]);
+    await bankChange('saved', (list) => [item, ...list]);
   },
   'def-ask'(b) {
     const d = DEFAULTS; d.ask = b.dataset.what || ''; d.done = ''; d.error = '';
@@ -8474,7 +8522,7 @@ const handlers = {
           if (kept) d.done += ` ${plural(kept, 'set', 'sets')} kept as yours.`;
           await loadIndex(); if (ACTIVE && ids.includes(ACTIVE.id)) await refreshActiveSet(ACTIVE.id); d.pick.restore = [];
         }
-        if (part === 'saved') { SAVED_ALL = null; USED = null; }
+        if (part === 'saved' || part === 'extracted') { SAVED_ALL = null; EXT_ALL = null; USED = null; }
       } else if (part === 'sets') d.pick.store = [];
       d.info = await defaultsInfo();
     } catch (err) { d.error = err.message; }
@@ -8660,7 +8708,7 @@ const handlers = {
   },
   // Board
   open(b) { openQuestion(b.dataset.id); },
-  undo() { if (confirm('Undo the last question? Its points and power-ups are reversed and the square opens again.')) undo(); },
+  undo() { if (confirm('Undo the last question? Its points and power-ups are reversed and the square opens again.')) undo(); else render(); },
   // Leaves the board for the main page; the game waits there to be resumed
   'exit-game'() { timerStop(); stopClip(); GAME_SETTINGS = false; S.paused = true; S.phase = 'setup'; save(); render(); },
   'game-resume'() { delete S.paused; S.phase = 'board'; save(); render(); },
@@ -8890,7 +8938,7 @@ document.addEventListener('input', (e) => {
   if (t.dataset.exUrl !== undefined) {
     const was = EXTRACT.url; EXTRACT.url = t.value;
     // The tools note and the Extract button change with the link, so the panel is drawn again keeping the caret
-    const btn = document.querySelector('[data-act="ex-start"]'); if (btn) btn.disabled = !(AI_OK() && t.value.trim());
+    const btn = document.querySelector('[data-act="ex-start"]'); if (btn) btn.disabled = !(AI_OK() && t.value.trim()) || EXTRACT.jobs.filter((j) => j.state === 'running').length >= EXTRACT_MAX;
     if (videoLink(was) !== videoLink(t.value)) { const at = t.selectionStart; render(); const el = document.querySelector('[data-ex-url]'); if (el) { el.focus(); el.setSelectionRange(at, at); } }
     return;
   }
@@ -9103,7 +9151,7 @@ function saveWebSet(id, set) {
   return id;
 }
 // The first visit keeps every default set and the default saved questions in this browser
-const SEED_KEY = 'dinnerQuiz.seeded', SAVED_KEY = 'dinnerQuiz.saved';
+const SEED_KEY = 'dinnerQuiz.seeded', SAVED_KEY = 'dinnerQuiz.saved', EXT_KEY = 'dinnerQuiz.extracted';
 async function webSeed() {
   if (readStore(SEED_KEY)) return;
   try {
@@ -9113,12 +9161,15 @@ async function webSeed() {
     storeOrThrow(SEED_KEY, true);
   } catch (e) { return; /* Tried again on the next visit */ }
   try { if (!Array.isArray(readStore(SAVED_KEY))) storeOrThrow(SAVED_KEY, await defaultSaved()); } catch (e) { /* Restored from 📦 Default data */ }
+  try { if (!Array.isArray(readStore(EXT_KEY))) storeOrThrow(EXT_KEY, await defaultBank('extracted')); } catch (e) { /* Restored from 📦 Default data */ }
 }
-// The default saved questions from the site's saved-questions/questions.js
-async function defaultSaved() {
-  try { await loadScript('saved-questions/questions.js'); } catch (e) { return []; }
-  return Array.isArray(window.QUIZ_SAVED) ? window.QUIZ_SAVED.filter((q) => q && typeof q === 'object') : [];
+// The default questions of a list, from the site's saved-questions/questions.js or extracted.js
+async function defaultBank(kind) {
+  const [file, name] = kind === 'extracted' ? ['extracted.js', 'QUIZ_EXTRACTED'] : ['questions.js', 'QUIZ_SAVED'];
+  try { await loadScript(`saved-questions/${file}`); } catch (e) { return []; }
+  return Array.isArray(window[name]) ? window[name].filter((q) => q && typeof q === 'object') : [];
 }
+const defaultSaved = () => defaultBank('saved');
 function deleteWebSet(id) {
   const { [id]: gone, ...rest } = webSets();
   storeOrThrow(WEB_SETS_KEY, rest);
@@ -10332,22 +10383,48 @@ function changelogHtml() {
 // Clear all data popup state
 let CLEAR = null;
 
-// Saved questions: through the helper on this computer, else in this browser
-async function savedRead() {
-  if (HELPER) return (await api('GET', 'saved')).questions || [];
-  const list = readStore(SAVED_KEY);
+// Two lists of questions: the ones saved by hand, and the extracted ones with those waiting for review
+// Each goes through the helper on this computer, else in this browser
+const BANKS = { saved: { api: 'saved', key: SAVED_KEY }, extracted: { api: 'extracted', key: EXT_KEY } };
+// The browser's one list from before, split once: extracted and waiting questions go to their own list
+function webSplit() {
+  const all = readStore(SAVED_KEY);
+  if (!Array.isArray(all) || !all.some((x) => x && (x.extracted || x.review))) return;
+  const ext = readStore(EXT_KEY), was = Array.isArray(ext) ? ext : [], have = new Set(was.map((x) => x.id));
+  const moved = all.filter((x) => x && (x.extracted || x.review) && !have.has(x.id)).map(({ extracted, ...x }) => x);
+  storeOrThrow(EXT_KEY, [...moved, ...was]);
+  storeOrThrow(SAVED_KEY, all.filter((x) => x && !x.extracted && !x.review));
+}
+async function bankRead(kind) {
+  if (HELPER) return (await api('GET', BANKS[kind].api)).questions || [];
+  webSplit();
+  const list = readStore(BANKS[kind].key);
   return Array.isArray(list) ? list : [];
 }
-async function savedStore(list) {
-  if (HELPER) return (await api('PUT', 'saved', { questions: list })).questions;
-  storeOrThrow(SAVED_KEY, list);
-  return list;
+async function bankStore(kind, list) {
+  if (HELPER) return (await api('PUT', BANKS[kind].api, { questions: list })).questions;
+  // Only extracted questions wait for review
+  const clean = list.map(({ extracted, review, ...x }) => (kind === 'extracted' && review ? { ...x, review } : x));
+  storeOrThrow(BANKS[kind].key, clean);
+  return clean;
 }
+const savedRead = () => bankRead('saved'), savedStore = (list) => bankStore('saved', list);
 
-// Saved questions, read once and kept in step with every change
-let SAVED_ALL = null;
-async function savedEnsure() { if (!SAVED_ALL) SAVED_ALL = await savedRead(); return SAVED_ALL; }
-async function savedPut(list) { SAVED_ALL = await savedStore(list); return SAVED_ALL; }
+// Both lists, read once and kept in step with every change
+let SAVED_ALL = null, EXT_ALL = null;
+async function savedEnsure() {
+  if (!SAVED_ALL) SAVED_ALL = await bankRead('saved');
+  if (!EXT_ALL) EXT_ALL = await bankRead('extracted');
+  return SAVED_ALL;
+}
+async function bankPut(kind, list) { const out = await bankStore(kind, list); if (kind === 'saved') SAVED_ALL = out; else EXT_ALL = out; return out; }
+const savedPut = (list) => bankPut('saved', list);
+const bankAll = (kind) => (kind === 'saved' ? SAVED_ALL : EXT_ALL) || [];
+// A question by id from either list, and the list it is in
+const bankFind = (id) => (SAVED_ALL || []).find((y) => y.id === id) || (EXT_ALL || []).find((y) => y.id === id);
+const bankOf = (id) => ((EXT_ALL || []).some((y) => y.id === id) ? 'extracted' : 'saved');
+// The extracted questions waiting for review
+const waitingAll = () => (EXT_ALL || []).filter((x) => x.review);
 const newSavedId = () => `s-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 // Matches a set's question to a saved one when it has no bank id: its answer and question text
 const savedKey = (x) => `${normName(x.a)}|${normName(x.q)}`;
@@ -10443,12 +10520,13 @@ const savedPicSrc = (img) => !img || !img.url ? '' : isSavedPic(img.url) ? `save
 // Saved questions window: { tab, q, fuzzy, type, tags, sort, edit, sugg, deleting, clearing, busy, error }
 let SAVED = null;
 const SAVED_SORTS = [['new', 'Newest'], ['used', 'Most used'], ['unused', 'Least used'], ['type', 'Type']];
-// My selections holds the questions saved by hand, Extracted the imported ones kept after review
-const savedInTab = (x, tab) => !x.review && (tab === 'extracted' ? !!x.extracted : !x.extracted);
+// My selections shows the questions saved by hand, Extracted the extracted ones kept after review
+const svKind = () => (SAVED && (SAVED.box === 'extract' || SAVED.tab === 'extracted') ? 'extracted' : 'saved');
+const svKept = () => bankAll(svKind()).filter((x) => !x.review);
 function savedShown() {
   const w = SAVED, used = USED || {};
-  let list = (SAVED_ALL || []).filter((x) => savedInTab(x, w.tab) && !(w.hideUsed && used[x.id]) && (w.type === null || (x.type || '') === w.type) && w.tags.every((t) => (x.tags || []).includes(t)) && savedMatch(x, w.q, w.fuzzy));
-  const order = (SAVED_ALL || []).map((x) => x.id), at = (x) => order.indexOf(x.id);
+  let list = svKept().filter((x) => !(w.hideUsed && used[x.id]) && (w.type === null || (x.type || '') === w.type) && w.tags.every((t) => (x.tags || []).includes(t)) && savedMatch(x, w.q, w.fuzzy));
+  const order = bankAll(svKind()).map((x) => x.id), at = (x) => order.indexOf(x.id);
   const by = { new: (a, b) => String(b.added || '').localeCompare(String(a.added || '')) || at(b) - at(a), used: (a, b) => (used[b.id] || 0) - (used[a.id] || 0), unused: (a, b) => (used[a.id] || 0) - (used[b.id] || 0),
     type: (a, b) => CAT_TYPES.findIndex(([v]) => v === a.type) - CAT_TYPES.findIndex(([v]) => v === b.type) || String(a.a).localeCompare(String(b.a)) };
   return list.sort(by[w.sort] || by.new);
@@ -10469,7 +10547,7 @@ const savedTagPopHtml = (x) => `<div class="sv-tagpop" role="dialog" aria-label=
   <div class="sv-tagpop-list">${(x.tags || []).length ? x.tags.map((t) => `<span class="sv-chip">${esc(t)}<button type="button" data-act="sv-tag-del" data-id="${x.id}" data-tag="${esc(t)}" title="Remove ${esc(t)}" aria-label="Remove ${esc(t)}">✕</button></span>`).join('') : '<span class="muted">No tags yet.</span>'}</div>
   <div class="row"><input type="text" data-sv-newtag="${x.id}" maxlength="24" placeholder="New tag" autocomplete="off"><button class="btn ed-mini" data-act="sv-tag-add" data-id="${x.id}">${PLUS}Add</button>${AI_OK() ? `<button class="btn ed-mini" data-act="sv-tag" data-id="${x.id}" title="The AI helper adds a few tags">✨</button>` : ''}</div>
 </div>`;
-const savedListHtml = () => { const shown = savedShown(), used = USED || {}; return shown.length ? shown.map((x) => savedRowHtml(x, used[x.id] || 0)).join('') : `<p class="muted sv-none">${(SAVED_ALL || []).some((x) => savedInTab(x, SAVED.tab)) ? 'No saved question matches.' : SAVED.tab === 'extracted' ? 'No extracted questions yet. Imported questions come here once you keep them in the Extractor, under To review.' : 'No saved questions yet. Save questions with 💾 while making or viewing a set.'}</p>`; };
+const savedListHtml = () => { const shown = savedShown(), used = USED || {}; return shown.length ? shown.map((x) => savedRowHtml(x, used[x.id] || 0)).join('') : `<p class="muted sv-none">${svKept().length ? 'No saved question matches.' : SAVED.tab === 'extracted' ? 'No extracted questions yet. Imported questions come here once you keep them in the Extractor, under To review.' : 'No saved questions yet. Save questions with 💾 while making or viewing a set.'}</p>`; };
 const typeOptions = (cur, all) => `${all ? `<option value="*"${cur === null ? ' selected' : ''}>All types</option>` : ''}${CAT_TYPES.map(([v, label]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${label}</option>`).join('')}`;
 // Editing a saved question opens the set editor's own window for its type, on a one-category set of its own
 function savedPanelOpen(x) {
@@ -10491,12 +10569,12 @@ function savedPanelDone() {
   if (TRIM && TRIM.ed === ED) { stopTrimSound(); TRIM = null; }
   if (saved && q && tq && tq.clip && (trimmed || !q.clip || (q.a === tq.a && (q.h || '') === (tq.h || '')))) q.clip = tq.clip;
   ED = null;
-  const old = (SAVED_ALL || []).find((x) => x.id === se.id); if (!old || !q || !String(q.a || '').trim()) return;
+  const old = bankFind(se.id); if (!old || !q || !String(q.a || '').trim()) return;
   const points = saved && se.points !== undefined ? (VALUES.includes(+se.points) ? +se.points : null) : old.points || null;
   if (JSON.stringify(q) === se.start && points === (old.points || null)) return;
-  const fresh = questionToSaved(cat, q), item = { ...fresh, id: old.id, tags: old.tags || [], added: old.added || fresh.added, ...(points ? { points } : {}), ...(old.review ? { review: true } : {}), ...(old.extracted ? { extracted: true } : {}), ...(old.source ? { source: old.source } : {}), ...(old.sourceUrl ? { sourceUrl: old.sourceUrl } : {}) };
+  const fresh = questionToSaved(cat, q), item = { ...fresh, id: old.id, tags: old.tags || [], added: old.added || fresh.added, ...(points ? { points } : {}), ...(old.review ? { review: true } : {}), ...(old.source ? { source: old.source } : {}), ...(old.sourceUrl ? { sourceUrl: old.sourceUrl } : {}) };
   if (!item.clip && old.clip && isClips(cat) && songTerm(old, cat.type) === songTerm(item, cat.type)) item.clip = old.clip;
-  setTimeout(() => savedChange((list) => list.map((x) => x.id === old.id ? item : x)));
+  setTimeout(() => itemChange(old.id, () => item));
 }
 // The pixel slider: the previews follow while it moves, and the picture keeps it when let go
 document.addEventListener('input', (e) => {
@@ -10514,7 +10592,7 @@ const markSavedApply = () => ['ed-apply', 'pic-apply', 'place-apply'].forEach((k
 // The saved question's window, on its own over Saved questions
 function savedPanelHtml() {
   if (ED.panel.kind === 'edit' && document.querySelector('.sv-ed .ed-panel [data-panel="a"]')) keepPanelFields();
-  const p = ED.panel, x = (SAVED_ALL || []).find((y) => y.id === ED.savedEdit.id) || {};
+  const p = ED.panel, x = bankFind(ED.savedEdit.id) || {};
   // Saved questions keep no points place unless they have one, and no closest-wins mark
   let html = panelHtml().replace(/<label class="ed-check"><input type="checkbox" data-panel="closest"[^]*?<\/label>/, '');
   // The points are chosen here; Any leaves them open
@@ -10575,14 +10653,13 @@ function savedHtml() {
   if (SAVED.box === 'extract') return extractorHtml();
   // Editing a question opens its window over Saved questions, which stays where it was behind it
   const over = ED && ED.savedEdit && ED.panel ? savedPanelHtml() : '';
-  const w = SAVED, all = SAVED_ALL || [], review = all.filter((x) => x.review).length, tags = {};
-  const listTab = w.tab === 'extracted' ? 'extracted' : 'all', kept = all.filter((x) => savedInTab(x, listTab)), extracted = all.filter((x) => savedInTab(x, 'extracted')).length;
+  const w = SAVED, kind = svKind(), kept = svKept(), tags = {}, extracted = bankAll('extracted').filter((x) => !x.review).length;
   kept.forEach((x) => (x.tags || []).forEach((t) => { tags[t] = (tags[t] || 0) + 1; }));
   const tagList = Object.entries(tags).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 40);
-  const tabs = `<div class="sv-tabs" role="tablist">${[['all', `My selections <small>${all.length - review - extracted}</small>`], ['extracted', `Extracted <small>${extracted}</small>`]].map(([t, label]) => svTab(t, label)).join('')}</div>`;
+  const tabs = `<div class="sv-tabs" role="tablist">${[['all', `My selections <small>${bankAll('saved').length}</small>`], ['extracted', `Extracted <small>${extracted}</small>`]].map(([t, label]) => svTab(t, label)).join('')}</div>`;
   const count = (v) => kept.filter((x) => (x.type || '') === v).length;
   const types = `<div class="sv-types" role="tablist">${[[null, '🗂️ All', kept.length], ...CAT_TYPES.map(([v, label]) => [v, label, count(v)])].map(([v, label, n]) => `<button role="tab" aria-selected="${w.type === v}" class="btn ed-mini bt-ptab${w.type === v ? ' on' : ''}${n ? '' : ' empty'}" data-act="sv-type" data-t="${v === null ? '*' : v}">${label} <small>${n}</small></button>`).join('')}</div>`;
-  const body = !SAVED_ALL ? (w.error ? '' : '<p class="muted">Loading…</p>') : w.edit ? savedEditHtml() : `
+  const body = !SAVED_ALL || !EXT_ALL ? (w.error ? '' : '<p class="muted">Loading…</p>') : w.edit ? savedEditHtml() : `
     <div class="row sv-bar">
       ${findBox(`data-sv-find value="${esc(w.q)}" placeholder="Search questions, answers, details and tags"`, 'sv-fuzzy', w.fuzzy)}
       <button class="sv-hideused${w.hideUsed ? ' on' : ''}" data-act="sv-hideused" role="switch" aria-checked="${!!w.hideUsed}" title="${w.hideUsed ? 'Showing only questions not used in any set: click to show all' : 'Hide the questions already used in a set'}"><span class="sw"></span>Hide used</button>
@@ -10591,9 +10668,9 @@ function savedHtml() {
     ${types}
     ${tagList.length ? `<div class="sv-tagbar${w.tagsOpen ? ' open' : ''}"><button class="btn ed-mini sv-tagfold" data-act="sv-tagfold" aria-expanded="${!!w.tagsOpen}">🏷 Tags${w.tags.length ? ` <b>${w.tags.length} on</b>` : ` <small>${tagList.length}</small>`} <i class="fold-arrow" aria-hidden="true">${w.tagsOpen ? '▾' : '▸'}</i></button>${w.tagsOpen ? tagList.map(([t, n]) => `<button class="btn ed-mini sv-tag${w.tags.includes(t) ? ' on' : ''}" data-act="sv-tagf" data-t="${esc(t)}">${esc(t)} <small>${n}</small></button>`).join('') : w.tags.map((t) => `<button class="btn ed-mini sv-tag on" data-act="sv-tagf" data-t="${esc(t)}" title="Click to remove this filter">${esc(t)} ✕</button>`).join('')}</div>` : ''}
     <div class="sv-list" id="sv-list">${savedListHtml()}</div>
-    <div class="row sv-foot"><span class="muted">${plural(kept.length, 'saved question', 'saved questions')}</span><span class="spacer"></span>
-      ${w.clearing ? `<span class="ed-warn-inline">Delete every saved question? The default ones can be added back from 📦 Default data.</span><button class="btn ed-mini danger" data-act="sv-clear-yes">🗑 Delete all</button><button class="btn ed-mini" data-act="sv-clear">Keep</button>`
-        : `<button class="btn ed-mini del-soft" data-act="sv-clear" ${all.length ? '' : 'disabled'}>🗑 Clear saved questions</button>`}</div>`;
+    <div class="row sv-foot"><span class="muted">${plural(kept.length, `${kind} question`, `${kind} questions`)}</span><span class="spacer"></span>
+      ${w.clearing ? `<span class="ed-warn-inline">Delete every ${kind} question${kind === 'extracted' ? ' kept after review' : ''}? The default ones can be added back from 📦 Default data.</span><button class="btn ed-mini danger" data-act="sv-clear-yes">🗑 Delete all</button><button class="btn ed-mini" data-act="sv-clear">Keep</button>`
+        : `<button class="btn ed-mini del-soft" data-act="sv-clear" ${kept.length ? '' : 'disabled'}>🗑 Clear ${kind} questions</button>`}</div>`;
   return `<div class="host-ui"><div class="modal-backdrop sv-backdrop">
     <div class="modal saved-modal">
       <div class="qa-head"><h2>🗃️ Saved questions</h2><span class="spacer"></span>${closeX('sv-close')}</div>
@@ -10606,9 +10683,9 @@ function savedHtml() {
 // The Extractor window: extracting from a link, and the To review deck of what came in
 function extractorHtml() {
   const over = ED && ED.savedEdit && ED.panel ? savedPanelHtml() : '';
-  const w = SAVED, review = (SAVED_ALL || []).filter((x) => x.review).length;
+  const w = SAVED, review = waitingAll().length;
   const tabs = `<div class="sv-tabs" role="tablist">${svTab('extract', `${extractRunning() ? '<i class="ex-spin sm" aria-hidden="true"></i>' : ''}Extract`)}${svTab('review', `To review <small>${review}</small>`, review)}</div>`;
-  const body = w.tab !== 'review' ? extractHtml() : !SAVED_ALL ? (w.error ? '' : '<p class="muted">Loading…</p>') : reviewHtml();
+  const body = w.tab !== 'review' ? extractHtml() : !EXT_ALL ? (w.error ? '' : '<p class="muted">Loading…</p>') : reviewHtml();
   return `<div class="host-ui"><div class="modal-backdrop sv-backdrop">
     <div class="modal saved-modal ex-modal">
       <div class="qa-head"><h2>📥 Extractor</h2><span class="spacer"></span>${closeX('sv-close')}</div>
@@ -10619,42 +10696,51 @@ function extractorHtml() {
   </div></div>${over}`;
 }
 const exFocus = () => setTimeout(() => { const el = document.querySelector('[data-ex-url]'); if (el) el.focus(); });
-// Extracting questions from a link through the helper: { job, tools, url, type (auto or a category type), error, installing, seen }
-// The finished extraction already closed is remembered, so its note doesn't come back after a refresh
+// Extracting questions from links through the helper: { jobs (newest first), tools, url, type (auto or a category type), error, installing, seen }
+// The finished extractions already closed are remembered, so their blocks don't come back after a refresh
 const EXTRACT_SEEN_KEY = 'dinnerQuiz.extractSeen';
-const EXTRACT = { job: null, tools: null, url: '', type: 'auto', error: '', installing: '', seen: (() => { try { return localStorage.getItem(EXTRACT_SEEN_KEY) || ''; } catch (e) { return ''; } })() };
-const extractSeen = () => { if (!EXTRACT.job) return; EXTRACT.seen = EXTRACT.job.id; try { localStorage.setItem(EXTRACT_SEEN_KEY, EXTRACT.seen); } catch (e) { /* Private mode */ } };
+const EXTRACT = { jobs: [], tools: null, url: '', type: 'auto', error: '', installing: '', pct: {}, seen: new Set((() => { try { const v = localStorage.getItem(EXTRACT_SEEN_KEY) || ''; return v.startsWith('[') ? JSON.parse(v) : v ? [v] : []; } catch (e) { return []; } })()) };
+const extractSeen = (id) => { EXTRACT.seen.add(id); try { localStorage.setItem(EXTRACT_SEEN_KEY, JSON.stringify([...EXTRACT.seen].slice(-40))); } catch (e) { /* Private mode */ } };
 const EXTRACT_POLL = 1500;
-const extractRunning = () => !!(EXTRACT.job && EXTRACT.job.state === 'running');
+const extractRunning = () => EXTRACT.jobs.some((j) => j.state === 'running');
+// The extractions with a block: the running ones and the finished ones not closed yet
+const extractShown = () => EXTRACT.jobs.filter((j) => j.state === 'running' || !EXTRACT.seen.has(j.id));
 const videoLink = (url) => /^https?:\/\/([^/]+\.)?(youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|tiktok\.com|twitch\.tv)(\/|$)/i.test(String(url || '').trim());
 let extractTimer = null;
-// The helper's tools and the extraction running now or last, kept up to date while one runs
+// The helper's tools and its extractions, kept up to date while any runs
 async function extractRefresh() {
   if (!HELPER) return;
-  const was = EXTRACT.job && EXTRACT.job.state;
-  try { const got = await api('GET', 'extract'); EXTRACT.tools = got.tools || null; EXTRACT.job = got.job || null; } catch (e) { return; }
-  const job = EXTRACT.job;
-  if (job && was === 'running' && job.state !== 'running') {
-    // The new questions are read again so the window and the menu badge show them
-    try { SAVED_ALL = await savedRead(); USED = null; } catch (e) { /* Read again when the window opens */ }
-  }
+  const was = new Map(EXTRACT.jobs.map((j) => [j.id, j.state]));
+  try { const got = await api('GET', 'extract'); EXTRACT.tools = got.tools || null; EXTRACT.jobs = got.jobs || (got.job ? [got.job] : []); } catch (e) { return; }
+  const jobs = EXTRACT.jobs, ended = jobs.some((j) => was.get(j.id) === 'running' && j.state !== 'running');
+  // The new questions are read again so the window and the menu badge show them
+  if (ended) { try { EXT_ALL = await bankRead('extracted'); USED = null; } catch (e) { /* Read again when the window opens */ } }
   clearTimeout(extractTimer);
   if (extractRunning()) extractTimer = setTimeout(extractRefresh, EXTRACT_POLL);
-  // While it runs only the timeline and the bar change, in place, so nothing on screen starts over
-  const run = document.querySelector('.ex-run');
-  if (run && was === 'running' && extractRunning()) {
-    const tl = run.querySelector('.ex-tl'), html = extractSteps(job); if (tl && tl.innerHTML !== html) tl.innerHTML = html;
-    const bar = run.querySelector('.ex-bar i'); if (bar) bar.style.width = `${extractPct(job)}%`;
+  // While they run only each block's timeline and bar change, in place, so nothing on screen starts over
+  const same = !ended && jobs.length === was.size && jobs.every((j) => was.get(j.id) === j.state);
+  const blocks = [...document.querySelectorAll('.ex-run[data-job]')];
+  if (same && blocks.length && blocks.length === jobs.filter((j) => j.state === 'running').length) {
+    blocks.forEach((run) => {
+      const job = jobs.find((j) => j.id === run.dataset.job); if (!job) return;
+      const tl = run.querySelector('.ex-tl'), html = extractSteps(job); if (tl && tl.innerHTML !== html) tl.innerHTML = html;
+      const bar = run.querySelector('.ex-bar i'); if (bar) bar.style.width = `${extractPct(job)}%`;
+    });
     return;
   }
-  if ((SAVED && SAVED.box === 'extract') || was !== (job && job.state)) render();
+  if ((SAVED && SAVED.box === 'extract') || !same) render();
 }
 async function extractStart() {
   const url = EXTRACT.url.trim();
   if (!/^https?:\/\/\S+$/i.test(url)) { EXTRACT.error = 'Paste a link to a video or a web page, starting with https://'; render(); return; }
   EXTRACT.error = '';
-  try { const got = await api('POST', 'extract', { url, type: EXTRACT.type }); EXTRACT.job = got.job; EXTRACT.seen = ''; } catch (err) { EXTRACT.error = err.message; }
-  render();
+  try {
+    const got = await api('POST', 'extract', { url, type: EXTRACT.type });
+    EXTRACT.jobs = got.jobs || [got.job, ...EXTRACT.jobs.filter((j) => j.id !== got.job.id)];
+    // The field is ready for the next link
+    EXTRACT.url = '';
+  } catch (err) { EXTRACT.error = err.message; }
+  render(); exFocus();
   extractRefresh();
 }
 async function extractInstall(tool) {
@@ -10662,11 +10748,14 @@ async function extractInstall(tool) {
   try { const got = await api('POST', 'extract/install', { tool }); EXTRACT.tools = got.tools; } catch (err) { EXTRACT.error = err.message; }
   EXTRACT.installing = ''; render();
 }
-// The extraction's steps for the loading strip, each as a job group with what is left
+// Each running extraction's steps for the loading strip, as job groups with what is left
 function extractJobs(add, now) {
-  const job = EXTRACT.job; if (!job || job.state !== 'running') return;
-  job.steps.forEach((s) => add(`ex:${s.key}`, `Extracting · ${s.label}`, Math.max(0, s.total - s.done)));
-  if (job.now) now.unshift(`Extracting: ${job.now}`);
+  const running = EXTRACT.jobs.filter((j) => j.state === 'running'), many = running.length > 1;
+  running.forEach((job, n) => {
+    const tag = many ? ` ${n + 1}` : '';
+    job.steps.forEach((s) => add(`ex:${job.id}:${s.key}`, `Extracting${tag} · ${s.label}`, Math.max(0, s.total - s.done)));
+    if (job.now) now.unshift(`Extracting${tag}: ${job.now}`);
+  });
 }
 const typeCounts = (types) => Object.entries(types || {}).map(([t, n]) => { const label = (CAT_TYPES.find(([v]) => v === t) || CAT_TYPES[0])[1].replace(/^\S+ /, '').toLowerCase(); return `${n} ${n > 1 && !/s$|choice$/.test(label) ? `${label}s` : label}`; }).join(', ');
 // The extraction's steps so far as a timeline: done, running now with what it does, or cut short
@@ -10677,19 +10766,31 @@ function extractSteps(job) {
   if (running && at < 0) list.push(item('now', job.now || 'Starting…', '', ''));
   return list.join('');
 }
-// How far the extraction is, from its steps; it never goes back while one runs
+// How far an extraction is, from its steps; it never goes back while it runs
 function extractPct(job) {
   // Saving always comes last, and a video's reading step comes once its questions are found
   const steps = job.steps || [], has = (k) => steps.some((x) => x.key === k), later = (has('save') ? 0 : 1) + (has('info') && !has('read') ? 1 : 0);
   const pct = steps.length ? (steps.reduce((t, x) => t + (x.total ? x.done / x.total : 1), 0) / (steps.length + later)) * 100 : 2;
-  if (EXTRACT.pctJob !== job.id) { EXTRACT.pctJob = job.id; EXTRACT.pct = 0; }
-  EXTRACT.pct = Math.max(EXTRACT.pct, Math.min(job.state === 'done' ? 100 : 97, pct));
-  return Math.round(EXTRACT.pct);
+  EXTRACT.pct[job.id] = Math.max(EXTRACT.pct[job.id] || 0, Math.min(job.state === 'done' ? 100 : 97, pct));
+  return Math.round(EXTRACT.pct[job.id]);
 }
-// The Extract tab: the link and the tools it needs, then the running extraction or how it went
+// One extraction's block: running with its bar, timeline and Stop, or how it went with Review them and a close button
+function extractJobHtml(job) {
+  const from = `<a href="${esc(job.url)}" target="_blank" rel="noopener">${esc(job.source || job.url)} ↗</a>`;
+  if (job.state === 'running') {
+    return `<div class="sv-extract ex-job ex-run" data-job="${job.id}"><div class="ex-head"><span class="ex-ico"><i class="ex-spin" aria-hidden="true"></i></span><div class="ex-title"><b>Extracting questions…</b><small>From ${from}</small></div><div class="ex-acts"><button class="btn ed-mini danger" data-act="ex-stop" data-id="${job.id}">■ Stop</button></div></div>
+      <div class="ex-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i style="width:${extractPct(job)}%"></i></div>
+      <ol class="ex-tl">${extractSteps(job)}</ol></div>`;
+  }
+  const done = job.state === 'done', ok = done && job.added;
+  const chips = ok && job.types ? `<div class="ex-chips">${Object.entries(job.types).filter(([, n]) => n).map(([t, n]) => `<span class="ex-chip">${typeIcon(t)} ${n} ${esc(typeName(t))}</span>`).join('')}</div>` : '';
+  return `<div class="sv-extract ex-job" data-job="${job.id}"><div class="ex-head"><span class="ex-ico ${done ? 'ok' : 'bad'}">${done ? '✓' : job.state === 'stopped' ? '■' : '✗'}</span><div class="ex-title"><b>${done ? (job.added ? `Added ${plural(job.added, 'question', 'questions')} to To review` : 'No new questions were found') : job.state === 'stopped' ? 'The extraction was stopped' : 'The extraction failed'}</b><small>From ${from}</small></div>
+    <div class="ex-acts">${ok ? `<button class="btn ed-mini primary" data-act="ex-review" data-id="${job.id}">Review them ▶</button>` : ''}<button class="btn ed-mini" data-act="ex-close" data-id="${job.id}" title="Close" aria-label="Close">✕</button></div></div>
+    ${chips}<ol class="ex-tl">${extractSteps(job)}</ol>${job.error ? errorNote(job.error) : ''}${(job.notes || []).length ? `<ul class="ex-notes">${job.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</div>`;
+}
+// The Extract tab: the link and the tools it needs on top, then a block for each extraction
 function extractHtml() {
-  const job = EXTRACT.job, tools = EXTRACT.tools || {}, url = EXTRACT.url, inst = EXTRACT.installing;
-  const shown = job && (job.state === 'running' || EXTRACT.seen !== job.id);
+  const tools = EXTRACT.tools || {}, url = EXTRACT.url, inst = EXTRACT.installing;
   if (!HELPER) return '<div class="ex-pane"><div class="sv-extract"><div class="ex-head"><span class="ex-ico">📥</span><div class="ex-title"><b>Extract questions</b><small>Extracting needs the helper: start the quiz with start-quiz.command on this computer.</small></div></div></div></div>';
   const installBtn = (tool, label) => `<button class="btn ed-mini" data-act="ex-install" data-tool="${tool}" ${inst ? 'disabled' : ''}>${inst === tool ? `Installing ${label}…` : `⬇ Install ${label}`}</button>`;
   // What the link still needs: [icon, text, button]
@@ -10700,28 +10801,16 @@ function extractHtml() {
   if (videoLink(url) && EXTRACT.tools && !tools.ffmpeg) needs.push(['🧩', 'Videos need ffmpeg: run <code>brew install ffmpeg</code>.', '']);
   if (videoLink(url) && EXTRACT.tools && !tools.numpy) needs.push(['💡', "numpy finds zoom close-ups faster and more precisely. Without it they're found the slower way.", installBtn('numpy', 'numpy')]);
   const needsHtml = needs.length ? `<div class="ex-needs">${needs.map(([i, t, btn]) => `<div class="ex-need"><i aria-hidden="true">${i}</i><span>${t}</span>${btn}</div>`).join('')}</div>` : '';
-  const from = (j) => `<a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.source || j.url)} ↗</a>`;
-  let body;
-  if (job && job.state === 'running') {
-    body = `<div class="ex-head"><span class="ex-ico"><i class="ex-spin" aria-hidden="true"></i></span><div class="ex-title"><b>Extracting questions…</b><small>From ${from(job)}</small></div><div class="ex-acts"><button class="btn ed-mini danger" data-act="ex-stop">■ Stop</button></div></div>
-      <div class="ex-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i style="width:${extractPct(job)}%"></i></div>
-      <ol class="ex-tl">${extractSteps(job)}</ol>
-      <p class="ex-step">You can close this window: the extraction keeps going.</p>`;
-  } else if (shown) {
-    const done = job.state === 'done', ok = done && job.added;
-    const chips = ok && job.types ? `<div class="ex-chips">${Object.entries(job.types).filter(([, n]) => n).map(([t, n]) => `<span class="ex-chip">${typeIcon(t)} ${n} ${esc(typeName(t))}</span>`).join('')}</div>` : '';
-    body = `<div class="ex-head"><span class="ex-ico ${done ? 'ok' : 'bad'}">${done ? '✓' : job.state === 'stopped' ? '■' : '✗'}</span><div class="ex-title"><b>${done ? (job.added ? `Added ${plural(job.added, 'question', 'questions')} to To review` : 'No new questions were found') : job.state === 'stopped' ? 'The extraction was stopped' : 'The extraction failed'}</b><small>From ${from(job)}</small></div>
-      <div class="ex-acts">${ok ? '<button class="btn ed-mini primary" data-act="ex-review">Review them ▶</button>' : ''}<button class="btn ed-mini" data-act="ex-again">Extract another</button></div></div>
-      ${chips}<ol class="ex-tl">${extractSteps(job)}</ol>${job.error ? errorNote(job.error) : ''}${(job.notes || []).length ? `<ul class="ex-notes">${job.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`;
-  } else {
-    body = `<div class="ex-head"><span class="ex-ico">📥</span><div class="ex-title"><b>Extract questions</b><small>The helper finds every question in a video or web page, ${EXTRACT.type === 'auto' ? "chooses each one's type" : 'makes each one the type chosen'}, cuts out the pictures and adds them to To review.</small></div></div>
-      <div class="ex-row"><span class="ex-field"><i class="ex-link" aria-hidden="true">🔗</i><input type="text" inputmode="url" class="ex-url" data-ex-url value="${esc(url)}" placeholder="Paste a link to a video or a web page" autocomplete="off"></span>
+  const shown = extractShown(), running = shown.filter((j) => j.state === 'running').length, full = running >= EXTRACT_MAX;
+  const form = `<div class="sv-extract ex-form"><div class="ex-head"><span class="ex-ico">📥</span><div class="ex-title"><b>Extract questions</b><small>The helper finds every question in a video or web page, ${EXTRACT.type === 'auto' ? "chooses each one's type" : 'makes each one the type chosen'}, cuts out the pictures and adds them to To review. Up to ${EXTRACT_MAX} run at once.</small></div></div>
+      <div class="ex-row"><span class="ex-field"><i class="ex-link" aria-hidden="true">🔗</i><input type="text" inputmode="url" class="ex-url" data-ex-url value="${esc(url)}" placeholder="${running ? 'Paste another link to a video or a web page' : 'Paste a link to a video or a web page'}" autocomplete="off"></span>
       <select class="ex-type" data-ex-type title="The category type of the questions" aria-label="Category type"><option value="auto"${EXTRACT.type === 'auto' ? ' selected' : ''}>✨ Automatic type</option>${CAT_TYPES.map(([v, label]) => `<option value="${v}"${EXTRACT.type === v ? ' selected' : ''}>${label}</option>`).join('')}</select>
-      <button class="btn primary ex-go" data-act="ex-start" ${AI_OK() && url.trim() ? '' : 'disabled'}>Extract ▶</button></div>
-      ${needsHtml}${errorNote(EXTRACT.error)}`;
-  }
-  return `<div class="ex-pane"><div class="sv-extract${job && job.state === 'running' ? ' ex-run' : ''}">${body}</div></div>`;
+      <button class="btn primary ex-go" data-act="ex-start" ${AI_OK() && url.trim() && !full ? '' : 'disabled'} ${full ? `title="${EXTRACT_MAX} are running: wait for one to finish"` : ''}>Extract ▶</button></div>
+      ${needsHtml}${errorNote(EXTRACT.error)}
+      ${running ? '<p class="ex-step">You can close this window: the extractions keep going.</p>' : ''}</div>`;
+  return `<div class="ex-pane">${form}${shown.map(extractJobHtml).join('')}</div>`;
 }
+const EXTRACT_MAX = 3;
 // To review: imported questions one card at a time; keep clears the flag, reject deletes; undo goes back one step
 const REVIEW = { undo: [], done: 0, fresh: true };
 // A saved row's label for where it came from: the source's first words or the site, with the whole source and link on hover
@@ -10763,7 +10852,7 @@ function reviewAt(left) {
 const reviewKind = (t) => t === 'theme' ? '🎼 Theme tunes' : (CAT_TYPES.find(([v]) => v === (t || '')) || CAT_TYPES[0])[1];
 // The cards waiting, of the type tab chosen; a tab left empty goes back to all of them
 function reviewLeft() {
-  const all = (SAVED_ALL || []).filter((y) => y.review);
+  const all = waitingAll();
   const mine = REVIEW.type === null || REVIEW.type === undefined ? all : all.filter((y) => (y.type || '') === REVIEW.type);
   if (mine.length || !all.length) return mine;
   REVIEW.type = null; return all;
@@ -10776,7 +10865,7 @@ function reviewMove(step) {
 }
 function reviewHtml() {
   if (SAVED.edit) return savedEditHtml();
-  const left = reviewLeft(), at = reviewAt(left), x = left[at], waiting = (SAVED_ALL || []).filter((y) => y.review);
+  const left = reviewLeft(), at = reviewAt(left), x = left[at], waiting = waitingAll();
   if (!x) return `<div class="rv-end"><span class="rv-end-ico">${REVIEW.done ? '🎉' : '🗂️'}</span><p class="rv-done">${REVIEW.done ? 'All reviewed!' : 'Nothing to review'}</p><p class="muted">${REVIEW.done ? `You went through ${plural(REVIEW.done, 'question', 'questions')}. The kept ones are in Saved questions, under Extracted.` : 'Questions you extract or import wait here until you keep or reject them.'}</p>${REVIEW.undo.length ? `<button class="btn" data-act="rv-undo" title="Undo the last choice">${UNDO_ICON}Undo the last one</button>` : ''}</div>`;
   const total = REVIEW.done + waiting.length, enter = REVIEW.enter || (REVIEW.fresh ? 'in' : '');
   // The song on show and the next one are made ready, so their waveform is there when edited
@@ -10802,7 +10891,7 @@ function reviewHtml() {
         ${under}
         <div class="rv-card rv-top-card${enter ? ` rv-enter-${enter}` : ''}" data-rv-card="${x.id}">
           <div class="rv-tint" aria-hidden="true"></div>
-          <div class="rv-head"><span class="rv-chip">${kind[1]}</span><span class="rv-chip pts">${x.points ? `${x.points} points` : 'Any points'}</span></div>
+          <div class="rv-head"><span class="rv-chip">${kind[1]}</span><label class="rv-chip pts rv-pts" title="Change its difficulty"><select data-rv-points="${x.id}" aria-label="Points">${['', ...VALUES].map((v) => `<option value="${v}"${(x.points || '') === v ? ' selected' : ''}>${v ? `${v} points` : 'Any points'}</option>`).join('')}</select><i aria-hidden="true">▾</i></label></div>
           ${savedQText(x) ? `<p class="rv-q">${esc(savedQText(x))}</p>` : ''}
           <p class="rv-a"><span>${esc(x.a)}</span></p>
           ${x.h ? `<p class="rv-h">${esc(x.h)}</p>` : ''}
@@ -10837,12 +10926,18 @@ async function reviewDecide(keep, fling = {}) {
     const speed = Math.max(1.2, Math.abs(vx)), ms = Math.max(220, Math.min(420, (w * 0.9) / speed));
     await card.animate([{ transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg)` }, { transform: `translate(${dir * (w * 0.9 + Math.abs(dx))}px, ${dy + vy * ms * 0.5}px) rotate(${dir * 28}deg)`, opacity: 0.2 }], { duration: ms, easing: 'cubic-bezier(.2,.6,.35,1)', fill: 'forwards' }).finished.catch(() => {});
   }
-  const index = SAVED_ALL.indexOf(x);
+  const index = EXT_ALL.indexOf(x);
   REVIEW.enter = 'rise';
-  const ok = await savedChange((list) => keep ? list.map((y) => { if (y.id !== x.id) return y; const { review, ...rest } = y; return { ...rest, extracted: true }; }) : list.filter((y) => y.id !== x.id));
+  const ok = await bankChange('extracted', (list) => keep ? list.map((y) => { if (y.id !== x.id) return y; const { review, ...rest } = y; return rest; }) : list.filter((y) => y.id !== x.id));
   if (ok) { REVIEW.undo.push({ item: x, index, kept: keep }); REVIEW.done++; }
   rvBusy = false; render();
 }
+// The points chosen on a card are kept at once; Any leaves them open
+document.addEventListener('change', (e) => {
+  const id = e.target.dataset && e.target.dataset.rvPoints; if (!id) return;
+  const v = +e.target.value;
+  itemChange(id, (y) => { const { points, ...rest } = y; return VALUES.includes(v) ? { ...rest, points: v } : rest; });
+});
 // A zoom card's crop box moves and resizes on the card itself, and the card keeps it when let go
 document.addEventListener('pointerdown', (e) => {
   const box = e.button === 0 && !rvBusy && e.target.closest && e.target.closest('.rv-top-card .pic-box.rv-crop-edit');
@@ -10869,7 +10964,7 @@ document.addEventListener('pointerdown', (e) => {
     box.classList.remove('dragging');
     const r = (v) => Math.round(v * 10000) / 10000, crop = { x: r(b.x), y: r(b.y), w: r(b.w), h: r(b.h) }, was = fitCrop(x.img.crop || FALLBACK_CROP);
     if (['x', 'y', 'w', 'h'].every((k) => Math.abs(crop[k] - was[k]) < 0.0001)) return;
-    savedChange((list) => list.map((y) => y.id === x.id ? { ...y, img: { ...y.img, crop } } : y));
+    itemChange(x.id, (y) => ({ ...y, img: { ...y.img, crop } }));
   };
   try { box.setPointerCapture(e.pointerId); } catch (err) { /* Released already */ }
   box.classList.add('dragging');
@@ -10878,7 +10973,7 @@ document.addEventListener('pointerdown', (e) => {
 });
 // Dragging the card: it tilts from where it is held, its stamp and tint grow with the distance, and a far enough drag or a quick flick decides
 document.addEventListener('pointerdown', (e) => {
-  const card = e.target.closest && e.target.closest('.rv-top-card'); if (!card || e.button > 0 || rvBusy || e.target.closest('a, button, input, .rv-crop-edit')) return;
+  const card = e.target.closest && e.target.closest('.rv-top-card'); if (!card || e.button > 0 || rvBusy || e.target.closest('a, button, input, select, label, .rv-crop-edit')) return;
   const rv = card.closest('.rv'), r = card.getBoundingClientRect(), fromTop = e.clientY < r.top + r.height / 2, x0 = e.clientX, y0 = e.clientY, reach = r.width * 0.42;
   let dx = 0, dy = 0, rot = 0, frame = 0, armed = false, moved = false;
   const trail = [{ t: performance.now(), x: x0, y: y0 }];
@@ -10925,7 +11020,7 @@ function savedListRender() { const el = document.getElementById('sv-list'); if (
 async function savedOpen(tab = 'all', box = 'saved') {
   if (tab === 'review' || tab === 'extract') box = 'extract';
   Object.assign(REVIEW, { undo: [], done: 0, fresh: true, id: null, at: 0, type: null });
-  SAVED_ALL = null; SAVED_ERR = '';
+  SAVED_ALL = null; EXT_ALL = null; SAVED_ERR = '';
   SAVED = { box, tab, q: '', fuzzy: false, type: null, tags: [], sort: 'new', edit: null, sugg: null, deleting: null, clearing: false, busy: '', error: '', tagging: null };
   USED = null; render();
   if (box === 'extract') extractRefresh();
@@ -10933,9 +11028,14 @@ async function savedOpen(tab = 'all', box = 'saved') {
   if (SAVED) render();
 }
 // Saves a change to the saved questions, showing what went wrong in the window
-async function savedChange(fn) {
-  try { SAVED_ALL = await savedRead(); await savedPut(fn(SAVED_ALL.slice())); if (SAVED) SAVED.error = ''; return true; } catch (err) { if (SAVED) SAVED.error = err.message; return false; } finally { render(); }
+async function bankChange(kind, fn) {
+  try {
+    const fresh = await bankRead(kind); if (kind === 'saved') SAVED_ALL = fresh; else EXT_ALL = fresh;
+    await bankPut(kind, fn(fresh.slice())); if (SAVED) SAVED.error = ''; return true;
+  } catch (err) { if (SAVED) SAVED.error = err.message; return false; } finally { render(); }
 }
+// One question changed in the list that holds it
+const itemChange = (id, fn) => bankChange(bankOf(id), (list) => list.map((y) => (y.id === id ? fn(y) : y)));
 
 // 📦 Default data window: { info, busy, error, done, ask, pick: { restore: [], store: [] } }
 let DEFAULTS = null;
@@ -10955,8 +11055,8 @@ async function defaultsInfo() {
   if (HELPER) { const info = await api('GET', 'defaults'); return { ...info, mine: { ...info.mine, ...mineJim } }; }
   const repo = (Array.isArray(window.QUIZ_SET_INDEX) ? window.QUIZ_SET_INDEX : []).filter((x) => !x.draft), mine = webSets();
   const people = await defaultPeople();
-  return { sets: repo.map((x) => ({ id: x.id, name: x.name, mine: !!mine[x.id], same: !!(mine[x.id] && mine[x.id].ref) })), saved: (await defaultSaved()).length,
-    teams: people.teams.length, players: people.players.length, games: people.games.length, mine: { sets: [], saved: 0 } };
+  return { sets: repo.map((x) => ({ id: x.id, name: x.name, mine: !!mine[x.id], same: !!(mine[x.id] && mine[x.id].ref) })), saved: (await defaultSaved()).length, extracted: (await defaultBank('extracted')).length,
+    teams: people.teams.length, players: people.players.length, games: people.games.length, mine: { sets: [], saved: 0, extracted: 0 } };
 }
 async function defaultsLoad() {
   try { DEFAULTS.info = await defaultsInfo(); } catch (err) { DEFAULTS.error = err.message; }
@@ -10970,10 +11070,11 @@ async function webRestore(part, ids) {
     storeOrThrow(WEB_SETS_KEY, all);
     return `${plural(ids.length, 'set', 'sets')} restored.`;
   }
-  if (part === 'saved') {
-    const mine = await savedRead(), have = new Set(mine.map((q) => q.id)), extra = (await defaultSaved()).filter((q) => !have.has(q.id));
-    await savedStore([...mine, ...extra]);
-    return `${plural(extra.length, 'saved question', 'saved questions')} added.`;
+  if (part === 'saved' || part === 'extracted') {
+    const other = part === 'saved' ? 'extracted' : 'saved', mine = await bankRead(part);
+    const have = new Set([...mine, ...(await bankRead(other))].map((q) => q.id)), extra = (await defaultBank(part)).filter((q) => !have.has(q.id));
+    await bankStore(part, [...mine, ...extra]);
+    return `${plural(extra.length, `${part} question`, `${part} questions`)} added.`;
   }
   // Just_Jim comes back in the users menu with the teams, players and games of the default data
   const theirs = await defaultPeople(), jim = USERS.users.find((u) => u.id === REPO_USER.id);
@@ -10999,7 +11100,9 @@ function restoreAskHtml(d, info) {
 function defaultsHtml() {
   const d = DEFAULTS, info = d.info, busy = !!d.busy;
   const ask = (act, text) => d.ask === act ? `<div class="def-ask"><span>${text}</span><button class="btn ed-mini danger" data-act="def-yes" data-what="${act}" ${busy ? 'disabled' : ''}>Yes</button><button class="btn ed-mini" data-act="def-ask" data-what="">Cancel</button></div>` : '';
-  const pick = (list, which, note) => `<div class="def-sets">${list.length ? list.map((x) => `<label class="def-set"><input type="checkbox" data-def-pick="${which}" value="${esc(x.id)}" ${d.pick[which].includes(x.id) ? 'checked' : ''}> ${esc(x.name)}${note(x) ? ` <small class="muted">· ${note(x)}</small>` : ''}</label>`).join('') : '<p class="muted">None.</p>'}</div>`;
+  // A set whose two copies differ can show how
+  const differs = (x, which) => (which === 'restore' ? x.mine : x.inDefaults) && !x.same;
+  const pick = (list, which, note) => `<div class="def-sets">${list.length ? list.map((x) => `<div class="def-set-row"><label class="def-set"><input type="checkbox" data-def-pick="${which}" value="${esc(x.id)}" ${d.pick[which].includes(x.id) ? 'checked' : ''}><span class="def-set-name">${esc(x.name)}${note(x) ? ` <small class="muted">· ${note(x)}</small>` : ''}</span></label>${differs(x, which) ? `<button class="btn ed-mini def-diff-btn" data-act="def-diff" data-id="${esc(x.id)}" title="See how your copy and the default copy differ">⇄ Differences</button>` : ''}</div>`).join('') : '<p class="muted">None.</p>'}</div>`;
   const sel = (which, list) => d.pick[which].filter((id) => list.some((x) => x.id === id));
   const tab = HELPER && d.tab === 'store' ? 'store' : 'restore';
   const tabs = HELPER ? `<div class="bt-ptabs def-tabs" role="tablist">${[['restore', '↺ Restore'], ['store', '📦 Store']].map(([t, l]) => `<button role="tab" aria-selected="${t === tab}" class="btn ed-mini bt-ptab${t === tab ? ' on' : ''}" data-act="def-tab" data-t="${t}" ${busy ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : '';
@@ -11012,6 +11115,9 @@ function defaultsHtml() {
       <div class="def-part"><div><b>Saved questions</b><p class="muted">${plural(info.saved, 'question', 'questions')} in the default data. Only the ones you don't have are added.</p></div>
         <button class="btn" data-act="def-ask" data-what="restore-saved" ${info.saved && !busy ? '' : 'disabled'}>↺ Add missing</button></div>
       ${ask('restore-saved', 'Add the default saved questions you don\'t have?')}
+      <div class="def-part"><div><b>Extracted questions</b><p class="muted">${plural(info.extracted || 0, 'question', 'questions')} in the default data. Only the ones you don't have are added.</p></div>
+        <button class="btn" data-act="def-ask" data-what="restore-extracted" ${info.extracted && !busy ? '' : 'disabled'}>↺ Add missing</button></div>
+      ${ask('restore-extracted', 'Add the default extracted questions you don\'t have?')}
       <div class="def-part"><div><b>The Just_Jim user</b><p class="muted">${plural(info.teams, 'team', 'teams')}, ${plural(info.players, 'player', 'players')} and ${plural(info.games, 'game', 'games')} in the default data.</p></div>
         <button class="btn" data-act="def-ask" data-what="restore-people" ${!busy ? '' : 'disabled'}>↺ Restore Just_Jim</button></div>
       ${ask('restore-people', 'Show Just_Jim in the users menu again, with the teams, players and games of the default data? Changes made to Just_Jim here are replaced.')}` : `
@@ -11019,9 +11125,12 @@ function defaultsHtml() {
       <div class="def-part"><div><b>Question sets</b>${pick(info.mine.sets, 'store', (x) => x.inDefaults ? 'replaces the default copy' : '')}</div>
         <button class="btn" data-act="def-ask" data-what="store-sets" ${sel('store', info.mine.sets).length && !busy ? '' : 'disabled'}>📦 Store selected</button></div>
       ${ask('store-sets', (() => { const ids = sel('store', info.mine.sets), over = info.mine.sets.filter((x) => ids.includes(x.id) && x.inDefaults).length; return `Store ${plural(ids.length, 'set', 'sets')} in the default data?${over ? ` ${plural(over, 'default set is', 'default sets are')} overwritten with your copy.` : ''}`; })())}
-      <div class="def-part"><div><b>Saved questions</b><p class="muted">${plural(info.mine.saved, 'reviewed question', 'reviewed questions')}. Questions still to review are left out.</p></div>
+      <div class="def-part"><div><b>Saved questions</b><p class="muted">${plural(info.mine.saved, 'question', 'questions')} saved by hand.</p></div>
         <button class="btn" data-act="def-ask" data-what="store-saved" ${!busy ? '' : 'disabled'}>📦 Store</button></div>
       ${ask('store-saved', 'Replace the default saved questions with yours?')}
+      <div class="def-part"><div><b>Extracted questions</b><p class="muted">${plural(info.mine.extracted || 0, 'reviewed question', 'reviewed questions')}. Questions still to review are left out.</p></div>
+        <button class="btn" data-act="def-ask" data-what="store-extracted" ${!busy ? '' : 'disabled'}>📦 Store</button></div>
+      ${ask('store-extracted', 'Replace the default extracted questions with yours?')}
       <div class="def-part"><div><b>The Just_Jim user</b><p class="muted">Its ${plural(info.mine.teams, 'team', 'teams')}, ${plural(info.mine.players, 'player', 'players')} and ${plural(info.mine.games, 'game', 'games')} on this computer.</p></div>
         <button class="btn" data-act="def-ask" data-what="store-people" ${!busy ? '' : 'disabled'}>📦 Store</button></div>
       ${ask('store-people', "Replace the default data's Just_Jim teams, players and games with the ones here?")}`;
@@ -11035,8 +11144,55 @@ function defaultsHtml() {
       ${d.busy ? `<p class="muted">${esc(d.busy)}</p>` : ''}
       ${d.done ? `<p class="def-done">✓ ${esc(d.done)}${d.stored ? ' Commit the changed files in the repo to share them.' : ''}</p>` : ''}
       ${errorNote(d.error)}
+      ${d.diff ? defDiffHtml(d.diff, tab) : ''}
     </div>
   </div>`;
+}
+// What differs between the default copy of a set and yours, over the Default data window
+function defDiffHtml(f, tab) {
+  const val = (v) => v ? esc(v) : '<i class="muted">none</i>';
+  const body = f.loading ? '<p class="muted">Loading both copies…</p>' : f.error ? errorNote(f.error) : !f.list.length ? '<p class="muted">No differences in the questions.</p>'
+    : f.list.map((g) => `<div class="def-diff-group"><h4>${g.title}</h4>${g.only ? `<p class="def-diff-only">${g.only}</p>` : `<div class="def-diff-rows">${g.rows.map(([label, a, b]) => `<span class="def-diff-what">${esc(label)}</span><span class="def-diff-a" title="${esc(a || '')}">${val(a)}</span><span class="def-diff-arrow" aria-hidden="true">→</span><span class="def-diff-b" title="${esc(b || '')}">${val(b)}</span>`).join('')}</div>`}</div>`).join('');
+  return `<div class="panel-ask"><div class="modal def-diff-modal">
+    <div class="qa-head"><h2>⇄ ${esc(f.name)}</h2>${closeX('def-diff-close')}</div>
+    <p class="ed-note">${tab === 'store' ? 'Storing replaces the default copy with yours: <span class="def-diff-a">what the default data has now</span> → <span class="def-diff-b">what it becomes</span>.' : 'Restoring replaces your copy with the default one: <span class="def-diff-a">what you have now</span> → <span class="def-diff-b">what it becomes</span>.'}</p>
+    <div class="def-diff-list">${body}</div>
+    <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="def-diff-close">Close</button></div>
+  </div></div>`;
+}
+// The differences between two copies of a set, from → to: its name, each category's name and type, and each question's parts
+function setDiff(from, to) {
+  const txt = (v) => String(v == null ? '' : v).trim(), pct = (v) => `${Math.round(v * 100)}%`;
+  const box = (b) => b ? `${pct(b.w)} × ${pct(b.h)} at ${pct(b.x)}, ${pct(b.y)}` : '';
+  const pic = (img) => { const u = img && (img.url || img.file); if (!u) return ''; const m = /^upload:([0-9a-f]{6})/.exec(u); return m ? `uploaded picture ${m[1]}` : isDataPic(u) ? 'a picture from this browser' : String(u).replace(/^https?:\/\/(www\.)?/, '').replace(/\?.*$/, '').slice(-60); };
+  // Each part: its label, what shows, and what is compared
+  const parts = [
+    ['Question', (q) => txt(q.q)], ['Answer', (q) => txt(q.a)], ['Details', (q) => txt(q.h)], ['Closest wins', (q) => (q.closest ? 'yes' : '')],
+    ['Picture', (q) => pic(q.img)], ['Crop', (q) => box(cleanBox(q.img && q.img.crop))],
+    ['Covers', (q) => { const c = (q.img && Array.isArray(q.img.cover) && q.img.cover) || []; return c.length ? plural(c.length, 'cover', 'covers') : ''; }, (q) => JSON.stringify((q.img && q.img.cover) || [])],
+    ['Answer photo', (q) => pic(q.img && q.img.reveal)], ['Silhouette', (q) => (q.img && q.img.seen ? `own photo: ${pic(q.img.seen)}` : q.img && q.img.style === 'pixel' ? `pixelated, ${q.img.pixel || 24} blocks` : '')],
+    ['Clip', (q) => (q.clip && (q.clip.url || q.clip.file) ? `${fmtLen(q.clip.len || 2)} from ${fmtLen(q.clip.start || 0)}${q.clip.rev ? ', backwards' : ''}` : ''), (q) => JSON.stringify(q.clip ? [q.clip.url || q.clip.file, q.clip.start, q.clip.len, !!q.clip.rev] : null)],
+    ['Pin', (q) => (q.pin ? `${(+q.pin.lat).toFixed(2)}, ${(+q.pin.lon).toFixed(2)}` : '')],
+  ];
+  const out = [];
+  if (txt(from.name) !== txt(to.name)) out.push({ title: 'The set', rows: [['Name', txt(from.name), txt(to.name)]] });
+  const a = from.categories || [], b = to.categories || [];
+  for (let c = 0; c < Math.max(a.length, b.length); c++) {
+    const x = a[c], y = b[c], label = (k) => `${typeIcon(k.type)} ${esc(plainName(k.name))}`;
+    if (!x) { out.push({ title: label(y), only: 'A new category: all its questions are added.' }); continue; }
+    if (!y) { out.push({ title: label(x), only: 'This category is taken out, with all its questions.' }); continue; }
+    const rows = [];
+    if (txt(x.name) !== txt(y.name)) rows.push(['Name', txt(x.name), txt(y.name)]);
+    if ((x.type || '') !== (y.type || '')) rows.push(['Type', typeName(x.type), typeName(y.type)]);
+    // Only the parts the set editor shows for this type: no question text for songs, details only where the type has them
+    const used = (what) => (what === 'Question' ? !isClips(y) : what === 'Details' ? hasDetails(y) || y.type === 'music' : what === 'Closest wins' ? !isClips(y) && !isPictures(y) && y.type !== 'ballpark' : true);
+    VALUES.forEach((v, r) => {
+      const qx = (x.qs || [])[r] || {}, qy = (y.qs || [])[r] || {};
+      parts.forEach(([what, show, key = show]) => { if (used(what) && key(qx) !== key(qy)) rows.push([`${v} · ${what === 'Details' && y.type === 'music' ? 'Artist' : what}`, show(qx), show(qy)]); });
+    });
+    if (rows.length) out.push({ title: label(y), rows });
+  }
+  return out;
 }
 // How many sets Clear all data deletes; browser copies without a file count as unfinished
 function setCounts() {
@@ -11320,7 +11476,7 @@ async function restoreUi() {
     await savedOpen(ui.saved.tab || 'all', ui.saved.box);
     if (SAVED) {
       const { editing, reviewType, ...w } = ui.saved; Object.assign(SAVED, w); if (reviewType != null) REVIEW.type = reviewType;
-      const x = editing && (SAVED_ALL || []).find((y) => y.id === editing); if (x && !ED) savedPanelOpen(x);
+      const x = editing && bankFind(editing); if (x && !ED) savedPanelOpen(x);
     }
   }
   if (ui.defaults) { handlers['defaults-open'](); if (ui.defaults.tab) DEFAULTS.tab = ui.defaults.tab; }

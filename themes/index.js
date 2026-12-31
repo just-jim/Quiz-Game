@@ -9,7 +9,7 @@ window.QUIZ_THEME_INDEX = [
   },
   {
     "id": "cozy-green",
-    "name": "Cozy Green"
+    "name": "Flags"
   },
   {
     "id": "generic",

@@ -1,5 +1,5 @@
 (window.QUIZ_THEMES = window.QUIZ_THEMES || {})["cozy-green"] = {
-  name: "Cozy Green",
+  name: "Flags",
   css: `
   /* Palette: deep pine green with red velvet squares and warm gold */
   :root {

@@ -1,22 +1,22 @@
 ---
 name: save-questions
-description: Extract quiz questions from text, files, links, videos or an existing set and add them to the host's Saved questions, marked for review. Use when the user asks to save, import, extract or collect questions for later.
+description: Extract quiz questions from text, files, links, videos or an existing set and add them to the host's extracted questions, marked for review. Use when the user asks to save, import, extract or collect questions for later.
 ---
 
 # Save questions for later
 
-The quiz keeps a list of **Saved questions** that the host can reuse when making sets. Questions you import wait in ☰ → 🧰 Helpers → 📥 Extractor → **To review**. There the host keeps or rejects them one card at a time: a kept one moves to the **Extracted** tab (it gets `"extracted": true`), apart from the host's own **My selections**, and a rejected one is deleted.
+The quiz keeps two lists of questions that the host can reuse when making sets: the **Saved questions** the host picks by hand, and the **extracted questions** that come from the Extractor or from you. Questions you import go in the extracted list and wait in ☰ → 🧰 Helpers → 📥 Extractor → **To review**. There the host keeps or rejects them one card at a time: a kept one loses its `review` mark and shows in the **Extracted** tab, and a rejected one is deleted. Never add imports to the saved list.
 
 ## Where they go
 
-- Add them to `my-data/saved-questions.js`. That file is this computer's own list, and git ignores it. If it doesn't exist yet, start the helper once (`start-quiz.command`) so it creates the folder, or create the file yourself.
-- **Never** write `saved-questions/questions.js` or anything in `saved-questions/media/` unless the user asks. Those hold the repo's default data, which only ☰ → 📦 Default data → Store writes.
+- Add them to `my-data/extracted-questions.js`. That file is this computer's own extracted list, and git ignores it. If it doesn't exist yet, start the helper once (`start-quiz.command`) so it creates the folder, or create the file yourself.
+- **Never** write `my-data/saved-questions.js` (the host's own picks), `saved-questions/questions.js`, `saved-questions/extracted.js` or anything in `saved-questions/media/` unless the user asks. Those hold the repo's default data, which only ☰ → 📦 Default data → Store writes.
 - If the helper is running, the user should close and reopen the Extractor window afterwards so it reads the file again.
 
 The file assigns one JSON list:
 
 ```js
-window.QUIZ_SAVED = [
+window.QUIZ_EXTRACTED = [
   { "id": "s-k3x9a7q2", "type": "", "q": "Which planet has the most moons?", "a": "Saturn", "h": "Over 140 known", "points": 600, "tags": ["space", "science"], "added": "2026-12-30T18:00:00", "review": true, "source": "YouTube: Space Quiz (QuizChannel)", "sourceUrl": "https://www.youtube.com/watch?v=abc123&t=95s" }
 ];
 ```
@@ -86,6 +86,7 @@ The host can also paste a link in ☰ → 🧰 Helpers → 📥 Extractor. The h
 - **The question and answer:** take them from what is said and shown. When the video doesn't state the question, write a short, clear one that fits the image ("Which film is this frame from?", "Which brand's logo is this?", "Where is this?"). Picture types have no question text.
 - **Answers:** keep them short. Put any extra fact the video or page gives in `h`, about the answer only: never round numbers or what the video calls or shows. Check every answer yourself, and fix or skip any the source gets wrong.
 - **Songs and theme tunes:** the helper downloads only the video's picture, never its sound. Read each answer from what is shown, usually the reveal. For `music`, `a` is the song's title alone and `h` its artist. For `theme`, `a` is the film, series or game. Also give `search`: the words to find the recording on Apple Music. That's the song's title and artist, or the theme's track name and composer (for example "He's a Pirate Klaus Badelt"). The helper then finds the Apple preview and the clip's start, as the set editor does. When nothing is found, the question is saved without a clip, and the editor looks again when it's used in a set.
+- **Logos:** logo quizzes first show a changed logo (its name taken out, letters swapped, colours changed) and then reveal the real one. The changed logo, from the question frame, is the main picture players see during the question. Also give `reveal`: the box of the real, whole logo in the answer frame, without the name written under it. The helper keeps it as the answer photo (`img.reveal`) shown at the reveal.
 - **Places on the map:** for `map`, `a` is the place's name and `h` where it is (city and country). Write a short `q` that doesn't give the place away ("Where is this landmark?"). Set `pin` to the place's exact spot, with lat and lon to 2 decimals, and check it yourself. In a video, also give the box of the place's photo in the question frame, before its name is revealed: the helper keeps it as the question's photo. A question with no pin gets its country's or city's spot from the map's own list, and is left out when there is none.
 - **The host's chosen type:** the Extractor has a type choice, Automatic by default. When the host picks a type, every question gets that type, for example a landmarks video as `map`.
 - **Pages:** take the questions and answers from the page's text. A picture question uses the number of the page's picture it shows, and is left out when the page has none.
@@ -95,6 +96,6 @@ The host can also paste a link in ☰ → 🧰 Helpers → 📥 Extractor. The h
 
 - Check facts. An answer must be clearly right, and a question must have only one fair answer.
 - No 50/50s: no true or false, this or that, or yes or no questions. Turn a fact into an open question, or leave it out.
-- Don't add a question the file already has, even reworded.
+- Don't add a question the file already has, even reworded, or one in `my-data/saved-questions.js`.
 - Say how many questions you added and of which types, and remind the user to review them in ☰ → 🧰 Helpers → 📥 Extractor → To review.
 - Don't commit or push unless the user asks.

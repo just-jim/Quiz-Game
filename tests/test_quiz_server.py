@@ -1307,9 +1307,11 @@ class PictureTests(unittest.TestCase):
         self.assertIsNone(qs.clean_img({"url": "file:///etc/passwd", "crop": {"x": 2, "y": 0, "w": 1, "h": 1}}))
         self.assertEqual(qs.clean_img({"was": "400.png", "checked": True}), {"was": "400.png", "checked": True})
 
-    def test_a_kept_import_stays_marked_as_extracted(self):
-        self.assertTrue(qs.clean_saved({"id": "s-abc123", "type": "", "q": "Q?", "a": "A", "extracted": True})["extracted"])
-        self.assertNotIn("extracted", qs.clean_saved({"id": "s-abc124", "type": "", "q": "Q?", "a": "A", "extracted": "yes"}))
+    def test_only_extracted_questions_wait_for_review(self):
+        q = {"id": "s-abc123", "type": "", "q": "Q?", "a": "A", "review": True, "extracted": True}
+        self.assertTrue(qs.clean_saved(q, True)["review"])
+        self.assertNotIn("extracted", qs.clean_saved(q, True))
+        self.assertNotIn("review", qs.clean_saved(q, False))
 
     def test_clean_img_keeps_a_logo_answer_picture(self):
         out = qs.clean_img({"url": "https://a.example/x.png", "reveal": {"url": "upload:0123456789abcdef", "x": 1}})
@@ -3647,6 +3649,18 @@ class DefaultDataTests(PrivateDataTests):
         self.assertEqual(info["sets"], [{"id": "mock-one", "name": "Mock One", "mine": True, "same": True}])
         self.assertEqual((info["saved"], info["teams"], info["players"], info["games"]), (1, 1, 2, 1))
 
+    def test_compare_gives_both_copies_of_a_set(self):
+        app = qs.App(self.dir)
+        data = app.store.get_set("mock-one")
+        data["name"] = "Mock Edited"
+        app.store.save_set(data, "mock-one")
+        got = app.defaults_compare("mock-one")
+        self.assertEqual((got["mine"]["name"], got["default"]["name"]), ("Mock Edited", "Mock One"))
+        self.assertFalse(app.defaults_info()["mine"]["sets"][0]["same"])
+        with self.assertRaises(qs.ApiError) as err:
+            app.defaults_compare("no-such-set")
+        self.assertEqual(err.exception.status, 404)
+
     def test_info_says_whether_my_copy_has_edits(self):
         app = qs.App(self.dir)
         self.assertTrue(app.defaults_info()["sets"][0]["same"])
@@ -3700,11 +3714,17 @@ class DefaultDataTests(PrivateDataTests):
         app.store_defaults({"part": "sets", "ids": ["mock-one"]})
         self.assertEqual(qs.Store(self.dir / "question-sets").get_set("mock-one")["name"], "Mock Edited")
         self.assertIn('"Mock Edited"', (self.dir / "question-sets" / "index.js").read_text())
-        app.write_saved([{"id": "s-new111", "type": "", "q": "Q", "a": "A", "review": True}, {"id": "s-ok2222", "type": "", "q": "Q2", "a": "B"}])
-        app.store_defaults({"part": "saved"})
-        text = (self.dir / "saved-questions" / "questions.js").read_text()
+        app.write_extracted([{"id": "s-new111", "type": "", "q": "Q", "a": "A", "review": True}, {"id": "s-ok2222", "type": "", "q": "Q2", "a": "B"}])
+        app.write_saved([{"id": "s-own333", "type": "", "q": "Q3", "a": "C"}])
+        app.store_defaults({"part": "extracted"})
+        text = (self.dir / "saved-questions" / "extracted.js").read_text()
+        self.assertIn("window.QUIZ_EXTRACTED", text)
         self.assertIn("s-ok2222", text)
         self.assertNotIn("s-new111", text)
+        self.assertNotIn("s-own333", text)
+        app.store_defaults({"part": "saved"})
+        self.assertIn("s-own333", (self.dir / "saved-questions" / "questions.js").read_text())
+        self.assertNotIn("s-ok2222", (self.dir / "saved-questions" / "questions.js").read_text())
 
     def test_store_saved_keeps_uploaded_picture(self):
         app = qs.App(self.dir)
@@ -3714,6 +3734,52 @@ class DefaultDataTests(PrivateDataTests):
         q = qs.read_saved(self.dir / "saved-questions" / "questions.js")[0]
         self.assertEqual(q["img"]["url"], "saved:s-pic333.png")
         self.assertTrue((self.dir / "saved-questions" / "media" / "s-pic333.png").is_file())
+
+    def test_the_old_combined_list_is_split_once(self):
+        app = qs.App(self.dir)
+        mixed = [{"id": "s-own111", "type": "", "q": "Mine?", "a": "M"},
+                 {"id": "s-kept222", "type": "", "q": "Kept?", "a": "K", "extracted": True, "source": "YouTube: Quiz"},
+                 {"id": "s-wait333", "type": "", "q": "Waiting?", "a": "W", "review": True}]
+        app.bank_path.write_text(qs.saved_file_text(mixed), encoding="utf-8")
+        self.assertEqual([q["id"] for q in app.saved()["questions"]], ["s-own111"])
+        ext = app.extracted()["questions"]
+        self.assertEqual([q["id"] for q in ext], ["s-kept222", "s-wait333"])
+        self.assertNotIn("extracted", ext[0])
+        self.assertNotIn("review", ext[0])
+        self.assertTrue(ext[1]["review"])
+        self.assertEqual(ext[0]["source"], "YouTube: Quiz")
+        # The list as it was is kept once, and a second read moves nothing again
+        self.assertEqual(len(qs.read_saved(app.private / "saved-questions.before-split.js")), 3)
+        self.assertEqual(app.split_banks(), 0)
+        self.assertEqual(len(app.extracted()["questions"]), 2)
+
+    def test_the_saved_list_never_keeps_a_review_mark(self):
+        app = qs.App(self.dir)
+        app.write_saved([{"id": "s-own111", "type": "", "q": "Mine?", "a": "M", "review": True}])
+        self.assertNotIn("review", app.saved()["questions"][0])
+        app.write_extracted([{"id": "s-wait333", "type": "", "q": "Waiting?", "a": "W", "review": True}])
+        self.assertTrue(app.extracted()["questions"][0]["review"])
+        self.assertIn("window.QUIZ_EXTRACTED", app.ext_path.read_text(encoding="utf-8"))
+
+    def test_extracted_defaults_are_restored_and_counted_apart(self):
+        (self.dir / "saved-questions" / "extracted.js").write_text(qs.saved_file_text(
+            [{"id": "s-def444", "type": "", "q": "Default?", "a": "D"}, {"id": "s-abc123", "type": "", "q": "Q?", "a": "A"}], "QUIZ_EXTRACTED"))
+        app = qs.App(self.dir)
+        info = app.defaults_info()
+        self.assertEqual((info["saved"], info["extracted"]), (1, 2))
+        # The first run copied both lists; a restore adds only what is missing from either list
+        self.assertEqual([q["id"] for q in app.extracted()["questions"]], ["s-def444", "s-abc123"])
+        app.write_extracted([])
+        app.restore({"part": "extracted"})
+        self.assertEqual([q["id"] for q in app.extracted()["questions"]], ["s-def444"])
+        self.assertEqual(app.defaults_info()["mine"]["extracted"], 1)
+
+    def test_an_extracted_question_keeps_its_upload_when_sets_go(self):
+        app = qs.App(self.dir)
+        url = qs.store_upload(make_png(120, 120), app.uploads)
+        app.write_extracted([{"id": "s-pic666", "type": "logo", "a": "Brand", "img": {"url": url}}])
+        app.delete_all_sets()
+        self.assertTrue(any(app.uploads.glob(url.split(":")[1] + ".*")))
 
     def test_saved_question_keeps_its_upload_when_sets_go(self):
         app = qs.App(self.dir)
@@ -4058,8 +4124,10 @@ class ExtractTests(unittest.TestCase):
             self.app.extract_start({"url": "https://www.example.com/quiz"})
             job = wait_job(self.app)
         self.assertEqual(job["state"], "done", job["error"])
-        saved = self.app.saved()["questions"]
-        self.assertEqual([q["a"] for q in saved], ["Mars", "Acme", "Bohemian Rhapsody", "Nowhere Film", "Yes"])
+        saved = self.app.extracted()["questions"]
+        self.assertEqual([q["a"] for q in saved], ["Mars", "Acme", "Bohemian Rhapsody", "Nowhere Film"])
+        # The question saved by hand stays in its own list, and wasn't extracted again
+        self.assertEqual([q["a"] for q in self.app.saved()["questions"]], ["Yes"])
         self.assertEqual(job["added"], 4)
         self.assertEqual(job["types"], {"": 1, "logo": 1, "music": 1, "theme": 1})
         # Songs get Apple's preview, searched with the AI helper's words first, then as the set editor searches
@@ -4080,13 +4148,32 @@ class ExtractTests(unittest.TestCase):
         self.assertTrue(any("Already saved" in n for n in job["notes"]))
         self.assertEqual([s["done"] for s in job["steps"]], [s["total"] for s in job["steps"]])
 
-    def test_only_one_extraction_runs_at_a_time(self):
-        self.app.extract_job = qs.Extraction("https://example.com/a")
+    def test_a_few_extractions_run_at_once(self):
+        self.app.extract_jobs = [qs.Extraction(f"https://example.com/{n}") for n in "abc"]
         with self.assertRaises(qs.ApiError) as err:
-            self.app.extract_start({"url": "https://example.com/b"})
+            self.app.extract_start({"url": "https://example.com/d"})
         self.assertEqual(err.exception.status, 409)
+        self.assertIn(str(qs.EXTRACT_MAX), str(err.exception))
+        self.assertEqual(len(self.app.extract_info()["jobs"]), 3)
+
+    def test_the_same_link_is_not_extracted_twice_at_once(self):
+        self.app.extract_jobs = [qs.Extraction("https://example.com/a")]
+        with self.assertRaises(qs.ApiError) as err:
+            self.app.extract_start({"url": "https://example.com/a"})
+        self.assertEqual(err.exception.status, 409)
+
+    def test_an_extraction_stops_on_its_own(self):
+        a, b = qs.Extraction("https://example.com/a"), qs.Extraction("https://example.com/b")
+        self.app.extract_jobs = [a, b]
+        got = self.app.extract_stop(b.id)
+        self.assertTrue(b.stopped)
+        self.assertFalse(a.stopped)
+        self.assertEqual(got["job"]["id"], b.id)
+        with self.assertRaises(qs.ApiError) as err:
+            self.app.extract_stop("xnothere00")
+        self.assertEqual(err.exception.status, 404)
         self.app.extract_stop()
-        self.assertTrue(self.app.extract_job.stopped)
+        self.assertTrue(a.stopped)
 
     @unittest.skipUnless(FFMPEG, "needs ffmpeg")
     def test_video_questions_get_their_pictures_crops_and_timed_links(self):
@@ -4097,7 +4184,7 @@ class ExtractTests(unittest.TestCase):
             job = wait_job(self.app, 300)
         self.assertEqual(job["state"], "done", job["error"])
         self.assertEqual(job["source"], "YouTube: Test Quiz (Tester)")
-        saved = self.app.saved()["questions"]
+        saved = self.app.extracted()["questions"]
         zoom = next(q for q in saved if q["type"] == "zoom")
         self.assertEqual(zoom["a"], "Test card")
         self.assertRegex(zoom["img"]["url"], r"^upload:[0-9a-f]{16}$")
@@ -4146,7 +4233,7 @@ class ExtractMapTests(unittest.TestCase):
             self.assertEqual(got["job"]["type"], "map")
             job = wait_job(self.app, 300)
         self.assertEqual(job["state"], "done", job["error"])
-        saved = self.app.saved()["questions"]
+        saved = self.app.extracted()["questions"]
         self.assertEqual([q["a"] for q in saved], ["Eiffel Tower"])
         tower = saved[0]
         self.assertEqual(tower["type"], "map")
@@ -4156,3 +4243,33 @@ class ExtractMapTests(unittest.TestCase):
         self.assertNotIn("crop", tower["img"])
         self.assertTrue(any("Somewhere odd" in n for n in job["notes"]))
         self.assertEqual([s["done"] for s in job["steps"]], [s["total"] for s in job["steps"]])
+
+
+class ExtractLogoTests(unittest.TestCase):
+    def setUp(self):
+        os.environ["QUIZ_CLAUDE_CMD"] = json.dumps(FAKE)
+        self.dir = Path(tempfile.mkdtemp())
+        self.app = qs.App(self.dir)
+
+    def tearDown(self):
+        os.environ.pop("QUIZ_CLAUDE_CMD", None)
+        os.environ.pop("FAKE_FFMPEG", None)
+        shutil.rmtree(self.dir)
+
+    @unittest.skipUnless(FFMPEG, "needs ffmpeg")
+    def test_logos_keep_the_changed_logo_for_the_question_and_the_real_one_as_the_answer_photo(self):
+        os.environ["FAKE_FFMPEG"] = FFMPEG
+        fake = str(ROOT / "tests" / "fake_ytdlp.py")
+        with mock.patch.object(qs, "tool_path", side_effect=lambda n: fake if n == "yt-dlp" else FFMPEG if n == "ffmpeg" else None):
+            self.app.extract_start({"url": "https://youtu.be/abcdefghijk", "type": "logo"})
+            job = wait_job(self.app, 300)
+        self.assertEqual(job["state"], "done", job["error"])
+        saved = {q["a"]: q for q in self.app.extracted()["questions"]}
+        acme, bravo = saved["Acme"], saved["Bravo"]
+        self.assertRegex(acme["img"]["url"], r"^upload:[0-9a-f]{16}$")
+        self.assertRegex(acme["img"]["reveal"]["url"], r"^upload:[0-9a-f]{16}$")
+        self.assertNotEqual(acme["img"]["url"], acme["img"]["reveal"]["url"])
+        self.assertTrue((self.app.uploads / (acme["img"]["reveal"]["url"][7:] + ".png")).is_file())
+        # Without the real logo's box the question keeps its picture and says what is missing
+        self.assertNotIn("reveal", bravo["img"])
+        self.assertTrue(any("Bravo" in n and "answer photo" in n for n in job["notes"]))
