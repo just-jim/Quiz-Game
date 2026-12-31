@@ -371,14 +371,19 @@ def fit_crop(box):
     return {"x": min(box["x"], 1 - w), "y": min(box["y"], 1 - h), "w": w, "h": h}
 
 
+def _picture_url(url):
+    """Whether url is a picture link the quiz can show: an upload, a browser picture, a saved one or a web link."""
+    return isinstance(url, str) and bool(UPLOAD_URL.fullmatch(url) or DATA_URL.fullmatch(url) or SAVED_URL.fullmatch(url)
+                                         or (urlparse(url).scheme in ("http", "https") and urlparse(url).hostname))
+
+
 def clean_img(img):
     """A picture: where it came from, the saved file once it is downloaded, and the host's crop and covers."""
     if not isinstance(img, dict):
         return None
     out = {}
     url = img.get("url")
-    if isinstance(url, str) and (UPLOAD_URL.fullmatch(url) or DATA_URL.fullmatch(url) or SAVED_URL.fullmatch(url)
-                                 or (urlparse(url).scheme in ("http", "https") and urlparse(url).hostname)):
+    if _picture_url(url):
         out["url"] = url
     for field in ("file", "was"):
         if isinstance(img.get(field), str) and re.fullmatch(r"[0-9]+\.(jpg|png)", img[field]):
@@ -391,6 +396,10 @@ def clean_img(img):
         cover = [b for b in map(_cover, img["cover"]) if b][:8]
         if cover:
             out["cover"] = cover
+    # A logo's own picture for the answer, shown instead of the first one once it is revealed
+    reveal = img.get("reveal")
+    if out.get("url") and isinstance(reveal, dict) and _picture_url(reveal.get("url")):
+        out["reveal"] = {"url": reveal["url"]}
     return out or None
 
 
@@ -2411,6 +2420,18 @@ class App:
                     except ApiError:
                         q = {k: v for k, v in q.items() if k != "img"}
                         lost += 1
+                # A logo's answer picture is kept the same way, next to the first one
+                shown = (q.get("img") or {}).get("reveal") or {}
+                if isinstance(shown.get("url"), str) and (UPLOAD_URL.fullmatch(shown["url"]) or DATA_URL.fullmatch(shown["url"])):
+                    try:
+                        src = cached_image(shown["url"], self.uploads, self.root)
+                        media.mkdir(parents=True, exist_ok=True)
+                        name = f"{q['id']}-answer{'.png' if src.suffix == '.png' else '.jpg'}"
+                        shutil.copy2(src, media / name)
+                        q = {**q, "img": {**q["img"], "reveal": {"url": f"saved:{name}"}}}
+                    except (ApiError, OSError):
+                        q = {**q, "img": {k: v for k, v in q["img"].items() if k != "reveal"}}
+                        lost += 1
                 out.append(q)
             write_atomic(self.root / "saved-questions" / "questions.js", saved_file_text(out))
             note = f" {lost} {'picture' if lost == 1 else 'pictures'} couldn't be kept." if lost else ""
@@ -3536,6 +3557,8 @@ def clean_saved(q):
         out["added"] = q["added"]
     if q.get("review") is True:
         out["review"] = True
+    if q.get("extracted") is True:
+        out["extracted"] = True
     return out
 
 

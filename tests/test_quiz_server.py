@@ -1307,6 +1307,16 @@ class PictureTests(unittest.TestCase):
         self.assertIsNone(qs.clean_img({"url": "file:///etc/passwd", "crop": {"x": 2, "y": 0, "w": 1, "h": 1}}))
         self.assertEqual(qs.clean_img({"was": "400.png", "checked": True}), {"was": "400.png", "checked": True})
 
+    def test_a_kept_import_stays_marked_as_extracted(self):
+        self.assertTrue(qs.clean_saved({"id": "s-abc123", "type": "", "q": "Q?", "a": "A", "extracted": True})["extracted"])
+        self.assertNotIn("extracted", qs.clean_saved({"id": "s-abc124", "type": "", "q": "Q?", "a": "A", "extracted": "yes"}))
+
+    def test_clean_img_keeps_a_logo_answer_picture(self):
+        out = qs.clean_img({"url": "https://a.example/x.png", "reveal": {"url": "upload:0123456789abcdef", "x": 1}})
+        self.assertEqual(out["reveal"], {"url": "upload:0123456789abcdef"})
+        self.assertNotIn("reveal", qs.clean_img({"url": "https://a.example/x.png", "reveal": {"url": "file:///etc/passwd"}}))
+        self.assertIsNone(qs.clean_img({"reveal": {"url": "https://a.example/y.png"}}))
+
     def test_clean_img_keeps_a_drawn_cover_shape(self):
         shape = {"x": 0.1, "y": 0.2, "w": 0.4, "h": 0.3, "pts": [[0, 0], [1, 0.2], [0.5, 1]]}
         bad = [{"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2, "pts": pts} for pts in ([[0, 0], [1, 1]], [[0, 0], [2, 0], [1, 1]], [[0, 0], [1, True], [1, 1]], "abc")]

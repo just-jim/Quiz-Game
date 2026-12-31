@@ -831,15 +831,15 @@
   .egg-spot.hang.pull { animation: egPull .5s ease-out; }
   @keyframes egSway { 50% { rotate: 1.2deg; } }
   @keyframes egPull { 40% { translate: 0 14px; } }
-  .egg-ball-toy { position: absolute; left: 0; top: 0; width: 52px; height: 52px; cursor: grab; touch-action: none; }
+  .egg-ball-toy { position: absolute; left: 0; top: 0; width: 52px; height: 52px; cursor: grab; touch-action: none; will-change: transform; }
   .egg-ball-toy::before { content: ''; position: absolute; left: 4px; right: 4px; top: var(--sh, 50px); height: 10px; border-radius: 50%; background: rgba(0,0,0,var(--so, 0.4)); filter: blur(3px); }
   .egg-ball-toy .eg-sphere { position: relative; }
   .egg-trail { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px var(--c); animation: eggTrail .7s forwards; pointer-events: none; }
   @keyframes eggTrail { to { transform: scale(0.2); opacity: 0; } }
-  .egg-fly { position: absolute; left: 0; top: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px 3px var(--c); animation: egGlowPulse 1.8s ease-in-out infinite alternate; pointer-events: none; }
+  .egg-fly { will-change: transform; position: absolute; left: 0; top: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px 3px var(--c); animation: egGlowPulse 1.8s ease-in-out infinite alternate; pointer-events: none; }
   .egg-pond { position: relative; width: 210px; height: 64px; cursor: pointer; }
   .egg-pond .water { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse at 45% 40%, #5fb6d9, #2a6f97 60%, #174a66); box-shadow: inset 0 6px 12px rgba(0,0,0,0.35), 0 0 0 5px rgba(120,100,80,0.55), 0 0 0 8px rgba(80,64,48,0.35); overflow: hidden; }
-  .egg-pond .koi { position: absolute; left: 50%; top: 50%; width: 30px; height: 11px; margin: -5.5px -15px; border-radius: 60% 40% 40% 60% / 50%; background: radial-gradient(circle at 70% 40%, var(--b) 0 28%, transparent 30%), var(--a); }
+  .egg-pond .koi { will-change: transform; position: absolute; left: 50%; top: 50%; width: 30px; height: 11px; margin: -5.5px -15px; border-radius: 60% 40% 40% 60% / 50%; background: radial-gradient(circle at 70% 40%, var(--b) 0 28%, transparent 30%), var(--a); }
   .egg-pond .koi u { position: absolute; left: -8px; top: 1px; width: 10px; height: 9px; background: var(--a); clip-path: polygon(100% 50%, 0 0, 20% 50%, 0 100%); }
   .egg-pond .lily { position: absolute; left: 18%; top: 22%; width: 26px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 60% 40%, #8fd16b, #3f8a2e); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 55%, 50% 50%, 0 45%); }
   .egg-pond .lily.l2 { left: 70%; top: 52%; width: 20px; height: 12px; }
@@ -865,7 +865,7 @@
   .egg-cradle .balls i::after { content: ''; position: absolute; left: 0; bottom: 0; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #ffffff, #c8cdd5 35%, #6b7380 75%, #3c424b); box-shadow: 0 3px 5px rgba(0,0,0,0.35); }
   .egg-cradle .balls i.left { transform: rotate(38deg); } .egg-cradle .balls i.right { transform: rotate(-38deg); }
   .egg-pin { position: relative; display: flex; flex-direction: column; align-items: center; }
-  .egg-pin .wheel { width: 128px; height: 128px; margin-bottom: -64px; cursor: grab; touch-action: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.3)); z-index: 1; }
+  .egg-pin .wheel { will-change: transform; width: 128px; height: 128px; margin-bottom: -64px; cursor: grab; touch-action: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.3)); z-index: 1; }
   .egg-pin .stick { width: 7px; height: 150px; border-radius: 3px; background: linear-gradient(90deg, #8a6038, #d9b26a, #8a6038); }
   .egg-lamp { position: relative; display: block; width: 90px; height: 80px; margin-top: -2px; padding: 0; border: none; background: none; cursor: pointer; }
   .egg-lamp svg { position: relative; z-index: 1; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 8px rgba(0,0,0,0.4)); }
@@ -877,7 +877,7 @@
   @keyframes egConfetti { 25% { transform: translate(calc(var(--x) * 0.5), 28vh) rotate(calc(var(--r) * 0.4)) rotateY(180deg); } 60% { transform: translate(var(--x), 60vh) rotate(calc(var(--r) * 0.8)) rotateY(360deg); } to { transform: translate(calc(var(--x) * 0.3), 92vh) rotate(var(--r)) rotateY(540deg); opacity: 0.6; } }
   .egg-paint, .egg-sand { position: absolute; inset: 0; width: 100%; height: 100%; }
   .egg-sand { image-rendering: pixelated; }
-  .egg-magnet { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -9px; pointer-events: none; filter: drop-shadow(0 0 6px color-mix(in srgb, white 40%, transparent)); }
+  .egg-magnet { will-change: transform; position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -9px; pointer-events: none; filter: drop-shadow(0 0 6px color-mix(in srgb, white 40%, transparent)); }
   .egg-floaty { position: absolute; bottom: -130px; width: 60px; height: 120px; padding: 0; border: none; background: none; cursor: pointer; animation: eggFloatUp linear forwards; }
   .egg-floaty svg { width: 100%; height: 100%; overflow: visible; animation: egBob 3s ease-in-out infinite; transform-origin: 50% 100%; }
   @keyframes eggFloatUp { to { transform: translateY(-125vh); } }
@@ -895,7 +895,7 @@
   .egg-piano .leg { position: absolute; bottom: -26px; left: 18px; width: 8px; height: 30px; border-radius: 0 0 3px 3px; background: color-mix(in srgb, var(--c, #6b4524) 50%, #000); background: #3a2a1c; }
   .egg-piano .leg.r { left: auto; right: 18px; }
   .egg-spot.ground .egg-piano { margin-bottom: 26px; }
-  .egg-flake { position: absolute; left: 0; top: 0; width: calc(5px * var(--s)); height: calc(5px * var(--s)); border-radius: 50%; background: rgba(255,255,255,0.85); box-shadow: 0 0 6px rgba(255,255,255,0.7); pointer-events: none; }
+  .egg-flake { will-change: transform; position: absolute; left: 0; top: 0; width: calc(5px * var(--s)); height: calc(5px * var(--s)); border-radius: 50%; background: rgba(255,255,255,0.85); box-shadow: 0 0 6px rgba(255,255,255,0.7); pointer-events: none; }
   .egg-stars { position: absolute; inset: 0; width: 100%; height: 100%; }
   .egg-stars circle { fill: #fff8d0; filter: drop-shadow(0 0 4px #fff); }
   .egg-stars line { stroke: rgba(255,248,208,0.5); stroke-width: 1.5; }
@@ -903,9 +903,9 @@
   @keyframes eggKal { to { transform: rotate(var(--r)) translateY(-130px) rotate(180deg) scale(0.3); opacity: 0; } }
   .egg-mobile { position: relative; width: 150px; height: 120px; margin-top: -1px; cursor: pointer; }
   .egg-mobile .bar { position: absolute; left: 14px; right: 14px; top: 0; height: 4px; border-radius: 2px; background: linear-gradient(180deg, #e8d6a8, #a8884a); }
-  .egg-mobile .arm { position: absolute; top: 3px; width: 2px; margin-left: -1px; background: rgba(255,255,255,0.5); transform-origin: 50% 0; }
+  .egg-mobile .arm { will-change: transform; position: absolute; top: 3px; width: 2px; margin-left: -1px; background: rgba(255,255,255,0.5); transform-origin: 50% 0; }
   .egg-mobile .arm .eg-sphere { position: absolute; top: 100%; left: 50%; translate: -50% 0; box-shadow: inset -3px -5px 10px rgba(0,0,0,0.3), 0 0 18px color-mix(in srgb, var(--c) 50%, transparent); }
-  .egg-cloud { position: absolute; left: 0; top: 0; width: calc(170px * var(--s)); height: calc(56px * var(--s)); cursor: grab; touch-action: none; filter: blur(1.5px); opacity: 0.85; pointer-events: auto; }
+  .egg-cloud { will-change: transform; position: absolute; left: 0; top: 0; width: calc(170px * var(--s)); height: calc(56px * var(--s)); cursor: grab; touch-action: none; filter: blur(1.5px); opacity: 0.85; pointer-events: auto; }
   .egg-cloud b { position: absolute; bottom: 0; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #ffffff, #dfe6f0 70%, #c4cedc); }
   .egg-cloud b:nth-child(1) { left: 0; width: 45%; height: 70%; } .egg-cloud b:nth-child(2) { left: 25%; width: 50%; height: 100%; } .egg-cloud b:nth-child(3) { right: 0; width: 42%; height: 66%; }
   .egg-jack { position: relative; width: 110px; height: 90px; }
@@ -1265,11 +1265,13 @@
     const palm = (x, y, h) => { const lean = rr(-0.25, 0.25) * h, tx = x + lean, ty = y - h; const F = [[-0.55, 0.12], [-0.42, -0.16], [-0.12, -0.26], [0.18, -0.24], [0.46, -0.12], [0.56, 0.16]]; return `<path d="M${x},${y} Q${(x + lean * 0.2).toFixed(1)},${(y - h * 0.5).toFixed(1)} ${tx.toFixed(1)},${ty.toFixed(1)}" fill="none" stroke="currentColor" stroke-width="${(h * 0.045).toFixed(1)}" stroke-linecap="round"/>${F.map(([a, b]) => { const ex = tx + a * h, ey = ty + b * h, mx = (tx + ex) / 2, my = (ty + ey) / 2 - h * 0.12; return `<path d="M${tx.toFixed(1)},${ty.toFixed(1)} Q${mx.toFixed(1)},${(my - h * 0.05).toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)} Q${mx.toFixed(1)},${(my + h * 0.05).toFixed(1)} ${tx.toFixed(1)},${ty.toFixed(1)} Z"/>`; }).join('')}`; };
     const cabin = (x, y, s) => `<rect x="${x - s / 2}" y="${y - s * 0.6}" width="${s}" height="${s * 0.64}"/><path d="M${x - s * 0.64},${y - s * 0.56} L${x},${y - s * 1.06} L${x + s * 0.64},${y - s * 0.56} Z"/><rect x="${x + s * 0.2}" y="${y - s * 1.02}" width="${s * 0.13}" height="${s * 0.32}"/>`;
     const cabinLight = (x, y, s) => `<rect class="eg-glowwin" x="${x - s * 0.3}" y="${y - s * 0.42}" width="${s * 0.22}" height="${s * 0.18}" fill="#ffd27a"/><circle cx="${x - s * 0.19}" cy="${y - s * 0.33}" r="${s * 0.5}" fill="url(#eg-warm)"/>${[0, 2, 4].map((d) => `<circle class="eg-smoke" cx="${x + s * 0.265}" cy="${y - s * 1.06}" r="${s * 0.09}" fill="${glowA('#ffffff', 0.5)}" style="animation-delay:-${d}s"/>`).join('')}`;
-    const windmill = (x, y, h) => `<path d="M${x - h * 0.11},${y + 2} L${x - h * 0.05},${y - h} L${x + h * 0.05},${y - h} L${x + h * 0.11},${y + 2} Z"/><g class="eg-blades" style="transform-origin:${x}px ${y - h}px">${[0, 90, 180, 270].map((a) => `<path transform="rotate(${a} ${x} ${y - h})" d="M${x - h * 0.03},${y - h} L${x - h * 0.06},${y - h - h * 0.62} L${x + h * 0.05},${y - h - h * 0.62} L${x + h * 0.03},${y - h} Z"/>`).join('')}</g><circle cx="${x}" cy="${y - h}" r="${h * 0.05}"/>`;
+    const windmill = (x, y, h) => [`<path d="M${x - h * 0.11},${y + 2} L${x - h * 0.05},${y - h} L${x + h * 0.05},${y - h} L${x + h * 0.11},${y + 2} Z"/>`, `<g class="eg-blades" style="transform-origin:${x}px ${y - h}px">${[0, 90, 180, 270].map((a) => `<path transform="rotate(${a} ${x} ${y - h})" d="M${x - h * 0.03},${y - h} L${x - h * 0.06},${y - h - h * 0.62} L${x + h * 0.05},${y - h - h * 0.62} L${x + h * 0.03},${y - h} Z"/>`).join('')}</g><circle cx="${x}" cy="${y - h}" r="${h * 0.05}"/>`];
     const lamp = (x, y, h) => `<rect x="${x - 2}" y="${y - h}" width="4" height="${h + 2}"/><path d="M${x},${y - h} q14,-6 22,4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="${x + 22}" cy="${y - h + 6}" r="4" fill="#ffe2a0"/><circle cx="${x + 22}" cy="${y - h + 6}" r="40" fill="url(#eg-warm)"/>`;
     // What stands on each layer, in the layer's own colour; lights go on top
     const across = (from, to, gap, fn) => { let s = ''; for (let x = from + rr(0, gap[0]); x < to; x += rr(gap[0], gap[1])) s += fn(x); return s; };
+    // What moves is drawn on its own small layer over the still landscape, so the landscape is drawn once
     const shapes = [], lights = [];
+    let moving = '';
     L.forEach((ly, i) => {
       const k = ly.k, at = (x) => ly.y(x) + 3;
       let s = '', li = '';
@@ -1283,14 +1285,17 @@
           const w = rr(34, 80) * (i ? 1.3 : 0.9), h = rr(50, 190) * (i ? 0.9 : 1.25), y = at(x + w / 2) + 8;
           s += `<rect x="${x.toFixed(1)}" y="${(y - h).toFixed(1)}" width="${w.toFixed(1)}" height="${(h + 12).toFixed(1)}"/>`;
           if (R() < 0.18) s += `<rect x="${(x + w / 2 - 1).toFixed(1)}" y="${(y - h - 26).toFixed(1)}" width="2" height="26"/>`;
-          for (let wy = y - h + 8; wy < y - 6; wy += i ? 13 : 10) for (let wx = x + 5; wx < x + w - 5; wx += i ? 10 : 8) if (R() < 0.2) li += `<rect class="eg-win${R() < 0.2 ? ' tw' : ''}" x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="${i ? 4 : 3}" height="${i ? 5 : 4}" style="animation-delay:-${rr(0, 7).toFixed(1)}s"/>`;
+          for (let wy = y - h + 8; wy < y - 6; wy += i ? 13 : 10) for (let wx = x + 5; wx < x + w - 5; wx += i ? 10 : 8) if (R() < 0.2) {
+            const tw = R() < 0.2, rect = `x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="${i ? 4 : 3}" height="${i ? 5 : 4}"`;
+            if (tw && i === 1 && wy + 5 < L[2].y(wx)) moving += `<rect class="eg-win tw" fill="#ffd98a" ${rect} style="animation-delay:-${rr(0, 7).toFixed(1)}s"/>`; else li += `<rect class="eg-win" ${rect}/>`;
+          }
           x += w;
         }
       }
       if (kind === 'city' && i === 2) s += across(-20, W + 20, [70, 160], (x) => tree(x, at(x), rr(30, 50)));
       if (kind === 'city' && i === 3) for (let x = 140; x < W; x += 300) { s += lamp(x, at(x), 110); }
-      if ((kind === 'woods' && i === 2) || (kind === 'pines' && i === 2)) { const x = kind === 'woods' ? 1460 : 470; s += cabin(x, at(x), 70); li += cabinLight(x, at(x), 70); }
-      if (kind === 'meadow' && i < 2) { const x = i ? 1470 : 430; s += windmill(x, at(x), i ? 120 : 80); }
+      if ((kind === 'woods' && i === 2) || (kind === 'pines' && i === 2)) { const x = kind === 'woods' ? 1460 : 470; s += cabin(x, at(x), 70); moving += cabinLight(x, at(x), 70); }
+      if (kind === 'meadow' && i < 2) { const x = i ? 1470 : 430, [tower, blades] = windmill(x, at(x), i ? 120 : 80); s += tower; moving += `<g fill="${ly.fill}">${blades}</g>`; }
       if ((kind === 'meadow' || kind === 'woods' || kind === 'hills') && i === 3) { let d = ''; for (let x = -20; x < W + 20; x += rr(4, 9)) { const y = at(x) - 2, h = rr(5, 14); d += `M${x.toFixed(1)},${y.toFixed(1)} q${rr(-2, 2).toFixed(1)},${(-h / 2).toFixed(1)} ${rr(-4, 4).toFixed(1)},${(-h).toFixed(1)} `; } s += `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`; }
       shapes.push(s); lights.push(li);
     });
@@ -1302,7 +1307,7 @@
         ? `<circle cx="${ox}" cy="90" r="58" fill="#fff6d6"/>`
         : `<circle cx="${ox}" cy="80" r="44" fill="url(#eg-moon)"/>`;
     const stripes = Array.from({ length: 7 }, (_, i) => `<rect x="${ox - 140}" y="${160 + i * 17 + i * i * 0.6}" width="280" height="${2 + i * 1.6}" fill="#000"/>`).join('');
-    const mist = (y, a) => `<rect class="eg-mist" x="-80" y="${y - 40}" width="${W + 160}" height="90" fill="url(#eg-mist)" opacity="${a}"/>`;
+    const mist = (y, a) => `<rect x="-80" y="${y - 40}" width="${W + 160}" height="90" fill="url(#eg-mist)" opacity="${a}"/>`;
     const grid = kind === 'palms' ? `<g class="eg-grid" stroke="${glowA(glow, 0.55)}" stroke-width="1.5">${Array.from({ length: 25 }, (_, j) => `<line x1="${W / 2 + (j - 12) * 34}" y1="${FRONT}" x2="${W / 2 + (j - 12) * 260}" y2="${H}"/>`).join('')}${Array.from({ length: 10 }, () => `<line x1="-40" x2="${W + 40}" y1="${FRONT}" y2="${FRONT}"/>`).join('')}</g>` : '';
     const svg = `<svg class="eg-land" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
       <radialGradient id="eg-halo"><stop offset="0" stop-color="${glowA(glow, orb === 'sun' ? 0.5 : 0.32)}"/><stop offset="1" stop-color="${glowA(glow, 0)}"/></radialGradient>
@@ -1311,8 +1316,9 @@
       <linearGradient id="eg-retro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe94d"/><stop offset="0.55" stop-color="#ff8a3c"/><stop offset="1" stop-color="${glow}"/></linearGradient>
       <linearGradient id="eg-mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${glowA(mix(glow, '#ffffff', 0.5), 0)}"/><stop offset="0.5" stop-color="${glowA(mix(glow, '#ffffff', 0.5), 0.16)}"/><stop offset="1" stop-color="${glowA(mix(glow, '#ffffff', 0.5), 0)}"/></linearGradient>
       <mask id="eg-stripes"><rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>${stripes}</mask>
-    </defs>${orbSvg}${L.map((ly, i) => `<g fill="${ly.fill}" color="${ly.fill}"><path d="${hillPath(ly.y)}" stroke="${glowA(glow, 0.18 + i * 0.05)}" stroke-width="1.5"/>${shapes[i]}</g><g fill="#ffd98a">${lights[i]}</g>${i < 2 ? mist(L[i + 1].y(W / 2) - 10, 0.9 - i * 0.3) : ''}`).join('')}${grid}</svg>`;
-    const scene = el('div', 'egg-scene', `<div class="eg-horizon"></div>${svg}`);
+    </defs>${orbSvg}${L.map((ly, i) => `<g fill="${ly.fill}" color="${ly.fill}"><path d="${hillPath(ly.y)}" stroke="${glowA(glow, 0.18 + i * 0.05)}" stroke-width="1.5"/>${shapes[i]}</g><g fill="#ffd98a">${lights[i]}</g>${i < 2 ? mist(L[i + 1].y(W / 2) - 10, 0.75 - i * 0.25) : ''}`).join('')}</svg>`;
+    const over = `<svg class="eg-land eg-moving" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${moving}${grid}</svg>`;
+    const scene = el('div', 'egg-scene', `<div class="eg-horizon"></div>${svg}${over}`);
     scene.style.setProperty('--glow', glow);
     page.style.setProperty('--rim', glowA(mix(glow, '#ffffff', 0.35), 0.75));
     page.prepend(scene);
@@ -1329,12 +1335,26 @@
     const land = scene.querySelector('svg');
     const placeHalo = () => { if (!page.isConnected) { removeEventListener('resize', placeHalo); return; } const m = land.getScreenCTM(); if (!m) return; const cy = orb === 'retro' ? 150 : orb === 'sun' ? 90 : 80, r = (orb === 'moon' ? 260 : 340) * m.a; halo.style.cssText += `;left:${(m.a * ox + m.e).toFixed(0)}px;top:${(m.d * cy + m.f).toFixed(0)}px;width:${(r * 2).toFixed(0)}px;height:${(r * 2).toFixed(0)}px`; };
     requestAnimationFrame(placeHalo); addEventListener('resize', placeHalo);
-    const night = orb !== 'sun';
+    const night = orb !== 'sun', few = document.documentElement.classList.contains('phone') ? 0.45 : 1;
     // Stars twinkle in a night sky
-    if (night) for (let i = 0; i < 110; i++) { const s = el('i', 'eg-star'); s.style.cssText = `left:${rand(0, 100).toFixed(2)}%;top:${(rand(0, 1) ** 1.6 * 62).toFixed(2)}%;--s:${rand(1, 2.8).toFixed(1)};animation-duration:${rand(2, 6).toFixed(1)}s;animation-delay:-${rand(0, 6).toFixed(1)}s;opacity:${rand(0.3, 0.9).toFixed(2)}`; sky2.appendChild(s); }
+    // Stars twinkle in a night sky and snow drifts down, both drawn on canvases in one loop
+    const stars = night ? Array.from({ length: Math.round(110 * few) }, () => ({ x: rand(0, 1), y: rand(0, 1) ** 1.6 * 0.62, s: rand(1, 2.8), d: rand(2, 6), p: rand(0, 6.28), o: rand(0.3, 0.9) })) : [];
+    const flakes = kind === 'pines' ? Array.from({ length: Math.round(90 * few) }, () => ({ x: rand(-0.05, 1), y: rand(-0.02, 1.04), s: rand(2, 6), v: 1.04 / rand(10, 22), w: rand(-0.06, 0.06), p: rand(0, 6.28), o: rand(0.35, 0.9) })) : [];
+    const sprite = (() => { const c2 = el('canvas'); c2.width = c2.height = 32; const x = c2.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return c2; })();
+    const canvas = (cls, parent, before) => { const cv = el('canvas', cls); parent.insertBefore(cv, before || null); return { cv, x: cv.getContext('2d') }; };
+    const starCv = stars.length ? canvas('eg-skycv', sky2) : null, snowCv = flakes.length ? canvas('eg-skycv', scene, life) : null;
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const fit = (k) => { if (!k) return; const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr); if (k.cv.width !== w || k.cv.height !== h) { k.cv.width = w; k.cv.height = h; } };
+    let skyAt = 0;
+    const drawSky = (now) => {
+      if (now - skyAt < 33) return;
+      const dt = Math.min(0.1, (now - skyAt) / 1000); skyAt = now; const t = now / 1000;
+      if (starCv) { fit(starCv); const { cv, x } = starCv; x.clearRect(0, 0, cv.width, cv.height); stars.forEach((o) => { const tw = 0.5 + 0.5 * Math.sin((t / o.d) * 6.28 + o.p), a = o.o * (0.12 + 0.88 * tw), r = o.s * dpr * (0.6 + 0.4 * tw) * 2.2; x.globalAlpha = a; x.drawImage(sprite, o.x * cv.width - r, o.y * cv.height - r, r * 2, r * 2); }); }
+      if (snowCv) { fit(snowCv); const { cv, x } = snowCv; x.clearRect(0, 0, cv.width, cv.height); flakes.forEach((o) => { o.y += o.v * dt; if (o.y > 1.04) { o.y = -0.02; o.x = rand(-0.05, 1); } const r = o.s * dpr * 0.9; x.globalAlpha = o.o; x.drawImage(sprite, (o.x + Math.sin(t * 0.6 + o.p) * o.w) * cv.width - r, o.y * cv.height - r, r * 2, r * 2); }); }
+    };
     // A star shoots across now and then
     if (night) every(7000, () => { if (Math.random() < 0.45) streak(sky2, false); });
-    if (kind === 'pines') for (let i = 0; i < 90; i++) { const f = el('i', 'eg-snow'); f.style.cssText = `left:${rand(-5, 100).toFixed(1)}%;--s:${rand(2, 6).toFixed(1)};--sway:${rand(-6, 6).toFixed(1)}vw;animation-duration:${rand(10, 22).toFixed(1)}s;animation-delay:-${rand(0, 22).toFixed(1)}s;opacity:${rand(0.35, 0.9).toFixed(2)}`; scene.appendChild(f); }
+
     // Fireworks far over the city
     if (kind === 'city') every(2600, () => { if (Math.random() < 0.35) return; const x = rand(8, 92) * innerWidth / 100, y = rand(18, 46) * innerHeight / 100, col = pick(c.colors); for (let i = 0; i < 22; i++) { const d = el('i', 'eg-fw'); d.style.cssText = `left:${x}px;top:${y}px;background:${col};box-shadow:0 0 6px ${col}`; sky2.appendChild(d); const a = (i / 22) * 6.28, r = rand(50, 90) * scale(); d.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r + 30}px) scale(0.3)`, opacity: 0 }], { duration: 1800, easing: 'cubic-bezier(.15,.7,.3,1)' }).onfinish = () => d.remove(); } });
     // A flock of birds crosses the sky
@@ -1352,8 +1372,8 @@
     // Fireflies, butterflies or floating motes near the grass
     const floaters = [];
     const addFloater = (cls, n, col) => { for (let i = 0; i < n; i++) { const f = el('i', cls); if (col) f.style.setProperty('--c', col(i)); f.style.animationDelay = `-${rand(0, 3).toFixed(1)}s`; life.appendChild(f); floaters.push({ f, x: rand(0.03, 0.97), y: rand(0.62, 0.95), ax: rand(20, 70), ay: rand(10, 30), sx: rand(0.2, 0.5), sy: rand(0.3, 0.7), p: rand(0, 6.28) }); } };
-    if (kind === 'woods') addFloater('eg-ff', 18, () => '#fff2a0');
-    if (kind === 'hills') addFloater('eg-ff', 14, () => mix(glow, '#ffffff', 0.4));
+    if (kind === 'woods') addFloater('eg-ff', Math.round(18 * few), () => '#fff2a0');
+    if (kind === 'hills') addFloater('eg-ff', Math.round(14 * few), () => mix(glow, '#ffffff', 0.4));
     if (kind === 'meadow') addFloater('eg-bfly', 5, (i) => c.colors[i % c.colors.length]);
     // Animals going about their day on the grass
     const critters = (sc.critters || CRITTERS[kind]).map(([who, how], i) => {
@@ -1364,6 +1384,7 @@
     let t = 0;
     c.loop(() => {
       t += 1 / 60;
+      if (starCv || snowCv) drawSky(performance.now());
       const gt = groundTop();
       floaters.forEach((o) => { o.f.style.transform = `translate(${(o.x * innerWidth + Math.sin(t * o.sx + o.p) * o.ax).toFixed(0)}px, ${(o.y * innerHeight + Math.sin(t * o.sy + o.p * 2) * o.ay).toFixed(0)}px)`; });
       critters.forEach((o) => {
@@ -1371,8 +1392,8 @@
         if (o.go > 0) { o.go -= 1; o.x += o.dir * speed; if (o.x < 40 || o.x > innerWidth - 40) o.dir = -o.dir; if (o.go === 0) o.rest = int(o.how === 'walk' ? 40 : 120, o.how === 'walk' ? 160 : 420); }
         else if (speed && --o.rest <= 0) { o.go = int(o.how === 'hop' ? 40 : 120, o.how === 'hop' ? 100 : 400); if (Math.random() < 0.35) o.dir = -o.dir; }
         o.e.classList.toggle('moving', o.go > 0);
-        const s = (0.85 + o.lane * 4) * o.size * Math.min(1.4, scale());
-        o.e.style.fontSize = `${s.toFixed(0)}px`;
+        const s = `${((0.85 + o.lane * 4) * o.size * Math.min(1.4, scale())).toFixed(0)}px`;
+        if (o.fs !== s) { o.fs = s; o.e.style.fontSize = s; }
         o.e.style.transform = `translate(${o.x.toFixed(0)}px, ${(gt + o.lane * innerHeight).toFixed(0)}px)${o.dir < 0 ? ' scaleX(-1)' : ''}`;
       });
       if (kind === 'palms') { const ls = scene.querySelectorAll('.eg-grid line'); for (let j = 0; j < 10; j++) { const v = ((j + (t * 0.35) % 1) / 10) ** 2, y = FRONT + (H - FRONT) * v; ls[25 + j].setAttribute('y1', y.toFixed(1)); ls[25 + j].setAttribute('y2', y.toFixed(1)); } }
@@ -1384,7 +1405,7 @@
     const m = el(clickable ? 'button' : 'i', 'eg-shoot', '<i></i>');
     const x0 = rand(30, 110) * innerWidth / 100, y0 = rand(0, 28) * innerHeight / 100, dx = -rand(0.5, 0.9) * innerWidth, dy = rand(0.15, 0.32) * innerHeight;
     m.style.cssText = `left:${x0}px;top:${y0}px`;
-    m.firstChild.style.transform = `rotate(${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1)}deg)`;
+    m.firstChild.style.transform = `rotate(${(Math.atan2(dy, dx) * 180 / Math.PI + 180).toFixed(1)}deg)`;
     if (onHit) m.addEventListener('pointerdown', (e) => { onHit(e); m.remove(); });
     into.appendChild(m);
     m.animate([{ transform: 'translate(0,0)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.75 }, { transform: `translate(${dx}px,${dy}px)`, opacity: 0 }], { duration: clickable ? 3200 : rand(1100, 1800), easing: 'cubic-bezier(.3,.1,.7,1)' }).onfinish = () => m.remove();

@@ -131,13 +131,15 @@
       const r = b.getBoundingClientRect();
       return Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) <= r.width / 2 + 6;
     });
-    const drop = () => { if (!held) return; held.ball.classList.remove('held'); held.ball.style.translate = ''; held = null; };
-    egg.on('touchstart', (e) => { const t = e.touches[0]; if (t && egg.free(e) && ballAt(t.clientX, t.clientY)) e.preventDefault(); }, { passive: false });
+    // Only while a ball is held does a touch stop the page from scrolling, so scrolling never waits on this
+    const noScroll = (e) => { if (e.cancelable) e.preventDefault(); };
+    const drop = () => { if (!held) return; held.ball.classList.remove('held'); held.ball.style.translate = ''; held = null; removeEventListener('touchmove', noScroll); };
     egg.on('pointerdown', (e) => {
       if (e.button > 0 || !egg.free(e)) return;
       const ball = ballAt(e.clientX, e.clientY); if (!ball) return;
       e.preventDefault();
       held = { ball, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, dir: null, turn: 0 };
+      addEventListener('touchmove', noScroll, { passive: false });
       ball.classList.add('held');
     });
     egg.on('pointermove', (e) => {

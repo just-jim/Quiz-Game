@@ -9,6 +9,9 @@ The main features added between the tagged versions. Smaller fixes and visual po
 - **Mini games polished:** a new game window, tactile pieces, a shake on a wrong answer and a "Solved!" stamp, with drawn dice, cups, a Simon pad, bulbs, a jar, a safe, moles, a pond and a hungry monster.
 - **Shape masks on logos:** besides rectangles, a cover can be drawn point by point around odd-shaped parts of a logo.
 - **Point on map watches restarts:** a history of when it was opened, started and restarted, and a team that restarts within a minute of the time running out is disqualified, locked for a minute and marked on that phone.
+- **Saved questions:** each one edits in the set editor's own window for its type, and the questions you extract and keep get their own Extracted tab, apart from My selections.
+- **Logos can have an answer photo:** a second photo shown at the answer reveal instead of the first one.
+- **Faster on phones:** the main menu and board do almost no work at rest, the light strings respond at once, and the secret room is much lighter and pauses the page beneath it.
 - **Category type badges** on top of each category on the board, and type icons before the categories on the main menu.
 
 ## v1.17 (2026-12-30)

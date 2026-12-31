@@ -41,7 +41,7 @@
     content: ''; position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
     width: 55%; height: 7px; border-radius: 2px; background: #1c221e;
   }
-  @keyframes twinkle { from { opacity: 0.35; box-shadow: none; } to { opacity: 1; } }
+  @keyframes twinkle { from { opacity: 0.35; } to { opacity: 1; } }
   #decor-top { left: -60px; right: -60px; }
   /* Two more strings hanging down the sides, on the main menu only */
   .lights-side { display: none; position: absolute; width: 40px; pointer-events: none; }
@@ -64,7 +64,7 @@
   #egg { --egg-cord: #1c221e; }
   .egg-art { filter: drop-shadow(0 0 50px rgba(255,209,102,0.45)); }
   .xt-star { transform-origin: 100px 34px; animation: xtStar 2.4s ease-in-out infinite; }
-  @keyframes xtStar { 50% { transform: scale(1.12) rotate(8deg); filter: brightness(1.25); } }
+  @keyframes xtStar { 50% { transform: scale(1.12) rotate(8deg); } }
   .xt-balls circle { animation: twinkle 1.6s ease-in-out infinite alternate; }
   .xt-balls circle:nth-child(2n) { animation-delay: -0.8s; }
   .xt-balls circle:nth-child(3n) { animation-delay: -0.4s; }

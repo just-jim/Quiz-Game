@@ -819,9 +819,12 @@
   .pic-box.edit.trim-mode { cursor: default; }
   /* Mask and Crop: two big halves across the logo */
   /* The Mask and Crop tabs and the image buttons beside them share one height, so their lines meet */
-  .logo-tabs { display: grid; grid-template-columns: 1fr 1fr; flex: none; box-sizing: border-box; height: 36px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+  .logo-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; flex: none; box-sizing: border-box; height: 36px; border-bottom: 1px solid rgba(255,255,255,0.15); }
   .btn.logo-tab { justify-content: center; margin-bottom: -1px; padding: 0.55em 1em 0.45em; background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: 10px 10px 0 0; color: var(--muted); font-size: clamp(14px, 1vw, 19px); font-weight: 700; }
   .btn.logo-tab:hover:not(.on) { background: rgba(255,255,255,0.06); color: var(--ink); }
+  .logo-reveal-none { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; text-align: center; color: var(--muted); }
+  .logo-reveal-none p { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+  .logo-reveal-none b { color: var(--ink); }
   .btn.logo-tab.on { border-bottom-color: var(--gold); background: rgba(255,209,102,0.1); color: var(--gold); font-weight: 800; }
   .ed-note.logo-note { display: flex; align-items: center; gap: 8px; min-height: 2.2em; margin: 0; flex: none; }
   .pic-box.drawing .pic-cover { opacity: 0.5; }
@@ -885,6 +888,11 @@
   #pic-hover.grid-plate .hv-grid > span { background: #fff; padding: 4px; }
   /* The picture panel covers the editor: the picture and its text on the left, the pictures to choose from on the right */
   .ed-panel.pic-panel { top: 14px; left: 14px; right: 14px; bottom: 14px; width: auto; }
+  /* A saved question's window fills its own popup */
+  .modal.qa.ed.sv-ed { background: none; border: none; box-shadow: none; padding: 0; }
+  .modal.qa.ed.sv-ed.edit { width: min(760px, 96vw); height: auto; }
+  .sv-ed.edit > .ed-panel { position: relative; inset: auto; }
+  .sv-ed > .ed-panel { inset: 0; width: auto; }
   .ed-panel.place-panel .place-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(16em, 2fr) minmax(0, 5fr); gap: 16px; }
   .place-fields { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
   .place-map { min-height: 0; display: flex; }
@@ -1097,11 +1105,12 @@
   .cell.pu-found {
     position: relative; z-index: 5; overflow: visible; cursor: default;
     background: radial-gradient(ellipse at 50% 40%, #8fe3ff 0%, #3aa3d6 55%, #1c5f86 100%);
-    animation: puGlow 1.1s ease-in-out infinite alternate;
+    box-shadow: 0 0 20px 6px rgba(127,220,255,0.55);
   }
+  .cell.pu-found::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; box-shadow: 0 0 60px 22px rgba(127,220,255,0.95); opacity: 0; animation: puGlow 1.1s ease-in-out infinite alternate; pointer-events: none; will-change: opacity; }
   .cell.pu-found:disabled { opacity: 1; }
   .cell.pu-found .gift { display: inline-block; position: relative; z-index: 2; text-shadow: none; animation: giftPop .7s cubic-bezier(.2,1.6,.4,1), giftWiggle 1.4s ease-in-out .7s infinite; }
-  @keyframes puGlow { from { box-shadow: 0 0 20px 6px rgba(127,220,255,0.55); } to { box-shadow: 0 0 60px 22px rgba(127,220,255,0.95); } }
+  @keyframes puGlow { to { opacity: 1; } }
   @keyframes giftPop { from { transform: scale(0) rotate(-40deg); } to { transform: scale(1) rotate(0); } }
   @keyframes giftWiggle { 0%, 100% { transform: rotate(0) scale(1); } 25% { transform: rotate(-12deg) scale(1.08); } 75% { transform: rotate(12deg) scale(1.08); } }
   .sparkle {
@@ -1147,8 +1156,9 @@
   @keyframes wheelGlow { to { stroke: rgba(255,209,102,0.9); stroke-width: 14; } }
   @keyframes drawIn { from { opacity: 0; } }
   @keyframes drawText { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
-  .team.got-card { animation: cardPulse .9s ease-in-out infinite alternate; }
-  @keyframes cardPulse { to { border-color: var(--pu); box-shadow: 0 0 34px 8px rgba(127,220,255,0.7); } }
+  .team.got-card { position: relative; border-color: var(--pu); }
+  .team.got-card::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; box-shadow: 0 0 34px 8px rgba(127,220,255,0.7); opacity: 0; animation: cardPulse .9s ease-in-out infinite alternate; pointer-events: none; will-change: opacity; }
+  @keyframes cardPulse { to { opacity: 1; } }
   .teams { display: flex; gap: 1.2vw; justify-content: center; }
   .team {
     flex: 1; max-width: 28vw; background: rgba(255,255,255,0.07); border: 2px solid transparent; border-radius: 14px;
@@ -1163,8 +1173,9 @@
   /* Streak: filled for questions already won in a row, a glowing ring for the one being chosen now, faint for the rest */
   .dots i { width: 0.75em; height: 0.75em; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); display: inline-block; box-sizing: border-box; }
   .dots i.done { background: var(--gold); border-color: var(--gold); }
-  .dots i.now { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,209,102,0.25); animation: dotNow 1.1s ease-in-out infinite alternate; }
-  @keyframes dotNow { from { box-shadow: 0 0 0 1px rgba(255,209,102,0.2); } to { box-shadow: 0 0 0 5px rgba(255,209,102,0.45); } }
+  .dots i.now { position: relative; border-color: var(--gold); box-shadow: 0 0 0 1px rgba(255,209,102,0.2); }
+  .dots i.now::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; box-shadow: 0 0 0 5px rgba(255,209,102,0.45); opacity: 0; animation: dotNow 1.1s ease-in-out infinite alternate; will-change: opacity; }
+  @keyframes dotNow { to { opacity: 1; } }
 
   /* Overlay */
   #overlay {
@@ -1467,6 +1478,11 @@
   /* Theme decoration layers */
   #app { position: relative; z-index: 1; }
   #decor-back { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  /* While the secret room is open the page under it rests */
+  html.egg-on #app, html.egg-on #decor-back, html.egg-on #decor-top { visibility: hidden; }
+  html.egg-on #app *, html.egg-on #decor-back *, html.egg-on #decor-top * { animation-play-state: paused !important; }
+  /* Things the room moves from script each frame get their own layer */
+  .egg-lure, .eg-critter, .eg-ff, .eg-bfly { will-change: transform; }
   /* The easter egg page */
   #egg { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 55%, var(--bg2), var(--bg1) 75%); animation: eggIn 0.9s ease-out both; touch-action: none; user-select: none; -webkit-user-select: none; }
   @keyframes eggIn { from { opacity: 0; transform: scale(1.08); filter: blur(8px); } }
@@ -1525,15 +1541,12 @@
   .egg-scene svg.eg-land { position: absolute; left: 0; bottom: 0; width: 100%; height: 40vh; }
   .egg-scene .eg-life { position: absolute; inset: 0; }
   .egg-vignette { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 55%, rgba(0,0,0,0.42)); }
-  .eg-star { position: absolute; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); border-radius: 50%; background: #fff; box-shadow: 0 0 calc(var(--s) * 2px) rgba(255,255,255,0.8); animation: egTwinkle ease-in-out infinite alternate; }
-  @keyframes egTwinkle { to { opacity: 0.12; transform: scale(0.6); } }
+  .egg-scene .eg-skycv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .eg-shoot { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: none; background: none; }
   .eg-shoot > i { position: absolute; left: 0; top: -1.5px; width: 150px; height: 3px; transform-origin: 0 50%; border-radius: 3px; background: linear-gradient(90deg, #fff, rgba(255,255,255,0.5) 25%, transparent); }
   .eg-shoot > i::before { content: ''; position: absolute; left: -4px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px 4px rgba(255,255,255,0.8), 0 0 30px 8px color-mix(in srgb, var(--glow, #fff) 60%, transparent); }
   button.eg-shoot { cursor: pointer; } button.eg-shoot::after { content: ''; position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; border-radius: 50%; }
   button.eg-shoot > i { width: 220px; height: 4px; }
-  .eg-snow { position: absolute; top: -2vh; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); border-radius: 50%; background: #fff; filter: blur(0.5px); animation: egSnow linear infinite; }
-  @keyframes egSnow { 50% { transform: translate(var(--sway), 52vh); } to { transform: translate(0, 104vh); } }
   .eg-fw { position: absolute; left: 0; top: 0; width: 3px; height: 3px; margin: -1.5px; border-radius: 50%; }
   .eg-flock { position: absolute; left: 0; }
   .eg-bird { position: absolute; width: calc(22px * var(--sz)); }
@@ -2043,7 +2056,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.20';
+const APP_VERSION = '1.21';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -2938,6 +2951,7 @@ function eggOpen(trick = false) {
   page.id = 'egg';
   page.innerHTML = `${strings}<button class="egg-art" data-act="egg-art" title="Back">${egg.art || ICONS.winner}</button><h2 class="egg-note"><b>Congrats!!</b><span>You found the secret!</span></h2><div class="egg-ask-at"></div>`;
   document.body.appendChild(page);
+  document.documentElement.classList.add('egg-on');
   EGG_ASK = false;
   const ready = (src, name) => window[name] ? Promise.resolve() : loadScript(src);
   ready('themes/lib/rope.js', 'QUIZ_ROPE_HANG').then(() => { if (page.isConnected) page.querySelectorAll('.egg-side').forEach((side) => window.QUIZ_ROPE_HANG(side, { W: 20, H: 1000 })); }, () => {});
@@ -2947,7 +2961,7 @@ function eggOpen(trick = false) {
       has: (id) => eggFound().has(id), unlock: (id) => { if (eggFound().has(id)) return false; eggUnlock(id); return true; }, strings: [...page.querySelectorAll('.egg-side')] });
   }, () => {});
 }
-function eggClose() { const page = $('#egg'); if (page) page.remove(); EGG_ASK = false; }
+function eggClose() { const page = $('#egg'); if (page) page.remove(); document.documentElement.classList.remove('egg-on'); EGG_ASK = false; const css = document.getElementById('egg-scene-css'); if (css) css.remove(); }
 // Leaving the page; a page opened from the secrets window for another theme puts the own theme back
 function eggLeave() {
   eggClose();
@@ -3008,6 +3022,7 @@ function scrollsAfter(was) {
   if (window.scrollX !== was.x || window.scrollY !== was.y) window.scrollTo(was.x, was.y);
 }
 function render() {
+  if (ED && ED.savedEdit && !ED.panel) savedPanelDone();
   if (SUGGEST) SUGGEST.classList.remove('open');
   const scrolls = scrollsBefore();
   if (ED) edMapPins();
@@ -4062,7 +4077,7 @@ function btHtml() {
 const unfiled = (q) => {
   const { clip, img, ...rest } = q;
   if (clip && clip.url) rest.clip = { url: clip.url, start: clip.start };
-  if (img && img.url) rest.img = { url: img.url, ...(img.checked ? { checked: true } : {}), ...(img.crop ? { crop: { ...img.crop } } : {}), ...(img.cover ? { cover: img.cover.map((b) => ({ ...b, ...(b.pts ? { pts: b.pts.map((q) => [...q]) } : {}) })) } : {}) };
+  if (img && img.url) rest.img = { url: img.url, ...(img.checked ? { checked: true } : {}), ...(img.crop ? { crop: { ...img.crop } } : {}), ...(img.cover ? { cover: img.cover.map((b) => ({ ...b, ...(b.pts ? { pts: b.pts.map((q) => [...q]) } : {}) })) } : {}), ...(img.reveal ? { reveal: { ...img.reveal } } : {}) };
   return rest;
 };
 const questionKey = (q) => `${q.q || ''}|${q.a || ''}`.trim().toLowerCase();
@@ -4330,8 +4345,11 @@ const pictureFrame = (src, { cover = [], plate = false, shape = false, cls = '',
 };
 // The picture on the question and answer screens; logo covers on the question screen only; zoom crop on the question screen, its outline on the answer screen
 // Silhouettes on a plate, black on the question screen
+// A logo's answer picture: its own second picture, else the first one whole
+const revealSrc = (url) => !picUrlOk(url) ? '' : isSavedPic(url) ? `saved-questions/media/${url.slice(6)}` : HELPER && !isDataPic(url) ? `/api/images/file?url=${encodeURIComponent(url)}` : url;
 const pictureHtml = (cat, q, cls, covered) => {
   const logo = cat.type === 'logo', figure = cat.type === 'figure', zoom = cat.type === 'zoom', img = q.img || {}, crop = zoom ? fitCrop(img.crop || FALLBACK_CROP) : null;
+  if (logo && !covered) return pictureFrame((img.reveal && revealSrc(img.reveal.url)) || pictureSrc(cat, q, ACTIVE.id), { plate: true, cls });
   return pictureFrame(pictureSrc(cat, q, ACTIVE.id), {
     cover: logo && covered && Array.isArray(img.cover) ? img.cover.map(cleanCover).filter(Boolean) : [], plate: logo || figure, shape: figure && covered, cls,
     crop: covered ? crop : null, outline: covered ? null : crop, trim: logo ? img.crop : null,
@@ -4679,8 +4697,8 @@ function fillSuggestionPictures() {
 // Makes url the question's picture, checked; the old saved file is kept as was
 function choosePicture(cat, q, url) {
   if (q.img && q.img.url === url) { q.img.checked = true; return; }
-  const was = q.img && (q.img.file || q.img.was);
-  q.img = firstImg(cat, url, { checked: true, ...(was ? { was } : {}) });
+  const was = q.img && (q.img.file || q.img.was), reveal = q.img && q.img.reveal;
+  q.img = firstImg(cat, url, { checked: true, ...(was ? { was } : {}), ...(reveal ? { reveal } : {}) });
 }
 // Longest side of a picture from this computer, and the shortest any picture may have
 const LOCAL_PIC_SIDE = 1280, PIC_MIN_SIDE = 100;
@@ -4728,7 +4746,7 @@ async function useLocalPicture(file) {
   } catch (err) { why = err.message; }
   p.localBusy = false;
   if (!ED || ED.panel !== p || ED.cats[p.c].qs[p.r] !== q) return;
-  if (url) { choosePicture(cat, q, url); p.cropError = ''; } else p.linkError = why;
+  if (url && revealTab(p)) { q.img = { ...q.img, reveal: { url }, checked: true }; } else if (url) { choosePicture(cat, q, url); p.cropError = ''; } else p.linkError = why;
   keepEditor(); picRender();
 }
 
@@ -4898,7 +4916,7 @@ function picPopHtml(p) {
 // Side panel for a picture question: the chosen picture, the candidates, a pasted link, and the question's text
 function picturePanelHtml(p, cat) {
   const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), from = picSource(cat, p.src), imgs = picList(cat, q, from) || [], searching = (p.searching || {})[from], covers = (img && img.cover) || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', DETAILS_LABEL];
-  const figure = cat.type === 'figure', logoTab = p.logoTab === 'crop' ? 'crop' : 'mask';
+  const figure = cat.type === 'figure', logoTab = ['crop', 'reveal'].includes(p.logoTab) ? p.logoTab : 'mask';
   if (figure && src && src in PIC_ALPHA) PIC_SEEN[src] = true;
   const tag = (u) => figure && noAlpha(proxySrc(u)) ? '<span class="pic-tag">no transparency</span>' : '';
   // Images the host hid stay in the list, so more images never bring them back, but aren't shown
@@ -4939,9 +4957,9 @@ function picturePanelHtml(p, cat) {
         <h3>Edit the question <small class="muted">· ${esc(cat.name)} · ${VALUES[p.r]}</small></h3>
         <div class="pic-layout">
           <div class="pic-main">
-            ${cat.type === 'zoom' && src ? cropToolHtml(p, src, img) : cat.type === 'logo' && src ? `<div class="logo-tabs" role="tablist">${[['mask', 'Mask'], ['crop', 'Crop']].map(([k, label]) => `<button role="tab" aria-selected="${k === logoTab ? 'true' : 'false'}" class="btn logo-tab${k === logoTab ? ' on' : ''}" data-act="pic-logo-tab" data-t="${k}">${label}</button>`).join('')}</div>
-            <div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: `edit${logoTab === 'crop' ? ' trim-mode' : ''}`, del: logoTab === 'mask', inner: logoCropHtml(img, logoTab === 'crop') + (logoTab === 'mask' ? polyHtml(p.poly) : '') })}</div>
-            <p class="ed-note logo-note">${logoTab === 'crop' ? `Drag the dashed edges to crop the image.${logoCrop(img.crop) ? ' <button class="btn ed-mini" data-act="pic-untrim">Reset ↺</button>' : ''}` : covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : `${maskToolsHtml(p)}${p.maskShape ? (p.poly && p.poly.length ? `${p.poly.length >= 3 ? '<button class="btn ed-mini primary" data-act="pic-poly-done">✓ Done</button> ' : ''}<button class="btn ed-mini" data-act="pic-poly-undo">↶ Undo point</button> <button class="btn ed-mini" data-act="pic-poly-cancel">✕ Cancel</button> ` : '') + (IS_PHONE ? 'Tap round the part to cover, point by point; tap the first point to close the shape.' : 'Click round the part to cover, point by point; click the first point, double-click or press Enter to close the shape.') : IS_PHONE ? 'Drag over any lettering that names the brand to cover it; a cover\'s corners move and resize it.' : 'Drag over any lettering that names the brand to cover it; hold space while dragging to move the box.'}`}</p>`
+            ${cat.type === 'zoom' && src ? cropToolHtml(p, src, img) : cat.type === 'logo' && src ? `<div class="logo-tabs" role="tablist">${[['mask', 'Mask'], ['crop', 'Crop'], ['reveal', `Answer photo${img.reveal ? ' ✓' : ''}`]].map(([k, label]) => `<button role="tab" aria-selected="${k === logoTab ? 'true' : 'false'}" class="btn logo-tab${k === logoTab ? ' on' : ''}" data-act="pic-logo-tab" data-t="${k}">${label}</button>`).join('')}</div>
+            ${logoTab === 'reveal' ? logoRevealHtml(img) : `<div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: `edit${logoTab === 'crop' ? ' trim-mode' : ''}`, del: logoTab === 'mask', inner: logoCropHtml(img, logoTab === 'crop') + (logoTab === 'mask' ? polyHtml(p.poly) : '') })}</div>
+            <p class="ed-note logo-note">${logoTab === 'crop' ? `Drag the dashed edges to crop the image.${logoCrop(img.crop) ? ' <button class="btn ed-mini" data-act="pic-untrim">Reset ↺</button>' : ''}` : covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : `${maskToolsHtml(p)}${p.maskShape ? (p.poly && p.poly.length ? `${p.poly.length >= 3 ? '<button class="btn ed-mini primary" data-act="pic-poly-done">✓ Done</button> ' : ''}<button class="btn ed-mini" data-act="pic-poly-undo">↶ Undo point</button> <button class="btn ed-mini" data-act="pic-poly-cancel">✕ Cancel</button> ` : '') + (IS_PHONE ? 'Tap round the part to cover, point by point; tap the first point to close the shape.' : 'Click round the part to cover, point by point; click the first point, double-click or press Enter to close the shape.') : IS_PHONE ? 'Drag over any lettering that names the brand to cover it; a cover\'s corners move and resize it.' : 'Drag over any lettering that names the brand to cover it; hold space while dragging to move the box.'}`}</p>`}`
       : figure && src ? `<div class="pic-big figure">${pictureFrame(src, { plate: true })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { plate: true, shape: true })}</div></div>
             <p class="ed-error${noAlpha(src) ? '' : ' pic-warn-off'}">This image has no transparent background, so players would see a black rectangle. Pick another.</p>`
       : `<div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No image yet'}</div>`}
@@ -5108,6 +5126,27 @@ document.addEventListener('paste', (e) => {
   if (/^https?:\/\/\S+$/i.test(text)) { e.preventDefault(); p.link = text; handlers['pic-link'](); }
 });
 
+// A logo's optional second picture, shown at the answer reveal instead of the first one
+const logoRevealHtml = (img) => {
+  const r = img.reveal && revealSrc(img.reveal.url);
+  return `<div class="pic-big logo">${r ? pictureFrame(r, { plate: true }) : `<div class="pic-box logo-reveal-none"><p><b>No answer photo</b>The answer reveal shows the first photo whole, without its crop and covers.</p></div>`}</div>
+            <p class="ed-note logo-note">${r ? '<button class="btn ed-mini del-soft" data-act="pic-reveal-del">✕ Remove the answer photo</button> ' : ''}Optional: a different photo for the answer reveal, for example the full logo with its name. Pick one of the images on the right, paste a link or upload one while this tab is open.</p>`;
+};
+// Makes url the logo's answer picture; a web link is kept on this computer through the helper, so it still shows offline
+async function setReveal(q, url) {
+  if (!q.img) return;
+  let keep = url;
+  if (HELPER && /^https?:/i.test(url)) {
+    try {
+      const res = await fetch(`/api/images/file?url=${encodeURIComponent(url)}`, { headers: { 'X-Quiz': '1' } });
+      if (res.ok) { const data = await new Promise((done) => res.blob().then((b) => { const fr = new FileReader(); fr.onload = () => done(fr.result); fr.readAsDataURL(b); })); keep = (await api('POST', 'images/upload', { data: String(data).slice(String(data).indexOf(',') + 1), name: 'answer' })).url || url; }
+    } catch (e) { /* The link itself is kept */ }
+  }
+  if (!q.img) return;
+  q.img = { ...q.img, reveal: { url: keep }, checked: true };
+  keepEditor(); picRender();
+}
+const revealTab = (p) => p && p.kind === 'picture' && p.logoTab === 'reveal' && ED.cats[p.c].type === 'logo';
 // Rectangle or Shape: how a new cover is drawn on a logo
 const maskToolsHtml = (p) => `<span class="mask-tools" role="group" aria-label="Cover shape">${[['box', '<svg class="mask-ico" viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="8" rx="1"/></svg>Rectangle'], ['shape', '<svg class="mask-ico" viewBox="0 0 16 16"><path d="M3 5 L9 2 L14 7 L11 14 L4 12 Z"/></svg>Shape']].map(([m, label]) => `<button class="btn ed-mini${(m === 'shape') === !!p.maskShape ? ' on' : ''}" data-act="pic-mask-mode" data-m="${m}" aria-pressed="${(m === 'shape') === !!p.maskShape}">${label}</button>`).join('')}</span> `;
 // Dragging on a logo in the picture panel draws a cover box over it
@@ -5418,6 +5457,7 @@ let keepTimer = null;
 function keepEditor() {
   clearTimeout(keepTimer);
   const ed = ED;
+  if (!ed || ed.savedEdit) return;
   keepTimer = setTimeout(() => {
     if (ed.editId) { if (ed.cats) { keepStore(suggKey(ed.editId), suggToStore(ed)); if (ed.draftKey || setDirty(ed)) keepDraft(ed); } }
     else if (ed.mode !== 'surprise' && (ed.step !== 'mode' || ed.group.trim() || ed.name.trim())) keepDraft(ed);
@@ -7666,6 +7706,7 @@ const handlers = {
   },
   'pic-src'(b) { openPicTab(ED.panel, b.dataset.src); },
   'pic-logo-tab'(b) { ED.panel.logoTab = b.dataset.t; ED.panel.poly = null; picRender(); },
+  'pic-reveal-del'() { const p = ED.panel, q = ED.cats[p.c].qs[p.r]; if (q.img && q.img.reveal) { const { reveal, ...rest } = q.img; q.img = { ...rest, checked: true }; keepEditor(); picRender(); } },
   'pic-mask-mode'(b) { ED.panel.maskShape = b.dataset.m === 'shape'; ED.panel.poly = null; picRender(); },
   'pic-poly-done'() { const q = polyQ(); if (q) polyDone(q); },
   'pic-poly-undo'() { if (polyQ()) { ED.panel.poly.pop(); picRender(); } },
@@ -7726,6 +7767,7 @@ const handlers = {
   'pic-pick'(b) {
     const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r];
     const u = picList(cat, q, p.src)[+b.dataset.i];
+    if (revealTab(p)) { unhidePic(q, u); setReveal(q, u); return; }
     choosePicture(cat, q, u); unhidePic(q, u); p.linkError = ''; p.cropError = ''; render();
   },
   // The AI helper chooses the zoom crop again
@@ -7775,6 +7817,7 @@ const handlers = {
     }
     if (!ED || ED.panel !== p || ED.cats[p.c].qs[p.r] !== q) return;
     if (!ok) p.linkError = why || "That link isn't an image.";
+    else if (revealTab(p)) { p.link = ''; p.pop = null; setReveal(q, url); return; }
     else { choosePicture(cat, q, url); setPicList(cat, q, p.src, [url, ...(picList(cat, q, p.src) || []).filter((u) => u !== url)]); p.link = ''; p.pop = null; }
     keepEditor(); picRender();
   },
@@ -8022,7 +8065,7 @@ const handlers = {
     if (CHANGELOG) render();
   },
   'changelog-close'() { CHANGELOG = null; render(); },
-  'sv-close'() { SAVED = null; render(); },
+  'sv-close'() { SAVED = null; if (ED && ED.savedEdit) ED = null; render(); },
   'sv-tab'(b) { SAVED.tab = b.dataset.t; SAVED.edit = null; SAVED.error = ''; REVIEW.fresh = true; render(); },
   'rv-keep'() { reviewDecide(true); },
   'rv-reject'() { reviewDecide(false); },
@@ -8042,6 +8085,10 @@ const handlers = {
   'sv-tag-del'(b) { const { id, tag } = b.dataset; savedChange((list) => list.map((x) => x.id === id ? { ...x, tags: (x.tags || []).filter((t) => t !== tag) } : x)); },
   'sv-edit'(b) {
     const x = (SAVED_ALL || []).find((y) => y.id === b.dataset.id); if (!x) return;
+    savedPanelOpen(x);
+  },
+  'sv-edit-form'(b) {
+    const x = (SAVED_ALL || []).find((y) => y.id === b.dataset.id); if (!x) return;
     SAVED.edit = { id: x.id, type: x.type, q: x.q || '', a: x.a, h: x.h || '', points: x.points || '', tags: (x.tags || []).join(', '), img: (x.img && x.img.url) || '', pin: x.pin || null };
     SAVED.error = ''; delete MAP_VIEWS.saved; render();
   },
@@ -8056,7 +8103,7 @@ const handlers = {
     const item = { id: e.id || newSavedId(), type: e.type, a, ...(q ? { q } : {}), ...(String(e.h || '').trim() && (hasDetails(cat) || e.type === 'music') ? { h: String(e.h).trim() } : {}),
       ...(VALUES.includes(+e.points) ? { points: +e.points } : {}), ...(isMap(cat) ? { pin: cleanPin(e.pin) } : {}), ...(img ? { img: { url: img } } : {}),
       ...(old.clip && isClips(cat) ? { clip: old.clip } : {}), tags: [...new Set(String(e.tags || '').split(',').map((t) => t.trim().toLowerCase()).filter((t) => t && t.length <= 24))].slice(0, 8),
-      added: old.added || localStamp(), ...(old.review ? { review: true } : {}) };
+      added: old.added || localStamp(), ...(old.review ? { review: true } : {}), ...(old.extracted ? { extracted: true } : {}) };
     if (await savedChange((list) => old.id ? list.map((x) => x.id === old.id ? item : x) : [item, ...list])) SAVED.edit = null;
     render();
   },
@@ -8669,6 +8716,8 @@ const cleanBox = (b) => b && typeof b === 'object' && ['x', 'y', 'w', 'h'].every
 // A logo cover: its box, and for a drawn shape its 3 to 24 points as fractions of the box
 const cleanCover = (b) => { const box = cleanBox(b); if (!box) return null; const p = b.pts; if (Array.isArray(p) && p.length >= 3 && p.length <= 24 && p.every((q) => Array.isArray(q) && q.length === 2 && q.every((v) => typeof v === 'number' && v >= 0 && v <= 1))) box.pts = p.map(([x, y]) => [x, y]); return box; };
 // A picture as the set keeps it, like the helper's clean_img
+// A picture link the quiz can show: a web link, an upload, a browser picture or a saved one
+const picUrlOk = (url) => typeof url === 'string' && (/^https?:\/\/[^/?#\s]+/i.test(url) || isUploadPic(url) || isDataPic(url) || isSavedPic(url));
 function cleanImg(img) {
   if (!img || typeof img !== 'object') return null;
   const out = {}, saved = (f) => typeof f === 'string' && /^[0-9]+\.(jpg|png)$/.test(f);
@@ -8679,6 +8728,7 @@ function cleanImg(img) {
   if (cleanBox(img.crop)) out.crop = cleanBox(img.crop);
   const cover = Array.isArray(img.cover) ? img.cover.map(cleanCover).filter(Boolean).slice(0, 8) : [];
   if (cover.length) out.cover = cover;
+  if (out.url && img.reveal && picUrlOk(img.reveal.url)) out.reveal = { url: img.reveal.url };
   return Object.keys(out).length ? out : null;
 }
 // Keeps only the fields the game understands, like the helper does
@@ -10065,9 +10115,11 @@ const savedPicSrc = (img) => !img || !img.url ? '' : isSavedPic(img.url) ? `save
 // Saved questions window: { tab, q, fuzzy, type, tags, sort, edit, sugg, deleting, clearing, busy, error }
 let SAVED = null;
 const SAVED_SORTS = [['new', 'Newest'], ['used', 'Most used'], ['unused', 'Least used'], ['type', 'Type']];
+// My selections holds the questions saved by hand, Extracted the imported ones kept after review
+const savedInTab = (x, tab) => !x.review && (tab === 'extracted' ? !!x.extracted : !x.extracted);
 function savedShown() {
   const w = SAVED, used = USED || {};
-  let list = (SAVED_ALL || []).filter((x) => !x.review && (w.type === null || (x.type || '') === w.type) && w.tags.every((t) => (x.tags || []).includes(t)) && savedMatch(x, w.q, w.fuzzy));
+  let list = (SAVED_ALL || []).filter((x) => savedInTab(x, w.tab) && (w.type === null || (x.type || '') === w.type) && w.tags.every((t) => (x.tags || []).includes(t)) && savedMatch(x, w.q, w.fuzzy));
   const order = (SAVED_ALL || []).map((x) => x.id), at = (x) => order.indexOf(x.id);
   const by = { new: (a, b) => String(b.added || '').localeCompare(String(a.added || '')) || at(b) - at(a), used: (a, b) => (used[b.id] || 0) - (used[a.id] || 0), unused: (a, b) => (used[a.id] || 0) - (used[b.id] || 0),
     type: (a, b) => CAT_TYPES.findIndex(([v]) => v === a.type) - CAT_TYPES.findIndex(([v]) => v === b.type) || String(a.a).localeCompare(String(b.a)) };
@@ -10089,8 +10141,37 @@ const savedTagPopHtml = (x) => `<div class="sv-tagpop" role="dialog" aria-label=
   <div class="sv-tagpop-list">${(x.tags || []).length ? x.tags.map((t) => `<span class="sv-chip">${esc(t)}<button type="button" data-act="sv-tag-del" data-id="${x.id}" data-tag="${esc(t)}" title="Remove ${esc(t)}" aria-label="Remove ${esc(t)}">✕</button></span>`).join('') : '<span class="muted">No tags yet.</span>'}</div>
   <div class="row"><input type="text" data-sv-newtag="${x.id}" maxlength="24" placeholder="New tag" autocomplete="off"><button class="btn ed-mini" data-act="sv-tag-add" data-id="${x.id}">${PLUS}Add</button>${AI_OK() ? `<button class="btn ed-mini" data-act="sv-tag" data-id="${x.id}" title="The AI helper adds a few tags">✨</button>` : ''}</div>
 </div>`;
-const savedListHtml = () => { const shown = savedShown(), used = USED || {}; return shown.length ? shown.map((x) => savedRowHtml(x, used[x.id] || 0)).join('') : `<p class="muted sv-none">${(SAVED_ALL || []).some((x) => !x.review) ? 'No saved question matches.' : 'No saved questions yet. Save questions with 💾 while making or viewing a set.'}</p>`; };
+const savedListHtml = () => { const shown = savedShown(), used = USED || {}; return shown.length ? shown.map((x) => savedRowHtml(x, used[x.id] || 0)).join('') : `<p class="muted sv-none">${(SAVED_ALL || []).some((x) => savedInTab(x, SAVED.tab)) ? 'No saved question matches.' : SAVED.tab === 'extracted' ? 'No extracted questions yet. Imported questions come here once you keep them in To review.' : 'No saved questions yet. Save questions with 💾 while making or viewing a set.'}</p>`; };
 const typeOptions = (cur, all) => `${all ? `<option value="*"${cur === null ? ' selected' : ''}>All types</option>` : ''}${CAT_TYPES.map(([v, label]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${label}</option>`).join('')}`;
+// Editing a saved question opens the set editor's own window for its type, on a one-category set of its own
+function savedPanelOpen(x) {
+  const cat = { name: typeName(x.type), type: x.type || '', qs: VALUES.map(() => ({ a: '' })) }, r = Math.max(0, VALUES.indexOf(+x.points));
+  cat.qs[r] = savedToQuestion(x, cat);
+  delete cat.qs[r].bank;
+  ED = { ...newEditor(), step: 'questions', cats: [cat], savedEdit: { id: x.id, r, start: JSON.stringify(cat.qs[r]) } };
+  const b = { dataset: { c: '0', r: String(r) } };
+  delete MAP_VIEWS.place;
+  handlers[isPictures(cat) ? 'pic-open' : isMap(cat) ? 'place-open' : 'ed-edit'](b);
+  render();
+}
+// Once its window closes, a changed saved question is written back with its tags, points and review mark
+function savedPanelDone() {
+  const se = ED.savedEdit, cat = ED.cats[0], q = cat.qs[se.r];
+  ED = null;
+  if (!q || !String(q.a || '').trim() || JSON.stringify(q) === se.start) return;
+  const old = (SAVED_ALL || []).find((x) => x.id === se.id); if (!old) return;
+  const fresh = questionToSaved(cat, q), item = { ...fresh, id: old.id, tags: old.tags || [], added: old.added || fresh.added, ...(old.points ? { points: old.points } : {}), ...(old.review ? { review: true } : {}), ...(old.extracted ? { extracted: true } : {}) };
+  if (!item.clip && old.clip && isClips(cat) && songTerm(old, cat.type) === songTerm(item, cat.type)) item.clip = old.clip;
+  setTimeout(() => savedChange((list) => list.map((x) => x.id === old.id ? item : x)));
+}
+// The saved question's window, on its own over Saved questions
+function savedPanelHtml() {
+  const p = ED.panel, x = (SAVED_ALL || []).find((y) => y.id === ED.savedEdit.id) || {};
+  // Saved questions keep no points place unless they have one, and no closest-wins mark
+  let html = panelHtml().replace(/<label class="ed-check"><input type="checkbox" data-panel="closest"[^]*?<\/label>/, '');
+  if (!x.points) html = html.replace(` · ${VALUES[p.r]}</small>`, '</small>');
+  return `<div class="host-ui"><div class="modal-backdrop"><div class="modal qa ed sv-ed has-panel ${p.kind}">${html}${p.ask ? panelAskHtml() : ''}</div></div></div>`;
+}
 function savedEditHtml() {
   const e = SAVED.edit, cat = { type: e.type }, map = isMap(cat), clips = isClips(cat), pics = isPictures(cat), place = map && findPlace(e.a);
   const qLabel = answerOnly(cat) ? 'Question (optional)' : 'Question', aLabel = clips ? (e.type === 'theme' ? 'Film or series' : 'Song') : pics ? (PICTURE_FIELDS[e.type] || ['Answer'])[0] : map ? 'Find this' : 'Answer';
@@ -10124,11 +10205,13 @@ function savedSuggHtml() {
   </div>`;
 }
 function savedHtml() {
+  if (ED && ED.savedEdit && ED.panel) return savedPanelHtml();
   const w = SAVED, all = SAVED_ALL || [], review = all.filter((x) => x.review).length, tags = {};
-  all.filter((x) => !x.review).forEach((x) => (x.tags || []).forEach((t) => { tags[t] = (tags[t] || 0) + 1; }));
+  const listTab = w.tab === 'extracted' ? 'extracted' : 'all', kept = all.filter((x) => savedInTab(x, listTab)), extracted = all.filter((x) => savedInTab(x, 'extracted')).length;
+  kept.forEach((x) => (x.tags || []).forEach((t) => { tags[t] = (tags[t] || 0) + 1; }));
   const tagList = Object.entries(tags).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 40);
-  const tabs = `<div class="sv-tabs" role="tablist">${[['all', `All <small>${all.length - review}</small>`], ['review', `To review <small>${review}</small>`]].map(([t, label]) => `<button role="tab" aria-selected="${w.tab === t}" class="btn sv-tab${w.tab === t ? ' on' : ''}${t === 'review' && review ? ' waiting' : ''}" data-act="sv-tab" data-t="${t}">${label}</button>`).join('')}</div>`;
-  const kept = all.filter((x) => !x.review), count = (v) => kept.filter((x) => (x.type || '') === v).length;
+  const tabs = `<div class="sv-tabs" role="tablist">${[['all', `My selections <small>${all.length - review - extracted}</small>`], ['extracted', `Extracted <small>${extracted}</small>`], ['review', `To review <small>${review}</small>`]].map(([t, label]) => `<button role="tab" aria-selected="${w.tab === t}" class="btn sv-tab${w.tab === t ? ' on' : ''}${t === 'review' && review ? ' waiting' : ''}" data-act="sv-tab" data-t="${t}">${label}</button>`).join('')}</div>`;
+  const count = (v) => kept.filter((x) => (x.type || '') === v).length;
   const types = `<div class="sv-types" role="tablist">${[[null, '🗂️ All', kept.length], ...CAT_TYPES.map(([v, label]) => [v, label, count(v)])].map(([v, label, n]) => `<button role="tab" aria-selected="${w.type === v}" class="btn ed-mini bt-ptab${w.type === v ? ' on' : ''}${n ? '' : ' empty'}" data-act="sv-type" data-t="${v === null ? '*' : v}">${label} <small>${n}</small></button>`).join('')}</div>`;
   const body = !SAVED_ALL ? (w.error ? '' : '<p class="muted">Loading…</p>') : w.tab === 'review' ? reviewHtml() : w.edit ? savedEditHtml() : `
     <div class="row sv-bar">
@@ -10138,7 +10221,7 @@ function savedHtml() {
     ${types}
     ${tagList.length ? `<div class="sv-tagbar">${tagList.map(([t, n]) => `<button class="btn ed-mini sv-tag${w.tags.includes(t) ? ' on' : ''}" data-act="sv-tagf" data-t="${esc(t)}">${esc(t)} <small>${n}</small></button>`).join('')}</div>` : ''}
     <div class="sv-list" id="sv-list">${savedListHtml()}</div>
-    <div class="row sv-foot"><span class="muted">${plural(all.length - review, 'saved question', 'saved questions')}</span><span class="spacer"></span>
+    <div class="row sv-foot"><span class="muted">${plural(kept.length, 'saved question', 'saved questions')}</span><span class="spacer"></span>
       ${w.clearing ? `<span class="ed-warn-inline">Delete every saved question? The default ones can be added back from 📦 Default data.</span><button class="btn ed-mini danger" data-act="sv-clear-yes">🗑 Delete all</button><button class="btn ed-mini" data-act="sv-clear">Keep</button>`
         : `<button class="btn ed-mini del-soft" data-act="sv-clear" ${all.length ? '' : 'disabled'}>🗑 Clear saved questions</button>`}</div>`;
   return `<div class="host-ui"><div class="modal-backdrop">
@@ -10186,7 +10269,7 @@ async function reviewDecide(keep) {
   const card = document.querySelector('.rv-card');
   if (card) { card.classList.add(keep ? 'fly-right' : 'fly-left'); await new Promise((r) => setTimeout(r, 250)); }
   const index = SAVED_ALL.indexOf(x);
-  const ok = await savedChange((list) => keep ? list.map((y) => { if (y.id !== x.id) return y; const { review, ...rest } = y; return rest; }) : list.filter((y) => y.id !== x.id));
+  const ok = await savedChange((list) => keep ? list.map((y) => { if (y.id !== x.id) return y; const { review, ...rest } = y; return { ...rest, extracted: true }; }) : list.filter((y) => y.id !== x.id));
   if (ok) { REVIEW.undo.push({ item: x, index, kept: keep }); REVIEW.done++; }
   REVIEW.fresh = true; rvBusy = false; render();
 }

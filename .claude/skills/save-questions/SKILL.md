@@ -5,7 +5,7 @@ description: Extract quiz questions from text, files, links or an existing set a
 
 # Save questions for later
 
-The quiz keeps a list of **Saved questions** that the host can reuse when making sets. Questions you import wait in ☰ → 🗃️ Saved questions → **To review**. There the host keeps or rejects them one card at a time, and a rejected one is deleted.
+The quiz keeps a list of **Saved questions** that the host can reuse when making sets. Questions you import wait in ☰ → 🗃️ Saved questions → **To review**. There the host keeps or rejects them one card at a time: a kept one moves to the **Extracted** tab (it gets `"extracted": true`), apart from the host's own **My selections**, and a rejected one is deleted.
 
 ## Where they go
 

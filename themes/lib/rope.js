@@ -17,6 +17,9 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
     document.head.appendChild(s);
   }));
 
+  // Gravity worked out for a string of a given size, kept so a grab doesn't work it out again
+  const FOUND = new Map();
+  const later = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 200));
   // Which way gravity pulls on the screen, from the phone's motion sensor: { x, y } in units of g, or null for straight down
   let TILT = null;
   const hanging = new Set();
@@ -27,7 +30,7 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
     const a = e.accelerationIncludingGravity; if (!a || a.x == null || a.y == null) return;
     const sx = IOS ? a.x : -a.x, sy = IOS ? -a.y : a.y, turn = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * Math.PI / 180;
     TILT = { x: (sx * Math.cos(turn) + sy * Math.sin(turn)) / 9.81, y: (-sx * Math.sin(turn) + sy * Math.cos(turn)) / 9.81 };
-    if (!upright()) hanging.forEach((r) => r.wake());
+    hanging.forEach((r) => r.wake());
   }
   // Phones start listening on the first touch, which iPhones need before they allow it
   if (matchMedia('(pointer: coarse)').matches && 'DeviceMotionEvent' in window) {
@@ -72,7 +75,9 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
       way.pins.forEach((i) => c.pin(i));
       s.composites.push(c);
       s.home = c.particles.map((p) => new Vec2(p.pos.x, p.pos.y));
-      s.g = way.gravity(c);
+      const key = way.key ? way.key(box) : null;
+      if (key && FOUND.has(key)) { const f = FOUND.get(key); if (f.lengths) c.constraints.forEach((x, i) => { x.distance = f.lengths[i]; }); s.g = f.g; }
+      else { s.g = way.gravity(c); if (key) FOUND.set(key, { g: s.g, lengths: way.keepLengths ? c.constraints.map((x) => x.distance) : null }); }
       s.gravity = new Vec2(0, s.g);
       return s;
     }
@@ -111,6 +116,8 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
         const moved = Math.max(...ps.map((p) => p.pos.dist(p.lastPos)));
         still = !sim.draggedEntity && moved < REST_MOVE ? still + 1 : 0;
         sim.gliding = still > REST_FRAMES && (!way.tilt || upright());
+        // Resting on a tilted phone: no more frames until the tilt changes
+        if (way.tilt && still > REST_FRAMES && !sim.gliding) { draw(); sim.asleep = TILT ? { ...TILT } : null; return; }
       }
       draw();
       requestAnimationFrame(tick);
@@ -125,8 +132,9 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
     function grab(e) {
       if (!window.VerletJS || e.button > 0) return;
       e.preventDefault();
-      const fresh = !sim;
-      if (fresh) sim = build();
+      const fresh = !sim || sim.asleep !== undefined;
+      if (!sim) sim = build();
+      delete sim.asleep;
       still = 0; sim.gliding = false; sim.pulled = false;
       follow(e);
       // The nearest loose point is the one held
@@ -145,10 +153,17 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
       if (fresh) requestAnimationFrame(tick);
     }
     strip.addEventListener('pointerdown', grab);
+    // The gravity is worked out ahead, while nothing else is happening
+    if (way.key) load().then(() => later(() => { if (!strip.isConnected || sim) return; const b = strip.getBoundingClientRect(); if (b.width && !FOUND.has(way.key(b))) { sim = build(); sim = null; } }), () => {});
     // Starts moving by itself, for a tilted phone; a string that isn't shown stays still
     const wake = () => {
       if (!strip.isConnected) { hanging.delete(handle); return; }
-      if (sim || !window.VerletJS || !strip.offsetParent) return;
+      if (sim && sim.asleep !== undefined) {
+        const a = sim.asleep;
+        if (TILT && a && Math.hypot(TILT.x - a.x, TILT.y - a.y) < 0.03) return;
+        delete sim.asleep; still = 0; requestAnimationFrame(tick); return;
+      }
+      if (sim || upright() || !window.VerletJS || !strip.offsetParent) return;
       sim = build(); still = 0; sim.gliding = false; requestAnimationFrame(tick);
     };
     const handle = { wake };
@@ -170,7 +185,7 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
       probe.friction = 0.9;
       probe.composites.push(c);
       let lo = 0, hi = 4 * k();
-      for (let n = 0; n < 14; n++) {
+      for (let n = 0; n < 10; n++) {
         const g = (lo + hi) / 2;
         probe.gravity = new Vec2(0, g);
         c.particles.forEach((p, i) => { p.pos.mutableSet(start[i]); p.lastPos.mutableSet(start[i]); });
@@ -182,7 +197,7 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
     }
     rope(strip, {
       home: (box) => Array.from({ length: POINTS + 1 }, (_, i) => new Vec2(box.width * i / POINTS, curveY(i / POINTS))),
-      pins: [0, POINTS], stiff: STIFF, tension: TENSION, gravity: balance, onPull: o.onPull,
+      pins: [0, POINTS], stiff: STIFF, tension: TENSION, gravity: balance, onPull: o.onPull, key: (box) => `top:${Math.round(box.width)}:${o.hook}:${o.ctrl}:${k()}`,
       view: (p, box) => [p.x / box.width * o.W, p.y / k()],
       place: (el, p) => { el.style.left = `${p.x}px`; el.style.setProperty('--y', `${p.y}px`); if (o.turn) el.style.setProperty('--a', `${p.a.toFixed(1)}deg`); },
       // The string can be pulled down to the bottom of the screen
@@ -204,11 +219,11 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
       probe.gravity = new Vec2(0, g);
       probe.composites.push(c);
       let lo = 0.5, hi = 1;
-      for (let n = 0; n < 14; n++) {
+      for (let n = 0; n < 9; n++) {
         const f = (lo + hi) / 2;
         c.constraints.forEach((x, i) => { x.distance = base[i] * f; });
         c.particles.forEach((p, i) => { p.pos.mutableSet(start[i]); p.lastPos.mutableSet(start[i]); });
-        for (let t = 0; t < 400; t++) probe.frame(PASSES);
+        for (let t = 0; t < 260; t++) probe.frame(PASSES);
         if (c.particles[POINTS].pos.y > want) hi = f; else lo = f;
       }
       c.constraints.forEach((x, i) => { x.distance = base[i] * (lo + hi) / 2; });
@@ -218,6 +233,7 @@ const HANG_STIFF = 1, HANG_TENSION = 1, HANG_GRAVITY = 0.6, HANG_SUBSTEPS = 4, H
     rope(strip, {
       home: (box) => Array.from({ length: POINTS + 1 }, (_, i) => new Vec2(box.width / 2, box.height * i / POINTS)),
       pins: [0], stiff: HANG_STIFF, tension: HANG_TENSION, friction: HANG_FRICTION, substeps: HANG_SUBSTEPS, gravity: fit, tilt: true,
+      key: (box) => `hang:${Math.round(box.height)}:${k()}`, keepLengths: true,
       view: (p, box) => [p.x / box.width * o.W, p.y / box.height * o.H],
       place: (el, p) => { el.style.left = `${p.x}px`; el.style.top = `${p.y}px`; el.style.setProperty('--a', `${(p.a - 90).toFixed(1)}deg`); },
       // Pulled anywhere on the screen

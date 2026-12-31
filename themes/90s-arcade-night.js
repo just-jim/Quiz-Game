@@ -26,14 +26,20 @@
   /* Neon grid floor */
   #decor-back .floor {
     position: absolute; left: -50%; right: -50%; bottom: 0; height: 42vh;
+    overflow: hidden;
+    transform: perspective(380px) rotateX(62deg); transform-origin: 50% 100%;
+    opacity: 0.35;
+    -webkit-mask-image: linear-gradient(to top, #000 30%, transparent 100%); mask-image: linear-gradient(to top, #000 30%, transparent 100%);
+  }
+  /* The grid moves on its own layer, one line's step at a time, so the graphics chip draws it */
+  #decor-back .floor::before {
+    content: ''; position: absolute; left: 0; right: 0; top: -60px; bottom: 0;
     background:
       linear-gradient(rgba(255,60,200,0.55) 2px, transparent 2px) 0 0 / 100% 60px,
       linear-gradient(90deg, rgba(61,242,255,0.4) 2px, transparent 2px) 0 0 / 80px 100%;
-    transform: perspective(380px) rotateX(62deg); transform-origin: 50% 100%;
-    opacity: 0.35; animation: arcadeFloor 2.4s linear infinite;
-    -webkit-mask-image: linear-gradient(to top, #000 30%, transparent 100%); mask-image: linear-gradient(to top, #000 30%, transparent 100%);
+    animation: arcadeFloor 2.4s linear infinite; will-change: transform;
   }
-  @keyframes arcadeFloor { to { background-position: 0 60px, 0 0; } }
+  @keyframes arcadeFloor { to { transform: translateY(60px); } }
   /* Horizon glow */
   #decor-back .horizon {
     position: absolute; left: 0; right: 0; bottom: 30vh; height: 2px;
