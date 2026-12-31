@@ -1314,8 +1314,6 @@
     </defs>${orbSvg}${L.map((ly, i) => `<g fill="${ly.fill}" color="${ly.fill}"><path d="${hillPath(ly.y)}" stroke="${glowA(glow, 0.18 + i * 0.05)}" stroke-width="1.5"/>${shapes[i]}</g><g fill="#ffd98a">${lights[i]}</g>${i < 2 ? mist(L[i + 1].y(W / 2) - 10, 0.9 - i * 0.3) : ''}`).join('')}${grid}</svg>`;
     const scene = el('div', 'egg-scene', `<div class="eg-horizon"></div>${svg}`);
     scene.style.setProperty('--glow', glow);
-    const light = rgb(front).reduce((a, b) => a + b) / 765 > 0.5;
-    page.style.setProperty('--sil', light ? mix(front, '#000', 0.78) : mix(mix(front, sky, 0.4), '#000', 0.45));
     page.style.setProperty('--rim', glowA(mix(glow, '#ffffff', 0.35), 0.75));
     page.prepend(scene);
     page.appendChild(el('div', 'egg-vignette'));

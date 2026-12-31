@@ -1547,8 +1547,8 @@
   .eg-bfly::before { left: 0; transform-origin: 100% 50%; } .eg-bfly::after { right: 0; transform-origin: 0 50%; border-radius: 40% 60% 50% 50%; }
   @keyframes egWing { to { transform: scaleX(0.2); } }
   .eg-critter { position: absolute; left: 0; top: 0; font-style: normal; line-height: 1; }
-  .eg-critter span, .egg-lure span { display: inline-block; color: transparent; text-shadow: 0 0 0 var(--sil); }
-  .eg-critter span { translate: -50% -100%; filter: drop-shadow(0 0 1px var(--rim)) drop-shadow(0 0 1px var(--rim)); }
+  .eg-critter span, .egg-lure span { display: inline-block; }
+  .eg-critter span { translate: -50% -100%; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.35)); }
   .eg-critter.graze:not(.moving) span { animation: egGraze 5s ease-in-out infinite; transform-origin: 50% 100%; }
   @keyframes egGraze { 0%, 55%, 100% { transform: none; } 65%, 90% { transform: rotate(-9deg) translateY(2px); } }
   .eg-critter.hop.moving span { animation: egHop 0.42s ease-in-out infinite; }
@@ -1564,10 +1564,10 @@
   .egg-gold-mini span { font-size: 52px; filter: drop-shadow(0 0 18px #ffd54a); animation: eggFloat 3s ease-in-out infinite; }
   .eg-pedestal { width: 64px; height: 22px; margin-top: -6px; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #e8d9b0, #a89060); box-shadow: 0 6px 10px rgba(0,0,0,0.4), inset 0 2px 0 rgba(255,255,255,0.5); }
   /* The creatures that hide the games */
-  .egg-lure { position: absolute; left: 0; top: 0; margin: -24px; width: 48px; height: 48px; padding: 0; border: none; background: none; cursor: pointer; font-size: 34px; line-height: 48px; filter: drop-shadow(0 0 1px var(--rim)) drop-shadow(0 0 1px var(--rim)) drop-shadow(0 0 10px color-mix(in srgb, var(--rim) 55%, transparent)); transition: filter .3s; -webkit-tap-highlight-color: transparent; }
+  .egg-lure { position: absolute; left: 0; top: 0; margin: -24px; width: 48px; height: 48px; padding: 0; border: none; background: none; cursor: pointer; font-size: 34px; line-height: 48px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4)); transition: filter .2s; -webkit-tap-highlight-color: transparent; }
   .egg-lure span { display: inline-block; animation: lureBob 1.6s ease-in-out infinite; }
   @keyframes lureBob { 50% { transform: translateY(-5px) rotate(-6deg); } }
-  .egg-lure:hover { filter: drop-shadow(0 0 3px var(--rim)) drop-shadow(0 0 18px var(--rim)); }
+  .egg-lure:hover { filter: drop-shadow(0 0 14px rgba(255,220,140,0.9)); }
   .egg-lure.solved::after { content: '✓'; position: absolute; right: -4px; top: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--ok); color: #062; font-size: 11px; line-height: 16px; font-weight: 900; }
   .egg-lure.nope span { animation: lureNope .4s; }
   @keyframes lureNope { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
@@ -2043,7 +2043,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.19';
+const APP_VERSION = '1.20';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
