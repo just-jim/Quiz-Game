@@ -12,7 +12,7 @@
     --panel: #160738; --panel-2: #12052e; --veil: rgba(7,3,26,0.88); --veil-strong: rgba(7,3,26,0.94);
   }
   /* Category headers with a neon cyan rim */
-  .cat { background: linear-gradient(180deg, #12043a, #2b0b5e); border-top-color: #3df2ff; }
+  .cat { background: linear-gradient(180deg, #12043a, #2b0b5e); border-top-color: #3df2ff; --cat-edge: #3df2ff; }
   /* Cabinet-button squares with a neon magenta edge */
   .cell {
     background:
@@ -65,8 +65,8 @@
     artifact: { icon: "🕹️", name: "The golden joystick" },
     lures: ["👻", "🛸", "🤖", "🐛", "🍒", "🚀"],
     words: ["pixel", "arcade", "joystick", "score", "coin", "level", "retro", "neon", "bonus", "player"],
-    ground: ["#2b0d63", "#140533"],
-    props: ["🌴", "🏢", "🌴", "🗼", "🌴", "🏙️"],
+    ground: ["#3a1070", "#12042e"],
+    scene: { kind: "palms", orb: "retro", glow: "#ff3cc8" },
     colors: ["#ff3cc8", "#3df2ff", "#ffe94d", "#4dffa6", "#9b6bff"],
     item: (i) => ["◆", "▲", "●", "■"][i % 4],
   },

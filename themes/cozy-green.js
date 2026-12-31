@@ -16,7 +16,7 @@
   .settings { top: 72px; }
   .top-space { height: 64px; }
   /* Category headers with a gold rim */
-  .cat { background: radial-gradient(ellipse at 50% 25%, #6e0a1b 0%, #4a0612 55%, #2a030a 100%); border-top-color: #ffd166; }
+  .cat { background: radial-gradient(ellipse at 50% 25%, #6e0a1b 0%, #4a0612 55%, #2a030a 100%); border-top-color: #ffd166; --cat-edge: #ffd166; }
   /* Red velvet with a soft sheen and darkened edges */
   .cell {
     background:
@@ -80,8 +80,8 @@
     artifact: { icon: "🕯️", name: "The everlasting candle" },
     lures: ["🐈", "🐕", "🦔", "🐌", "🐇", "🦊"],
     words: ["dice", "tea", "cozy", "board", "cards", "blanket", "cookie", "candle", "game", "friends"],
-    ground: ["#2f6b45", "#3f8a58"],
-    props: ["🌳", "🍄", "🪨", "🌼", "🌳", "🍂"],
+    ground: ["#3f7a52", "#173a27"],
+    scene: { kind: "woods", orb: "moon", glow: "#ffd98a" },
     colors: ["#c8323a", "#ffd166", "#1f7a4d", "#fffaf2", "#7fdcff", "#e8833a"],
   },
   confetti: ["#c8323a", "#1f7a4d", "#ffd166", "#fffaf2", "#7fdcff"],

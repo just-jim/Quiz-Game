@@ -416,6 +416,8 @@
   .used-box small { font-size: 0.7em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
   .used-box b { font-size: 0.95em; font-weight: 800; white-space: nowrap; }
   .used-box.none { background: none; border-color: transparent; }
+  .bt-list .used-box { min-height: 0; height: 2.1em; width: 4.6em; flex-direction: row; gap: 0.3em; border-radius: 7px; }
+  .bt-list .sv-prev .bt-thumb { width: 4.6em; }
   .btn.bt-save { position: relative; }
   .btn.ed-mini.bt-rev.on { background: var(--gold); border-color: var(--gold); color: #1d1600; }
   .btn.bt-save.on { background: rgba(255,209,102,0.22); border-color: var(--gold); }
@@ -1025,7 +1027,7 @@
   .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .topbar .title { font-size: clamp(20px, 2.3vw, 50px); font-weight: 800; letter-spacing: 0.5px; }
   .topbar .turn { font-size: clamp(18px, 2.1vw, 44px); }
-  .topbar .turn b { color: var(--gold); }
+  .topbar .turn b:not(.x2) { color: var(--gold); }
   .topbar .menu { display: flex; gap: 8px; }
   .modal.game-settings { width: min(560px, 92vw); }
   /* The board's menu: a burger like the main page's, its list dropping below it */
@@ -1078,6 +1080,9 @@
     font-size: clamp(12px, calc(1.55vw * var(--shrink)), 34px); line-height: 1.15; min-height: 10vh; overflow-wrap: anywhere;
     box-shadow: inset 0 0 22px rgba(0,0,0,0.6), 0 4px 10px rgba(0,0,0,0.3);
   }
+  /* The category's type in a round badge sitting on the middle of its top edge */
+  .cat { --cat-edge: rgba(255,255,255,0.3); position: relative; padding-top: calc(1.6vh + 0.55em); }
+  .cat > .cat-ico { position: absolute; left: 50%; top: 0; transform: translate(-50%, calc(-50% - 2.5px)); width: 1.9em; height: 1.9em; margin: 0; display: grid; place-items: center; border-radius: 50%; background: inherit; border: 3px solid var(--cat-edge); font-size: 0.95em; line-height: 1; box-shadow: 0 3px 8px rgba(0,0,0,0.45); }
   .cell {
     background: linear-gradient(#34506b, #233547);
     border-radius: 10px;
@@ -1216,6 +1221,14 @@
   .pad-hint { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom)); left: 0; right: 0; margin: 0; text-align: center; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none; font-weight: 700; }
   .pad-locked { position: absolute; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--panel); border: 2px solid var(--gold); border-radius: 14px; padding: 10px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: max-content; max-width: 92vw; }
   .pad-locked p { margin: 0; }
+  .pad-dq { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: 10px; background: rgba(255,90,90,0.16); border: 1px solid var(--bad); color: var(--ink); text-align: center; }
+  .pad-dq > b { color: var(--bad); font-size: 1.15em; }
+  .pad-dq-note { margin: 0; max-width: 34em; color: var(--bad); font-size: 0.9em; font-weight: 700; }
+  .pad-log { align-self: stretch; max-height: 34vh; overflow-y: auto; text-align: left; font-size: 0.9em; }
+  .pad-log p { margin: 0 0 4px; }
+  .pad-log ol { margin: 0; padding-left: 1.4em; display: grid; gap: 2px; }
+  .pad-log time { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .pad-log li.restart, .pad-log li.dq { color: var(--gold); } .pad-log li.dq { color: var(--bad); font-weight: 700; }
   .pad.locked .map-svg { cursor: default; }
   /* Find on Map on the TV: the map, and beside it the team pins, then the answer and the scores */
   .ov-fit.pins { height: 100%; }
@@ -1269,6 +1282,15 @@
   /* Silhouette: the picture drawn black */
   .pic-frame.shape img { filter: brightness(0); }
   .pic-cover { position: absolute; background: linear-gradient(var(--panel), var(--panel)), #000; }
+  .pic-cover.shape { background: none; }
+  .pic-cover-fill { position: absolute; inset: 0; background: linear-gradient(var(--panel), var(--panel)), #000; }
+  .pic-poly { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .pic-poly polygon { fill: rgba(255,209,102,0.25); stroke: var(--gold); stroke-width: 2px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .pic-poly-pt { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px rgba(0,0,0,0.6); pointer-events: none; }
+  .pic-poly-pt.first { width: 16px; height: 16px; margin: -8px; background: #fff; box-shadow: 0 0 0 3px var(--gold), 0 0 10px var(--gold); }
+  .mask-tools { display: inline-flex; gap: 4px; margin-right: 6px; vertical-align: middle; }
+  .mask-ico { width: 1.1em; height: 1.1em; margin-right: 0.3em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+  .mask-tools .btn.on { border-color: var(--gold); color: var(--gold); background: rgba(255,209,102,0.12); }
   /* Compact timer row under the picture */
   .ov-fit.pic .timer-wrap { flex-direction: row; gap: 1.4vw; }
   .ov-fit.pic .timer { width: clamp(80px, 6.2vw, 140px); }
@@ -1464,7 +1486,7 @@
   .egg-progress { position: absolute; top: calc(3vh + clamp(70px, 7.2vw, 150px)); left: 50%; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.14); font-size: clamp(13px, 0.9vw, 19px); color: var(--muted); }
   .egg-progress i { font-style: normal; width: 1.6em; height: 1.6em; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,0.08); color: var(--muted); font-weight: 800; }
   .egg-progress i.on { background: rgba(255,209,102,0.22); box-shadow: 0 0 0 1px var(--gold); }
-  .egg-progress span { margin-left: 4px; }
+  .egg-progress span { margin-left: 4px; white-space: nowrap; }
   .egg-ask-at { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; }
   .egg-ask { padding: 18px 26px; border-radius: 16px; background: var(--panel); border: 1px solid rgba(255,209,102,0.5); box-shadow: 0 20px 50px rgba(0,0,0,0.6); text-align: center; animation: fadeIn .2s; }
   .egg-ask p { margin: 0 0 12px; font-size: clamp(18px, 1.5vw, 32px); font-weight: 800; }
@@ -1496,9 +1518,44 @@
   .egg-golden p span { font-size: clamp(16px, 1.5vw, 30px); color: #fff3c4; }
   .egg-dark::after { content: ''; position: absolute; inset: 0; z-index: 3; background: rgba(0,0,0,0.6); pointer-events: none; }
   /* The landscape at the bottom of the secret page */
-  .egg-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 22vh; z-index: 2; pointer-events: none; }
-  .egg-ground svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .eg-prop { position: absolute; transform: translateX(-50%); font-style: normal; line-height: 1; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.35)); }
+  .egg-scene { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .egg-scene .eg-horizon { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, color-mix(in srgb, var(--glow) 14%, transparent) 72%, color-mix(in srgb, var(--glow) 6%, transparent) 90%); }
+  .egg-scene .eg-sky { position: absolute; inset: 0; }
+  .egg-scene .eg-halo { position: absolute; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, var(--h), transparent); pointer-events: none; }
+  .egg-scene svg.eg-land { position: absolute; left: 0; bottom: 0; width: 100%; height: 40vh; }
+  .egg-scene .eg-life { position: absolute; inset: 0; }
+  .egg-vignette { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 55%, rgba(0,0,0,0.42)); }
+  .eg-star { position: absolute; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); border-radius: 50%; background: #fff; box-shadow: 0 0 calc(var(--s) * 2px) rgba(255,255,255,0.8); animation: egTwinkle ease-in-out infinite alternate; }
+  @keyframes egTwinkle { to { opacity: 0.12; transform: scale(0.6); } }
+  .eg-shoot { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: none; background: none; }
+  .eg-shoot > i { position: absolute; left: 0; top: -1.5px; width: 150px; height: 3px; transform-origin: 0 50%; border-radius: 3px; background: linear-gradient(90deg, #fff, rgba(255,255,255,0.5) 25%, transparent); }
+  .eg-shoot > i::before { content: ''; position: absolute; left: -4px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px 4px rgba(255,255,255,0.8), 0 0 30px 8px color-mix(in srgb, var(--glow, #fff) 60%, transparent); }
+  button.eg-shoot { cursor: pointer; } button.eg-shoot::after { content: ''; position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; border-radius: 50%; }
+  button.eg-shoot > i { width: 220px; height: 4px; }
+  .eg-snow { position: absolute; top: -2vh; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); border-radius: 50%; background: #fff; filter: blur(0.5px); animation: egSnow linear infinite; }
+  @keyframes egSnow { 50% { transform: translate(var(--sway), 52vh); } to { transform: translate(0, 104vh); } }
+  .eg-fw { position: absolute; left: 0; top: 0; width: 3px; height: 3px; margin: -1.5px; border-radius: 50%; }
+  .eg-flock { position: absolute; left: 0; }
+  .eg-bird { position: absolute; width: calc(22px * var(--sz)); }
+  .eg-bird svg { display: block; width: 100%; overflow: visible; animation: egFlap 0.5s ease-in-out infinite alternate; transform-origin: 50% 70%; }
+  .eg-bird path { fill: none; stroke: var(--bird); stroke-width: 2; stroke-linecap: round; }
+  @keyframes egFlap { to { transform: scaleY(-0.5); } }
+  .eg-ff { position: absolute; left: 0; top: 0; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px 3px var(--c); animation: egGlowPulse 2.4s ease-in-out infinite alternate; }
+  @keyframes egGlowPulse { from { opacity: 0.1; } to { opacity: 0.95; } }
+  .eg-bfly { position: absolute; left: 0; top: 0; width: 18px; height: 14px; margin: -7px -9px; }
+  .eg-bfly::before, .eg-bfly::after { content: ''; position: absolute; top: 0; width: 9px; height: 13px; background: var(--c); border-radius: 60% 40% 50% 50%; opacity: 0.9; animation: egWing 0.22s ease-in-out infinite alternate; }
+  .eg-bfly::before { left: 0; transform-origin: 100% 50%; } .eg-bfly::after { right: 0; transform-origin: 0 50%; border-radius: 40% 60% 50% 50%; }
+  @keyframes egWing { to { transform: scaleX(0.2); } }
+  .eg-critter { position: absolute; left: 0; top: 0; font-style: normal; line-height: 1; }
+  .eg-critter span, .egg-lure span { display: inline-block; color: transparent; text-shadow: 0 0 0 var(--sil); }
+  .eg-critter span { translate: -50% -100%; filter: drop-shadow(0 0 1px var(--rim)) drop-shadow(0 0 1px var(--rim)); }
+  .eg-critter.graze:not(.moving) span { animation: egGraze 5s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes egGraze { 0%, 55%, 100% { transform: none; } 65%, 90% { transform: rotate(-9deg) translateY(2px); } }
+  .eg-critter.hop.moving span { animation: egHop 0.42s ease-in-out infinite; }
+  @keyframes egHop { 50% { transform: translateY(-40%); } }
+  .eg-critter.walk.moving span { animation: lureWalk 0.6s ease-in-out infinite; transform-origin: 50% 100%; }
+  .eg-critter.sit span { animation: egBreathe 3.5s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes egBreathe { 50% { transform: scaleY(1.04); } }
   .egg-lure.walker span { animation: lureWalk 0.5s ease-in-out infinite; transform-origin: 50% 100%; }
   .egg-lure.walker.still span { animation: lureLook 3s ease-in-out infinite; }
   @keyframes lureWalk { 50% { transform: translateY(-6px) rotate(4deg); } }
@@ -1507,229 +1564,29 @@
   .egg-gold-mini span { font-size: 52px; filter: drop-shadow(0 0 18px #ffd54a); animation: eggFloat 3s ease-in-out infinite; }
   .eg-pedestal { width: 64px; height: 22px; margin-top: -6px; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #e8d9b0, #a89060); box-shadow: 0 6px 10px rgba(0,0,0,0.4), inset 0 2px 0 rgba(255,255,255,0.5); }
   /* The creatures that hide the games */
-  .egg-lure { position: absolute; left: 0; top: 0; margin: -24px; width: 48px; height: 48px; padding: 0; border: none; background: none; cursor: pointer; font-size: 34px; line-height: 48px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4)); transition: filter .2s; -webkit-tap-highlight-color: transparent; }
+  .egg-lure { position: absolute; left: 0; top: 0; margin: -24px; width: 48px; height: 48px; padding: 0; border: none; background: none; cursor: pointer; font-size: 34px; line-height: 48px; filter: drop-shadow(0 0 1px var(--rim)) drop-shadow(0 0 1px var(--rim)) drop-shadow(0 0 10px color-mix(in srgb, var(--rim) 55%, transparent)); transition: filter .3s; -webkit-tap-highlight-color: transparent; }
   .egg-lure span { display: inline-block; animation: lureBob 1.6s ease-in-out infinite; }
   @keyframes lureBob { 50% { transform: translateY(-5px) rotate(-6deg); } }
-  .egg-lure:hover { filter: drop-shadow(0 0 14px rgba(255,220,140,0.9)); }
+  .egg-lure:hover { filter: drop-shadow(0 0 3px var(--rim)) drop-shadow(0 0 18px var(--rim)); }
   .egg-lure.solved::after { content: '✓'; position: absolute; right: -4px; top: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--ok); color: #062; font-size: 11px; line-height: 16px; font-weight: 900; }
   .egg-lure.nope span { animation: lureNope .4s; }
   @keyframes lureNope { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-  .egg-lure.sleepy:not(.awake) span { animation: none; filter: grayscale(0.4) brightness(0.8); transform: rotate(80deg); }
-  .egg-lure .zz { position: absolute; right: -14px; top: -16px; font-size: 18px; font-style: normal; animation: lureZz 2s ease-in-out infinite; }
+  .egg-lure.sleepy:not(.awake) span { animation: none; transform: rotate(80deg); }
+  .egg-lure .zz { position: absolute; right: -12px; top: -14px; font: italic 700 16px Georgia, serif; color: var(--rim); animation: lureZz 2s ease-in-out infinite; }
+  .egg-lure .zz b { font-size: 11px; vertical-align: 8px; margin-left: 1px; }
   .egg-lure.awake .zz { display: none; }
   @keyframes lureZz { 50% { transform: translate(4px, -8px); opacity: 0.4; } }
   .egg-lure.peek { transition: margin .5s cubic-bezier(.3,1.4,.5,1); }
   .egg-lure.peek.west { margin-left: -90px; } .egg-lure.peek.east { margin-left: 50px; }
   .egg-lure.peek.west.out { margin-left: -10px; } .egg-lure.peek.east.out { margin-left: -40px; }
   /* A game's window, opened from its creature */
-  .egg-window { position: absolute; left: 50%; top: 52%; z-index: 7; transform: translate(-50%, -50%); display: none; }
-  .egg-window.open { display: block; }
-  .egg-card { width: min(380px, 92vw); max-height: 86vh; overflow: auto; padding: 12px 14px 14px; border-radius: 18px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid rgba(255,209,102,0.45); box-shadow: 0 24px 60px rgba(0,0,0,0.6); animation: eggPop .35s cubic-bezier(.2,1.4,.4,1); }
-  .egg-card[hidden] { display: none; }
-  @keyframes eggPop { from { transform: scale(0.6); opacity: 0; } }
-  .egg-card h4 { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; font-size: clamp(16px, 1.1vw, 23px); }
-  .egg-x { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.06); color: var(--ink); cursor: pointer; }
-  .eg-how { margin: 0 0 10px; color: var(--muted); font-size: clamp(12px, 0.8vw, 17px); }
-  .eg-body { display: flex; flex-direction: column; gap: 8px; }
-  .eg-note { margin: 0; font-size: clamp(12px, 0.8vw, 17px); color: var(--muted); }
-  .eg-b { justify-content: center; }
-  .eg-big { font-size: 28px; }
-  .eg-opts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .eg-word { text-align: center; font-size: clamp(26px, 2.2vw, 46px); font-weight: 900; letter-spacing: 0.08em; min-height: 1.3em; }
-  .eg-q { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 22px; }
-  .eg-input { font: inherit; font-size: 20px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,0,0.3); color: var(--ink); text-align: center; }
-  .eg-grid { display: grid; gap: 5px; }
-  .eg-grid.g3 { grid-template-columns: repeat(3, 1fr); } .eg-grid.g4 { grid-template-columns: repeat(4, 1fr); } .eg-grid.g6 { grid-template-columns: repeat(6, 1fr); } .eg-grid.g7 { grid-template-columns: repeat(7, 1fr); }
-  .eg-cell { aspect-ratio: 1; border-radius: 8px; border: none; background: rgba(255,255,255,0.08); cursor: pointer; transition: background .15s, box-shadow .15s; }
-  .eg-cell.lit { background: var(--c); box-shadow: 0 0 14px var(--c); }
-  .eg-grid.small .eg-cell { border-radius: 4px; }
-  .eg-tile { aspect-ratio: 1; border-radius: 10px; border: none; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 80%, #fff), var(--gold)); color: #3a2600; font-size: 26px; font-weight: 900; cursor: pointer; display: grid; place-items: center; }
-  .eg-tile.empty { background: rgba(255,255,255,0.05); }
-  .eg-tile.sel { box-shadow: 0 0 0 3px var(--ink); }
-  .eg-tile.gone { visibility: hidden; }
-  .eg-sym { aspect-ratio: 1; border: none; border-radius: 6px; background: rgba(255,255,255,0.07); font-size: 20px; cursor: pointer; padding: 0; color: var(--ink); }
-  .eg-sym.small { font-size: 13px; font-weight: 700; }
-  .eg-sym:disabled { opacity: 0.25; cursor: default; }
-  .eg-field { position: relative; height: 200px; border-radius: 12px; background: rgba(0,0,0,0.25); overflow: hidden; }
-  .eg-field i { position: absolute; font-style: normal; font-size: 26px; }
-  .eg-field.crowd { height: 240px; }
-  .eg-crowd { position: absolute; cursor: pointer; user-select: none; }
-  .eg-num { position: absolute; width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--gold); color: #3a2600; font-weight: 900; font-size: 18px; cursor: pointer; }
-  .eg-num.done { opacity: 0.2; }
-  .eg-target { position: absolute; width: 44px; height: 44px; border-radius: 50%; border: none; cursor: crosshair; background: radial-gradient(circle, #fff 0 18%, #ff5a5a 19% 38%, #fff 39% 58%, #ff5a5a 59%); animation: egShrink 1.3s linear forwards; }
-  @keyframes egShrink { to { transform: scale(0.2); } }
-  .eg-balloon { position: absolute; bottom: -50px; border: none; background: none; font-size: 34px; cursor: pointer; animation: egRise linear forwards; }
-  @keyframes egRise { to { transform: translateY(-260px); } }
-  .eg-holes .eg-hole { aspect-ratio: 1.3; border-radius: 50%; border: none; background: radial-gradient(ellipse at 50% 70%, #000 0 45%, rgba(0,0,0,0.3) 46%); font-size: 28px; cursor: pointer; }
-  .eg-hole.up { animation: egUp .15s ease-out; }
-  @keyframes egUp { from { transform: translateY(14px); } }
-  .eg-react { width: 100%; min-height: 70px; font-size: 22px; }
-  .eg-react.wait { background: #a33; color: #fff; } .eg-react.go { background: var(--ok); color: #062; }
-  .eg-pump { position: relative; height: 26px; border-radius: 13px; background: rgba(255,255,255,0.1); overflow: hidden; }
-  .eg-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, var(--gold), #ff8a3d); }
-  .eg-zone { position: absolute; top: 0; bottom: 0; background: rgba(76,217,138,0.45); z-index: 1; }
-  .eg-lamp { width: 70px; height: 70px; margin: 0 auto; border-radius: 50%; background: rgba(255,255,255,0.1); transition: background .08s; }
-  .eg-lamp.on { background: var(--gold); box-shadow: 0 0 30px var(--gold); }
-  .eg-hanoi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .eg-peg { height: 130px; display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 3px; padding: 6px 0; border-radius: 10px; border: none; background: linear-gradient(90deg, transparent 47%, rgba(255,255,255,0.3) 47% 53%, transparent 53%), rgba(0,0,0,0.25); cursor: pointer; }
-  .eg-peg.held { box-shadow: 0 0 0 2px var(--gold); }
-  .eg-peg i { height: 18px; border-radius: 6px; }
-  .eg-maze { display: grid; grid-template-columns: repeat(7, 1fr); width: 100%; aspect-ratio: 1; border: 2px solid var(--ink); border-radius: 4px; }
-  .eg-maze i { border-style: solid; border-color: var(--ink); display: grid; place-items: center; font-style: normal; font-size: 18px; cursor: pointer; }
-  .eg-dials { display: flex; justify-content: center; gap: 12px; }
-  .eg-dial { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .eg-dial b { font-size: 34px; width: 52px; text-align: center; border-radius: 10px; background: rgba(0,0,0,0.35); }
-  .eg-dial button { border: none; background: rgba(255,255,255,0.1); color: var(--ink); border-radius: 8px; width: 40px; cursor: pointer; }
-  .eg-dial small { color: var(--gold); font-weight: 900; height: 1.2em; }
-  .eg-rows { display: flex; flex-direction: column; gap: 4px; max-height: 200px; overflow: auto; }
-  .eg-row { display: flex; align-items: center; gap: 5px; }
-  .eg-row i, .eg-peg-c { width: 26px; height: 26px; border-radius: 50%; border: none; }
-  .eg-peg-c { cursor: pointer; }
-  .eg-row small { margin-left: 8px; letter-spacing: 2px; }
-  .eg-cups { position: relative; height: 110px; }
-  .eg-cup { position: absolute; top: 20px; width: 28%; border: none; background: none; font-size: 54px; cursor: pointer; transition: left .35s; }
-  .eg-cup i { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); font-size: 24px; font-style: normal; }
-  .eg-spin { position: relative; width: 170px; height: 170px; margin: 0 auto; border-radius: 50%; background: rgba(0,0,0,0.3); border: 3px solid rgba(255,255,255,0.2); }
-  .eg-gold { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from var(--z, 0deg), var(--gold) 0 40deg, transparent 40deg); }
-  .eg-needle { position: absolute; left: 50%; top: 8px; width: 4px; height: 77px; margin-left: -2px; background: var(--ink); transform-origin: 50% 77px; border-radius: 2px; }
-  .eg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .eg-swatch { aspect-ratio: 0.6; border: none; border-radius: 8px; cursor: pointer; }
-  .eg-swatch.sel { box-shadow: 0 0 0 3px var(--ink); }
-  .eg-snake { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; aspect-ratio: 1; }
-  .eg-snake i { background: rgba(255,255,255,0.06); border-radius: 3px; font-style: normal; font-size: 13px; display: grid; place-items: center; }
-  .eg-snake i.on { background: var(--ok); }
-  .eg-stack { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
-  .eg-stack i { aspect-ratio: 1; border-radius: 4px; background: rgba(255,255,255,0.06); }
-  .eg-stack i.on { background: var(--c); box-shadow: 0 0 8px var(--c); }
-  .eg-mouth { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); font-size: 64px; }
-  .eg-treat { position: absolute; font-size: 28px; cursor: grab; touch-action: none; }
-  .eg-pond { position: relative; height: 120px; border-radius: 12px; background: linear-gradient(180deg, #1c5a8a, #0d2f52); overflow: hidden; }
-  .eg-hook { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font-style: normal; font-size: 30px; }
-  .eg-fish { position: absolute; top: 64px; font-style: normal; font-size: 32px; }
-  .eg-bubbles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; touch-action: none; }
-  .eg-bubbles i { aspect-ratio: 1; border-radius: 50%; cursor: pointer; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.95) 0 10%, rgba(255,255,255,0.25) 22%, rgba(200,230,255,0.08) 60%, rgba(200,230,255,0.2)); border: 1px solid rgba(255,255,255,0.4); box-shadow: inset -3px -4px 6px rgba(255,255,255,0.12), 0 2px 6px rgba(0,0,0,0.3); transition: transform .12s; }
-  .eg-bubbles i.popped { background: rgba(255,255,255,0.08); box-shadow: inset 0 2px 4px rgba(0,0,0,0.35); transform: scale(0.82); cursor: default; }
-  .eg-memory { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; perspective: 600px; }
-  .eg-mcard { position: relative; aspect-ratio: 3 / 4; padding: 0; border: none; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform .35s; }
-  .eg-mcard.up { transform: rotateY(180deg); }
-  .eg-mcard span { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 8px; backface-visibility: hidden; -webkit-backface-visibility: hidden; font-size: clamp(20px, 1.6vw, 34px); }
-  .eg-mcard .b { background: linear-gradient(135deg, var(--gold), color-mix(in srgb, var(--gold) 60%, #000)); color: rgba(0,0,0,0.45); font-weight: 900; }
-  .eg-mcard .f { background: rgba(255,255,255,0.9); transform: rotateY(180deg); }
-  .eg-mcard.match .f { box-shadow: 0 0 0 3px var(--ok), 0 0 14px var(--ok); }
-  .eg-echo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .eg-echo button { aspect-ratio: 1.4; border-radius: 14px; border: none; cursor: pointer; background: color-mix(in srgb, var(--c) 45%, #000); box-shadow: inset 0 -4px 0 rgba(0,0,0,0.3); }
-  .eg-echo button.lit, .eg-echo button:active { background: var(--c); box-shadow: 0 0 24px var(--c); }
-  .eg-catch { position: absolute; inset: 0; z-index: 10; background: rgba(0,0,0,0.45); cursor: none; touch-action: none; }
-  .eg-hud { position: absolute; top: 3vh; left: 50%; transform: translateX(-50%); font-size: clamp(22px, 2vw, 44px); font-weight: 900; color: var(--gold); }
-  .eg-basket { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); font-size: 64px; pointer-events: none; }
-  .eg-drop { position: absolute; top: 0; font-style: normal; font-size: 44px; pointer-events: none; }
-  .eg-quit { position: absolute; top: 3vh; right: 3vw; }
-  .eg-over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: fadeIn .3s; }
-  .eg-over b { font-size: clamp(40px, 5vw, 100px); color: var(--gold); }
   /* The toys */
-  .egg-spot { position: absolute; z-index: 4; width: clamp(150px, 12vw, 240px); height: clamp(120px, 10vw, 190px); display: grid; place-items: center; }
-  .egg-spot.l1 { left: 2vw; top: 22vh; } .egg-spot.r1 { right: 2vw; top: 22vh; }
-  .egg-spot.l2 { left: 2vw; top: 46vh; } .egg-spot.r2 { right: 2vw; top: 46vh; }
-  .egg-spot.l3 { left: 2vw; bottom: 3vh; } .egg-spot.r3 { right: 2vw; bottom: 3vh; }
-  .egg-spot.b1 { left: 24vw; bottom: 2vh; } .egg-spot.b2 { right: 24vw; bottom: 2vh; }
-  .egg-trail { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px var(--c); animation: eggTrail .7s ease-out forwards; }
-  @keyframes eggTrail { to { transform: scale(0.1); opacity: 0; } }
-  .egg-fly { position: absolute; left: 0; top: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px 3px var(--c); animation: twinkleFly 1.2s ease-in-out infinite alternate; }
-  @keyframes twinkleFly { from { opacity: 0.3; } }
-  .egg-swim, .egg-magnet, .egg-flake, .egg-cloud { position: absolute; left: 0; top: 0; font-style: normal; }
-  .egg-swim { font-size: 30px; } .egg-magnet { font-size: 30px; } .egg-flake { color: rgba(255,255,255,0.7); font-size: 14px; } .egg-cloud { font-size: 64px; cursor: grab; touch-action: none; opacity: 0.85; }
-  .egg-rise { position: absolute; bottom: -40px; width: var(--s); height: var(--s); border-radius: 50%; border: 1px solid rgba(255,255,255,0.5); background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.7), rgba(255,255,255,0.05) 60%); animation: eggRise linear forwards; }
-  @keyframes eggRise { to { transform: translateY(-115vh); } }
-  .egg-rise.pop { animation: none; transform: scale(1.6); opacity: 0; transition: .2s; }
-  .egg-jelly { width: 110px; height: 90px; border: none; cursor: pointer; border-radius: 50% 50% 42% 42%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.7), var(--c) 45%, color-mix(in srgb, var(--c) 60%, #000)); box-shadow: 0 10px 20px rgba(0,0,0,0.35); }
-  .egg-jelly.wob { animation: eggWob 0.9s cubic-bezier(.3,1.8,.4,1); }
-  @keyframes eggWob { 15% { transform: scale(1.3, 0.7); } 35% { transform: scale(0.8, 1.2); } 55% { transform: scale(1.12, 0.9); } 75% { transform: scale(0.95, 1.05); } }
-  .egg-cradle { position: relative; width: 170px; height: 120px; display: flex; justify-content: center; gap: 0; border-top: 4px solid rgba(255,255,255,0.5); cursor: pointer; }
-  .egg-cradle i { width: 30px; height: 100px; transform-origin: 50% 0; background: linear-gradient(rgba(255,255,255,0.5), rgba(255,255,255,0.5)) 50% 0 / 1px 70px no-repeat; transition: transform .17s ease-out; }
-  .egg-cradle i::after { content: ''; position: absolute; left: 0; bottom: 0; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #b8c4d6 40%, #5a667a); }
-  .egg-cradle i { position: relative; } .egg-cradle i.left { transform: rotate(35deg); } .egg-cradle i.right { transform: rotate(-35deg); }
-  .egg-spinner { position: relative; width: 130px; height: 130px; cursor: grab; touch-action: none; }
-  .egg-spinner i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: radial-gradient(circle, #222 0 30%, var(--gold) 32%); box-shadow: 0 0 0 4px rgba(0,0,0,0.3); }
-  .egg-spinner i:nth-child(1) { transform: translateY(-40px); } .egg-spinner i:nth-child(2) { transform: rotate(120deg) translateY(-40px); } .egg-spinner i:nth-child(3) { transform: rotate(240deg) translateY(-40px); }
-  .egg-spinner::after { content: ''; position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; background: radial-gradient(circle, #fff 0 25%, var(--gold) 27%); }
-  .egg-lamp { display: flex; flex-direction: column; align-items: center; border: none; background: none; cursor: pointer; }
-  .egg-lamp .bulb { font-style: normal; font-size: 46px; }
-  .egg-lamp .cord { width: 2px; height: 60px; background: rgba(255,255,255,0.5); }
-  .egg-lamp.pull { animation: eggPull .4s; }
-  @keyframes eggPull { 40% { transform: translateY(14px); } }
-  .egg-rain { position: absolute; top: -40px; font-style: normal; font-size: 26px; animation: eggFall linear forwards; }
-  @keyframes eggFall { to { transform: translateY(112vh) rotate(200deg); } }
-  .egg-paint, .egg-sand { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .egg-sand { image-rendering: pixelated; }
-  .egg-floaty { position: absolute; bottom: -60px; border: none; background: none; cursor: pointer; font-size: 42px; animation: eggFloatUp linear forwards; }
-  @keyframes eggFloatUp { to { transform: translateY(-120vh) rotate(8deg); } }
-  .egg-dominoes { display: flex; gap: 10px; cursor: pointer; padding: 10px; }
-  .egg-dominoes i { width: 10px; height: 54px; border-radius: 3px; background: var(--ink); transform-origin: 100% 100%; transition: transform .25s ease-in; }
-  .egg-dominoes i.fall { transform: rotate(68deg); }
-  .egg-piano { display: flex; gap: 3px; }
-  .egg-piano button { width: 22px; height: 100px; border: none; border-radius: 0 0 6px 6px; background: #fdfbf6; box-shadow: inset 0 -6px 0 rgba(0,0,0,0.12); cursor: pointer; }
-  .egg-piano button.on { background: var(--c); box-shadow: 0 0 14px var(--c); }
-  .egg-stars { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .egg-stars circle { fill: #fff8d0; filter: drop-shadow(0 0 4px #fff); }
-  .egg-stars line { stroke: rgba(255,248,208,0.5); stroke-width: 1.5; }
-  .egg-kal { position: absolute; font-style: normal; font-size: 26px; animation: eggKal 1.2s ease-out forwards; }
-  @keyframes eggKal { from { transform: translate(-50%, -50%) rotate(var(--r)) translateY(0) scale(0.3); } to { transform: translate(-50%, -50%) rotate(var(--r)) translateY(-120px) scale(1.2); opacity: 0; } }
-  .egg-orbit { position: relative; width: 160px; height: 120px; display: grid; place-items: center; cursor: pointer; }
-  .egg-orbit b { font-size: 40px; } .egg-orbit i { position: absolute; left: 50%; top: 50%; margin: -12px; font-style: normal; font-size: 22px; }
-  .egg-spring { position: relative; width: 100px; height: 190px; }
-  .egg-spring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .egg-spring path { fill: none; stroke: rgba(255,255,255,0.6); stroke-width: 3; }
-  .egg-spring i { position: absolute; left: 50%; top: 0; font-style: normal; font-size: 40px; cursor: grab; touch-action: none; }
-  .egg-flower { position: absolute; bottom: 0; font-style: normal; font-size: 40px; transform-origin: 50% 100%; animation: eggGrow .8s cubic-bezier(.2,1.6,.4,1); transition: transform 1s, opacity 1s; }
-  .egg-flower.wilt { transform: rotate(30deg) scale(0.6); opacity: 0; }
-  @keyframes eggGrow { from { transform: scale(0); } }
-  .egg-cannon { border: none; background: none; font-size: 54px; cursor: pointer; }
-  .egg-cannon.kick { animation: eggKick .3s; }
-  @keyframes eggKick { 30% { transform: translateY(10px) scale(0.9); } }
-  .egg-duck { border: none; background: none; font-size: 60px; cursor: pointer; }
-  .egg-duck.sq { animation: eggSquash .35s; }
-  @keyframes eggSquash { 30% { transform: scale(1.3, 0.7); } 60% { transform: scale(0.9, 1.15); } }
-  .egg-dandelion { position: relative; width: 120px; height: 150px; }
-  .egg-dandelion b { position: absolute; left: 50%; top: 44px; bottom: 0; width: 3px; background: #6aa84f; }
-  .egg-dandelion i { position: absolute; left: 50%; top: 44px; width: 2px; height: 34px; margin-left: -1px; transform-origin: 50% 0; transform: rotate(var(--a)) translateY(-34px); background: linear-gradient(rgba(255,255,255,0.9), rgba(255,255,255,0.2)); transition: transform 3s ease-out, opacity 3s; }
-  .egg-dandelion i::before { content: ''; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle, #fff, transparent 70%); }
-  .egg-dandelion i.fly { transform: translate(var(--dx), var(--dy)) rotate(var(--a)); opacity: 0; }
-  .egg-gears { position: relative; width: 170px; height: 130px; cursor: grab; touch-action: none; }
-  .egg-gears i { position: absolute; font-style: normal; } .egg-gears .g1 { left: 0; top: 10px; font-size: 80px; } .egg-gears .g2 { left: 74px; top: 0; font-size: 56px; } .egg-gears .g3 { left: 86px; top: 56px; font-size: 64px; }
-  .egg-tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; width: 160px; perspective: 400px; }
-  .egg-tiles i { aspect-ratio: 1; border-radius: 4px; background: color-mix(in srgb, var(--c) 40%, transparent); }
-  .egg-tiles i.flip { animation: eggFlip .6s; }
-  @keyframes eggFlip { 50% { transform: rotateY(180deg); background: var(--c); box-shadow: 0 0 10px var(--c); } }
-  .egg-lantern { position: absolute; font-style: normal; font-size: 40px; animation: eggLantern 7s ease-in forwards; filter: drop-shadow(0 0 14px #ff9a3d); }
-  @keyframes eggLantern { to { transform: translate(40px, -110vh) rotate(10deg); opacity: 0.2; } }
-  .egg-drums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .egg-drums button { width: 64px; height: 64px; border-radius: 16px; border: none; background: rgba(255,255,255,0.1); font-size: 32px; cursor: pointer; }
-  .egg-drums button.hit { animation: eggSquash .25s; background: rgba(255,209,102,0.35); }
-  .egg-letters { display: flex; gap: 2px; font-size: 34px; font-weight: 900; color: var(--gold); }
-  .egg-letters i { font-style: normal; display: inline-block; }
-  .egg-orbs { display: flex; gap: 10px; }
-  .egg-orbs i { width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--c) 50%, #000); }
-  .egg-orbs i.glow { animation: eggGlow 1s; }
-  @keyframes eggGlow { 20% { background: var(--c); box-shadow: 0 0 24px 6px var(--c); transform: scale(1.3); } }
-  .egg-boing { border: none; background: none; cursor: pointer; font-size: 40px; font-weight: 900; color: var(--gold); letter-spacing: 0.05em; }
-  .egg-boing.go { animation: eggBoing .8s cubic-bezier(.3,1.8,.4,1); }
-  @keyframes eggBoing { 20% { transform: scale(1.5, 0.6); } 45% { transform: scale(0.8, 1.4) translateY(-30px); } 70% { transform: scale(1.1, 0.9); } }
-  .egg-meteor { position: absolute; right: -60px; border: none; background: none; font-size: 40px; cursor: pointer; animation: eggMeteor 3s linear forwards; }
-  @keyframes eggMeteor { to { transform: translate(-115vw, 30vh); } }
-  .egg-shaker { position: relative; width: 120px; height: 150px; }
-  .egg-shaker i { position: absolute; inset: 0; font-style: normal; font-size: 120px; line-height: 150px; text-align: center; opacity: 0.6; }
-  .egg-shaker b { position: absolute; width: 9px; height: 9px; margin: -4px; border-radius: 50%; }
-  .egg-heart { border: none; background: none; font-size: 64px; cursor: pointer; }
-  .egg-heart.beat { animation: eggBeat .5s; }
-  @keyframes eggBeat { 15% { transform: scale(1.3); } 30% { transform: scale(1); } 45% { transform: scale(1.2); } }
-  .egg-mini-heart { position: absolute; font-style: normal; font-size: 22px; animation: eggHeartUp 1.5s ease-out forwards; }
-  @keyframes eggHeartUp { to { transform: translateY(-140px) scale(1.4); opacity: 0; } }
   @media (max-width: 51.25rem), (max-height: 32.5rem) {
     .egg-progress { font-size: 12px; }
     #egg .egg-side i { scale: 0.65; }
-    .egg-spot { scale: 0.62; }
-    .egg-spot.l1, .egg-spot.r1 { top: 17vh; }
-    .egg-spot.b1, .egg-spot.b2 { display: none; }
+    .egg-spot { scale: 0.6; }
+    .egg-lure { scale: 0.7; } .eg-critter { scale: 0.75; }
+    .egg-spot.ground { transform-origin: 50% 100%; } .egg-spot.g2, .egg-spot.g5 { display: none; }
     .egg-window { top: 50%; }
   }
   /* The secrets window: a showcase per theme */
@@ -1952,7 +1809,8 @@
   html.phone .paused-actions .btn { flex: 1; }
   html.phone .paused-teams { grid-template-columns: 1fr; }
   html.phone .board { gap: 4px; }
-  html.phone .cat { min-height: 0; padding: 6px 2px; border-top-width: 3px; border-radius: 6px; font-size: min(11px, calc((100vw - 12px) / var(--cols) * 0.17)); letter-spacing: 0; overflow-wrap: normal; word-break: normal; hyphens: auto; }
+  html.phone .cat > .cat-ico { border-width: 2px; }
+  html.phone .cat { min-height: 0; padding: calc(6px + 0.8em) 2px 6px; border-top-width: 3px; border-radius: 6px; font-size: min(11px, calc((100vw - 12px) / var(--cols) * 0.17)); letter-spacing: 0; overflow-wrap: normal; word-break: normal; hyphens: auto; }
   html.phone .cell { padding: 0; border-radius: 6px; font-size: min(20px, calc((100vw - 12px) / var(--cols) * 0.29)); }
   html.phone .cell:hover:not(:disabled) { transform: none; filter: none; }
   html.phone .teams { gap: 6px; flex-wrap: wrap; }
@@ -2185,7 +2043,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.17';
+const APP_VERSION = '1.18';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -3085,7 +2943,7 @@ function eggOpen(trick = false) {
   ready('themes/lib/rope.js', 'QUIZ_ROPE_HANG').then(() => { if (page.isConnected) page.querySelectorAll('.egg-side').forEach((side) => window.QUIZ_ROPE_HANG(side, { W: 20, H: 1000 })); }, () => {});
   ready('themes/lib/egg-toys.js', 'QUIZ_EGG_TOYS').then(() => {
     if (!page.isConnected) return;
-    page.eggApi = window.QUIZ_EGG_TOYS(page, { theme: THEME_ID || 'page', colors, symbols: egg.symbols, drop: egg.drop, words: egg.words, lures: egg.lures, artifact: egg.artifact, ground: egg.ground, props: egg.props, tone, bell,
+    page.eggApi = window.QUIZ_EGG_TOYS(page, { theme: THEME_ID || 'page', colors, symbols: egg.symbols, drop: egg.drop, words: egg.words, lures: egg.lures, artifact: egg.artifact, ground: egg.ground, scene: egg.scene, tone, bell,
       has: (id) => eggFound().has(id), unlock: (id) => { if (eggFound().has(id)) return false; eggUnlock(id); return true; }, strings: [...page.querySelectorAll('.egg-side')] });
   }, () => {});
 }
@@ -3226,7 +3084,7 @@ function renderSetup() {
 
     <section>
       <h2><span class="sec-icon" aria-hidden="true">🗂️</span>Categories${ACTIVE ? `<span class="cat-set">from ${esc(ACTIVE.name)}</span>` : ''}${ACTIVE && catProblem() ? `<span class="cat-warn">⚠️ ${esc(catProblem())}</span>` : ''}</h2>
-      <div class="row cat-pick">${ACTIVE ? SET_CATS.map((c, i) => `<button class="btn chip ${S.cats.includes(i) ? 'on' : ''}" data-act="cat-pick" data-i="${i}">${esc(c.name)}</button>`).join('') : `<span class="cat-none">${esc(noSetMessage()).replace(/\p{Extended_Pictographic}\uFE0F?/gu, '<i>$&</i>')}</span>`}</div>
+      <div class="row cat-pick">${ACTIVE ? SET_CATS.map((c, i) => `<button class="btn chip ${S.cats.includes(i) ? 'on' : ''}" data-act="cat-pick" data-i="${i}"><span class="cat-ico" aria-hidden="true">${typeIcon(c.type)}</span>${esc(plainName(c.name))}</button>`).join('') : `<span class="cat-none">${esc(noSetMessage()).replace(/\p{Extended_Pictographic}\uFE0F?/gu, '<i>$&</i>')}</span>`}</div>
     </section>
 
     <section>
@@ -4204,7 +4062,7 @@ function btHtml() {
 const unfiled = (q) => {
   const { clip, img, ...rest } = q;
   if (clip && clip.url) rest.clip = { url: clip.url, start: clip.start };
-  if (img && img.url) rest.img = { url: img.url, ...(img.checked ? { checked: true } : {}), ...(img.crop ? { crop: { ...img.crop } } : {}), ...(img.cover ? { cover: img.cover.map((b) => ({ ...b })) } : {}) };
+  if (img && img.url) rest.img = { url: img.url, ...(img.checked ? { checked: true } : {}), ...(img.crop ? { crop: { ...img.crop } } : {}), ...(img.cover ? { cover: img.cover.map((b) => ({ ...b, ...(b.pts ? { pts: b.pts.map((q) => [...q]) } : {}) })) } : {}) };
   return rest;
 };
 const questionKey = (q) => `${q.q || ''}|${q.a || ''}`.trim().toLowerCase();
@@ -4460,10 +4318,12 @@ const pictureFrame = (src, { cover = [], plate = false, shape = false, cls = '',
     : `<div class="pic-frame${plate ? ' plate' : ''}${shape ? ' shape' : ''}"${ar ? ` style="--ar:${ar}"` : ''}>`;
   const part = c || t;
   const imgStyle = part ? ` style="width:${100 / part.w}%;height:${100 / part.h}%;left:${-part.x / part.w * 100}%;top:${-part.y / part.h * 100}%"` : '';
-  if (t) cover = cover.map(cleanBox).filter(Boolean).map((b) => ({ x: (b.x - t.x) / t.w, y: (b.y - t.y) / t.h, w: b.w / t.w, h: b.h / t.h }));
+  cover = cover.map(cleanCover).filter(Boolean);
+  if (t) cover = cover.map((b) => ({ ...b, x: (b.x - t.x) / t.w, y: (b.y - t.y) / t.h, w: b.w / t.w, h: b.h / t.h }));
   return `<div class="pic-box ${cls}">${frame}<img src="${esc(src)}" alt=""${imgStyle}${lazy ? ' loading="lazy"' : ''}`
     + ' onload="picLoaded(this)" onerror="this.parentNode.outerHTML=picNone">'
-    + cover.map((b, i) => !(t ? b : cleanBox(b)) ? '' : `<div class="pic-cover" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%">`
+    + cover.map((b, i) => `<div class="pic-cover${b.pts ? ' shape' : ''}" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%">`
+      + (b.pts ? `<i class="pic-cover-fill" style="clip-path:polygon(${b.pts.map(([x, y]) => `${+(x * 100).toFixed(2)}% ${+(y * 100).toFixed(2)}%`).join(',')})"></i>` : '')
       + `${del ? `<button class="pic-cover-del" data-act="pic-cover-del" data-i="${i}" title="Remove this cover" aria-label="Remove this cover">✕</button><i class="pic-cover-move" data-cover-move="${i}" title="Drag to move this cover"></i><i class="pic-cover-size" data-cover-size="${i}" title="Drag to resize this cover"></i>` : ''}</div>`).join('')
     + (o ? `<div class="pic-outline" style="left:${o.x * 100}%;top:${o.y * 100}%;width:${o.w * 100}%;height:${o.h * 100}%"></div>` : '')
     + inner + '</div></div>';
@@ -4473,7 +4333,7 @@ const pictureFrame = (src, { cover = [], plate = false, shape = false, cls = '',
 const pictureHtml = (cat, q, cls, covered) => {
   const logo = cat.type === 'logo', figure = cat.type === 'figure', zoom = cat.type === 'zoom', img = q.img || {}, crop = zoom ? fitCrop(img.crop || FALLBACK_CROP) : null;
   return pictureFrame(pictureSrc(cat, q, ACTIVE.id), {
-    cover: logo && covered && Array.isArray(img.cover) ? img.cover.map(cleanBox).filter(Boolean) : [], plate: logo || figure, shape: figure && covered, cls,
+    cover: logo && covered && Array.isArray(img.cover) ? img.cover.map(cleanCover).filter(Boolean) : [], plate: logo || figure, shape: figure && covered, cls,
     crop: covered ? crop : null, outline: covered ? null : crop, trim: logo ? img.crop : null,
   });
 };
@@ -4715,7 +4575,7 @@ function picHoverCheck(target) {
   let box = document.getElementById('pic-hover');
   if (!box) { box = document.createElement('div'); box.id = 'pic-hover'; box.className = 'hidden'; document.body.appendChild(box); }
   // A logo's covers show on the preview too
-  const covers = [...t.querySelectorAll('.pic-cover')].map((c) => `<div class="pic-cover" style="${esc(c.getAttribute('style') || '')}"></div>`).join('');
+  const covers = [...t.querySelectorAll('.pic-cover')].map((c) => { const f = c.querySelector('.pic-cover-fill'); return `<div class="pic-cover${f ? ' shape' : ''}" style="${esc(c.getAttribute('style') || '')}">${f ? `<i class="pic-cover-fill" style="${esc(f.getAttribute('style') || '')}"></i>` : ''}</div>`; }).join('');
   // A silhouette shows its picture and what players see, side by side
   // A cropped logo shows only its part
   const tf = t.querySelector('.pic-frame.trim'), tr = tf ? tf.dataset.trim.split(' ').map(Number) : null;
@@ -5080,8 +4940,8 @@ function picturePanelHtml(p, cat) {
         <div class="pic-layout">
           <div class="pic-main">
             ${cat.type === 'zoom' && src ? cropToolHtml(p, src, img) : cat.type === 'logo' && src ? `<div class="logo-tabs" role="tablist">${[['mask', 'Mask'], ['crop', 'Crop']].map(([k, label]) => `<button role="tab" aria-selected="${k === logoTab ? 'true' : 'false'}" class="btn logo-tab${k === logoTab ? ' on' : ''}" data-act="pic-logo-tab" data-t="${k}">${label}</button>`).join('')}</div>
-            <div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: `edit${logoTab === 'crop' ? ' trim-mode' : ''}`, del: logoTab === 'mask', inner: logoCropHtml(img, logoTab === 'crop') })}</div>
-            <p class="ed-note logo-note">${logoTab === 'crop' ? `Drag the dashed edges to crop the image.${logoCrop(img.crop) ? ' <button class="btn ed-mini" data-act="pic-untrim">Reset ↺</button>' : ''}` : covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : IS_PHONE ? 'Drag over any lettering that names the brand to cover it; a cover\'s corners move and resize it.' : 'Drag over any lettering that names the brand to cover it; hold space while dragging to move the box.'}</p>`
+            <div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: `edit${logoTab === 'crop' ? ' trim-mode' : ''}`, del: logoTab === 'mask', inner: logoCropHtml(img, logoTab === 'crop') + (logoTab === 'mask' ? polyHtml(p.poly) : '') })}</div>
+            <p class="ed-note logo-note">${logoTab === 'crop' ? `Drag the dashed edges to crop the image.${logoCrop(img.crop) ? ' <button class="btn ed-mini" data-act="pic-untrim">Reset ↺</button>' : ''}` : covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : `${maskToolsHtml(p)}${p.maskShape ? (p.poly && p.poly.length ? `${p.poly.length >= 3 ? '<button class="btn ed-mini primary" data-act="pic-poly-done">✓ Done</button> ' : ''}<button class="btn ed-mini" data-act="pic-poly-undo">↶ Undo point</button> <button class="btn ed-mini" data-act="pic-poly-cancel">✕ Cancel</button> ` : '') + (IS_PHONE ? 'Tap round the part to cover, point by point; tap the first point to close the shape.' : 'Click round the part to cover, point by point; click the first point, double-click or press Enter to close the shape.') : IS_PHONE ? 'Drag over any lettering that names the brand to cover it; a cover\'s corners move and resize it.' : 'Drag over any lettering that names the brand to cover it; hold space while dragging to move the box.'}`}</p>`
       : figure && src ? `<div class="pic-big figure">${pictureFrame(src, { plate: true })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { plate: true, shape: true })}</div></div>
             <p class="ed-error${noAlpha(src) ? '' : ' pic-warn-off'}">This image has no transparent background, so players would see a black rectangle. Pick another.</p>`
       : `<div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No image yet'}</div>`}
@@ -5248,6 +5108,8 @@ document.addEventListener('paste', (e) => {
   if (/^https?:\/\/\S+$/i.test(text)) { e.preventDefault(); p.link = text; handlers['pic-link'](); }
 });
 
+// Rectangle or Shape: how a new cover is drawn on a logo
+const maskToolsHtml = (p) => `<span class="mask-tools" role="group" aria-label="Cover shape">${[['box', '<svg class="mask-ico" viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="8" rx="1"/></svg>Rectangle'], ['shape', '<svg class="mask-ico" viewBox="0 0 16 16"><path d="M3 5 L9 2 L14 7 L11 14 L4 12 Z"/></svg>Shape']].map(([m, label]) => `<button class="btn ed-mini${(m === 'shape') === !!p.maskShape ? ' on' : ''}" data-act="pic-mask-mode" data-m="${m}" aria-pressed="${(m === 'shape') === !!p.maskShape}">${label}</button>`).join('')}</span> `;
 // Dragging on a logo in the picture panel draws a cover box over it
 const COVER_MAX = 8;
 let picDraw = null;
@@ -5278,6 +5140,7 @@ document.addEventListener('pointerdown', (e) => {
     return;
   }
   if (box.classList.contains('trim-mode') || (q.img.cover || []).length >= COVER_MAX) return;
+  if (ED.panel.maskShape) { polyAdd(rect, e, q); return; }
   const at = picDrawAt(rect, e);
   picDraw = { q, rect, x: at.x, y: at.y, at, box: { x: at.x, y: at.y, w: 0, h: 0 }, el: null };
   box.setPointerCapture(e.pointerId);
@@ -5309,9 +5172,37 @@ function coverDragTo(e) {
 function coverDragEnd() {
   const d = picDraw; picDraw = null;
   const covers = d.q.img && d.q.img.cover, r = (v) => Math.round(v * 10000) / 10000;
-  if (ED && covers && covers[d.i]) { covers[d.i] = { x: r(d.box.x), y: r(d.box.y), w: r(d.box.w), h: r(d.box.h) }; d.q.img.checked = true; keepEditor(); }
+  if (ED && covers && covers[d.i]) { covers[d.i] = { ...covers[d.i], x: r(d.box.x), y: r(d.box.y), w: r(d.box.w), h: r(d.box.h) }; d.q.img.checked = true; keepEditor(); }
   picRender();
 }
+// A shape cover is drawn point by point; a click near the first point, a double click or Enter closes it
+function polyAdd(rect, e, q) {
+  const p = ED.panel, pts = p.poly || (p.poly = []), at = picDrawAt(rect, e), first = pts[0];
+  if (first && pts.length >= 3 && Math.hypot((at.x - first[0]) * rect.width, (at.y - first[1]) * rect.height) < 14) { polyDone(q); return; }
+  const last = pts[pts.length - 1];
+  if (!last || Math.hypot((at.x - last[0]) * rect.width, (at.y - last[1]) * rect.height) > 3) pts.push([at.x, at.y]);
+  picRender();
+}
+function polyDone(q) {
+  const p = ED && ED.panel, pts = p && p.poly; if (!pts) return;
+  p.poly = null;
+  const xs = pts.map((v) => v[0]), ys = pts.map((v) => v[1]), x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y, r = (v) => Math.round(v * 10000) / 10000;
+  if (pts.length >= 3 && w >= 0.02 && h >= 0.02 && q && q.img && (q.img.cover || []).length < COVER_MAX) {
+    q.img.cover = [...(q.img.cover || []), { x: r(x), y: r(y), w: r(w), h: r(h), pts: pts.slice(0, 24).map(([a, b]) => [r(clamp((a - x) / w, 0, 1)), r(clamp((b - y) / h, 0, 1))]) }];
+    q.img.checked = true; keepEditor();
+  }
+  picRender();
+}
+const polyQ = () => ED && ED.panel && ED.panel.kind === 'picture' && ED.panel.poly && ED.cats[ED.panel.c].qs[ED.panel.r];
+document.addEventListener('dblclick', (e) => { const q = polyQ(); if (q && e.target.closest && e.target.closest('.pic-box.edit')) polyDone(q); });
+document.addEventListener('keydown', (e) => {
+  const q = polyQ(); if (!q || !ED.panel.poly.length) return;
+  if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); polyDone(q); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ED.panel.poly = null; picRender(); }
+  else if (e.key === 'Backspace' && !(e.target.closest && e.target.closest('input, textarea'))) { e.preventDefault(); e.stopPropagation(); ED.panel.poly.pop(); picRender(); }
+}, true);
+// The shape being drawn: its outline and its points, the first one larger to close it
+const polyHtml = (pts) => !pts || !pts.length ? '' : `<svg class="pic-poly" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="${pts.map(([x, y]) => `${x * 100},${y * 100}`).join(' ')}"/></svg>${pts.map(([x, y], i) => `<i class="pic-poly-pt${i ? '' : ' first'}" style="left:${x * 100}%;top:${y * 100}%"></i>`).join('')}`;
 // Space held while drawing a cover moves it; let go, the drawing goes on from there
 document.addEventListener('keydown', (e) => { if (e.code === 'Space' && picDraw && !picDraw.kind) { e.preventDefault(); picDraw.space = true; } }, true);
 document.addEventListener('keyup', (e) => { if (e.code === 'Space' && picDraw && !picDraw.kind) { e.preventDefault(); picDraw.space = false; } }, true);
@@ -6830,21 +6721,59 @@ const PAD_DEFAULT = 30;
 let PAD = null, PAD_TICK = null;
 let PAD_SECS = PAD_DEFAULT;
 try { localStorage.removeItem('dinnerQuiz.padSecs'); } catch (e) { /* Private mode */ }
-function padOpen() { PAD_SECS = PAD_DEFAULT; PAD = { step: 'ready', pin: null, ends: 0, menu: false }; MENU = false; render(); }
+// Restarting within a minute of the time running out disqualifies the team; that is kept on the phone for 12 hours
+const PAD_GUARD_KEY = 'dinnerQuiz.padGuard', PAD_CHEAT_MS = 60000, PAD_DQ_KEEP = 12 * 3600 * 1000;
+let PAD_LOG = [], PAD_DQ_TICK = null;
+function padGuard() {
+  const now = Date.now();
+  try { const g = JSON.parse(localStorage.getItem(PAD_GUARD_KEY) || '{}') || {}; return { lastEnd: +g.lastEnd || 0, until: +g.until || 0, dq: (Array.isArray(g.dq) ? g.dq : []).filter((d) => d && +d.at && now - d.at < PAD_DQ_KEEP) }; } catch (e) { return { lastEnd: 0, until: 0, dq: [] }; }
+}
+function padGuardSave(g) { try { localStorage.setItem(PAD_GUARD_KEY, JSON.stringify(g)); } catch (e) { /* Private mode */ } }
+const padBlocked = () => padGuard().until > Date.now();
+const padLog = (kind) => PAD_LOG.push({ t: Date.now(), kind });
+const clockTime = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+// While disqualified, the wait counts down and the buttons come back at 0
+function padDqWatch() {
+  clearInterval(PAD_DQ_TICK);
+  if (!padBlocked()) return;
+  PAD_DQ_TICK = setInterval(() => {
+    if (!PAD) { clearInterval(PAD_DQ_TICK); return; }
+    const left = Math.max(0, Math.ceil((padGuard().until - Date.now()) / 1000));
+    document.querySelectorAll('.pad-dq-left').forEach((n) => { n.textContent = left; });
+    if (!left) { clearInterval(PAD_DQ_TICK); render(); }
+  }, 250);
+}
+function padOpen() {
+  PAD_SECS = PAD_DEFAULT; PAD = { step: 'ready', pin: null, ends: 0, menu: false, log: false }; MENU = false;
+  PAD_LOG = []; padLog('open');
+  // A refresh comes back to Point on map, so a wait can't be skipped
+  if (location.hash !== '#point') history.replaceState(null, '', `${location.pathname}${location.search}#point`);
+  padDqWatch(); render();
+}
 function padClose() {
-  clearInterval(PAD_TICK); PAD = null;
+  if (padBlocked()) return;
+  clearInterval(PAD_TICK); clearInterval(PAD_DQ_TICK); PAD = null; PAD_LOG = [];
   if (screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch (e) { /* Not locked */ }
   if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
   if (location.hash === '#point') history.replaceState(null, '', location.pathname + location.search);
   render();
 }
-function padStart() {
+function padStart(again) {
+  const g = padGuard(), now = Date.now();
+  if (g.until > now) { render(); return; }
+  if (g.lastEnd && now - g.lastEnd < PAD_CHEAT_MS) {
+    g.dq.push({ at: now, gap: now - g.lastEnd }); g.until = now + PAD_CHEAT_MS; g.lastEnd = 0; padGuardSave(g);
+    padLog('dq'); PAD.menu = false; padDqWatch(); render();
+    sfx('buzz', () => tone(140, 0, 0.5, 'sawtooth', 0.15));
+    return;
+  }
+  padLog(again ? 'restart' : 'start');
   const el = document.documentElement;
   // Full screen, then landscape where the phone allows it; elsewhere the map is turned sideways by CSS
   const landscape = () => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); };
   if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(landscape, () => {}); else landscape();
   delete MAP_VIEWS.pad;
-  PAD = { step: 'live', pin: null, ends: Date.now() + PAD_SECS * 1000, menu: false };
+  PAD = { step: 'live', pin: null, ends: Date.now() + PAD_SECS * 1000, menu: false, log: false };
   clearInterval(PAD_TICK); PAD_TICK = setInterval(padTick, 250);
   render();
 }
@@ -6856,24 +6785,37 @@ function padTick() {
   const box = document.querySelector('.pad-count'); if (box) box.classList.toggle('low', left <= 5);
   if (left <= 0) {
     clearInterval(PAD_TICK); PAD.step = 'locked';
+    padLog(PAD.early ? 'finish' : 'lock'); padGuardSave({ ...padGuard(), lastEnd: Date.now() });
     // The locked pin is brought into view for the host
     if (PAD.pin && MAP_VIEWS.pad) { const [x, y] = geoToMap(PAD.pin.lat, PAD.pin.lon); Object.assign(MAP_VIEWS.pad, { x, y }); }
     render(); sfx('chips', () => tone(392, 0, 0.3, 'triangle', 0.2));
   }
 }
+// Why the team is waiting, or the times it was disqualified today
+function padDqHtml() {
+  const g = padGuard(), now = Date.now(), last = g.dq[g.dq.length - 1];
+  if (g.until > now && last) return `<div class="pad-dq" role="alert"><b>🚫 Disqualified</b><span>Restarted ${Math.round(last.gap / 1000)} s after the time ran out. Wait <b class="pad-dq-left">${Math.ceil((g.until - now) / 1000)}</b> s.</span></div>`;
+  return g.dq.length ? `<p class="pad-dq-note">🚫 Disqualified ${g.dq.map((d) => `at ${clockTime(d.at)} (restarted ${Math.round(d.gap / 1000)} s after the time ran out)`).join(', ')}</p>` : '';
+}
+const PAD_LOG_NAMES = { open: 'Opened Point on map', start: 'Started', restart: 'Restarted', lock: 'Time ran out', finish: 'Finished early', dq: 'Restarted too soon: disqualified' };
+function padLogHtml() {
+  const n = PAD_LOG.filter((x) => x.kind === 'restart' || x.kind === 'dq').length;
+  return `<div class="pad-log"><p><b>Restarts: ${n}</b></p><ol>${PAD_LOG.map((x) => `<li class="${x.kind}"><time>${clockTime(x.t)}</time> ${PAD_LOG_NAMES[x.kind]}</li>`).join('')}</ol></div>`;
+}
 function padHtml() {
-  const p = PAD;
+  const p = PAD, blocked = padBlocked(), off = blocked ? ' disabled' : '';
   if (p.step === 'ready') {
     return `<div class="pad pad-ready">
       <button class="btn pad-burger" data-act="pad-menu" title="Menu" aria-label="Menu">${BURGER_ICON}</button>
       ${p.menu ? `<div class="pad-menu">
         <p class="pad-menu-title">⏱ Answer time</p>
         <div class="timer-set">${numStepHtml('pad', 'big')}</div>
-        <button class="btn" data-act="pad-close">☰ Main menu</button>
+        <button class="btn" data-act="pad-close"${off}>☰ Main menu</button>
       </div>` : ''}
       <div class="pad-center">
         <h2>🗺️ Point on map</h2>
-        <button class="btn primary big pad-start" data-act="pad-start">Start ▶ <small>${PAD_SECS} s</small></button>
+        ${padDqHtml()}
+        <button class="btn primary big pad-start" data-act="pad-start"${off}>Start ▶ <small>${PAD_SECS} s</small></button>
       </div>
     </div>`;
   }
@@ -6884,7 +6826,9 @@ function padHtml() {
       ${map}
       ${locked ? `<div class="pad-locked">
         <p><b>Locked 🔒</b> ${p.pin ? 'Show your phone to the host' : 'No pin was placed'}</p>
-        <div class="row"><button class="btn" data-act="pad-again">↺ Start again</button><button class="btn" data-act="pad-close">☰ Main menu</button></div>
+        ${padDqHtml()}
+        <div class="row"><button class="btn" data-act="pad-again"${off}>↺ Start again</button><button class="btn" data-act="pad-close"${off}>☰ Main menu</button><button class="btn${p.log ? ' on' : ''}" data-act="pad-log" aria-pressed="${!!p.log}">🕘 History</button></div>
+        ${p.log ? padLogHtml() : ''}
       </div>` : `<div class="pad-count${left <= 5 ? ' low' : ''}"><b>${left}</b></div>${p.pin ? '<button class="btn primary pad-finish" data-act="pad-finish">✓ Finish</button>' : '<p class="pad-hint">Tap the map to place your pin</p>'}`}
     </div>`;
 }
@@ -7721,7 +7665,11 @@ const handlers = {
     if (!HELPER && ED.panel.a) panelWebSearch(ED.panel, false);
   },
   'pic-src'(b) { openPicTab(ED.panel, b.dataset.src); },
-  'pic-logo-tab'(b) { ED.panel.logoTab = b.dataset.t; picRender(); },
+  'pic-logo-tab'(b) { ED.panel.logoTab = b.dataset.t; ED.panel.poly = null; picRender(); },
+  'pic-mask-mode'(b) { ED.panel.maskShape = b.dataset.m === 'shape'; ED.panel.poly = null; picRender(); },
+  'pic-poly-done'() { const q = polyQ(); if (q) polyDone(q); },
+  'pic-poly-undo'() { if (polyQ()) { ED.panel.poly.pop(); picRender(); } },
+  'pic-poly-cancel'() { if (ED && ED.panel) { ED.panel.poly = null; picRender(); } },
   'pic-untrim'() { const p = ED.panel, img = ED.cats[p.c].qs[p.r].img; if (img) { delete img.crop; img.checked = true; keepEditor(); } picRender(); },
   // Marks a question's image as looked at; a silhouette without transparency counts as seen too
   'pic-reviewed'(b) {
@@ -8441,8 +8389,9 @@ const handlers = {
   'pad-open'() { padOpen(); },
   'pad-close'() { padClose(); },
   'pad-start'() { padStart(); },
-  'pad-again'() { padStart(); },
-  'pad-finish'() { if (PAD && PAD.step === 'live') { PAD.ends = Date.now(); padTick(); } },
+  'pad-again'() { padStart(true); },
+  'pad-finish'() { if (PAD && PAD.step === 'live') { PAD.ends = Date.now(); PAD.early = true; padTick(); } },
+  'pad-log'() { if (PAD) { PAD.log = !PAD.log; render(); } },
   'qr-show'() { QR_BIG = 'map'; render(); },
   'rules-qr'() { if (!catProblem()) { QR_BIG = 'rules'; render(); } },
   'rules-view-close'() { RULES_VIEW = null; history.replaceState(null, '', location.pathname + location.search); render(); },
@@ -8717,6 +8666,8 @@ const cleanClip = (c) => !c ? null : {
 };
 // A part of a picture as fractions { x, y, w, h }, or null
 const cleanBox = (b) => b && typeof b === 'object' && ['x', 'y', 'w', 'h'].every((k) => typeof b[k] === 'number' && b[k] >= 0 && b[k] <= 1) ? { x: b.x, y: b.y, w: b.w, h: b.h } : null;
+// A logo cover: its box, and for a drawn shape its 3 to 24 points as fractions of the box
+const cleanCover = (b) => { const box = cleanBox(b); if (!box) return null; const p = b.pts; if (Array.isArray(p) && p.length >= 3 && p.length <= 24 && p.every((q) => Array.isArray(q) && q.length === 2 && q.every((v) => typeof v === 'number' && v >= 0 && v <= 1))) box.pts = p.map(([x, y]) => [x, y]); return box; };
 // A picture as the set keeps it, like the helper's clean_img
 function cleanImg(img) {
   if (!img || typeof img !== 'object') return null;
@@ -8726,7 +8677,7 @@ function cleanImg(img) {
   if (saved(img.was)) out.was = img.was;
   if (img.checked === true) out.checked = true;
   if (cleanBox(img.crop)) out.crop = cleanBox(img.crop);
-  const cover = Array.isArray(img.cover) ? img.cover.map(cleanBox).filter(Boolean).slice(0, 8) : [];
+  const cover = Array.isArray(img.cover) ? img.cover.map(cleanCover).filter(Boolean).slice(0, 8) : [];
   if (cover.length) out.cover = cover;
   return Object.keys(out).length ? out : null;
 }
@@ -10730,7 +10681,7 @@ async function boot() {
   useGameCats(); save();
   render();
   if (S.current && S.current.step === 'question') timerDraw();
-  if (location.hash === '#point') padOpen();
+  if (location.hash === '#point' || padBlocked()) padOpen();
   if (rulesFromHash()) rulesViewOpen(rulesFromHash());
   window.addEventListener('hashchange', () => { if (location.hash === '#point' && !PAD) padOpen(); if (rulesFromHash()) rulesViewOpen(rulesFromHash()); });
   // The helper's Jeopardy names load after the first screen

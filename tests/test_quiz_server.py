@@ -1307,6 +1307,13 @@ class PictureTests(unittest.TestCase):
         self.assertIsNone(qs.clean_img({"url": "file:///etc/passwd", "crop": {"x": 2, "y": 0, "w": 1, "h": 1}}))
         self.assertEqual(qs.clean_img({"was": "400.png", "checked": True}), {"was": "400.png", "checked": True})
 
+    def test_clean_img_keeps_a_drawn_cover_shape(self):
+        shape = {"x": 0.1, "y": 0.2, "w": 0.4, "h": 0.3, "pts": [[0, 0], [1, 0.2], [0.5, 1]]}
+        bad = [{"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2, "pts": pts} for pts in ([[0, 0], [1, 1]], [[0, 0], [2, 0], [1, 1]], [[0, 0], [1, True], [1, 1]], "abc")]
+        out = qs.clean_img({"url": "https://a.example/x.png", "cover": [shape, *bad]})
+        self.assertEqual(out["cover"][0], shape)
+        self.assertEqual(out["cover"][1:], [{"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2}] * 4)
+
     def test_sets_with_pictures_are_marked(self):
         self.app.save_set(still_set("Stills"))
         self.app.save_set(sample_set("Plain"))

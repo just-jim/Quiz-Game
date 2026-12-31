@@ -53,8 +53,8 @@ Read `themes/christmas.js` first: it is the reference for every part below. A th
     artifact: { icon: "🔔", name: "The golden bell" }, // the treasure won by solving the page's five hidden games
     lures: ["🦌", "🐧", "⛄", "🧝", "🐿️", "🦉"], // six creatures or objects that live in the scene and hide the games
     words: ["snow", "gift", "tree", "star", "bell", "elf", "candy", "reindeer", "sleigh", "holly"], // ten themed words for the word games
-    ground: ["#d9e8f2", "#f4fbff"], // the back and front hills of the landscape at the bottom of the page
-    props: ["🌲", "⛄", "🎄", "🌲", "🎁", "🌲"], // six things standing on the hills
+    ground: ["#a9bfd4", "#eef5fb"], // the back and front hills of the landscape; the front one is usually the darker
+    scene: { kind: "pines", orb: "moon", glow: "#9cc8ff" }, // the landscape: kind is pines, woods, meadow, palms, city or hills; orb is moon, sun or retro; glow lights the sky
   },
   decorate({ back, top, egg }) { /* draws decorations and sets up the egg's trick; return { resize } to redraw on window resize */ },
 };
@@ -65,7 +65,7 @@ Every field except `name` and `css` is optional; a missing one keeps the page's 
 | Field | What it changes |
 |---|---|
 | `css` → `:root` | `--bg1`/`--bg2` page background, `--cell1`/`--cell2` setup grid squares, `--gold` numbers and accents, `--ink` text, `--muted`, `--ok`, `--bad`, `--pu` power-up colour, `--panel` popups and the settings menu, `--panel-2` the editor side panel, `--veil` busy cover, `--veil-strong` power-up banner |
-| `css` → selectors | `.cell` board squares (a game has 3 to 9 columns, so style a column with `[data-col="0"]` to `[data-col="5"]`, which repeat after 6, never with `nth-child`), `.cat` category headers (keep the 5px `border-top`, change only its colour), `#overlay` question screen background, `@keyframes flash` time-up flash, `.top-space` gap above the board, `.setup { padding-top }` and `.settings { top }` to make room for a top decoration, and `html[data-phase="setup"]` for decorations shown on the main menu only (`themes/christmas.js` hangs its side light strings this way) |
+| `css` → selectors | `.cell` board squares (a game has 3 to 9 columns, so style a column with `[data-col="0"]` to `[data-col="5"]`, which repeat after 6, never with `nth-child`), `.cat` category headers (keep the 5px `border-top`, change only its colour, and set `--cat-edge` to the same colour for the round type badge on it), `#overlay` question screen background, `@keyframes flash` time-up flash, `.top-space` gap above the board, `.setup { padding-top }` and `.settings { top }` to make room for a top decoration, and `html[data-phase="setup"]` for decorations shown on the main menu only (`themes/christmas.js` hangs its side light strings this way) |
 | `icons` | `title` before the quiz name (empty for none), `winner` and `tie` on the winner screen. Power-up icons are the same in every theme (gold coins with two cards for Second guess, 🐷 for Piggy-back and ×2 for Double points; 🎁 for power-ups in general), so a theme doesn't set them |
 | `confetti` | colours of the winner-screen confetti |
 | `sounds` | `tone(freq, start, dur, type, vol)` and `bell(freq, start, dur)` are the page's synth helpers |

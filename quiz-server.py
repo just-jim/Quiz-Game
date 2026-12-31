@@ -342,6 +342,19 @@ def _box(box):
     return out
 
 
+def _cover(box):
+    """A logo cover: its box, and for a drawn shape its 3 to 24 points as fractions of the box."""
+    out = _box(box)
+    if not out:
+        return None
+    pts = box.get("pts")
+    if isinstance(pts, list) and 3 <= len(pts) <= 24 and all(
+            isinstance(p, list) and len(p) == 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 1 for v in p)
+            for p in pts):
+        out["pts"] = [[p[0], p[1]] for p in pts]
+    return out
+
+
 # Smallest and largest side of a zoom crop, and the crop used when the AI helper gives none
 CROP_MIN = 0.05
 CROP_MAX = 0.8
@@ -375,7 +388,7 @@ def clean_img(img):
     if _box(img.get("crop")):
         out["crop"] = _box(img["crop"])
     if isinstance(img.get("cover"), list):
-        cover = [b for b in map(_box, img["cover"]) if b][:8]
+        cover = [b for b in map(_cover, img["cover"]) if b][:8]
         if cover:
             out["cover"] = cover
     return out or None

@@ -16,7 +16,7 @@
   .settings { top: 66px; }
   .top-space { height: 58px; }
   /* Category headers with a snow cap */
-  .cat { background: radial-gradient(ellipse at 50% 25%, #6e0a1b 0%, #4a0612 55%, #2a030a 100%); border-top-color: #f4fbff; }
+  .cat { background: radial-gradient(ellipse at 50% 25%, #6e0a1b 0%, #4a0612 55%, #2a030a 100%); border-top-color: #f4fbff; --cat-edge: #f4fbff; }
   /* Red velvet with a soft sheen and darkened edges */
   .cell {
     background:
@@ -89,8 +89,8 @@
     artifact: { icon: "🔔", name: "The golden bell" },
     lures: ["🦌", "🐧", "⛄", "🧝", "🐿️", "🦉"],
     words: ["snow", "gift", "tree", "star", "bell", "elf", "candy", "reindeer", "sleigh", "holly"],
-    ground: ["#d9e8f2", "#f4fbff"],
-    props: ["🌲", "⛄", "🎄", "🌲", "🎁", "🌲"],
+    ground: ["#a9bfd4", "#eef5fb"],
+    scene: { kind: "pines", orb: "moon", glow: "#9cc8ff" },
     colors: ["#ff4d4d", "#ffd166", "#4cd98a", "#7fdcff", "#ff8fd8"],
   },
   confetti: ["#c8323a", "#1f7a4d", "#ffd166", "#ffffff", "#7fdcff"],

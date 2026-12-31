@@ -12,14 +12,14 @@
   const pick = (list, r = Math.random) => list[Math.floor(r() * list.length)];
   const shuffle = (list, r = Math.random) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-  const btn = (html, cls = '') => el('button', `btn eg-b ${cls}`, html);
+  const btn = (html, cls = '') => el('button', `btn eg-b ${cls || 'eg-go'}`, html);
 
   // Games: build(body, ctx, win) fills the game's window; win() once it is solved
   const GAMES = {};
   const game = (id, icon, name, how, build) => { GAMES[id] = { id, icon, name, how, build }; };
-  // Toys: build(ctx, box) adds something to play with; box is a corner spot for the toys that need one
+  // Toys: build(ctx, box) adds something to play with; box is its spot on the grass or under the ceiling
   const TOYS = {};
-  const toy = (id, needsBox, build) => { TOYS[id] = { id, box: needsBox, build }; };
+  const toy = (id, spot, build) => { TOYS[id] = { id, box: spot, build }; };
 
   // ---- Games ----
 
@@ -73,7 +73,7 @@
     const go = btn('▶ Play');
     b.append(el('p', 'eg-note', `Move the basket and catch 12 ${c.drop}.`), go);
     go.addEventListener('click', () => {
-      const f = el('div', 'eg-catch', '<div class="eg-hud"><b>0</b> / 12 · <span>30</span>s</div><div class="eg-basket">🧺</div><button class="btn eg-quit">✕</button>');
+      const f = el('div', 'eg-catch', '<div class="eg-hud"><b>0</b> / 12 · <span>30</span>s</div><div class="eg-basket"><i></i></div><button class="btn eg-quit">✕</button>');
       c.page.appendChild(f);
       const basket = f.querySelector('.eg-basket'), score = f.querySelector('.eg-hud b'), left = f.querySelector('.eg-hud span');
       let bx = innerWidth / 2, got = 0, last = 0, items = [], run = true; const end = Date.now() + 30000;
@@ -105,7 +105,7 @@
   });
 
   game('lightsout', '💡', 'Lights out', 'Switch every light off', (b, c, win) => {
-    const g = el('div', 'eg-grid g4'); b.append(el('p', 'eg-note', 'A light flips its neighbours too.'), g);
+    const g = el('div', 'eg-grid g4 eg-lights'); b.append(el('p', 'eg-note', 'A light flips its neighbours too.'), g);
     const N = 4; let on = [];
     const press = (i, quiet) => { const x = i % N, y = Math.floor(i / N); [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const a = x + dx, d = y + dy; if (a >= 0 && a < N && d >= 0 && d < N) on[d * N + a] = !on[d * N + a]; }); if (!quiet) c.beep(500 + i * 30, 0.06); };
     const draw = () => { g.innerHTML = on.map((v, i) => `<button class="eg-cell${v ? ' lit' : ''}" data-i="${i}" style="--c:${c.colors[0]}"></button>`).join(''); };
@@ -134,14 +134,14 @@
       if (run) return; run = true; let hits = 0; const end = Date.now() + 20000;
       const tick = () => {
         if (!c.alive() || !run) return;
-        [...g.children].forEach((h) => { h.textContent = ''; h.classList.remove('up'); });
+        [...g.children].forEach((h) => { h.innerHTML = ''; h.classList.remove('up', 'bop'); });
         const left = Math.ceil((end - Date.now()) / 1000);
         if (left <= 0) { run = false; info.textContent = `Time! ${hits} bopped.`; return; }
-        const h = pick([...g.children]); h.textContent = pick(c.symbols); h.classList.add('up');
+        const h = pick([...g.children]); h.innerHTML = '<b class="mole"><i></i></b>'; h.classList.add('up');
         info.textContent = `${hits} of 8 · ${left}s`;
         setTimeout(tick, rand(550, 850));
       };
-      g.onclick = (e) => { const h = e.target.closest('.eg-hole.up'); if (!h || !run) return; h.classList.remove('up'); h.textContent = '💥'; hits += 1; c.beep(300 + hits * 60, 0.08, 'square', 0.05); info.textContent = `${hits} of 8`; if (hits >= 8) { run = false; info.textContent = 'Bopped them all!'; win(); } };
+      g.onclick = (e) => { const h = e.target.closest('.eg-hole.up'); if (!h || !run) return; h.classList.remove('up'); h.classList.add('bop'); h.innerHTML = '<b class="mole hit"><i></i></b><span class="pow">✦</span>'; hits += 1; c.beep(300 + hits * 60, 0.08, 'square', 0.05); info.textContent = `${hits} of 8`; if (hits >= 8) { run = false; info.textContent = 'Bopped them all!'; win(); } };
       tick();
     });
   });
@@ -229,11 +229,12 @@
   });
 
   game('tictac', '⭕', 'Noughts and crosses', 'Beat the page at noughts and crosses', (b, c, win) => {
-    const g = el('div', 'eg-grid g3'), info = el('p', 'eg-note', 'You are ✕.'); b.append(g, info);
+    const g = el('div', 'eg-ttt'), info = el('p', 'eg-note', 'You are ✕.'); b.append(g, info);
+    const X = '<svg viewBox="0 0 40 40"><path d="M10,10 L30,30 M30,10 L10,30"/></svg>', O = '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11"/></svg>';
     let s = [];
     const L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
     const who = () => { for (const [a, d, e] of L) if (s[a] && s[a] === s[d] && s[a] === s[e]) return s[a]; return s.every(Boolean) ? 'draw' : null; };
-    const draw = () => { g.innerHTML = s.map((v, i) => `<button class="eg-tile" data-i="${i}">${v === 'x' ? '✕' : v === 'o' ? '◯' : ''}</button>`).join(''); };
+    const draw = () => { g.innerHTML = s.map((v, i) => `<button class="${v ? `on ${v}` : ''}" data-i="${i}" aria-label="Square ${i + 1}">${v === 'x' ? X : v === 'o' ? O : ''}</button>`).join(''); };
     const deal = () => { s = Array(9).fill(''); draw(); };
     const ai = () => {
       const free = s.map((v, i) => v ? -1 : i).filter((i) => i >= 0);
@@ -281,11 +282,12 @@
   });
 
   game('dice', '🎲', 'Lucky doubles', 'Roll doubles three times in twelve rolls', (b, c, win) => {
-    const d = el('div', 'eg-word', '⚀ ⚀'), go = btn('🎲 Roll'), info = el('p', 'eg-note', '12 rolls left');
+    const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]], face = (v) => Array.from({ length: 9 }, (_, i) => `<i${PIPS[v].includes(i) ? ' class="p"' : ''}></i>`).join('');
+    const d = el('div', 'eg-dice', `<b class="eg-die">${face(0)}</b><b class="eg-die">${face(0)}</b>`), go = btn('Roll'), info = el('p', 'eg-note', '12 rolls left');
     b.append(d, go, info);
     const F = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅']; let left = 12, got = 0;
     go.addEventListener('click', () => {
-      const a = int(0, 5), e = int(0, 5); left -= 1; d.textContent = `${F[a]} ${F[e]}`; c.beep(rand(300, 600), 0.05, 'square', 0.04);
+      const a = int(0, 5), e = int(0, 5); left -= 1; const [da, de] = d.children; [da, de].forEach((x) => { x.classList.remove('roll'); void x.offsetWidth; x.classList.add('roll'); }); setTimeout(() => { da.innerHTML = face(a); de.innerHTML = face(e); d.classList.toggle('pair', a === e); }, 260); c.beep(rand(300, 600), 0.05, 'square', 0.04); void F;
       if (a === e) { got += 1; c.ding(1175); }
       info.textContent = `${got} doubles · ${left} rolls left`;
       if (got >= 3) { win(); info.textContent = 'Lucky you!'; left = 12; got = 0; } else if (!left) { info.textContent = 'Out of rolls. Again!'; left = 12; got = 0; }
@@ -294,12 +296,13 @@
 
   game('balloon', '🎈', 'Pump it', 'Pump the balloon into the green zone and let go, three times', (b, c, win) => {
     const zone = el('div', 'eg-pump', '<i class="eg-zone"></i><i class="eg-fill"></i>'), go = btn('Hold to pump'), info = el('p', 'eg-note', '0 of 3');
-    b.append(zone, go, info);
+    const bal = el('div', 'eg-bal', balloonSvg(c.colors[0]));
+    b.append(bal, zone, go, info);
     const fill = zone.querySelector('.eg-fill'); let v = 0, hold = false, got = 0, lo = 0.7;
     const setZone = () => { lo = rand(0.55, 0.78); zone.querySelector('.eg-zone').style.cssText = `left:${lo * 100}%;width:12%`; };
-    const loop = () => { if (!c.alive() || !hold) return; v += 0.008; fill.style.width = `${Math.min(100, v * 100)}%`; if (v >= 1) { hold = false; v = 0; fill.style.width = '0%'; got = 0; info.textContent = '💥 Pop! From the start.'; c.buzz(); return; } requestAnimationFrame(loop); };
+    const loop = () => { if (!c.alive() || !hold) return; v += 0.008; fill.style.width = `${Math.min(100, v * 100)}%`; bal.style.setProperty('--v', v.toFixed(3)); if (v >= 1) { hold = false; v = 0; fill.style.width = '0%'; bal.style.setProperty('--v', 0); got = 0; info.textContent = 'Pop! From the start.'; const r = bal.getBoundingClientRect(); c.burst(r.left + r.width / 2, r.top + r.height * 0.3, 20); c.buzz(); return; } requestAnimationFrame(loop); };
     go.addEventListener('pointerdown', () => { hold = true; requestAnimationFrame(loop); });
-    const up = () => { if (!hold) return; hold = false; if (v >= lo && v <= lo + 0.12) { got += 1; c.ding(900 + got * 150); info.textContent = `${got} of 3`; if (got >= 3) { win(); got = 0; } } else { info.textContent = `Missed · ${got} of 3`; c.beep(300, 0.1); } v = 0; fill.style.width = '0%'; setZone(); };
+    const up = () => { if (!hold) return; hold = false; if (v >= lo && v <= lo + 0.12) { got += 1; c.ding(900 + got * 150); info.textContent = `${got} of 3`; if (got >= 3) { win(); got = 0; } } else { info.textContent = `Missed · ${got} of 3`; c.beep(300, 0.1); } v = 0; fill.style.width = '0%'; bal.style.setProperty('--v', 0); setZone(); };
     go.addEventListener('pointerup', up); go.addEventListener('pointerleave', up);
     setZone();
   });
@@ -324,7 +327,7 @@
       while (stack.length) { const i = stack[stack.length - 1], x = i % N, y = Math.floor(i / N); const n = [[0, -1, 0, 2], [1, 0, 1, 3], [0, 1, 2, 0], [-1, 0, 3, 1]].filter(([dx, dy]) => { const a = x + dx, d = y + dy; return a >= 0 && a < N && d >= 0 && d < N && !seen.has(d * N + a); }); if (!n.length) { stack.pop(); continue; } const [dx, dy, w, o] = pick(n), j = (y + dy) * N + x + dx; walls[i][w] = 0; walls[j][o] = 0; seen.add(j); stack.push(j); }
       me = 0; draw();
     };
-    const draw = () => { g.innerHTML = walls.map((w, i) => `<i class="${i === me ? 'me' : i === N * N - 1 ? 'goal' : ''}" style="border-width:${w.map((v) => v ? 2 : 0).join('px ')}px" data-i="${i}">${i === me ? '🙂' : i === N * N - 1 ? '⭐' : ''}</i>`).join(''); };
+    const draw = () => { g.innerHTML = walls.map((w, i) => `<i class="${i === me ? 'me' : i === N * N - 1 ? 'goal' : ''}" style="border-width:${w.map((v) => v ? 2 : 0).join('px ')}px" data-i="${i}">${i === me ? '<b class="eg-me"></b>' : i === N * N - 1 ? '<b class="eg-goal">✦</b>' : ''}</i>`).join(''); };
     const go = (j) => { const x = me % N, y = Math.floor(me / N), jx = j % N, jy = Math.floor(j / N); const w = jy < y ? 0 : jx > x ? 1 : jy > y ? 2 : 3; if (Math.abs(x - jx) + Math.abs(y - jy) !== 1 || walls[me][w]) return; me = j; c.beep(500, 0.03); draw(); if (me === N * N - 1) { win(); setTimeout(() => { if (c.alive()) build(); }, 1500); } };
     g.addEventListener('click', (e) => { const x = e.target.closest('[data-i]'); if (x) go(+x.dataset.i); });
     c.key((k) => { if (!g.isConnected || !g.offsetParent) return; const x = me % N, y = Math.floor(me / N); const t = { ArrowUp: y > 0 ? me - N : -1, ArrowDown: y < N - 1 ? me + N : -1, ArrowLeft: x > 0 ? me - 1 : -1, ArrowRight: x < N - 1 ? me + 1 : -1 }[k]; if (t >= 0) go(t); });
@@ -367,7 +370,7 @@
     const shown = el('div', 'eg-word'), letters = el('div', 'eg-opts'), info = el('p', 'eg-note', '0 of 3');
     b.append(shown, letters, btn('↺ Clear', 'eg-clear'), info);
     let word = '', got = '', done = 0;
-    const deal = () => { word = pick(c.words).toUpperCase(); got = ''; let s = word; while (s === word && word.length > 1) s = shuffle([...word]).join(''); letters.innerHTML = [...s].map((l, i) => `<button class="btn eg-b" data-i="${i}">${l}</button>`).join(''); shown.textContent = '_ '.repeat(word.length).trim(); };
+    const deal = () => { word = pick(c.words).toUpperCase(); got = ''; let s = word; while (s === word && word.length > 1) s = shuffle([...word]).join(''); letters.innerHTML = [...s].map((l, i) => `<button class="eg-letter" data-i="${i}">${l}</button>`).join(''); shown.textContent = '_ '.repeat(word.length).trim(); };
     letters.addEventListener('click', (e) => { const x = e.target.closest('[data-i]'); if (!x || x.disabled) return; x.disabled = true; got += x.textContent; shown.textContent = got.padEnd(word.length, '_').split('').join(' '); c.beep(600, 0.04);
       if (got.length === word.length) { if (got === word) { done += 1; c.ding(1175); info.textContent = `${done} of 3`; if (done >= 3) { win(); done = 0; } setTimeout(() => { if (c.alive()) deal(); }, 600); } else { c.buzz(); setTimeout(() => { if (c.alive()) { got = ''; [...letters.children].forEach((y) => { y.disabled = false; }); shown.textContent = '_ '.repeat(word.length).trim(); } }, 500); } } });
     b.querySelector('.eg-clear').addEventListener('click', () => { got = ''; [...letters.children].forEach((y) => { y.disabled = false; }); shown.textContent = '_ '.repeat(word.length).trim(); });
@@ -385,12 +388,12 @@
   });
 
   game('clicker', '👆', 'Fill the jar', 'Click 40 times in 8 seconds', (b, c, win) => {
-    const jar = el('div', 'eg-pump', '<i class="eg-fill"></i>'), pad = btn(`${c.drop} Click!`, 'eg-react'), info = el('p', 'eg-note', 'The first click starts the clock.');
+    const jar = el('div', 'eg-jar', `<i class="eg-fill" style="--c:${c.colors[0]}"></i><i class="lid"></i>`), pad = btn(`${c.drop} Click!`, 'eg-react'), info = el('p', 'eg-note', 'The first click starts the clock.');
     b.append(jar, pad, info);
     let n = 0, end = 0;
     pad.addEventListener('pointerdown', () => {
       if (!end || Date.now() > end) { n = 0; end = Date.now() + 8000; }
-      n += 1; jar.querySelector('.eg-fill').style.width = `${Math.min(100, n / 40 * 100)}%`; c.beep(300 + n * 15, 0.03, 'square', 0.03);
+      n += 1; jar.querySelector('.eg-fill').style.height = `${Math.min(100, n / 40 * 100)}%`; c.beep(300 + n * 15, 0.03, 'square', 0.03);
       info.textContent = `${n} of 40 · ${Math.max(0, Math.ceil((end - Date.now()) / 1000))}s`;
       if (n >= 40 && Date.now() <= end) { win(); end = 0; info.textContent = 'Full jar!'; }
     });
@@ -415,10 +418,10 @@
     const box = el('div', 'eg-cups'), go = btn('▶ Shuffle'), info = el('p', 'eg-note', 'Watch the cup with the treasure.');
     b.append(box, info, go);
     let pos = [0, 1, 2], ball = 0, streak = 0, ready = false;
-    const draw = (show) => { box.innerHTML = [0, 1, 2].map((k) => `<button class="eg-cup" data-k="${k}" style="left:${pos[k] * 33 + 5}%">🥤${show && k === ball ? `<i>${c.drop}</i>` : ''}</button>`).join(''); };
+    const draw = (show) => { box.innerHTML = [0, 1, 2].map((k) => `<button class="eg-cup${show ? ' lift' : ''}" data-k="${k}" style="left:${pos[k] * 33 + 5}%;--c:${c.colors[0]}" aria-label="Cup ${k + 1}">${k === ball ? `<i>${c.drop}</i>` : ''}<b></b></button>`).join(''); };
     go.addEventListener('click', () => {
       ready = false; ball = int(0, 2); draw(true);
-      let n = 0; setTimeout(function swap() { if (!c.alive()) return; const [x, y] = shuffle([0, 1, 2]).slice(0, 2); [pos[x], pos[y]] = [pos[y], pos[x]]; box.querySelectorAll('.eg-cup').forEach((cup) => { cup.style.left = `${pos[+cup.dataset.k] * 33 + 5}%`; cup.innerHTML = '🥤'; }); n += 1; if (n < 7) setTimeout(swap, 380); else ready = true; }, 900);
+      let n = 0; setTimeout(function swap() { if (!c.alive()) return; const [x, y] = shuffle([0, 1, 2]).slice(0, 2); [pos[x], pos[y]] = [pos[y], pos[x]]; box.querySelectorAll('.eg-cup').forEach((cup) => { cup.style.left = `${pos[+cup.dataset.k] * 33 + 5}%`; cup.classList.remove('lift'); }); c.beep(rand(250, 350), 0.04, 'triangle', 0.04); n += 1; if (n < 7) setTimeout(swap, 380); else ready = true; }, 900);
     });
     box.addEventListener('click', (e) => { const x = e.target.closest('[data-k]'); if (!x || !ready) return; ready = false; draw(true); if (+x.dataset.k === ball) { streak += 1; c.ding(1175); info.textContent = `Found it! ${streak} of 2`; if (streak >= 2) { win(); streak = 0; } } else { streak = 0; c.buzz(); info.textContent = 'Not there. Again!'; } });
     draw(false);
@@ -472,7 +475,7 @@
     b.append(g, pad, go, info);
     let body, dir, food, iv = null, eaten = 0;
     const D = [[-1, 0], [0, -1], [0, 1], [1, 0]];
-    const draw = () => { g.innerHTML = Array.from({ length: N * N }, (_, i) => `<i class="${body.includes(i) ? 'on' : ''}${i === food ? ' food' : ''}">${i === food ? c.drop : ''}</i>`).join(''); };
+    const draw = () => { g.innerHTML = Array.from({ length: N * N }, (_, i) => `<i class="${body.includes(i) ? 'on' : ''}${i === body[0] ? ' head' : ''}${i === food ? ' food' : ''}">${i === food ? c.drop : ''}</i>`).join(''); };
     const place = () => { do food = int(0, N * N - 1); while (body.includes(food)); };
     const start = () => { body = [44, 43, 42]; dir = 3; eaten = 0; place(); draw(); clearInterval(iv); iv = setInterval(step, 230); };
     const step = () => {
@@ -520,12 +523,12 @@
     const box = el('div', 'eg-field'), info = el('p', 'eg-note', 'Drag the treats to the hungry one.'); b.append(box, info);
     let fed = 0;
     const deal = () => {
-      box.innerHTML = '<span class="eg-mouth">😮</span>' + Array.from({ length: 5 }, (_, i) => `<span class="eg-treat" style="left:${8 + i * 18}%;top:78%">${c.drop}</span>`).join('');
+      box.innerHTML = `<span class="eg-mouth" style="--c:${c.colors[2 % c.colors.length]}"><i class="eye"></i><i class="eye r"></i><i class="maw"></i></span>` + Array.from({ length: 5 }, (_, i) => `<span class="eg-treat" style="left:${8 + i * 18}%;top:78%">${c.drop}</span>`).join('');
       box.querySelectorAll('.eg-treat').forEach((t) => {
         t.addEventListener('pointerdown', (e) => {
           e.preventDefault(); t.setPointerCapture(e.pointerId); const r = box.getBoundingClientRect();
           const mv = (ev) => { t.style.left = `${ev.clientX - r.left - 14}px`; t.style.top = `${ev.clientY - r.top - 14}px`; };
-          const up = () => { t.removeEventListener('pointermove', mv); t.removeEventListener('pointerup', up); const m = box.querySelector('.eg-mouth').getBoundingClientRect(), q = t.getBoundingClientRect(); if (Math.abs(q.x - m.x) < 50 && Math.abs(q.y - m.y) < 50) { t.remove(); fed += 1; box.querySelector('.eg-mouth').textContent = '😋'; c.ding(900 + fed * 100); setTimeout(() => { const mo = box.querySelector('.eg-mouth'); if (mo) mo.textContent = '😮'; }, 400); info.textContent = `${fed} of 5`; if (fed >= 5) { box.querySelector('.eg-mouth').textContent = '🥰'; win(); fed = 0; setTimeout(() => { if (c.alive()) deal(); }, 1800); } } };
+          const up = () => { t.removeEventListener('pointermove', mv); t.removeEventListener('pointerup', up); const m = box.querySelector('.eg-mouth').getBoundingClientRect(), q = t.getBoundingClientRect(); if (Math.abs(q.x - m.x) < 50 && Math.abs(q.y - m.y) < 50) { t.remove(); fed += 1; const mo = box.querySelector('.eg-mouth'); mo.classList.remove('chomp'); void mo.offsetWidth; mo.classList.add('chomp'); c.ding(900 + fed * 100); info.textContent = `${fed} of 5`; if (fed >= 5) { box.querySelector('.eg-mouth').classList.add('happy'); win(); fed = 0; setTimeout(() => { if (c.alive()) deal(); }, 1800); } } };
           t.addEventListener('pointermove', mv); t.addEventListener('pointerup', up);
         });
       });
@@ -539,9 +542,9 @@
       let pop = 0, lost = 0, run = true; box.innerHTML = '';
       const spawn = () => {
         if (!c.alive() || !run) return;
-        const bl = el('button', 'eg-balloon', '🎈'); bl.style.left = `${rand(5, 85)}%`; bl.style.animationDuration = `${rand(2.4, 3.6)}s`; box.appendChild(bl);
+        const bl = el('button', 'eg-balloon', balloonSvg(pick(c.colors))); bl.style.left = `${rand(5, 85)}%`; bl.style.animationDuration = `${rand(2.4, 3.6)}s`; box.appendChild(bl);
         bl.addEventListener('animationend', () => { if (bl.isConnected) { bl.remove(); lost += 1; info.textContent = `${pop} popped · ${lost} away`; if (lost >= 5) { run = false; info.textContent = 'Five got away. Again!'; } } });
-        bl.addEventListener('pointerdown', () => { bl.remove(); pop += 1; c.beep(rand(800, 1300), 0.05, 'square', 0.05); info.textContent = `${pop} popped · ${lost} away`; if (pop >= 12) { run = false; win(); info.textContent = 'Pop star!'; } });
+        bl.addEventListener('pointerdown', (e) => { c.burst(e.clientX, e.clientY, 10); bl.remove(); pop += 1; c.beep(rand(800, 1300), 0.05, 'square', 0.05); info.textContent = `${pop} popped · ${lost} away`; if (pop >= 12) { run = false; win(); info.textContent = 'Pop star!'; } });
         setTimeout(spawn, rand(450, 800));
       };
       spawn();
@@ -549,92 +552,126 @@
   });
 
   game('fishing', '🎣', 'Gone fishing', 'Catch three fish', (b, c, win) => {
-    const pond = el('div', 'eg-pond', '<i class="eg-hook">🪝</i><i class="eg-fish">🐟</i>'), go = btn('🎣 Cast'), info = el('p', 'eg-note', 'Cast when a fish swims under the hook.');
+    const pond = el('div', 'eg-pond', `<i class="eg-waves"></i><svg class="eg-hook" viewBox="0 0 30 120"><path d="M15,0 L15,96" stroke="rgba(255,255,255,0.7)" stroke-width="1.2"/><path d="M15,96 L15,108 Q15,116 9,116 Q3,116 3,110" fill="none" stroke="#d9dde4" stroke-width="2.4" stroke-linecap="round"/><circle cx="15" cy="70" r="5" fill="#ff4d4d"/><path d="M10,70 L20,70" stroke="#fff" stroke-width="2"/></svg><i class="eg-fish" style="--a:${c.colors[1] || '#ff8a3d'}"><u></u></i>`), go = btn('Cast'), info = el('p', 'eg-note', 'Cast when a fish swims under the hook.');
     b.append(pond, go, info);
     const fish = pond.querySelector('.eg-fish'); let fx = 0, v = 1.2, got = 0;
-    const loop = () => { if (!c.alive()) return; fx += v; if (fx > 92 || fx < 0) { v = -v; fish.style.scale = v > 0 ? '-1 1' : '1 1'; } fish.style.left = `${fx}%`; requestAnimationFrame(loop); };
-    go.addEventListener('click', () => { if (Math.abs(fx - 46) < 8) { got += 1; c.ding(1047 + got * 100); info.textContent = `Caught! ${got} of 3`; v = (Math.abs(v) + 0.5) * (Math.random() < 0.5 ? 1 : -1); if (got >= 3) { win(); got = 0; v = 1.2; } } else { c.beep(220, 0.12); info.textContent = `Splash! ${got} of 3`; } });
+    const loop = () => { if (!c.alive()) return; fx += v; if (fx > 92 || fx < 0) { v = -v; fish.style.scale = v > 0 ? '1 1' : '-1 1'; } fish.style.left = `${fx}%`; requestAnimationFrame(loop); };
+    go.addEventListener('click', () => { pond.classList.remove('cast'); void pond.offsetWidth; pond.classList.add('cast'); if (Math.abs(fx - 46) < 8) { got += 1; c.ding(1047 + got * 100); info.textContent = `Caught! ${got} of 3`; v = (Math.abs(v) + 0.5) * (Math.random() < 0.5 ? 1 : -1); if (got >= 3) { win(); got = 0; v = 1.2; } } else { c.beep(220, 0.12); info.textContent = `Splash! ${got} of 3`; } });
     requestAnimationFrame(loop);
   });
 
   // ---- Toys ----
+  // Each toy either roams the page, stands on the grass ('ground') or hangs from a cord ('hang')
+  const sphere = (c, cls = '') => `<b class="eg-sphere ${cls}" style="--c:${c}"></b>`;
+  const onGround = () => innerHeight * 0.9;
+  const free = (c, e) => e.target === c.page || e.target.classList.contains('egg-toys');
 
   toy('balls', false, (c) => {
-    const R = 30, balls = c.symbols.slice(0, 4).map((s, i) => { const b = el('i', 'egg-ball-toy', s); c.layer.appendChild(b); return { b, x: innerWidth * (0.38 + i * 0.08), y: innerHeight * 0.8, vx: rand(-3, 3), vy: rand(-6, -2), held: false, px: 0, py: 0 }; });
+    const R = 26, balls = c.colors.slice(0, 4).map((col, i) => { const b = el('i', 'egg-ball-toy', sphere(col)); c.layer.appendChild(b); return { b, x: innerWidth * (0.36 + i * 0.09), y: innerHeight * 0.6, vx: rand(-3, 3), vy: rand(-6, -2), held: false, px: 0, py: 0, spin: 0 }; });
     balls.forEach((o) => { o.b.addEventListener('pointerdown', (e) => { e.stopPropagation(); o.held = true; o.b.setPointerCapture(e.pointerId); o.px = e.clientX; o.py = e.clientY; c.beep(rand(500, 800), 0.08, 'sine', 0.06); }); o.b.addEventListener('pointermove', (e) => { if (!o.held) return; o.vx = e.clientX - o.px; o.vy = e.clientY - o.py; o.x = e.clientX; o.y = e.clientY; o.px = e.clientX; o.py = e.clientY; }); o.b.addEventListener('pointerup', () => { o.held = false; }); });
-    c.loop(() => balls.forEach((o) => { if (!o.held) { o.vy += 0.5; o.vx *= 0.995; o.x += o.vx; o.y += o.vy; if (o.x < R) { o.x = R; o.vx = -o.vx * 0.8; } if (o.x > innerWidth - R) { o.x = innerWidth - R; o.vx = -o.vx * 0.8; } if (o.y > innerHeight - R) { o.y = innerHeight - R; if (Math.abs(o.vy) > 4) c.beep(rand(180, 320), 0.06, 'sine', Math.min(0.08, Math.abs(o.vy) / 200)); o.vy = -o.vy * 0.72; o.vx *= 0.9; } if (o.y < R) { o.y = R; o.vy = -o.vy * 0.8; } } o.b.style.transform = `translate(${(o.x - R).toFixed(1)}px, ${(o.y - R).toFixed(1)}px) rotate(${(o.x * 2) % 360}deg)`; }));
+    c.loop(() => balls.forEach((o) => {
+      const floor = onGround();
+      if (!o.held) { o.vy += 0.5; o.vx *= 0.995; o.x += o.vx; o.y += o.vy; if (o.x < R) { o.x = R; o.vx = -o.vx * 0.8; } if (o.x > innerWidth - R) { o.x = innerWidth - R; o.vx = -o.vx * 0.8; } if (o.y > floor - R) { o.y = floor - R; if (Math.abs(o.vy) > 4) c.beep(rand(180, 320), 0.06, 'sine', Math.min(0.08, Math.abs(o.vy) / 200)); o.vy = -o.vy * 0.72; o.vx *= 0.94; } if (o.y < R) { o.y = R; o.vy = -o.vy * 0.8; } }
+      o.spin += o.vx * 2;
+      // Squashed a little when it hits the grass, with its shadow below
+      const sq = o.y > floor - R - 2 && Math.abs(o.vy) > 1 ? 0.86 : 1, h = Math.max(0, floor - o.y - R);
+      o.b.style.transform = `translate(${(o.x - R).toFixed(1)}px, ${(o.y - R).toFixed(1)}px)`;
+      o.b.firstChild.style.transform = `rotate(${o.spin.toFixed(0)}deg) scale(${(2 - sq).toFixed(2)}, ${sq})`;
+      o.b.style.setProperty('--sh', `${(h + R * 0.95).toFixed(0)}px`); o.b.style.setProperty('--so', Math.max(0.1, 0.55 - h / 600).toFixed(2));
+    }));
   });
 
   toy('trail', false, (c) => { let last = 0; c.page.addEventListener('pointermove', (e) => { const t = performance.now(); if (t - last < 30) return; last = t; const s = el('i', 'egg-trail'); s.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;--c:${pick(c.colors)}`; c.layer.appendChild(s); setTimeout(() => s.remove(), 700); }); });
 
   toy('fireflies', false, (c) => {
-    const fl = Array.from({ length: 14 }, () => { const f = el('i', 'egg-fly'); f.style.setProperty('--c', pick(c.colors)); c.layer.appendChild(f); return { f, x: rand(0, innerWidth), y: rand(innerHeight * 0.3, innerHeight), a: rand(0, 6.28) }; });
+    const fl = Array.from({ length: 14 }, () => { const f = el('i', 'egg-fly'); f.style.setProperty('--c', pick(c.colors)); c.layer.appendChild(f); return { f, x: rand(0, innerWidth), y: rand(innerHeight * 0.3, innerHeight * 0.9), a: rand(0, 6.28) }; });
     let mx = -999, my = -999; c.page.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; });
-    c.loop(() => fl.forEach((o) => { o.a += rand(-0.3, 0.3); o.x += Math.cos(o.a) * 0.8; o.y += Math.sin(o.a) * 0.6; const d = Math.hypot(o.x - mx, o.y - my); if (d < 120) { o.x += (o.x - mx) / d * 4; o.y += (o.y - my) / d * 4; } o.x = (o.x + innerWidth) % innerWidth; o.y = Math.min(innerHeight - 5, Math.max(innerHeight * 0.2, o.y)); o.f.style.transform = `translate(${o.x}px, ${o.y}px)`; }));
+    c.loop(() => fl.forEach((o) => { o.a += rand(-0.3, 0.3); o.x += Math.cos(o.a) * 0.8; o.y += Math.sin(o.a) * 0.6; const d = Math.hypot(o.x - mx, o.y - my); if (d < 120) { o.x += (o.x - mx) / d * 4; o.y += (o.y - my) / d * 4; } o.x = (o.x + innerWidth) % innerWidth; o.y = Math.min(innerHeight * 0.95, Math.max(innerHeight * 0.2, o.y)); o.f.style.transform = `translate(${o.x}px, ${o.y}px)`; }));
   });
 
-  toy('fish', false, (c) => {
-    const fs = Array.from({ length: 5 }, () => { const f = el('i', 'egg-swim', pick(['🐟', '🐠', '🐡'])); c.layer.appendChild(f); return { f, x: rand(0, innerWidth), y: rand(innerHeight * 0.72, innerHeight * 0.95), v: rand(0.6, 1.6) * (Math.random() < 0.5 ? 1 : -1) }; });
-    c.page.addEventListener('pointerdown', (e) => fs.forEach((o) => { if (Math.hypot(o.x - e.clientX, o.y - e.clientY) < 160) o.v = Math.sign(o.x - e.clientX || 1) * 7; }));
-    c.loop(() => fs.forEach((o) => { o.x += o.v; o.v += (Math.sign(o.v) * 1.1 - o.v) * 0.02; if (o.x > innerWidth + 40) o.x = -40; if (o.x < -40) o.x = innerWidth + 40; o.f.style.transform = `translate(${o.x}px, ${o.y + Math.sin(o.x / 40) * 6}px) scaleX(${o.v > 0 ? -1 : 1})`; }));
+  // A koi pond in the grass; a tap scares the fish
+  toy('fish', 'ground', (c, box) => {
+    const KOI = [['#ff7a2f', '#fff3e6'], ['#fff3e6', '#ff4d2e'], ['#ffb02e', '#2b2b2b']];
+    const p = el('div', 'egg-pond', `<i class="water"></i>${KOI.map(([a, b]) => `<i class="koi" style="--a:${a};--b:${b}"><u></u></i>`).join('')}<i class="lily"></i><i class="lily l2"></i><i class="ripple"></i>`);
+    box.appendChild(p);
+    const fish = [...p.querySelectorAll('.koi')].map((f, i) => ({ f, t: i * 2.1, v: 0.012 + i * 0.003 }));
+    let boost = 0;
+    p.addEventListener('pointerdown', (e) => { boost = 6; const r = p.getBoundingClientRect(), rp = p.querySelector('.ripple'); rp.style.left = `${e.clientX - r.left}px`; rp.style.top = `${e.clientY - r.top}px`; rp.classList.remove('go'); void rp.offsetWidth; rp.classList.add('go'); c.beep(rand(300, 420), 0.18, 'sine', 0.06); });
+    c.loop(() => { boost *= 0.97; fish.forEach((o, i) => { o.t += o.v * (1 + boost); const rx = 70 - i * 14, ry = 16 - i * 3, x = Math.cos(o.t) * rx, y = Math.sin(o.t) * ry, a = Math.atan2(Math.cos(o.t) * ry, -Math.sin(o.t) * rx); o.f.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(a * 180 / Math.PI).toFixed(0)}deg)`; }); });
   });
 
-  toy('risingbubbles', false, (c) => { setInterval(function bubble() { if (!c.alive()) return; const b = el('i', 'egg-rise'); b.style.left = `${rand(2, 98)}%`; b.style.setProperty('--s', `${rand(10, 34)}px`); b.style.animationDuration = `${rand(6, 12)}s`; b.addEventListener('pointerenter', () => { b.classList.add('pop'); c.beep(rand(1200, 2000), 0.04, 'sine', 0.05); setTimeout(() => b.remove(), 200); }); b.addEventListener('animationend', () => b.remove()); c.layer.appendChild(b); }, 900); });
+  toy('risingbubbles', false, (c) => { const id = setInterval(() => { if (!c.alive()) { clearInterval(id); return; } const b = el('i', 'egg-rise'); b.style.left = `${rand(2, 98)}%`; b.style.setProperty('--s', `${rand(10, 34)}px`); b.style.animationDuration = `${rand(6, 12)}s`; b.addEventListener('pointerenter', () => { b.classList.add('pop'); c.beep(rand(1200, 2000), 0.04, 'sine', 0.05); setTimeout(() => b.remove(), 200); }); b.addEventListener('animationend', () => b.remove()); c.layer.appendChild(b); }, 900); });
 
-  toy('jelly', true, (c, box) => { const j = el('button', 'egg-jelly', ''); j.style.setProperty('--c', c.colors[0]); box.appendChild(j); j.addEventListener('pointerdown', () => { j.classList.remove('wob'); void j.offsetWidth; j.classList.add('wob'); c.beep(rand(180, 260), 0.25, 'sine', 0.1); }); });
+  // A jelly on a plate
+  toy('jelly', 'ground', (c, box) => { const w = el('div', 'egg-jelly-wrap', `<button class="egg-jelly" style="--c:${c.colors[0]}" aria-label="Jelly"><i></i></button><i class="plate"></i>`); box.appendChild(w); const j = w.firstChild; j.addEventListener('pointerdown', () => { j.classList.remove('wob'); void j.offsetWidth; j.classList.add('wob'); c.beep(rand(180, 260), 0.25, 'sine', 0.1); }); });
 
-  toy('cradle', true, (c, box) => {
-    const w = el('div', 'egg-cradle', '<i></i><i></i><i></i><i></i><i></i>'); box.appendChild(w);
-    const bs = [...w.children]; let run = false;
-    w.addEventListener('pointerdown', () => { if (run) return; run = true; let k = 0; const swing = () => { if (!c.alive()) return; const end = k % 2 ? bs[4] : bs[0]; end.classList.add(k % 2 ? 'right' : 'left'); c.beep(1800, 0.03, 'sine', 0.05); setTimeout(() => { end.classList.remove('left', 'right'); k += 1; if (k < 10) setTimeout(swing, 60); else run = false; }, 340); }; swing(); });
+  // Newton's cradle on its frame
+  toy('cradle', 'ground', (c, box) => {
+    const w = el('div', 'egg-cradle', `<i class="base"></i><i class="post"></i><i class="post r"></i><i class="bar"></i><div class="balls">${'<i></i>'.repeat(5)}</div>`); box.appendChild(w);
+    const bs = [...w.querySelectorAll('.balls i')]; let run = false;
+    w.addEventListener('pointerdown', () => { if (run) return; run = true; let k = 0; const swing = () => { if (!c.alive()) return; const end = k % 2 ? bs[4] : bs[0]; end.classList.add(k % 2 ? 'right' : 'left'); setTimeout(() => { end.classList.remove('left', 'right'); c.beep(1800, 0.03, 'sine', 0.05); k += 1; if (k < 12) setTimeout(swing, 330); else run = false; }, 330); }; swing(); });
   });
 
-  toy('spinner', true, (c, box) => {
-    const s = el('div', 'egg-spinner', '<i></i><i></i><i></i>'); box.appendChild(s);
-    let a = 0, v = 0, last = null;
-    s.addEventListener('pointerdown', (e) => { s.setPointerCapture(e.pointerId); const r = s.getBoundingClientRect(); last = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); });
-    s.addEventListener('pointermove', (e) => { if (last === null) return; const r = s.getBoundingClientRect(), t = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); let d = t - last; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; v = d * 180 / Math.PI; last = t; });
-    s.addEventListener('pointerup', () => { last = null; });
-    c.loop(() => { a += v; v *= last === null ? 0.985 : 0.6; s.style.transform = `rotate(${a}deg)`; });
+  // A paper pinwheel on a stick: drag it round, or sweep past it to blow
+  toy('spinner', 'ground', (c, box) => {
+    const blades = [0, 90, 180, 270].map((a, i) => `<g transform="rotate(${a})"><path d="M0,0 L0,-56 Q26,-52 32,-24 Z" fill="${c.colors[i % c.colors.length]}"/><path d="M0,0 L0,-56 L14,-30 Z" fill="rgba(255,255,255,0.35)"/></g>`).join('');
+    const s = el('div', 'egg-pin', `<svg class="wheel" viewBox="-64 -64 128 128">${blades}<circle r="6" fill="#f4f1e8"/><circle r="2.5" fill="#9a8a6a"/></svg><i class="stick"></i>`); box.appendChild(s);
+    const wheel = s.querySelector('.wheel');
+    let a = 0, v = 1.2, last = null, lx = null, ly = null;
+    const centre = () => { const r = wheel.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    wheel.addEventListener('pointerdown', (e) => { wheel.setPointerCapture(e.pointerId); const [x, y] = centre(); last = Math.atan2(e.clientY - y, e.clientX - x); });
+    wheel.addEventListener('pointermove', (e) => { if (last === null) return; const [x, y] = centre(), t = Math.atan2(e.clientY - y, e.clientX - x); let d = t - last; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; v = d * 180 / Math.PI; last = t; });
+    wheel.addEventListener('pointerup', () => { last = null; });
+    s.addEventListener('pointermove', (e) => { if (last !== null) return; if (lx !== null) v += Math.min(4, Math.hypot(e.clientX - lx, e.clientY - ly) * 0.06); lx = e.clientX; ly = e.clientY; });
+    s.addEventListener('pointerleave', () => { lx = null; });
+    let tick = 0;
+    c.loop(() => { a += v; v = last === null ? Math.max(0.4, v * 0.99) : v * 0.6; wheel.style.transform = `rotate(${a.toFixed(1)}deg)`; if (v > 6 && tick++ % 6 === 0) c.beep(rand(2600, 3200), 0.01, 'square', 0.015); });
   });
 
-  toy('lamp', true, (c, box) => { const l = el('button', 'egg-lamp', '<i class="cord"></i><i class="bulb">💡</i>'); box.appendChild(l); l.addEventListener('click', () => { c.page.classList.toggle('egg-dark'); c.beep(c.page.classList.contains('egg-dark') ? 300 : 600, 0.05, 'square', 0.05); l.classList.remove('pull'); void l.offsetWidth; l.classList.add('pull'); }); });
+  // A lamp hanging from the ceiling: pull it to dim the room, and it lights the way
+  toy('lamp', 'hang', (c, box) => {
+    const l = el('button', 'egg-lamp', `<svg viewBox="0 0 90 80"><rect x="39" y="0" width="12" height="10" rx="2" fill="#2d2a26"/><path d="M12,46 Q12,10 45,10 Q78,10 78,46 Z" fill="${c.colors[0]}"/><path d="M20,40 Q22,18 40,14" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="3" stroke-linecap="round"/><ellipse cx="45" cy="46" rx="33" ry="5" fill="rgba(0,0,0,0.35)"/><circle class="bulb" cx="45" cy="52" r="10"/></svg><i class="cone"></i>`);
+    l.setAttribute('aria-label', 'Lamp'); box.appendChild(l);
+    l.addEventListener('click', () => { const dark = c.page.classList.toggle('egg-dark'); l.classList.toggle('lit', dark); c.beep(dark ? 300 : 600, 0.05, 'square', 0.05); box.classList.remove('pull'); void box.offsetWidth; box.classList.add('pull'); });
+  });
 
   toy('rain', false, (c) => {
     let pour = null;
-    c.page.addEventListener('dblclick', (e) => { if (e.target !== c.page && !e.target.classList.contains('egg-toys')) return; clearInterval(pour); let n = 0; pour = setInterval(() => { if (!c.alive() || n++ > 40) { clearInterval(pour); return; } const d = el('i', 'egg-rain', pick(c.symbols)); d.style.left = `${rand(0, 100)}%`; d.style.animationDuration = `${rand(1.4, 2.6)}s`; d.addEventListener('animationend', () => d.remove()); c.layer.appendChild(d); }, 60); });
+    c.page.addEventListener('dblclick', (e) => { if (!free(c, e)) return; clearInterval(pour); let n = 0; pour = setInterval(() => { if (!c.alive() || n++ > 50) { clearInterval(pour); return; } const d = el('i', 'egg-rain'); d.style.cssText = `left:${rand(0, 100)}%;--c:${pick(c.colors)};--r:${int(-360, 360)}deg;--x:${rand(-8, 8).toFixed(1)}vw;animation-duration:${rand(2.4, 4).toFixed(1)}s`; d.addEventListener('animationend', () => d.remove()); c.layer.appendChild(d); }, 50); });
   });
 
   toy('paint', false, (c) => {
     const cv = el('canvas', 'egg-paint'); c.layer.prepend(cv); cv.width = innerWidth; cv.height = innerHeight; const x = cv.getContext('2d');
     let down = false, px = 0, py = 0, hue = 0;
-    c.page.addEventListener('pointerdown', (e) => { if (e.target !== c.page && !e.target.classList.contains('egg-toys')) return; down = true; px = e.clientX; py = e.clientY; });
+    c.page.addEventListener('pointerdown', (e) => { if (!free(c, e)) return; down = true; px = e.clientX; py = e.clientY; });
     c.page.addEventListener('pointermove', (e) => { if (!down) return; hue = (hue + 4) % 360; x.strokeStyle = `hsl(${hue} 90% 65%)`; x.lineWidth = 6; x.lineCap = 'round'; x.shadowColor = x.strokeStyle; x.shadowBlur = 12; x.beginPath(); x.moveTo(px, py); x.lineTo(e.clientX, e.clientY); x.stroke(); px = e.clientX; py = e.clientY; });
     addEventListener('pointerup', () => { down = false; });
     c.loop(() => { x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,0.02)'; x.fillRect(0, 0, cv.width, cv.height); x.globalCompositeOperation = 'source-over'; });
   });
 
+  // Glowing beads resting on the grass that gather round a held press
   toy('magnets', false, (c) => {
-    const ms = c.symbols.slice(0, 6).map((s) => { const m = el('i', 'egg-magnet', s); c.layer.appendChild(m); return { m, x: rand(innerWidth * 0.3, innerWidth * 0.7), y: rand(innerHeight * 0.55, innerHeight * 0.9), hx: 0, hy: 0 }; });
-    ms.forEach((o) => { o.hx = o.x; o.hy = o.y; });
+    const ms = Array.from({ length: 7 }, (_, i) => { const m = el('i', 'egg-magnet', sphere(c.colors[i % c.colors.length])); c.layer.appendChild(m); const hx = rand(innerWidth * 0.3, innerWidth * 0.7); return { m, x: hx, y: onGround(), hx }; });
     let hold = false, mx = 0, my = 0;
-    c.page.addEventListener('pointerdown', (e) => { if (e.target !== c.page && !e.target.classList.contains('egg-toys')) return; hold = true; mx = e.clientX; my = e.clientY; });
+    c.page.addEventListener('pointerdown', (e) => { if (!free(c, e)) return; hold = true; mx = e.clientX; my = e.clientY; });
     c.page.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; });
     addEventListener('pointerup', () => { hold = false; });
-    c.loop(() => ms.forEach((o, i) => { const tx = hold ? mx + Math.cos(i) * 40 : o.hx, ty = hold ? my + Math.sin(i) * 40 : o.hy; o.x += (tx - o.x) * (hold ? 0.08 : 0.03); o.y += (ty - o.y) * (hold ? 0.08 : 0.03); o.m.style.transform = `translate(${o.x}px, ${o.y}px)`; }));
+    c.loop(() => ms.forEach((o, i) => { const tx = hold ? mx + Math.cos(i * 0.9 + performance.now() / 400) * 36 : o.hx, ty = hold ? my + Math.sin(i * 0.9 + performance.now() / 400) * 36 : onGround() - 10; o.x += (tx - o.x) * (hold ? 0.08 : 0.03); o.y += (ty - o.y) * (hold ? 0.08 : 0.05); o.m.style.transform = `translate(${o.x.toFixed(0)}px, ${o.y.toFixed(0)}px)`; }));
   });
 
-  toy('balloons', false, (c) => { setInterval(() => { if (!c.alive()) return; const b = el('button', 'egg-floaty', '🎈'); b.style.left = `${rand(4, 94)}%`; b.style.filter = `hue-rotate(${int(0, 360)}deg)`; b.style.animationDuration = `${rand(9, 15)}s`; b.addEventListener('pointerdown', (e) => { c.burst(e.clientX, e.clientY, 14); c.beep(rand(700, 1100), 0.06, 'square', 0.05); b.remove(); }); b.addEventListener('animationend', () => b.remove()); c.layer.appendChild(b); }, 2600); });
+  const balloonSvg = (col) => `<svg viewBox="0 0 60 120"><path d="M30,74 Q26,92 32,104 Q36,112 30,120" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/><path d="M30,4 C46,4 56,18 56,34 C56,54 42,70 30,72 C18,70 4,54 4,34 C4,18 14,4 30,4 Z" fill="${col}"/><path d="M27,72 L33,72 L31,77 L29,77 Z" fill="${col}"/><ellipse cx="19" cy="24" rx="5" ry="10" fill="rgba(255,255,255,0.45)" transform="rotate(-20 19 24)"/></svg>`;
+  toy('balloons', false, (c) => { const id = setInterval(() => { if (!c.alive()) { clearInterval(id); return; } const b = el('button', 'egg-floaty', balloonSvg(pick(c.colors))); b.setAttribute('aria-label', 'Balloon'); b.style.left = `${rand(4, 94)}%`; b.style.animationDuration = `${rand(11, 17)}s`; b.addEventListener('pointerdown', (e) => { c.burst(e.clientX, e.clientY, 14); c.beep(rand(700, 1100), 0.06, 'square', 0.05); b.remove(); }); b.addEventListener('animationend', () => b.remove()); c.layer.appendChild(b); }, 2600); });
 
-  toy('dominoes', true, (c, box) => { const d = el('div', 'egg-dominoes', '<i></i>'.repeat(9)); box.appendChild(d); let busy = false; d.addEventListener('click', () => { if (busy) return; busy = true; [...d.children].forEach((x, i) => setTimeout(() => { x.classList.add('fall'); c.beep(1500 - i * 80, 0.03, 'square', 0.04); }, i * 110)); setTimeout(() => { [...d.children].forEach((x) => x.classList.remove('fall')); busy = false; }, 2600); }); });
+  toy('dominoes', 'ground', (c, box) => { const d = el('div', 'egg-dominoes', '<i></i>'.repeat(9)); box.appendChild(d); let busy = false; d.addEventListener('click', () => { if (busy) return; busy = true; [...d.children].forEach((x, i) => setTimeout(() => { x.classList.add('fall'); c.beep(1500 - i * 80, 0.03, 'square', 0.04); }, i * 110)); setTimeout(() => { [...d.children].forEach((x, i) => setTimeout(() => x.classList.remove('fall'), (8 - i) * 60)); setTimeout(() => { busy = false; }, 700); }, 2600); }); });
 
-  toy('piano', true, (c, box) => { const N = [523, 587, 659, 698, 784, 880, 988, 1047]; const p = el('div', 'egg-piano', N.map((f, i) => `<button data-f="${f}" style="--c:${c.colors[i % c.colors.length]}"></button>`).join('')); box.appendChild(p); p.addEventListener('pointerdown', (e) => { const k = e.target.closest('[data-f]'); if (!k) return; c.ding(+k.dataset.f, 0.6); k.classList.add('on'); setTimeout(() => k.classList.remove('on'), 150); }); p.addEventListener('pointerover', (e) => { if (e.buttons !== 1) return; const k = e.target.closest('[data-f]'); if (!k) return; c.ding(+k.dataset.f, 0.6); k.classList.add('on'); setTimeout(() => k.classList.remove('on'), 150); }); });
+  // A toy piano on little legs
+  toy('piano', 'ground', (c, box) => { const N = [523, 587, 659, 698, 784, 880, 988, 1047]; const p = el('div', 'egg-piano', `<div class="body" style="--c:${c.colors[0]}"><div class="keys">${N.map((f, i) => `<button data-f="${f}" style="--c:${c.colors[i % c.colors.length]}" aria-label="Key ${i + 1}"></button>`).join('')}${[0, 1, 3, 4, 5].map((k) => `<i style="left:${((k + 1) * 12.5).toFixed(1)}%"></i>`).join('')}</div></div><i class="leg"></i><i class="leg r"></i>`); box.appendChild(p); const hit = (e) => { const k = e.target.closest('[data-f]'); if (!k) return; c.ding(+k.dataset.f, 0.6); k.classList.add('on'); setTimeout(() => k.classList.remove('on'), 150); }; p.addEventListener('pointerdown', hit); p.addEventListener('pointerover', (e) => { if (e.buttons === 1) hit(e); }); });
 
   toy('swirl', false, (c) => {
-    const ps = Array.from({ length: 40 }, () => { const p = el('i', 'egg-flake', pick(['❄', '✦', '•', '·'])); c.layer.appendChild(p); return { p, x: rand(0, innerWidth), y: rand(0, innerHeight), vx: 0, vy: rand(0.3, 1) }; });
+    const ps = Array.from({ length: 46 }, () => { const p = el('i', 'egg-flake'); p.style.setProperty('--s', rand(0.5, 1.4).toFixed(2)); c.layer.appendChild(p); return { p, x: rand(0, innerWidth), y: rand(0, innerHeight), vx: 0, vy: rand(0.3, 1) }; });
     let lx = 0, ly = 0;
     c.page.addEventListener('pointermove', (e) => { const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; ps.forEach((o) => { const d = Math.hypot(o.x - e.clientX, o.y - e.clientY); if (d < 160) { o.vx += dx * 0.05; o.vy += dy * 0.05; } }); });
-    c.loop(() => ps.forEach((o) => { o.vx *= 0.96; o.vy = o.vy * 0.96 + 0.03; o.x += o.vx; o.y += o.vy; if (o.y > innerHeight) { o.y = -10; o.x = rand(0, innerWidth); } o.x = (o.x + innerWidth) % innerWidth; o.p.style.transform = `translate(${o.x}px, ${o.y}px)`; }));
+    c.loop(() => ps.forEach((o) => { o.vx *= 0.96; o.vy = o.vy * 0.96 + 0.03; o.x += o.vx; o.y += o.vy; if (o.y > onGround()) { o.y = -10; o.x = rand(0, innerWidth); } o.x = (o.x + innerWidth) % innerWidth; o.p.style.transform = `translate(${o.x.toFixed(0)}px, ${o.y.toFixed(0)}px)`; }));
   });
 
   toy('constellation', false, (c) => {
@@ -644,33 +681,45 @@
     c.page.addEventListener('pointerdown', (e) => { if (e.button !== 2 && !e.altKey) return; const s = document.createElementNS(sv.namespaceURI, 'circle'); s.setAttribute('cx', e.clientX); s.setAttribute('cy', e.clientY); s.setAttribute('r', 4); sv.appendChild(s); if (last) { const l = document.createElementNS(sv.namespaceURI, 'line'); l.setAttribute('x1', last[0]); l.setAttribute('y1', last[1]); l.setAttribute('x2', e.clientX); l.setAttribute('y2', e.clientY); sv.prepend(l); } last = [e.clientX, e.clientY]; c.ding(NOTES[n++ % NOTES.length], 0.5); });
   });
 
-  toy('kaleido', false, (c) => { c.page.addEventListener('pointerdown', (e) => { if (e.target !== c.page && !e.target.classList.contains('egg-toys')) return; const s = pick(c.symbols); for (let k = 0; k < 8; k++) { const p = el('i', 'egg-kal', s); p.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;--r:${k * 45}deg`; c.layer.appendChild(p); setTimeout(() => p.remove(), 1200); } }); });
+  toy('kaleido', false, (c) => { c.page.addEventListener('pointerdown', (e) => { if (!free(c, e)) return; const col = pick(c.colors); for (let k = 0; k < 8; k++) { const p = el('i', 'egg-kal', '✦'); p.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;--r:${k * 45}deg;color:${col}`; c.layer.appendChild(p); setTimeout(() => p.remove(), 1200); } }); });
 
-  toy('orbit', true, (c, box) => {
-    const o = el('div', 'egg-orbit', `<b>${c.symbols[0]}</b>${c.symbols.slice(1, 4).map((s, i) => `<i style="--r:${30 + i * 18}px">${s}</i>`).join('')}`); box.appendChild(o);
-    let sp = 1; o.addEventListener('pointerdown', () => { sp = 8; c.beep(500, 0.2, 'sine', 0.06); });
-    const ps = [...o.querySelectorAll('i')]; let t = 0;
-    c.loop(() => { t += 0.01 * sp; sp += (1 - sp) * 0.02; ps.forEach((p, i) => { const r = 30 + i * 18, a = t * (1.6 - i * 0.4) + i * 2; p.style.transform = `translate(${Math.cos(a) * r}px, ${Math.sin(a) * r * 0.6}px)`; }); });
+  // A mobile of glossy spheres hanging from the ceiling, swinging on its threads
+  toy('orbit', 'hang', (c, box) => {
+    const arms = [[-46, 46, 30], [0, 78, 38], [46, 34, 26]];
+    const o = el('div', 'egg-mobile', `<i class="bar"></i>${arms.map(([x, l, s], i) => `<i class="arm" style="left:calc(50% + ${x}px);height:${l}px"><b class="eg-sphere" style="--c:${c.colors[(i + 1) % c.colors.length]};width:${s}px;height:${s}px"></b></i>`).join('')}`);
+    box.appendChild(o);
+    const ps = [...o.querySelectorAll('.arm')].map((a, i) => ({ a, t: i * 1.7, amp: 4 }));
+    o.addEventListener('pointerdown', () => { ps.forEach((p) => { p.amp = 26; }); c.ding(NOTES[int(4, 10)], 0.9); });
+    c.loop(() => ps.forEach((p, i) => { p.t += 0.03 + i * 0.006; p.amp += (4 - p.amp) * 0.006; p.a.style.transform = `rotate(${(Math.sin(p.t) * p.amp).toFixed(2)}deg)`; }));
   });
 
+  // Soft clouds drifting by; they can be dragged
   toy('clouds', false, (c) => {
-    const cs = Array.from({ length: 4 }, (_, i) => { const k = el('i', 'egg-cloud', '☁️'); c.layer.appendChild(k); return { k, x: rand(0, innerWidth), y: rand(innerHeight * 0.2, innerHeight * 0.45), v: rand(0.15, 0.4), held: false }; });
-    cs.forEach((o) => { o.k.addEventListener('pointerdown', (e) => { e.stopPropagation(); o.held = true; o.k.setPointerCapture(e.pointerId); }); o.k.addEventListener('pointermove', (e) => { if (o.held) { o.x = e.clientX - 40; o.y = e.clientY - 30; } }); o.k.addEventListener('pointerup', () => { o.held = false; c.beep(400, 0.3, 'sine', 0.04); }); });
-    c.loop(() => cs.forEach((o) => { if (!o.held) o.x += o.v; if (o.x > innerWidth) o.x = -100; o.k.style.transform = `translate(${o.x}px, ${o.y}px)`; }));
+    const sky = c.page.querySelector('.egg-scene .eg-sky') || c.layer; const cs = Array.from({ length: 4 }, () => { const k = el('i', 'egg-cloud', '<b></b><b></b><b></b>'); k.style.setProperty('--s', rand(0.7, 1.3).toFixed(2)); sky.appendChild(k); return { k, x: rand(0, innerWidth), y: rand(innerHeight * 0.14, innerHeight * 0.42), v: rand(0.12, 0.35), held: false }; });
+    cs.forEach((o) => { o.k.addEventListener('pointerdown', (e) => { e.stopPropagation(); o.held = true; o.k.setPointerCapture(e.pointerId); }); o.k.addEventListener('pointermove', (e) => { if (o.held) { o.x = e.clientX - 60; o.y = e.clientY - 30; } }); o.k.addEventListener('pointerup', () => { o.held = false; c.beep(400, 0.3, 'sine', 0.04); }); });
+    c.loop(() => cs.forEach((o) => { if (!o.held) o.x += o.v; if (o.x > innerWidth + 40) o.x = -220; o.k.style.transform = `translate(${o.x.toFixed(0)}px, ${o.y.toFixed(0)}px)`; }));
   });
 
-  toy('spring', true, (c, box) => {
-    const s = el('div', 'egg-spring', `<svg viewBox="0 0 100 200"><path/></svg><i>${c.symbols[1]}</i>`); box.appendChild(s);
-    const it = s.querySelector('i'), path = s.querySelector('path'); let y = 0, v = 0, held = false, oy = 0;
-    it.addEventListener('pointerdown', (e) => { held = true; it.setPointerCapture(e.pointerId); oy = e.clientY - y; });
-    it.addEventListener('pointermove', (e) => { if (held) y = Math.max(-40, Math.min(120, e.clientY - oy)); });
-    it.addEventListener('pointerup', () => { held = false; c.beep(300 + Math.abs(y) * 4, 0.2, 'sine', 0.06); });
-    c.loop(() => { if (!held) { v += -y * 0.08; v *= 0.93; y += v; } const L = 70 + y, pts = Array.from({ length: 13 }, (_, i) => `${i ? 'L' : 'M'}${50 + (i % 2 ? 18 : -18) * (i && i < 12 ? 1 : 0)},${(i / 12) * L}`).join(''); path.setAttribute('d', pts); it.style.transform = `translate(-50%, ${L}px)`; });
+  // A jack-in-the-box: pull the head up or push it down and let go
+  toy('spring', 'ground', (c, box) => {
+    const s = el('div', 'egg-jack', `<svg class="coil" viewBox="0 0 60 200" preserveAspectRatio="none"><path/></svg><b class="head" style="--c:${c.colors[1] || c.colors[0]}"><i class="eye"></i><i class="eye r"></i><i class="smile"></i><i class="hat" style="--h:${c.colors[0]}"></i></b><i class="lid" style="--c:${c.colors[0]}"></i><i class="box" style="--c:${c.colors[0]}"></i>`); box.appendChild(s);
+    const head = s.querySelector('.head'), path = s.querySelector('path'); const REST = 70; let L = REST, v = 0, held = false, oy = 0;
+    head.addEventListener('pointerdown', (e) => { held = true; head.setPointerCapture(e.pointerId); oy = e.clientY + L; c.beep(500, 0.05, 'sine', 0.04); });
+    head.addEventListener('pointermove', (e) => { if (held) L = Math.max(16, Math.min(150, oy - e.clientY)); });
+    head.addEventListener('pointerup', () => { held = false; c.beep(250 + Math.abs(L - REST) * 5, 0.25, 'sine', 0.07); });
+    c.loop(() => { if (!held) { v += (REST - L) * 0.09; v *= 0.9; L += v; } const n = 14, pts = Array.from({ length: n + 1 }, (_, i) => `${i ? 'L' : 'M'}${i && i < n ? (i % 2 ? 52 : 8) : 30},${(200 - (i / n) * 200).toFixed(1)}`).join(''); path.setAttribute('d', pts); s.style.setProperty('--L', `${L.toFixed(1)}px`); head.style.transform = `translate(-50%, ${(-L).toFixed(1)}px) rotate(${(v * 1.5).toFixed(1)}deg)`; });
   });
 
-  toy('garden', false, (c) => { const F = ['🌷', '🌻', '🌼', '🌸', '🌹', '🍄', '🌱']; c.page.addEventListener('pointerdown', (e) => { if (e.clientY < innerHeight * 0.85 || (e.target !== c.page && !e.target.classList.contains('egg-toys'))) return; const f = el('i', 'egg-flower', pick(F)); f.style.left = `${e.clientX}px`; c.layer.appendChild(f); c.ding(pick(NOTES), 0.4); setTimeout(() => f.classList.add('wilt'), 8000); setTimeout(() => f.remove(), 9000); }); });
+  // Flowers grow from the grass where it is clicked
+  const flowerSvg = (col, kind) => `<svg viewBox="0 0 60 110"><path d="M30,110 Q26,80 30,44" fill="none" stroke="#4f8a3a" stroke-width="3"/><path d="M29,86 Q14,76 12,64 Q24,66 29,80" fill="#5aa043"/><path d="M30,74 Q44,64 48,52 Q36,56 30,70" fill="#5aa043"/><g transform="translate(30 36)">${Array.from({ length: kind ? 5 : 8 }, (_, i) => `<ellipse rx="${kind ? 9 : 5.5}" ry="${kind ? 14 : 15}" cy="${kind ? -11 : -13}" fill="${col}" transform="rotate(${i * (kind ? 72 : 45)})"/>`).join('')}<circle r="${kind ? 7 : 6}" fill="#ffd34d"/><circle r="${kind ? 3 : 2.5}" fill="#c98a1a"/></g></svg>`;
+  toy('garden', false, (c) => { c.page.addEventListener('pointerdown', (e) => { if (e.clientY < innerHeight * 0.82 || !free(c, e)) return; const f = el('i', 'egg-flower', flowerSvg(pick(c.colors), int(0, 1))); f.style.left = `${e.clientX}px`; f.style.top = `${e.clientY}px`; f.style.setProperty('--s', rand(0.8, 1.2).toFixed(2)); c.layer.appendChild(f); c.ding(pick(NOTES), 0.4); setTimeout(() => f.classList.add('wilt'), 9000); setTimeout(() => f.remove(), 10000); }); });
 
-  toy('cannon', true, (c, box) => { const k = el('button', 'egg-cannon', '🎉'); box.appendChild(k); k.addEventListener('click', () => { const r = k.getBoundingClientRect(); c.burst(r.left + r.width / 2, r.top, 40, true); c.beep(200, 0.3, 'sawtooth', 0.05); k.classList.remove('kick'); void k.offsetWidth; k.classList.add('kick'); }); });
+  // A confetti cannon on wheels
+  toy('cannon', 'ground', (c, box) => {
+    const k = el('button', 'egg-cannon', `<svg viewBox="0 0 130 100"><g class="barrel"><rect x="36" y="44" width="78" height="26" rx="10" fill="${c.colors[0]}"/><rect x="104" y="40" width="14" height="34" rx="4" fill="#2d2a26"/><rect x="58" y="44" width="8" height="26" fill="rgba(255,255,255,0.3)"/><rect x="80" y="44" width="8" height="26" fill="rgba(255,255,255,0.3)"/><rect x="40" y="48" width="70" height="6" rx="3" fill="rgba(255,255,255,0.25)"/></g><circle cx="48" cy="78" r="18" fill="#5a3b22"/><circle cx="48" cy="78" r="12" fill="none" stroke="#8a6038" stroke-width="3"/><circle cx="48" cy="78" r="4" fill="#d9b26a"/><path d="M10,96 L120,96" stroke="rgba(0,0,0,0.25)" stroke-width="4" stroke-linecap="round"/></svg>`);
+    k.setAttribute('aria-label', 'Confetti cannon'); box.appendChild(k);
+    k.addEventListener('click', () => { const r = k.getBoundingClientRect(); c.burst(r.left + r.width * 0.84, r.top + r.height * 0.06, 44, true); c.beep(200, 0.3, 'sawtooth', 0.05); k.classList.remove('kick'); void k.offsetWidth; k.classList.add('kick'); });
+  });
 
   toy('sand', false, (c) => {
     const cv = el('canvas', 'egg-sand'); c.layer.prepend(cv); const W = Math.ceil(innerWidth / 6), H = Math.ceil(innerHeight / 6); cv.width = W; cv.height = H; const x = cv.getContext('2d');
@@ -682,66 +731,483 @@
     c.loop(() => {
       if (pour) for (let k = 0; k < 4; k++) { const gx = Math.floor(pour[0] / 6) + int(-2, 2), gy = Math.floor(pour[1] / 6); if (gx >= 0 && gx < W && gy >= 0 && gy < H) grid[gy * W + gx] = 1 + int(0, col.length - 1); }
       if (tick++ % 2) return;
-      for (let y = H - 2; y >= 0; y--) for (let i = 0; i < W; i++) { const p = y * W + i; if (!grid[p]) continue; const d = p + W; if (!grid[d]) { grid[d] = grid[p]; grid[p] = 0; } else { const s = Math.random() < 0.5 ? -1 : 1; if (i + s >= 0 && i + s < W && !grid[d + s]) { grid[d + s] = grid[p]; grid[p] = 0; } } }
+      const floor = Math.min(H - 1, Math.floor(onGround() / 6));
+      for (let y = floor - 1; y >= 0; y--) for (let i = 0; i < W; i++) { const p = y * W + i; if (!grid[p]) continue; const d = p + W; if (!grid[d]) { grid[d] = grid[p]; grid[p] = 0; } else { const s = Math.random() < 0.5 ? -1 : 1; if (i + s >= 0 && i + s < W && !grid[d + s]) { grid[d + s] = grid[p]; grid[p] = 0; } } }
       x.clearRect(0, 0, W, H); for (let p = 0; p < grid.length; p++) if (grid[p]) { x.fillStyle = col[grid[p] - 1]; x.fillRect(p % W, Math.floor(p / W), 1, 1); }
     });
   });
 
-  toy('duck', true, (c, box) => { const d = el('button', 'egg-duck', '🦆'); box.appendChild(d); d.addEventListener('pointerdown', () => { d.classList.remove('sq'); void d.offsetWidth; d.classList.add('sq'); c.beep(rand(900, 1200), 0.09, 'square', 0.06); setTimeout(() => c.beep(rand(1300, 1600), 0.07, 'square', 0.05), 70); }); });
-
-  toy('dandelion', true, (c, box) => {
-    const d = el('div', 'egg-dandelion', '<b></b>' + '<i></i>'.repeat(16)); box.appendChild(d);
-    const seeds = [...d.querySelectorAll('i')]; seeds.forEach((s, i) => s.style.setProperty('--a', `${i * 22.5}deg`));
-    d.addEventListener('pointermove', () => { const s = seeds.find((x) => !x.classList.contains('fly')); if (!s) return; s.style.setProperty('--dx', `${rand(60, 260)}px`); s.style.setProperty('--dy', `${rand(-200, -40)}px`); s.classList.add('fly'); c.beep(rand(1500, 2500), 0.03, 'sine', 0.03); if (!seeds.some((x) => !x.classList.contains('fly'))) setTimeout(() => seeds.forEach((x) => x.classList.remove('fly')), 4000); });
+  // A rubber duck bobbing in a little pond
+  toy('duck', 'ground', (c, box) => {
+    const d = el('button', 'egg-duck', `<i class="water"></i><i class="ripple"></i><svg class="ducky" viewBox="0 0 84 66"><path d="M8,40 Q6,60 36,60 Q68,60 72,40 Q74,30 62,32 Q50,35 40,33 Q22,30 8,40 Z" fill="#ffd23f"/><path d="M18,42 Q32,32 46,42 Q36,50 22,48 Z" fill="#f0b81f"/><circle cx="54" cy="22" r="14" fill="#ffd23f"/><path d="M64,22 Q78,21 80,26 Q73,31 64,29 Z" fill="#ff8a1f"/><circle cx="57" cy="18" r="2.4" fill="#222"/><circle cx="57.8" cy="17.2" r="0.8" fill="#fff"/><ellipse cx="48" cy="14" rx="4" ry="2.5" fill="rgba(255,255,255,0.5)"/></svg>`);
+    d.setAttribute('aria-label', 'Rubber duck'); box.appendChild(d);
+    d.addEventListener('pointerdown', () => { d.classList.remove('sq'); void d.offsetWidth; d.classList.add('sq'); c.beep(rand(900, 1200), 0.09, 'square', 0.06); setTimeout(() => c.beep(rand(1300, 1600), 0.07, 'square', 0.05), 70); });
   });
 
-  toy('gears', true, (c, box) => {
-    const g = el('div', 'egg-gears', '<i class="g1">⚙️</i><i class="g2">⚙️</i><i class="g3">⚙️</i>'); box.appendChild(g);
-    let a = 0, v = 0, last = null; g.addEventListener('pointerdown', (e) => { g.setPointerCapture(e.pointerId); last = e.clientX; }); g.addEventListener('pointermove', (e) => { if (last === null) return; v = (e.clientX - last) * 0.8; last = e.clientX; }); g.addEventListener('pointerup', () => { last = null; });
-    const [g1, g2, g3] = g.children; c.loop(() => { a += v; v *= 0.97; g1.style.transform = `rotate(${a}deg)`; g2.style.transform = `rotate(${-a * 1.5 + 15}deg)`; g3.style.transform = `rotate(${a * 1.2}deg)`; if (Math.abs(v) > 2 && Math.random() < 0.08) c.beep(2000, 0.01, 'square', 0.02); });
+  toy('dandelion', 'ground', (c, box) => {
+    const d = el('div', 'egg-dandelion', '<b></b><u></u><u class="r"></u>' + '<i></i>'.repeat(18)); box.appendChild(d);
+    const seeds = [...d.querySelectorAll('i')]; seeds.forEach((s, i) => s.style.setProperty('--a', `${i * 20}deg`));
+    d.addEventListener('pointermove', () => { const s = seeds.find((x) => !x.classList.contains('fly')); if (!s) return; s.style.setProperty('--dx', `${rand(60, 300)}px`); s.style.setProperty('--dy', `${rand(-260, -60)}px`); s.classList.add('fly'); c.beep(rand(1500, 2500), 0.03, 'sine', 0.03); if (!seeds.some((x) => !x.classList.contains('fly'))) setTimeout(() => seeds.forEach((x) => x.classList.remove('fly')), 4000); });
   });
 
-  toy('tiles', true, (c, box) => { const t = el('div', 'egg-tiles', '<i></i>'.repeat(36)); box.appendChild(t); [...t.children].forEach((x, i) => x.style.setProperty('--c', c.colors[i % c.colors.length])); t.addEventListener('pointerover', (e) => { const x = e.target.closest('i'); if (!x) return; x.classList.remove('flip'); void x.offsetWidth; x.classList.add('flip'); }); });
-
-  toy('lanterns', false, (c) => { c.page.addEventListener('dblclick', (e) => { if (e.target !== c.page && !e.target.classList.contains('egg-toys')) return; const l = el('i', 'egg-lantern', '🏮'); l.style.left = `${e.clientX}px`; l.style.top = `${e.clientY}px`; l.addEventListener('animationend', () => l.remove()); c.layer.appendChild(l); c.ding(392, 1); }); });
-
-  toy('drums', true, (c, box) => {
-    const D = [['🥁', () => c.beep(90, 0.25, 'sine', 0.3)], ['🪘', () => c.beep(180, 0.15, 'triangle', 0.25)], ['🔔', () => c.ding(1568, 0.8)], ['👏', () => { for (let k = 0; k < 3; k++) c.beep(rand(1500, 3000), 0.02, 'square', 0.05); }]];
-    const d = el('div', 'egg-drums', D.map(([e], i) => `<button data-i="${i}">${e}</button>`).join('')); box.appendChild(d);
-    d.addEventListener('pointerdown', (e) => { const x = e.target.closest('[data-i]'); if (!x) return; D[+x.dataset.i][1](); x.classList.remove('hit'); void x.offsetWidth; x.classList.add('hit'); });
+  // Brass gears on a wooden board: drag sideways to turn them
+  const gearPath = (r, n) => { const t = r * 0.18, pts = []; for (let i = 0; i < n * 4; i++) { const a = (i / (n * 4)) * Math.PI * 2, rr = i % 4 < 2 ? r + t : r - t * 0.2; pts.push(`${(Math.cos(a) * rr).toFixed(1)},${(Math.sin(a) * rr).toFixed(1)}`); } return `M${pts.join(' L')} Z M${(r * 0.32).toFixed(1)},0 A${(r * 0.32).toFixed(1)},${(r * 0.32).toFixed(1)} 0 1 0 ${(-r * 0.32).toFixed(1)},0 A${(r * 0.32).toFixed(1)},${(r * 0.32).toFixed(1)} 0 1 0 ${(r * 0.32).toFixed(1)},0 Z`; };
+  toy('gears', 'ground', (c, box) => {
+    const G = [[58, 72, 34, 12], [116, 46, 24, 9], [150, 92, 18, 7]];
+    const g = el('div', 'egg-gears', `<svg viewBox="0 0 200 150"><defs><linearGradient id="eg-brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset="0.5" stop-color="#d4a23c"/><stop offset="1" stop-color="#8a5f17"/></linearGradient></defs><rect x="14" y="20" width="172" height="112" rx="10" fill="#6b4524"/><rect x="20" y="26" width="160" height="100" rx="7" fill="#7d5430"/>${[[26, 32], [174, 32], [26, 120], [174, 120]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#c9a56a"/>`).join('')}<rect x="34" y="132" width="10" height="18" fill="#5a3b1f"/><rect x="156" y="132" width="10" height="18" fill="#5a3b1f"/>${G.map(([x, y, r, n]) => `<g transform="translate(${x} ${y})"><g class="gr"><path d="${gearPath(r, n)}" fill="url(#eg-brass)" fill-rule="evenodd" stroke="#6e4a12" stroke-width="1"/></g><circle r="3.5" fill="#4a3210"/></g>`).join('')}</svg>`);
+    box.appendChild(g);
+    let a = 0, v = 0.3, last = null; g.addEventListener('pointerdown', (e) => { g.setPointerCapture(e.pointerId); last = e.clientX; }); g.addEventListener('pointermove', (e) => { if (last === null) return; v = (e.clientX - last) * 0.8; last = e.clientX; }); g.addEventListener('pointerup', () => { last = null; });
+    const [g1, g2, g3] = g.querySelectorAll('.gr'); c.loop(() => { a += v; v *= last === null ? 0.97 : 1; g1.setAttribute('transform', `rotate(${a.toFixed(1)})`); g2.setAttribute('transform', `rotate(${(-a * 34 / 24 + 10).toFixed(1)})`); g3.setAttribute('transform', `rotate(${(a * 34 / 18).toFixed(1)})`); if (Math.abs(v) > 2 && Math.random() < 0.08) c.beep(2000, 0.01, 'square', 0.02); });
   });
 
-  toy('letters', true, (c, box) => {
-    const word = (c.words[0] || 'SECRET').toUpperCase().slice(0, 8), w = el('div', 'egg-letters', [...word].map((l) => `<i>${l}</i>`).join('')); box.appendChild(w);
-    const ls = [...w.children].map((x) => ({ x, dx: 0, dy: 0 })); let mx = -999, my = -999;
+  // A mosaic on an easel whose tiles flip as the pointer passes
+  toy('tiles', 'ground', (c, box) => { const t = el('div', 'egg-easel', `<i class="leg"></i><i class="leg r"></i><i class="leg b"></i><div class="egg-tiles">${'<i></i>'.repeat(36)}</div><i class="shelf"></i>`); box.appendChild(t); const ts = t.querySelector('.egg-tiles'); [...ts.children].forEach((x, i) => x.style.setProperty('--c', c.colors[(i + Math.floor(i / 6)) % c.colors.length])); ts.addEventListener('pointerover', (e) => { const x = e.target.closest('i'); if (!x) return; x.classList.remove('flip'); void x.offsetWidth; x.classList.add('flip'); c.beep(rand(1200, 1800), 0.02, 'sine', 0.03); }); });
+
+  toy('lanterns', false, (c) => { c.page.addEventListener('dblclick', (e) => { if (!free(c, e)) return; const l = el('i', 'egg-lantern', '<svg viewBox="0 0 40 52"><path d="M8,4 L32,4 L36,40 Q20,46 4,40 Z" fill="#ff9a3d"/><path d="M8,4 L32,4 L36,40 Q20,46 4,40 Z" fill="url(#eg-lant)"/><defs><radialGradient id="eg-lant" cy="0.8"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="rgba(255,154,61,0)"/></radialGradient></defs><rect x="14" y="42" width="12" height="4" rx="2" fill="#5a3b22"/><path d="M20,46 l0,6" stroke="#ffd27a" stroke-width="2"/></svg>'); l.style.left = `${e.clientX}px`; l.style.top = `${e.clientY}px`; l.style.setProperty('--x', `${rand(-10, 10).toFixed(1)}vw`); l.addEventListener('animationend', () => l.remove()); c.layer.appendChild(l); c.ding(392, 1); }); });
+
+  // A little drum kit: bass drum, snare, tom and a cymbal
+  toy('drums', 'ground', (c, box) => {
+    const S = [() => c.beep(90, 0.25, 'sine', 0.3), () => { c.beep(180, 0.15, 'triangle', 0.25); for (let k = 0; k < 2; k++) c.beep(rand(1800, 3000), 0.05, 'square', 0.03); }, () => c.beep(140, 0.2, 'sine', 0.25), () => { for (let k = 0; k < 4; k++) c.beep(rand(3500, 6000), 0.25, 'square', 0.015); c.ding(1568, 0.8); }];
+    const col = c.colors[0];
+    const d = el('div', 'egg-drums', `<svg viewBox="0 0 220 150">
+      <g class="dr" data-i="3"><path d="M44,16 L44,110" stroke="#9aa0a6" stroke-width="3"/><path d="M34,110 L44,100 L54,110" fill="none" stroke="#9aa0a6" stroke-width="3"/><ellipse class="hit" cx="44" cy="18" rx="34" ry="7" fill="#e8c35a" stroke="#b8902a" stroke-width="1.5"/></g>
+      <g class="dr" data-i="1"><path d="M58,92 L52,140 M86,92 L92,140" stroke="#9aa0a6" stroke-width="3"/><g class="hit"><rect x="46" y="70" width="52" height="22" fill="${col}"/><rect x="46" y="70" width="52" height="22" fill="url(#eg-drum-shine)"/><ellipse cx="72" cy="70" rx="26" ry="7" fill="#f4f1e8" stroke="#bdb6a4"/><ellipse cx="72" cy="92" rx="26" ry="7" fill="${col}"/></g></g>
+      <g class="dr" data-i="2"><g class="hit"><rect x="150" y="66" width="48" height="56" fill="${col}"/><rect x="150" y="66" width="48" height="56" fill="url(#eg-drum-shine)"/><ellipse cx="174" cy="66" rx="24" ry="7" fill="#f4f1e8" stroke="#bdb6a4"/><ellipse cx="174" cy="122" rx="24" ry="7" fill="${col}"/></g><path d="M156,124 L152,146 M192,124 L196,146" stroke="#9aa0a6" stroke-width="3"/></g>
+      <g class="dr" data-i="0"><g class="hit"><circle cx="118" cy="104" r="42" fill="${col}"/><circle cx="118" cy="104" r="35" fill="#f4f1e8"/><circle cx="118" cy="104" r="35" fill="url(#eg-drum-skin)"/><text x="118" y="112" text-anchor="middle" font-size="22" font-weight="900" fill="${col}">✦</text></g><path d="M86,140 L80,148 M150,140 L156,148" stroke="#9aa0a6" stroke-width="3"/></g>
+      <defs><linearGradient id="eg-drum-shine" x1="0" x2="1"><stop offset="0" stop-color="rgba(0,0,0,0.25)"/><stop offset="0.35" stop-color="rgba(255,255,255,0.25)"/><stop offset="1" stop-color="rgba(0,0,0,0.3)"/></linearGradient><radialGradient id="eg-drum-skin" cx="0.4" cy="0.35"><stop offset="0" stop-color="rgba(255,255,255,0.5)"/><stop offset="1" stop-color="rgba(0,0,0,0.12)"/></radialGradient></defs></svg>`);
+    box.appendChild(d);
+    d.addEventListener('pointerdown', (e) => { const x = e.target.closest('[data-i]'); if (!x) return; S[+x.dataset.i](); x.classList.remove('go'); void x.getBoundingClientRect(); x.classList.add('go'); });
+  });
+
+  // Wooden letter blocks standing on the grass, nudged aside by the pointer
+  toy('letters', 'ground', (c, box) => {
+    const word = (c.words[0] || 'SECRET').toUpperCase().slice(0, 7), w = el('div', 'egg-letters', [...word].map((l, i) => `<i style="--c:${c.colors[i % c.colors.length]}">${l}</i>`).join('')); box.appendChild(w);
+    const ls = [...w.children].map((x) => ({ x, dx: 0, dy: 0, home: null })); let mx = -999, my = -999;
     c.page.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; });
-    c.loop(() => ls.forEach((o) => { const r = o.x.getBoundingClientRect(), cx = r.left + r.width / 2 - o.dx, cy = r.top + r.height / 2 - o.dy, d = Math.hypot(cx - mx, cy - my); const tx = d < 90 ? (cx - mx) / d * (90 - d) : 0, ty = d < 90 ? (cy - my) / d * (90 - d) : 0; o.dx += (tx - o.dx) * 0.15; o.dy += (ty - o.dy) * 0.15; o.x.style.transform = `translate(${o.dx}px, ${o.dy}px) rotate(${o.dx}deg)`; }));
+    c.loop(() => ls.forEach((o) => { const r = o.x.getBoundingClientRect(), cx = r.left + r.width / 2 - o.dx, cy = r.top + r.height / 2 - o.dy, d = Math.hypot(cx - mx, cy - my); const tx = d < 80 ? (cx - mx) / d * (80 - d) : 0, ty = d < 80 ? Math.min(0, -(80 - d) * 0.6) : 0; o.dx += (tx - o.dx) * 0.15; o.dy += (ty - o.dy) * 0.15; o.x.style.transform = `translate(${o.dx.toFixed(1)}px, ${o.dy.toFixed(1)}px) rotate(${(o.dx * 0.6).toFixed(1)}deg)`; }));
   });
 
-  toy('orbs', true, (c, box) => { const o = el('div', 'egg-orbs', c.colors.slice(0, 5).map((h, i) => `<i style="--c:${h}" data-i="${i}"></i>`).join('')); box.appendChild(o); o.addEventListener('pointerover', (e) => { const x = e.target.closest('[data-i]'); if (!x) return; c.ding(NOTES[+x.dataset.i * 2 + 2], 0.8); x.classList.remove('glow'); void x.offsetWidth; x.classList.add('glow'); }); });
+  // Glass orbs on brass stands that ring and glow as the pointer passes
+  toy('orbs', 'ground', (c, box) => { const o = el('div', 'egg-orbs', c.colors.slice(0, 5).map((h, i) => `<i style="--c:${h};--h:${[30, 44, 56, 44, 30][i]}px" data-i="${i}">${sphere(h)}</i>`).join('')); box.appendChild(o); o.addEventListener('pointerover', (e) => { const x = e.target.closest('[data-i]'); if (!x) return; c.ding(NOTES[+x.dataset.i * 2 + 2], 0.8); x.classList.remove('glow'); void x.offsetWidth; x.classList.add('glow'); }); });
 
-  toy('bounce-text', true, (c, box) => { const b = el('button', 'egg-boing', 'BOING'); box.appendChild(b); b.addEventListener('pointerdown', () => { b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); c.beep(150, 0.4, 'sine', 0.12); setTimeout(() => c.beep(300, 0.3, 'sine', 0.08), 120); }); });
-
-  toy('meteor', false, (c) => { setInterval(() => { if (!c.alive() || Math.random() < 0.4) return; const m = el('button', 'egg-meteor', '🌠'); m.style.top = `${rand(2, 30)}%`; m.addEventListener('pointerdown', (e) => { c.burst(e.clientX, e.clientY, 24, true); c.ding(2093, 1); m.remove(); }); m.addEventListener('animationend', () => m.remove()); c.layer.appendChild(m); }, 5000); });
-
-  toy('shaker', true, (c, box) => {
-    const s = el('div', 'egg-shaker', '<i>🫙</i>' + '<b></b>'.repeat(14)); box.appendChild(s);
-    const bits = [...s.querySelectorAll('b')].map((b, i) => { b.style.background = c.colors[i % c.colors.length]; return { b, x: rand(20, 80), y: rand(50, 85), vx: 0, vy: 0 }; });
-    let lx = null; s.addEventListener('pointermove', (e) => { if (lx !== null) { const dx = e.clientX - lx; bits.forEach((o) => { o.vx += dx * 0.2 * rand(0.5, 1.5); o.vy -= Math.abs(dx) * 0.2 * rand(0.5, 1.5); }); if (Math.abs(dx) > 8) c.beep(rand(2500, 4000), 0.02, 'square', 0.02); } lx = e.clientX; });
-    s.addEventListener('pointerleave', () => { lx = null; });
-    c.loop(() => bits.forEach((o) => { o.vy += 0.4; o.vx *= 0.92; o.vy *= 0.92; o.x = Math.max(18, Math.min(82, o.x + o.vx)); o.y = Math.max(30, Math.min(85, o.y + o.vy)); o.b.style.left = `${o.x}%`; o.b.style.top = `${o.y}%`; }));
+  // A bouncy mushroom
+  toy('bounce-text', 'ground', (c, box) => {
+    const cap = c.colors[0];
+    const b = el('button', 'egg-boing', `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="116" rx="30" ry="4" fill="rgba(0,0,0,0.25)"/><path d="M44,66 Q38,106 46,114 L74,114 Q82,106 76,66 Z" fill="#f4ead6"/><path d="M50,72 Q48,100 52,110" fill="none" stroke="rgba(0,0,0,0.08)" stroke-width="5" stroke-linecap="round"/><path d="M6,66 Q8,10 60,10 Q112,10 114,66 Q60,80 6,66 Z" fill="${cap}"/><path d="M6,66 Q60,80 114,66 Q60,72 6,66 Z" fill="rgba(0,0,0,0.25)"/>${[[34, 34, 9], [62, 24, 7], [86, 40, 10], [50, 54, 6], [96, 58, 5], [20, 54, 5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff8ec"/>`).join('')}<path d="M22,40 Q30,20 52,16" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="5" stroke-linecap="round"/></svg>`);
+    b.setAttribute('aria-label', 'Bouncy mushroom'); box.appendChild(b);
+    b.addEventListener('pointerdown', () => { b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); c.beep(150, 0.4, 'sine', 0.12); setTimeout(() => c.beep(300, 0.3, 'sine', 0.08), 120); const r = b.getBoundingClientRect(); setTimeout(() => c.burst(r.left + r.width / 2, r.top + r.height * 0.1, 12), 200); });
   });
 
-  toy('heart', true, (c, box) => { const h = el('button', 'egg-heart', '💗'); box.appendChild(h); h.addEventListener('pointerdown', (e) => { h.classList.remove('beat'); void h.offsetWidth; h.classList.add('beat'); c.beep(80, 0.15, 'sine', 0.3); setTimeout(() => c.beep(70, 0.12, 'sine', 0.25), 180); for (let k = 0; k < 3; k++) { const m = el('i', 'egg-mini-heart', '💖'); const r = h.getBoundingClientRect(); m.style.cssText = `left:${r.left + r.width / 2 + rand(-30, 30)}px;top:${r.top}px`; c.layer.appendChild(m); setTimeout(() => m.remove(), 1500); } }); });
+  toy('meteor', false, (c) => { const id = setInterval(() => { if (!c.alive()) { clearInterval(id); return; } if (Math.random() < 0.4) return; streak(c.layer, true, (e) => { c.burst(e.clientX, e.clientY, 24, true); c.ding(2093, 1); }); }, 5000); });
+
+  // A glass jar of beads: sweep over it to shake them
+  toy('shaker', 'ground', (c, box) => {
+    const s = el('div', 'egg-shaker', `<svg viewBox="0 0 120 150"><rect x="30" y="8" width="60" height="16" rx="4" fill="#b8bcc4"/><rect x="30" y="8" width="60" height="5" rx="2" fill="rgba(255,255,255,0.5)"/><path d="M28,26 L92,26 Q104,26 104,40 L104,132 Q104,146 90,146 L30,146 Q16,146 16,132 L16,40 Q16,26 28,26 Z" fill="rgba(200,230,255,0.14)" stroke="rgba(230,245,255,0.6)" stroke-width="2"/><path d="M26,44 L26,128" stroke="rgba(255,255,255,0.45)" stroke-width="5" stroke-linecap="round"/></svg>` + '<b></b>'.repeat(16)); box.appendChild(s);
+    const bits = [...s.querySelectorAll('b')].map((b, i) => { b.style.setProperty('--c', c.colors[i % c.colors.length]); return { b, x: rand(24, 76), y: rand(70, 90), vx: 0, vy: 0 }; });
+    let lx = null; s.addEventListener('pointermove', (e) => { if (lx !== null) { const dx = e.clientX - lx; bits.forEach((o) => { o.vx += dx * 0.2 * rand(0.5, 1.5); o.vy -= Math.abs(dx) * 0.2 * rand(0.5, 1.5); }); if (Math.abs(dx) > 8) c.beep(rand(2500, 4000), 0.02, 'square', 0.02); s.style.setProperty('--tilt', `${Math.max(-8, Math.min(8, dx * 0.4))}deg`); } lx = e.clientX; });
+    s.addEventListener('pointerleave', () => { lx = null; s.style.setProperty('--tilt', '0deg'); });
+    c.loop(() => bits.forEach((o) => { o.vy += 0.4; o.vx *= 0.92; o.vy *= 0.92; o.x = Math.max(22, Math.min(78, o.x + o.vx)); o.y = Math.max(28, Math.min(90, o.y + o.vy)); o.b.style.left = `${o.x.toFixed(1)}%`; o.b.style.top = `${o.y.toFixed(1)}%`; }));
+  });
+
+  // A heart balloon tied to a peg in the grass
+  const HEART = 'M50,88 C20,66 4,48 4,30 C4,14 16,4 30,4 C40,4 47,10 50,18 C53,10 60,4 70,4 C84,4 96,14 96,30 C96,48 80,66 50,88 Z';
+  toy('heart', 'ground', (c, box) => {
+    const h = el('button', 'egg-heart', `<svg class="str" viewBox="0 0 20 100" preserveAspectRatio="none"><path d="M10,0 Q4,30 10,50 Q16,72 10,100" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.4"/></svg><svg class="hb" viewBox="0 0 100 100"><defs><radialGradient id="eg-heart" cx="0.35" cy="0.3"><stop offset="0" stop-color="#ff9ab0"/><stop offset="0.6" stop-color="#ff3d6b"/><stop offset="1" stop-color="#b0123d"/></radialGradient></defs><path d="${HEART}" fill="url(#eg-heart)"/><ellipse cx="28" cy="24" rx="9" ry="6" fill="rgba(255,255,255,0.5)" transform="rotate(-30 28 24)"/></svg><i class="peg"></i>`);
+    h.setAttribute('aria-label', 'Heart balloon'); box.appendChild(h);
+    const hb = h.querySelector('.hb');
+    h.addEventListener('pointerdown', () => { hb.classList.remove('beat'); void hb.getBoundingClientRect(); hb.classList.add('beat'); c.beep(80, 0.15, 'sine', 0.3); setTimeout(() => c.beep(70, 0.12, 'sine', 0.25), 180); const r = hb.getBoundingClientRect(); for (let k = 0; k < 4; k++) { const m = el('i', 'egg-mini-heart', `<svg viewBox="0 0 100 100"><path d="${HEART}" fill="${pick(['#ff6b8b', '#ff9ab0', '#ff3d6b'])}"/></svg>`); m.style.cssText = `left:${r.left + r.width / 2 + rand(-40, 40)}px;top:${r.top + 10}px;--x:${rand(-40, 40).toFixed(0)}px`; c.layer.appendChild(m); setTimeout(() => m.remove(), 1600); } });
+  });
+
+  // The toys' look; sizes go through the page's own px scaling
+  const TOY_CSS = `
+  .eg-sphere { display: block; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 0 5%, color-mix(in srgb, var(--c) 70%, #fff) 13%, var(--c) 42%, color-mix(in srgb, var(--c) 45%, #000) 100%); box-shadow: inset -3px -5px 10px rgba(0,0,0,0.3), inset 2px 3px 6px rgba(255,255,255,0.25); }
+  .egg-spot { position: absolute; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+  .egg-spot.ground { bottom: var(--gnd, 6vh); transform: translateX(-50%); }
+  .egg-spot.ground::after { content: ''; position: absolute; z-index: -1; left: 50%; bottom: -8px; width: 92%; height: 18px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,0.42), transparent); pointer-events: none; }
+  .egg-spot.g1 { left: 7%; } .egg-spot.g2 { left: 19%; } .egg-spot.g3 { left: 31%; } .egg-spot.g4 { left: 69%; } .egg-spot.g5 { left: 81%; } .egg-spot.g6 { left: 93%; }
+  .egg-spot.hang { top: 0; justify-content: flex-start; transform: translateX(-50%); transform-origin: 50% 0; animation: egSway 6s ease-in-out infinite; }
+  .egg-spot.hang::before { content: ''; width: 2px; height: var(--cord, 20vh); background: var(--egg-cord, rgba(255,255,255,0.45)); }
+  .egg-spot.h1 { left: 12%; --cord: 22vh; } .egg-spot.h2 { left: 88%; --cord: 16vh; animation-delay: -3s; }
+  .egg-spot.hang.pull { animation: egPull .5s ease-out; }
+  @keyframes egSway { 50% { rotate: 1.2deg; } }
+  @keyframes egPull { 40% { translate: 0 14px; } }
+  .egg-ball-toy { position: absolute; left: 0; top: 0; width: 52px; height: 52px; cursor: grab; touch-action: none; }
+  .egg-ball-toy::before { content: ''; position: absolute; left: 4px; right: 4px; top: var(--sh, 50px); height: 10px; border-radius: 50%; background: rgba(0,0,0,var(--so, 0.4)); filter: blur(3px); }
+  .egg-ball-toy .eg-sphere { position: relative; }
+  .egg-trail { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px var(--c); animation: eggTrail .7s forwards; pointer-events: none; }
+  @keyframes eggTrail { to { transform: scale(0.2); opacity: 0; } }
+  .egg-fly { position: absolute; left: 0; top: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px 3px var(--c); animation: egGlowPulse 1.8s ease-in-out infinite alternate; pointer-events: none; }
+  .egg-pond { position: relative; width: 210px; height: 64px; cursor: pointer; }
+  .egg-pond .water { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse at 45% 40%, #5fb6d9, #2a6f97 60%, #174a66); box-shadow: inset 0 6px 12px rgba(0,0,0,0.35), 0 0 0 5px rgba(120,100,80,0.55), 0 0 0 8px rgba(80,64,48,0.35); overflow: hidden; }
+  .egg-pond .koi { position: absolute; left: 50%; top: 50%; width: 30px; height: 11px; margin: -5.5px -15px; border-radius: 60% 40% 40% 60% / 50%; background: radial-gradient(circle at 70% 40%, var(--b) 0 28%, transparent 30%), var(--a); }
+  .egg-pond .koi u { position: absolute; left: -8px; top: 1px; width: 10px; height: 9px; background: var(--a); clip-path: polygon(100% 50%, 0 0, 20% 50%, 0 100%); }
+  .egg-pond .lily { position: absolute; left: 18%; top: 22%; width: 26px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 60% 40%, #8fd16b, #3f8a2e); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 55%, 50% 50%, 0 45%); }
+  .egg-pond .lily.l2 { left: 70%; top: 52%; width: 20px; height: 12px; }
+  .egg-pond .ripple, .egg-duck .ripple { position: absolute; width: 10px; height: 4px; margin: -2px -5px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.7); opacity: 0; pointer-events: none; }
+  .egg-pond .ripple.go, .egg-duck.sq .ripple { animation: egRipple 1s ease-out; }
+  @keyframes egRipple { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(9); } }
+  .egg-rise { position: absolute; bottom: -40px; width: var(--s); height: var(--s); border-radius: 50%; border: 1px solid rgba(255,255,255,0.5); background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.7), rgba(180,220,255,0.12) 40%, rgba(255,160,255,0.12) 70%, transparent); animation: eggRise linear forwards; }
+  @keyframes eggRise { to { transform: translate(30px, -112vh); } }
+  .egg-rise.pop { animation: none; transform: scale(1.6); opacity: 0; transition: .2s; }
+  .egg-jelly-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .egg-jelly { position: relative; z-index: 1; width: 110px; height: 88px; margin-bottom: -10px; border: none; padding: 0; cursor: pointer; border-radius: 46% 46% 30% 30% / 60% 60% 30% 30%; background: linear-gradient(180deg, rgba(255,255,255,0.35), transparent 30%), radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--c) 80%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 60%, #000)); box-shadow: inset 0 -10px 18px rgba(0,0,0,0.3), inset 0 6px 12px rgba(255,255,255,0.3); transform-origin: 50% 100%; opacity: 0.94; }
+  .egg-jelly i { position: absolute; left: 20%; top: 14%; width: 22%; height: 18%; border-radius: 50%; background: rgba(255,255,255,0.6); filter: blur(1px); }
+  .egg-jelly.wob { animation: eggWob 0.9s cubic-bezier(.3,1.8,.4,1); }
+  @keyframes eggWob { 20% { transform: scale(1.25, 0.75); } 40% { transform: scale(0.85, 1.2); } 60% { transform: scale(1.08, 0.94); } }
+  .egg-jelly-wrap .plate { width: 150px; height: 24px; border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, #ffffff, #d9dde4 60%, #9aa1ad); box-shadow: 0 3px 6px rgba(0,0,0,0.35); }
+  .egg-cradle { position: relative; width: 190px; height: 150px; cursor: pointer; }
+  .egg-cradle .base { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; border-radius: 6px; background: linear-gradient(180deg, #4a4f58, #23262c); box-shadow: inset 0 2px 0 rgba(255,255,255,0.2); }
+  .egg-cradle .post { position: absolute; left: 14px; bottom: 12px; width: 6px; height: 130px; border-radius: 3px; background: linear-gradient(90deg, #8d939d, #e6e9ee, #8d939d); }
+  .egg-cradle .post.r { left: auto; right: 14px; }
+  .egg-cradle .bar { position: absolute; left: 12px; right: 12px; top: 6px; height: 6px; border-radius: 3px; background: linear-gradient(180deg, #e6e9ee, #8d939d); }
+  .egg-cradle .balls { position: absolute; left: 0; right: 0; top: 11px; display: flex; justify-content: center; }
+  .egg-cradle .balls i { position: relative; width: 26px; height: 104px; transform-origin: 50% 0; transition: transform .33s cubic-bezier(.4,0,.6,1); background: linear-gradient(rgba(255,255,255,0.55), rgba(255,255,255,0.55)) 50% 0 / 1px 80px no-repeat; }
+  .egg-cradle .balls i::after { content: ''; position: absolute; left: 0; bottom: 0; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #ffffff, #c8cdd5 35%, #6b7380 75%, #3c424b); box-shadow: 0 3px 5px rgba(0,0,0,0.35); }
+  .egg-cradle .balls i.left { transform: rotate(38deg); } .egg-cradle .balls i.right { transform: rotate(-38deg); }
+  .egg-pin { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .egg-pin .wheel { width: 128px; height: 128px; margin-bottom: -64px; cursor: grab; touch-action: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.3)); z-index: 1; }
+  .egg-pin .stick { width: 7px; height: 150px; border-radius: 3px; background: linear-gradient(90deg, #8a6038, #d9b26a, #8a6038); }
+  .egg-lamp { position: relative; display: block; width: 90px; height: 80px; margin-top: -2px; padding: 0; border: none; background: none; cursor: pointer; }
+  .egg-lamp svg { position: relative; z-index: 1; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 8px rgba(0,0,0,0.4)); }
+  .egg-lamp .bulb { fill: #fff3c4; opacity: 0.55; transition: opacity .3s, filter .3s; }
+  .egg-lamp.lit .bulb { opacity: 1; filter: drop-shadow(0 0 10px #ffd27a) drop-shadow(0 0 24px #ffb84a); }
+  .egg-lamp .cone { position: absolute; left: 50%; top: 52px; width: 60vh; height: 80vh; translate: -50% 0; pointer-events: none; clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); background: radial-gradient(ellipse at 50% 0, rgba(255,220,150,0.55), rgba(255,200,120,0.12) 55%, transparent 75%); opacity: 0; transition: opacity .4s; mix-blend-mode: screen; }
+  .egg-lamp.lit .cone { opacity: 1; }
+  .egg-rain { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; background: var(--c); animation: egConfetti linear forwards; pointer-events: none; }
+  @keyframes egConfetti { 25% { transform: translate(calc(var(--x) * 0.5), 28vh) rotate(calc(var(--r) * 0.4)) rotateY(180deg); } 60% { transform: translate(var(--x), 60vh) rotate(calc(var(--r) * 0.8)) rotateY(360deg); } to { transform: translate(calc(var(--x) * 0.3), 92vh) rotate(var(--r)) rotateY(540deg); opacity: 0.6; } }
+  .egg-paint, .egg-sand { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .egg-sand { image-rendering: pixelated; }
+  .egg-magnet { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -9px; pointer-events: none; filter: drop-shadow(0 0 6px color-mix(in srgb, white 40%, transparent)); }
+  .egg-floaty { position: absolute; bottom: -130px; width: 60px; height: 120px; padding: 0; border: none; background: none; cursor: pointer; animation: eggFloatUp linear forwards; }
+  .egg-floaty svg { width: 100%; height: 100%; overflow: visible; animation: egBob 3s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes eggFloatUp { to { transform: translateY(-125vh); } }
+  @keyframes egBob { 50% { transform: rotate(5deg); } }
+  .egg-dominoes { display: flex; align-items: flex-end; gap: 12px; padding: 0 30px 0 8px; cursor: pointer; }
+  .egg-dominoes i { width: 16px; height: 42px; border-radius: 3px; transform-origin: 100% 100%; transition: transform .28s cubic-bezier(.55,0,.9,.5); box-shadow: 2px 2px 3px rgba(0,0,0,0.35); background: radial-gradient(circle at 50% 22%, #2b2b2b 0 2.3px, transparent 2.8px), radial-gradient(circle at 50% 78%, #2b2b2b 0 2.3px, transparent 2.8px), linear-gradient(#2b2b2b, #2b2b2b) 50% 50% / 70% 1.5px no-repeat, linear-gradient(90deg, #fffdf6, #e2dac6); }
+  .egg-dominoes i:nth-child(3n) { background: radial-gradient(circle at 30% 20%, #2b2b2b 0 2px, transparent 2.5px), radial-gradient(circle at 70% 32%, #2b2b2b 0 2px, transparent 2.5px), radial-gradient(circle at 50% 76%, #2b2b2b 0 2.3px, transparent 2.8px), linear-gradient(#2b2b2b, #2b2b2b) 50% 50% / 70% 1.5px no-repeat, linear-gradient(90deg, #fffdf6, #e2dac6); }
+  .egg-dominoes i.fall { transform: rotate(72deg); }
+  .egg-piano { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .egg-piano .body { position: relative; z-index: 1; padding: 22px 10px 10px; border-radius: 12px 12px 6px 6px; background: linear-gradient(180deg, rgba(255,255,255,0.25), transparent 30%), linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 55%, #000)); box-shadow: 0 6px 12px rgba(0,0,0,0.35), inset 0 2px 0 rgba(255,255,255,0.3); }
+  .egg-piano .keys { position: relative; display: flex; gap: 2px; }
+  .egg-piano button { width: 20px; height: 66px; padding: 0; border: none; border-radius: 0 0 5px 5px; background: linear-gradient(180deg, #e9e6dd, #fffdf8 20%); box-shadow: inset 0 -5px 0 rgba(0,0,0,0.1); cursor: pointer; transition: transform .08s; transform-origin: 50% 0; }
+  .egg-piano button.on { background: var(--c); box-shadow: 0 0 14px var(--c); transform: scaleY(0.97); }
+  .egg-piano .keys i { position: absolute; top: 0; width: 13px; height: 40px; margin-left: -7px; border-radius: 0 0 3px 3px; background: linear-gradient(180deg, #111, #3a3a3a); pointer-events: none; }
+  .egg-piano .leg { position: absolute; bottom: -26px; left: 18px; width: 8px; height: 30px; border-radius: 0 0 3px 3px; background: color-mix(in srgb, var(--c, #6b4524) 50%, #000); background: #3a2a1c; }
+  .egg-piano .leg.r { left: auto; right: 18px; }
+  .egg-spot.ground .egg-piano { margin-bottom: 26px; }
+  .egg-flake { position: absolute; left: 0; top: 0; width: calc(5px * var(--s)); height: calc(5px * var(--s)); border-radius: 50%; background: rgba(255,255,255,0.85); box-shadow: 0 0 6px rgba(255,255,255,0.7); pointer-events: none; }
+  .egg-stars { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .egg-stars circle { fill: #fff8d0; filter: drop-shadow(0 0 4px #fff); }
+  .egg-stars line { stroke: rgba(255,248,208,0.5); stroke-width: 1.5; }
+  .egg-kal { position: absolute; font-style: normal; font-size: 24px; margin: -12px; text-shadow: 0 0 10px currentColor; animation: eggKal 1.2s ease-out forwards; pointer-events: none; }
+  @keyframes eggKal { to { transform: rotate(var(--r)) translateY(-130px) rotate(180deg) scale(0.3); opacity: 0; } }
+  .egg-mobile { position: relative; width: 150px; height: 120px; margin-top: -1px; cursor: pointer; }
+  .egg-mobile .bar { position: absolute; left: 14px; right: 14px; top: 0; height: 4px; border-radius: 2px; background: linear-gradient(180deg, #e8d6a8, #a8884a); }
+  .egg-mobile .arm { position: absolute; top: 3px; width: 2px; margin-left: -1px; background: rgba(255,255,255,0.5); transform-origin: 50% 0; }
+  .egg-mobile .arm .eg-sphere { position: absolute; top: 100%; left: 50%; translate: -50% 0; box-shadow: inset -3px -5px 10px rgba(0,0,0,0.3), 0 0 18px color-mix(in srgb, var(--c) 50%, transparent); }
+  .egg-cloud { position: absolute; left: 0; top: 0; width: calc(170px * var(--s)); height: calc(56px * var(--s)); cursor: grab; touch-action: none; filter: blur(1.5px); opacity: 0.85; pointer-events: auto; }
+  .egg-cloud b { position: absolute; bottom: 0; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #ffffff, #dfe6f0 70%, #c4cedc); }
+  .egg-cloud b:nth-child(1) { left: 0; width: 45%; height: 70%; } .egg-cloud b:nth-child(2) { left: 25%; width: 50%; height: 100%; } .egg-cloud b:nth-child(3) { right: 0; width: 42%; height: 66%; }
+  .egg-jack { position: relative; width: 110px; height: 90px; }
+  .egg-jack .box { position: absolute; left: 10px; right: 10px; bottom: 0; height: 64px; border-radius: 6px; background: linear-gradient(90deg, rgba(0,0,0,0.25), transparent 30%, transparent 70%, rgba(0,0,0,0.3)), repeating-conic-gradient(from 45deg, color-mix(in srgb, var(--c) 85%, #fff) 0 25%, var(--c) 0 50%) 0 0 / 22px 22px; box-shadow: 0 4px 8px rgba(0,0,0,0.35), inset 0 0 0 3px rgba(255,255,255,0.25); }
+  .egg-jack .lid { position: absolute; left: 4px; bottom: 62px; width: 46px; height: 8px; border-radius: 3px; background: color-mix(in srgb, var(--c) 70%, #000); transform-origin: 0 100%; transform: rotate(-110deg); }
+  .egg-jack .coil { position: absolute; left: 50%; bottom: 60px; width: 34px; height: var(--L, 70px); translate: -50% 0; overflow: visible; }
+  .egg-jack .coil path { fill: none; stroke: #c9ced6; stroke-width: 5; vector-effect: non-scaling-stroke; stroke-width: 3px; stroke-linejoin: round; }
+  .egg-jack .head { position: absolute; left: 50%; bottom: 56px; width: 50px; height: 50px; margin-bottom: 0; border-radius: 50%; cursor: grab; touch-action: none; background: radial-gradient(circle at 34% 30%, #fff 0 6%, #ffe0bd 20%, #f2b98a 70%, #c98a5c); box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+  .egg-jack .eye { position: absolute; top: 19px; left: 14px; width: 6px; height: 8px; border-radius: 50%; background: #2a1d14; }
+  .egg-jack .eye.r { left: auto; right: 14px; }
+  .egg-jack .smile { position: absolute; left: 15px; right: 15px; top: 28px; height: 10px; border-bottom: 3px solid #a34a3a; border-radius: 0 0 50% 50%; }
+  .egg-jack .hat { position: absolute; left: 50%; top: -16px; width: 30px; height: 22px; translate: -50% 0; background: var(--h); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .egg-jack .hat::after { content: ''; position: absolute; left: 50%; top: -2px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #fff; }
+  .egg-flower { position: absolute; width: calc(44px * var(--s)); height: calc(80px * var(--s)); translate: -50% -86%; transform-origin: 50% 100%; animation: eggGrow 1s cubic-bezier(.2,1.5,.4,1); transition: transform .8s, opacity .8s; pointer-events: none; }
+  .egg-flower svg { width: 100%; height: 100%; overflow: visible; }
+  @keyframes eggGrow { from { transform: scaleY(0) scaleX(0.4); } }
+  .egg-flower.wilt { transform: rotate(24deg) scaleY(0.5); opacity: 0; }
+  .egg-cannon { width: 140px; height: 108px; padding: 0; border: none; background: none; cursor: pointer; }
+  .egg-cannon svg { width: 100%; height: 100%; overflow: visible; }
+  .egg-cannon .barrel { transform-box: view-box; transform-origin: 48px 70px; transform: rotate(-32deg); }
+  .egg-cannon.kick .barrel { animation: eggKick .35s; }
+  @keyframes eggKick { 30% { transform: rotate(-24deg) translateX(-8px); } }
+  .egg-duck { position: relative; width: 170px; height: 80px; padding: 0; border: none; background: none; cursor: pointer; }
+  .egg-duck .water { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; border-radius: 50%; background: radial-gradient(ellipse at 45% 40%, #6cc3e6, #2a7aa6 65%, #1a4f6e); box-shadow: inset 0 6px 10px rgba(0,0,0,0.3), 0 0 0 5px rgba(120,100,80,0.5); }
+  .egg-duck .ripple { left: 50%; bottom: 18px; }
+  .egg-duck .ducky { position: absolute; left: 50%; bottom: 14px; width: 84px; height: 66px; translate: -50% 0; animation: egDuckBob 2.6s ease-in-out infinite; filter: drop-shadow(0 3px 2px rgba(0,0,0,0.25)); }
+  @keyframes egDuckBob { 50% { transform: translateY(-3px) rotate(-4deg); } }
+  .egg-duck.sq .ducky { animation: eggSquash .35s; }
+  @keyframes eggSquash { 40% { transform: scale(1.2, 0.8); } }
+  .egg-dandelion { position: relative; width: 120px; height: 170px; }
+  .egg-dandelion b { position: absolute; left: 50%; top: 52px; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: linear-gradient(90deg, #4f8a3a, #7cbf5a); }
+  .egg-dandelion u { position: absolute; left: 50%; bottom: 0; width: 46px; height: 12px; border-radius: 0 100% 0 100%; background: #5aa043; transform-origin: 0 100%; transform: rotate(-28deg); }
+  .egg-dandelion u.r { transform: scaleX(-1) rotate(-28deg); }
+  .egg-dandelion i { position: absolute; left: 50%; top: 52px; width: 1.5px; height: 34px; margin-left: -0.75px; transform-origin: 50% 0; transform: rotate(var(--a)) translateY(0); background: linear-gradient(rgba(255,255,255,0.85), rgba(255,255,255,0.3)); transition: transform 2.4s ease-out, opacity 2.4s; }
+  .egg-dandelion i::before { content: ''; position: absolute; bottom: -5px; left: -4px; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle, #fff 0 25%, rgba(255,255,255,0.4) 40%, transparent 70%); }
+  .egg-dandelion i.fly { transform: translate(var(--dx), var(--dy)) rotate(var(--a)); opacity: 0; }
+  .egg-gears { width: 200px; height: 150px; cursor: grab; touch-action: none; }
+  .egg-gears svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.35)); }
+  .egg-easel { position: relative; width: 150px; height: 190px; }
+  .egg-easel .leg { position: absolute; bottom: 0; left: 30px; width: 7px; height: 190px; border-radius: 3px; background: linear-gradient(90deg, #8a6038, #c99a5c); transform-origin: 50% 100%; transform: rotate(10deg); }
+  .egg-easel .leg.r { left: auto; right: 30px; transform: rotate(-10deg); }
+  .egg-easel .leg.b { left: 50%; margin-left: -3px; height: 170px; filter: brightness(0.7); transform: none; }
+  .egg-easel .shelf { position: absolute; left: 12px; right: 12px; top: 136px; height: 7px; border-radius: 3px; background: #a87b46; box-shadow: 0 3px 4px rgba(0,0,0,0.3); }
+  .egg-tiles { position: absolute; left: 16px; right: 16px; top: 6px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 5px; border-radius: 4px; background: #f4efe4; box-shadow: 0 4px 8px rgba(0,0,0,0.35); perspective: 400px; }
+  .egg-tiles i { aspect-ratio: 1; border-radius: 2px; background: color-mix(in srgb, var(--c) 75%, #fff); }
+  .egg-tiles i.flip { animation: eggFlip .6s; }
+  @keyframes eggFlip { 50% { transform: rotateY(180deg); background: var(--c); } }
+  .egg-lantern { position: absolute; width: 40px; height: 52px; margin: -26px -20px; filter: drop-shadow(0 0 14px #ff9a3d) drop-shadow(0 0 30px rgba(255,154,61,0.5)); animation: eggLantern 8s ease-in forwards; pointer-events: none; }
+  .egg-lantern svg { width: 100%; height: 100%; }
+  @keyframes eggLantern { to { transform: translate(var(--x), -90vh) scale(0.4); opacity: 0; } }
+  .egg-drums { width: 220px; height: 150px; }
+  .egg-drums svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3)); }
+  .egg-drums .dr { cursor: pointer; }
+  .egg-drums .hit { transform-box: fill-box; transform-origin: center; }
+  .egg-drums .dr.go .hit { animation: egDrum .25s; }
+  .egg-drums .dr[data-i="3"].go .hit { animation: egCymbal .6s; }
+  @keyframes egDrum { 30% { transform: scale(0.94); filter: brightness(1.25); } }
+  @keyframes egCymbal { 20% { transform: rotate(10deg); filter: brightness(1.4); } 50% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); } }
+  .egg-letters { display: flex; gap: 3px; }
+  .egg-letters i { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 5px; font-style: normal; font-size: 24px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,0.3); background: linear-gradient(180deg, rgba(255,255,255,0.3), transparent 40%), var(--c); box-shadow: inset 0 0 0 3px rgba(255,255,255,0.35), 3px 3px 0 color-mix(in srgb, var(--c) 50%, #000), 0 4px 6px rgba(0,0,0,0.3); }
+  .egg-orbs { display: flex; align-items: flex-end; gap: 12px; }
+  .egg-orbs i { position: relative; width: 32px; display: flex; flex-direction: column; align-items: center; }
+  .egg-orbs .eg-sphere { width: 32px; height: 32px; opacity: 0.85; transition: filter .2s; }
+  .egg-orbs i::after { content: ''; width: 6px; height: var(--h); background: linear-gradient(90deg, #8a6a2a, #e6c370, #8a6a2a); }
+  .egg-orbs i::before { content: ''; position: absolute; bottom: 0; width: 22px; height: 6px; border-radius: 3px; background: #8a6a2a; }
+  .egg-orbs i.glow .eg-sphere { animation: eggGlow 1s; }
+  @keyframes eggGlow { 20% { filter: brightness(1.6); box-shadow: 0 0 24px 8px var(--c); transform: scale(1.15); } }
+  .egg-boing { width: 120px; height: 120px; padding: 0; border: none; background: none; cursor: pointer; transform-origin: 50% 100%; }
+  .egg-boing svg { width: 100%; height: 100%; overflow: visible; }
+  .egg-boing.go { animation: eggBoing .8s cubic-bezier(.3,1.8,.4,1); }
+  @keyframes eggBoing { 20% { transform: scale(1.3, 0.7); } 45% { transform: scale(0.85, 1.2); } 70% { transform: scale(1.06, 0.95); } }
+  .egg-shaker { position: relative; width: 120px; height: 150px; transform: rotate(var(--tilt, 0deg)); transform-origin: 50% 100%; transition: transform .2s; }
+  .egg-shaker svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .egg-shaker b { position: absolute; width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 10%, var(--c) 40%, color-mix(in srgb, var(--c) 50%, #000)); }
+  .egg-heart { position: relative; width: 90px; height: 210px; padding: 0; border: none; background: none; cursor: pointer; }
+  .egg-heart .hb { position: absolute; left: 50%; top: 0; width: 90px; height: 90px; translate: -50% 0; filter: drop-shadow(0 6px 8px rgba(0,0,0,0.3)); animation: egHeartSway 5s ease-in-out infinite; transform-origin: 50% 230%; }
+  .egg-heart .hb.beat { animation: eggBeat .5s, egHeartSway 5s ease-in-out infinite; }
+  @keyframes egHeartSway { 50% { rotate: 6deg; } }
+  @keyframes eggBeat { 15% { scale: 1.2; } 30% { scale: 1; } 45% { scale: 1.12; } }
+  .egg-heart .str { position: absolute; left: 50%; top: 84px; width: 20px; height: 118px; translate: -50% 0; }
+  .egg-heart .peg { position: absolute; left: 50%; bottom: 0; width: 8px; height: 12px; margin-left: -4px; border-radius: 2px; background: #7d5430; }
+  .egg-mini-heart { position: absolute; width: 22px; height: 22px; margin-left: -11px; animation: eggHeartUp 1.6s ease-out forwards; pointer-events: none; }
+  .egg-mini-heart svg { width: 100%; height: 100%; }
+  @keyframes eggHeartUp { to { transform: translate(var(--x), -150px) scale(1.4); opacity: 0; } }
+  `;
+
+  // The mini games' look
+  const GAME_CSS = `
+  .egg-window { position: absolute; left: 50%; top: 53%; z-index: 7; transform: translate(-50%, -50%); display: none; }
+  .egg-window.open { display: block; }
+  .egg-card { --gl: color-mix(in srgb, var(--gold) 40%, transparent); position: relative; width: min(400px, 92vw); max-height: 86vh; overflow: auto; overflow-x: hidden; padding: 16px 18px 18px; border-radius: 26px; color: var(--ink); background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--gold) 12%, transparent), transparent 60%), linear-gradient(165deg, color-mix(in srgb, var(--panel) 86%, #fff), color-mix(in srgb, var(--panel) 92%, #000)); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 40px 90px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.2), 0 0 60px var(--gl); backdrop-filter: blur(18px) saturate(1.3); animation: egCardIn .5s cubic-bezier(.2,1.3,.35,1); scrollbar-width: none; }
+  .egg-card[hidden] { display: none; }
+  .egg-card::before { content: ''; position: absolute; left: 18%; right: 18%; top: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: 0.8; }
+  @keyframes egCardIn { from { opacity: 0; transform: translateY(24px) scale(0.92); filter: blur(4px); } }
+  .egg-card.shake { animation: egShake .42s cubic-bezier(.36,.07,.19,.97); }
+  @keyframes egShake { 15%, 85% { transform: translateX(-2px); } 30%, 70% { transform: translateX(5px); } 45%, 55% { transform: translateX(-7px); } }
+  .egg-card h4 { margin: 0 0 14px; display: flex; align-items: center; gap: 12px; font-size: clamp(18px, 1.2vw, 26px); line-height: 1.1; }
+  .eg-ico { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font-size: 22px; background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--gold) 45%, #fff), var(--gold) 50%, color-mix(in srgb, var(--gold) 55%, #000)); box-shadow: inset 0 -3px 6px rgba(0,0,0,0.25), inset 0 2px 2px rgba(255,255,255,0.5), 0 4px 12px rgba(0,0,0,0.35); }
+  .eg-title { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .eg-how { font-size: clamp(12px, 0.75vw, 16px); font-weight: 600; color: var(--muted); letter-spacing: 0; }
+  .egg-x { flex: none; margin-left: auto; align-self: flex-start; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.07); color: var(--ink); cursor: pointer; transition: background .15s, transform .15s; }
+  .egg-x:hover { background: rgba(255,255,255,0.16); transform: rotate(90deg); }
+  .eg-stamp { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; border-radius: inherit; pointer-events: none; opacity: 0; background: radial-gradient(circle, color-mix(in srgb, var(--panel) 40%, transparent), color-mix(in srgb, var(--panel) 85%, transparent)); }
+  .eg-stamp b { font-size: 52px; font-weight: 900; color: var(--gold); letter-spacing: 0.02em; padding: 4px 22px; border: 4px solid var(--gold); border-radius: 16px; rotate: -8deg; text-shadow: 0 0 24px color-mix(in srgb, var(--gold) 60%, transparent); box-shadow: 0 0 30px color-mix(in srgb, var(--gold) 40%, transparent), inset 0 0 20px color-mix(in srgb, var(--gold) 30%, transparent); }
+  .egg-card.won .eg-stamp { animation: egStampIn .55s cubic-bezier(.2,1.6,.4,1) forwards; }
+  .egg-card.won .eg-stamp b { animation: egStamp .55s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes egStampIn { to { opacity: 1; } }
+  @keyframes egStamp { from { scale: 2.4; opacity: 0; } }
+  .egg-card.won::after { content: ''; position: absolute; inset: 0; z-index: 6; pointer-events: none; border-radius: inherit; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.35) 48%, transparent 66%) -150% 0 / 250% 100% no-repeat; animation: egShine 1s ease-out forwards; }
+  @keyframes egShine { to { background-position: 150% 0; } }
+  .eg-body { display: flex; flex-direction: column; gap: 10px; }
+  .eg-note { margin: 0; text-align: center; font-size: clamp(13px, 0.82vw, 17px); font-weight: 600; color: var(--muted); }
+  .eg-note b { color: var(--gold); }
+  .egg-card .btn.eg-b { min-height: 44px; justify-content: center; border-radius: 14px; font-weight: 800; border: 1px solid rgba(255,255,255,0.14); background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 3px 0 rgba(0,0,0,0.35), 0 8px 16px rgba(0,0,0,0.2); transition: transform .08s, box-shadow .08s, filter .15s; }
+  .egg-card .btn.eg-b:hover:not(:disabled) { filter: brightness(1.15); }
+  .egg-card .btn.eg-b:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 1px 0 rgba(0,0,0,0.35), 0 3px 8px rgba(0,0,0,0.2); }
+  .egg-card .btn.eg-go { color: #2a1a00; border-color: color-mix(in srgb, var(--gold) 70%, #fff); background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 55%, #fff), var(--gold) 55%, color-mix(in srgb, var(--gold) 75%, #000)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 3px 0 color-mix(in srgb, var(--gold) 45%, #000), 0 8px 18px color-mix(in srgb, var(--gold) 30%, transparent); }
+  .eg-big { font-size: 30px; min-width: 70px; }
+  .eg-opts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .eg-opts .btn.eg-b { min-width: 56px; }
+  .eg-word { text-align: center; font-size: clamp(28px, 2.3vw, 48px); font-weight: 900; letter-spacing: 0.08em; min-height: 1.3em; text-shadow: 0 3px 0 rgba(0,0,0,0.3); }
+  .eg-q { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: 24px; text-shadow: 0 2px 0 rgba(0,0,0,0.4); animation: popIn .3s; }
+  .eg-input { font: inherit; font-size: 22px; text-align: center; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.35); color: var(--ink); box-shadow: inset 0 2px 6px rgba(0,0,0,0.4); outline: none; }
+  .eg-input:focus { border-color: var(--gold); box-shadow: inset 0 2px 6px rgba(0,0,0,0.4), 0 0 0 3px color-mix(in srgb, var(--gold) 30%, transparent); }
+  .eg-grid { display: grid; gap: 6px; padding: 8px; border-radius: 16px; background: rgba(0,0,0,0.22); box-shadow: inset 0 2px 8px rgba(0,0,0,0.4); }
+  .eg-grid.g3 { grid-template-columns: repeat(3, 1fr); } .eg-grid.g4 { grid-template-columns: repeat(4, 1fr); } .eg-grid.g6 { grid-template-columns: repeat(6, 1fr); } .eg-grid.g7 { grid-template-columns: repeat(7, 1fr); }
+  .eg-cell { aspect-ratio: 1; border-radius: 10px; border: none; cursor: pointer; background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -2px 4px rgba(0,0,0,0.3); transition: background .2s, box-shadow .2s, transform .1s; }
+  button.eg-cell:active { transform: scale(0.92); }
+  .eg-cell.lit { background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--c) 40%, #fff), var(--c) 60%); box-shadow: 0 0 16px var(--c), inset 0 1px 0 rgba(255,255,255,0.5); }
+  .eg-grid.small { gap: 3px; padding: 5px; } .eg-grid.small .eg-cell { border-radius: 4px; }
+  .eg-lights .eg-cell { border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgba(255,255,255,0.12), rgba(0,0,0,0.25)); box-shadow: inset 0 2px 4px rgba(255,255,255,0.06), inset 0 -3px 8px rgba(0,0,0,0.4); }
+  .eg-lights .eg-cell.lit { background: radial-gradient(circle at 40% 35%, #fffdf0, #ffe38a 25%, var(--c) 70%); box-shadow: 0 0 22px 4px color-mix(in srgb, var(--c) 70%, #ffd27a), inset 0 -3px 6px rgba(0,0,0,0.15); }
+  .eg-tile { aspect-ratio: 1; display: grid; place-items: center; border-radius: 12px; border: none; cursor: pointer; font-size: 26px; font-weight: 900; color: #4a3000; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 40%, #fff), var(--gold) 50%, color-mix(in srgb, var(--gold) 80%, #7a4a00)); box-shadow: inset 0 2px 0 rgba(255,255,255,0.6), inset 0 -4px 0 rgba(0,0,0,0.14), 0 4px 0 color-mix(in srgb, var(--gold) 40%, #000), 0 8px 14px rgba(0,0,0,0.3); transition: transform .12s cubic-bezier(.3,1.6,.5,1), box-shadow .12s; }
+  .eg-tile:hover { transform: translateY(-2px); }
+  .eg-tile:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,0.6), inset 0 -4px 0 rgba(0,0,0,0.14), 0 1px 0 color-mix(in srgb, var(--gold) 40%, #000), 0 2px 6px rgba(0,0,0,0.3); }
+  .eg-tile.empty { background: rgba(0,0,0,0.25); box-shadow: inset 0 3px 8px rgba(0,0,0,0.5); cursor: default; }
+  .eg-tile.sel { transform: translateY(-4px); box-shadow: 0 0 0 3px var(--ink), 0 10px 18px rgba(0,0,0,0.35); }
+  .eg-tile.gone { animation: egGone .35s forwards; }
+  @keyframes egGone { to { transform: scale(0.2) rotate(20deg); opacity: 0; visibility: hidden; } }
+  .eg-sym { aspect-ratio: 1; border: none; border-radius: 10px; font-size: 20px; cursor: pointer; padding: 0; color: var(--ink); background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 0 rgba(0,0,0,0.3); transition: transform .1s, opacity .25s; }
+  .eg-sym:hover:not(:disabled) { transform: scale(1.08); }
+  .eg-sym.small { font-size: 14px; font-weight: 800; }
+  .eg-sym:disabled { opacity: 0.18; cursor: default; transform: scale(0.9); }
+  .eg-field { position: relative; height: 210px; border-radius: 18px; overflow: hidden; background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.1), transparent 60%), linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.35)); box-shadow: inset 0 2px 10px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.06); }
+  .eg-field i { position: absolute; font-style: normal; font-size: 26px; animation: popIn .25s; }
+  .eg-field.crowd { height: 250px; background: radial-gradient(ellipse at 50% 120%, rgba(90,160,70,0.35), transparent 70%), linear-gradient(180deg, rgba(0,0,0,0.1), rgba(0,0,0,0.3)); }
+  .eg-crowd { position: absolute; cursor: pointer; user-select: none; transition: transform .15s; }
+  .eg-crowd:hover { scale: 1.3; }
+  .eg-num { position: absolute; width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer; font-weight: 900; font-size: 19px; color: #3a2600; background: radial-gradient(circle at 35% 30%, #fff 0 8%, color-mix(in srgb, var(--gold) 50%, #fff) 20%, var(--gold) 60%, color-mix(in srgb, var(--gold) 60%, #000)); box-shadow: 0 4px 8px rgba(0,0,0,0.35); animation: popIn .3s backwards; transition: transform .15s, opacity .3s; }
+  .eg-num:hover { transform: scale(1.1); }
+  .eg-num.done { opacity: 0.15; transform: scale(0.7); }
+  .eg-target { position: absolute; width: 48px; height: 48px; border-radius: 50%; border: none; cursor: crosshair; background: radial-gradient(circle, #fff 0 12%, #ff4d4d 13% 30%, #fff 31% 48%, #ff4d4d 49% 66%, #fff 67% 100%); box-shadow: 0 4px 10px rgba(0,0,0,0.4); animation: egTarget 1.3s linear forwards; }
+  @keyframes egTarget { 0% { transform: scale(0); } 12% { transform: scale(1.1); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { transform: scale(0.6); opacity: 0; } }
+  .eg-balloon { position: absolute; bottom: -90px; width: 40px; height: 80px; padding: 0; border: none; background: none; cursor: pointer; animation: egRise linear forwards; }
+  .eg-balloon svg { width: 100%; height: 100%; overflow: visible; }
+  @keyframes egRise { to { transform: translateY(-330px) rotate(6deg); } }
+  .eg-holes { background: radial-gradient(ellipse at 50% 100%, rgba(90,160,70,0.45), rgba(40,90,40,0.35)); }
+  .eg-holes .eg-hole { position: relative; aspect-ratio: 1.2; padding: 0; border: none; cursor: pointer; overflow: hidden; border-radius: 50% 50% 46% 46%; background: radial-gradient(ellipse at 50% 78%, #1a0f08 0 30%, #3a2414 31% 42%, transparent 43%); }
+  .eg-hole .mole { position: absolute; left: 50%; bottom: 14%; width: 54%; height: 70%; translate: -50% 0; border-radius: 50% 50% 30% 30%; background: radial-gradient(circle at 40% 30%, #a77b56, #7a5236 60%, #5a3a24); animation: egMole .22s cubic-bezier(.3,1.6,.5,1); clip-path: inset(0 0 22% 0); }
+  .eg-hole .mole::before, .eg-hole .mole::after { content: ''; position: absolute; top: 26%; width: 12%; height: 14%; border-radius: 50%; background: #1a0f08; box-shadow: inset 1px 1px 0 rgba(255,255,255,0.6); }
+  .eg-hole .mole::before { left: 28%; } .eg-hole .mole::after { right: 28%; }
+  .eg-hole .mole i { position: absolute; left: 50%; top: 42%; width: 22%; height: 14%; translate: -50% 0; border-radius: 50%; background: #f28aa0; }
+  .eg-hole .mole.hit { animation: egMoleHit .3s forwards; }
+  @keyframes egMole { from { transform: translateY(80%); } }
+  @keyframes egMoleHit { to { transform: translateY(80%) scaleY(0.6); } }
+  .eg-hole .pow { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; color: var(--gold); text-shadow: 0 0 12px var(--gold); animation: egPow .4s ease-out forwards; }
+  @keyframes egPow { from { transform: scale(0.3) rotate(-30deg); } to { transform: scale(1.4); opacity: 0; } }
+  .eg-react { width: 100%; min-height: 84px !important; font-size: 24px; border-radius: 20px !important; }
+  .eg-react.wait { background: radial-gradient(circle at 50% 30%, #ff7a7a, #b8262b) !important; color: #fff; box-shadow: 0 0 30px rgba(255,60,60,0.45) !important; }
+  .eg-react.go { background: radial-gradient(circle at 50% 30%, #8fffb8, #1fae5b) !important; color: #032; box-shadow: 0 0 40px rgba(60,255,140,0.6) !important; animation: popIn .15s; }
+  .eg-pump { position: relative; height: 18px; border-radius: 9px; overflow: hidden; background: rgba(0,0,0,0.35); box-shadow: inset 0 2px 5px rgba(0,0,0,0.5); }
+  .eg-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 60%, #fff), var(--gold), #ff8a3d); box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 60%, transparent); }
+  .eg-zone { position: absolute; top: 0; bottom: 0; z-index: 1; background: rgba(76,217,138,0.35); box-shadow: inset 0 0 0 2px rgba(76,217,138,0.9), 0 0 12px rgba(76,217,138,0.6); border-radius: 4px; }
+  .eg-bal { height: 150px; display: flex; justify-content: center; align-items: flex-end; }
+  .eg-bal svg { width: calc(30px + 70px * var(--v, 0)); height: calc(60px + 140px * var(--v, 0)); max-height: 150px; overflow: visible; transition: width .05s, height .05s; transform-origin: 50% 100%; }
+  .eg-jar { position: relative; width: 140px; height: 160px; margin: 16px auto 4px; border-radius: 22px 22px 30px 30px; overflow: hidden; background: rgba(200,230,255,0.08); border: 3px solid rgba(230,245,255,0.5); box-shadow: inset 8px 0 0 rgba(255,255,255,0.12), inset 0 -10px 20px rgba(0,0,0,0.3); }
+  .eg-jar .eg-fill { top: auto; bottom: 0; width: 100% !important; height: 0; background: radial-gradient(circle at 20% 30%, rgba(255,255,255,0.6) 0 3px, transparent 4px) 0 0 / 22px 22px, radial-gradient(circle at 70% 70%, rgba(255,255,255,0.4) 0 3px, transparent 4px) 0 0 / 26px 26px, linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c)); transition: height .12s cubic-bezier(.3,1.5,.5,1); }
+  .eg-jar .lid { position: absolute; left: 50%; top: -14px; width: 90px; height: 16px; translate: -50% 0; border-radius: 4px; background: linear-gradient(180deg, #d9dde4, #8d939d); }
+  .eg-jar { overflow: visible; } .eg-jar .eg-fill { border-radius: 0 0 26px 26px; }
+  .eg-lamp { position: relative; width: 84px; height: 84px; margin: 10px auto; border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgba(255,255,255,0.15), rgba(0,0,0,0.3)); box-shadow: inset 0 -4px 10px rgba(0,0,0,0.4), 0 0 0 6px rgba(255,255,255,0.05); transition: background .08s, box-shadow .08s; }
+  .eg-lamp.on { background: radial-gradient(circle at 40% 35%, #fff, var(--gold) 50%, color-mix(in srgb, var(--gold) 60%, #000)); box-shadow: 0 0 40px var(--gold), 0 0 0 6px color-mix(in srgb, var(--gold) 30%, transparent); }
+  .eg-lamp::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--gold); opacity: 0; }
+  .eg-lamp.on::after { animation: egRing .5s ease-out; }
+  @keyframes egRing { from { opacity: 0.8; transform: scale(1); } to { opacity: 0; transform: scale(1.6); } }
+  .eg-hanoi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 4px; }
+  .eg-peg { position: relative; height: 140px; display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 3px; padding: 0 0 12px; border: none; border-radius: 12px; cursor: pointer; background: linear-gradient(90deg, transparent calc(50% - 4px), #c99a5c calc(50% - 4px), #8a6038 calc(50% + 4px), transparent calc(50% + 4px)) 0 14px / 100% calc(100% - 14px) no-repeat, linear-gradient(180deg, transparent calc(100% - 12px), #7d5430 calc(100% - 12px)); transition: background-color .2s; }
+  .eg-peg:hover { background-color: rgba(255,255,255,0.05); }
+  .eg-peg.held { background-color: color-mix(in srgb, var(--gold) 14%, transparent); }
+  .eg-peg.held i:last-child { transform: translateY(-14px); box-shadow: 0 10px 12px rgba(0,0,0,0.35); }
+  .eg-peg i { position: relative; height: 20px; border-radius: 10px; background-image: linear-gradient(180deg, rgba(255,255,255,0.45), transparent 50%, rgba(0,0,0,0.2)) !important; box-shadow: 0 2px 3px rgba(0,0,0,0.35); transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+  .eg-maze { display: grid; grid-template-columns: repeat(7, 1fr); width: 100%; aspect-ratio: 1; padding: 6px; border-radius: 14px; background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.06), rgba(0,0,0,0.3)); box-shadow: inset 0 2px 10px rgba(0,0,0,0.5); }
+  .eg-maze i { border-style: solid; border-color: color-mix(in srgb, var(--gold) 75%, #fff); display: grid; place-items: center; font-style: normal; font-size: 22px; color: var(--gold); text-shadow: 0 0 10px var(--gold); cursor: pointer; box-sizing: border-box; filter: drop-shadow(0 0 2px color-mix(in srgb, var(--gold) 60%, transparent)); }
+  .eg-maze .eg-me { width: 62%; height: 62%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #7fdcff 50%, #2a7aa6); box-shadow: 0 0 12px #7fdcff; animation: popIn .2s; }
+  .eg-maze .eg-goal { display: block; animation: egTwinkleMaze 1.4s ease-in-out infinite alternate; }
+  @keyframes egTwinkleMaze { to { transform: scale(1.25) rotate(20deg); } }
+  .eg-dials { display: flex; justify-content: center; gap: 14px; padding: 16px 12px 10px; border-radius: 20px; background: radial-gradient(circle at 30% 20%, #8d939d, #4a4f58 60%, #2c3036); box-shadow: inset 0 2px 0 rgba(255,255,255,0.3), inset 0 -4px 8px rgba(0,0,0,0.5), 0 8px 18px rgba(0,0,0,0.4); }
+  .eg-dial { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .eg-dial b { font-size: 36px; width: 58px; line-height: 1.3; text-align: center; border-radius: 10px; color: #8fffb8; font-family: ui-monospace, Menlo, monospace; background: #0c1410; box-shadow: inset 0 3px 8px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.25); text-shadow: 0 0 10px rgba(143,255,184,0.7); }
+  .eg-dial button { width: 44px; height: 28px; border: none; border-radius: 8px; cursor: pointer; color: #2c3036; font-size: 13px; background: linear-gradient(180deg, #f4f6f8, #b8bcc4); box-shadow: 0 2px 0 #6e737c, inset 0 1px 0 #fff; }
+  .eg-dial button:active { transform: translateY(2px); box-shadow: 0 0 0 #6e737c; }
+  .eg-dial small { color: var(--gold); font-weight: 900; height: 1.2em; font-size: 18px; }
+  .eg-rows { display: flex; flex-direction: column; gap: 5px; max-height: 210px; overflow: auto; padding: 6px; border-radius: 14px; background: rgba(0,0,0,0.25); box-shadow: inset 0 2px 8px rgba(0,0,0,0.4); min-height: 40px; scrollbar-width: none; }
+  .eg-row { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.05); animation: popIn .2s; }
+  .eg-row i, .eg-peg-c { width: 26px; height: 26px; border-radius: 50%; border: none; box-shadow: inset -2px -3px 4px rgba(0,0,0,0.3), inset 2px 2px 3px rgba(255,255,255,0.4), 0 2px 3px rgba(0,0,0,0.3); }
+  .eg-peg-c { width: 36px; height: 36px; cursor: pointer; transition: transform .1s; }
+  .eg-peg-c:hover { transform: scale(1.12); }
+  .eg-row small { margin-left: auto; letter-spacing: 2px; color: var(--gold); }
+  .eg-cups { position: relative; height: 130px; border-radius: 16px; background: linear-gradient(180deg, transparent 60%, rgba(0,0,0,0.25)); }
+  .eg-cup { position: absolute; top: 12px; width: 28%; height: 110px; padding: 0; border: none; background: none; cursor: pointer; transition: left .35s cubic-bezier(.5,0,.5,1); }
+  .eg-cup b { position: absolute; left: 12%; right: 12%; bottom: 6px; height: 86px; clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); border-radius: 4px; background: linear-gradient(90deg, rgba(0,0,0,0.3), transparent 30%, rgba(255,255,255,0.3) 45%, transparent 60%, rgba(0,0,0,0.35)), linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c)); transition: transform .3s cubic-bezier(.3,1.4,.5,1); }
+  .eg-cup b::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: rgba(255,255,255,0.35); }
+  .eg-cup.lift b { transform: translateY(-46px) rotate(-6deg); }
+  .eg-cup i { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 26px; font-style: normal; }
+  .eg-spin { position: relative; width: 180px; height: 180px; margin: 4px auto; border-radius: 50%; background: repeating-conic-gradient(rgba(255,255,255,0.35) 0 1deg, transparent 1deg 15deg), radial-gradient(circle, #1c232b 55%, #0f1418 70%); box-shadow: 0 0 0 8px #3a4048, 0 0 0 10px #8d939d, 0 10px 24px rgba(0,0,0,0.5), inset 0 4px 14px rgba(0,0,0,0.8); }
+  .eg-gold { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from var(--z, 0deg), color-mix(in srgb, var(--gold) 80%, transparent) 0 40deg, transparent 40deg); -webkit-mask: radial-gradient(circle, transparent 40%, #000 41%); mask: radial-gradient(circle, transparent 40%, #000 41%); filter: drop-shadow(0 0 6px var(--gold)); }
+  .eg-needle { position: absolute; left: 50%; top: 12px; width: 4px; height: 78px; margin-left: -2px; border-radius: 2px; background: linear-gradient(180deg, #ff4d4d, #fff); transform-origin: 50% 78px; box-shadow: 0 0 6px rgba(255,77,77,0.7); }
+  .eg-spin::after { content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #8d939d 60%, #3a4048); }
+  .eg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .eg-swatch { aspect-ratio: 0.55; border: none; border-radius: 10px; cursor: pointer; box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), inset 0 -6px 10px rgba(0,0,0,0.2), 0 4px 8px rgba(0,0,0,0.3); transition: transform .15s cubic-bezier(.3,1.6,.5,1); }
+  .eg-swatch.sel { transform: translateY(-8px); box-shadow: 0 0 0 3px var(--ink), 0 10px 16px rgba(0,0,0,0.4); }
+  .eg-snake { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; aspect-ratio: 1; padding: 6px; border-radius: 14px; background: radial-gradient(circle, rgba(90,160,70,0.25), rgba(0,0,0,0.3)); box-shadow: inset 0 2px 10px rgba(0,0,0,0.5); }
+  .eg-snake i { border-radius: 4px; font-style: normal; font-size: 14px; display: grid; place-items: center; background: rgba(255,255,255,0.03); }
+  .eg-snake i.on { border-radius: 40%; background: radial-gradient(circle at 40% 35%, #a8f0a0, #3fae4a 70%); box-shadow: 0 0 6px rgba(80,220,100,0.5); }
+  .eg-snake i.head { border-radius: 45%; background: radial-gradient(circle at 30% 35%, #1a1a1a 0 9%, transparent 10%), radial-gradient(circle at 70% 35%, #1a1a1a 0 9%, transparent 10%), radial-gradient(circle at 40% 35%, #c8ffbf, #3fae4a 70%); }
+  .eg-snake i.food { animation: egTwinkleMaze 0.8s ease-in-out infinite alternate; }
+  .eg-stack { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 8px; border-radius: 14px; background: rgba(0,0,0,0.3); box-shadow: inset 0 2px 10px rgba(0,0,0,0.5); }
+  .eg-stack i { aspect-ratio: 1; border-radius: 5px; background: rgba(255,255,255,0.04); }
+  .eg-stack i.on { background: linear-gradient(180deg, color-mix(in srgb, var(--c) 50%, #fff), var(--c)); box-shadow: 0 0 10px var(--c), inset 0 1px 0 rgba(255,255,255,0.5); }
+  .eg-mouth { position: absolute; left: 50%; top: 12%; width: 96px; height: 86px; translate: -50% 0; border-radius: 50% 50% 44% 44%; background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--c) 50%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 60%, #000)); box-shadow: 0 8px 14px rgba(0,0,0,0.35); animation: egIdle 2.4s ease-in-out infinite; }
+  .eg-mouth .eye { position: absolute; top: 22%; left: 24%; width: 16px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 60% 40%, #111 0 35%, #fff 37%); }
+  .eg-mouth .eye.r { left: auto; right: 24%; }
+  .eg-mouth .maw { position: absolute; left: 50%; top: 52%; width: 40px; height: 28px; translate: -50% 0; border-radius: 40% 40% 50% 50%; background: radial-gradient(ellipse at 50% 80%, #ff7a8a 0 30%, #5a0f1c 32%); transition: height .15s; }
+  .eg-mouth.chomp .maw { animation: egChomp .4s; }
+  .eg-mouth.happy .maw { height: 12px; border-radius: 0 0 50% 50%; background: #5a0f1c; }
+  .eg-mouth.happy .eye { height: 6px; border-radius: 6px 6px 0 0; background: #111; top: 28%; }
+  @keyframes egChomp { 30% { height: 4px; } 60% { height: 30px; } }
+  @keyframes egIdle { 50% { transform: translateY(-4px) scale(1.02, 0.98); } }
+  .eg-treat { position: absolute; font-size: 30px; cursor: grab; touch-action: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.35)); transition: scale .15s; }
+  .eg-treat:hover { scale: 1.15; }
+  .eg-pond { position: relative; height: 140px; border-radius: 18px; overflow: hidden; background: linear-gradient(180deg, #4aa8d6 0, #2a6f97 45%, #123a56); box-shadow: inset 0 4px 14px rgba(0,0,0,0.45); }
+  .eg-waves { position: absolute; left: 0; right: 0; top: 0; height: 14px; background: radial-gradient(circle at 10px -4px, transparent 12px, rgba(255,255,255,0.35) 13px, transparent 15px) 0 0 / 20px 14px repeat-x; animation: egWaves 3s linear infinite; }
+  @keyframes egWaves { to { background-position: 20px 0; } }
+  .eg-hook { position: absolute; left: 50%; top: -6px; width: 30px; height: 120px; translate: -50% 0; overflow: visible; transform-origin: 50% 0; }
+  .eg-pond.cast .eg-hook { animation: egCast .5s; }
+  @keyframes egCast { 40% { transform: translateY(16px); } }
+  .eg-fish { position: absolute; top: 88px; width: 46px; height: 18px; margin-left: -23px; border-radius: 60% 40% 40% 60% / 50%; background: radial-gradient(circle at 76% 40%, #111 0 6%, transparent 7%), linear-gradient(180deg, color-mix(in srgb, var(--a) 60%, #fff), var(--a)); }
+  .eg-fish u { position: absolute; left: -12px; top: 2px; width: 14px; height: 14px; background: var(--a); clip-path: polygon(100% 50%, 0 0, 25% 50%, 0 100%); }
+  .eg-bubbles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 10px; border-radius: 16px; touch-action: none; background: linear-gradient(135deg, rgba(200,230,255,0.12), rgba(200,230,255,0.04)); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); }
+  .eg-bubbles i { aspect-ratio: 1; border-radius: 50%; cursor: pointer; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.95) 0 9%, rgba(255,255,255,0.3) 12%, rgba(200,230,255,0.12) 45%, rgba(255,255,255,0.28) 72%, rgba(255,255,255,0.08) 100%); box-shadow: inset 0 -4px 8px rgba(255,255,255,0.12), 0 3px 6px rgba(0,0,0,0.25); transition: transform .12s; }
+  .eg-bubbles i:hover { transform: scale(1.06); }
+  .eg-bubbles i.popped { background: radial-gradient(circle, rgba(255,255,255,0.05), rgba(255,255,255,0.12)); box-shadow: inset 0 2px 4px rgba(0,0,0,0.35); transform: scale(0.8); clip-path: polygon(0 20%, 20% 0, 50% 12%, 80% 0, 100% 22%, 88% 50%, 100% 80%, 76% 100%, 50% 88%, 22% 100%, 0 78%, 12% 50%); cursor: default; }
+  .eg-memory { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; perspective: 700px; }
+  .eg-mcard { position: relative; aspect-ratio: 3 / 4; padding: 0; border: none; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3,1.3,.5,1); }
+  .eg-mcard:hover:not(.up) { transform: translateY(-3px) rotateY(8deg); }
+  .eg-mcard.up { transform: rotateY(180deg); }
+  .eg-mcard span { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 10px; backface-visibility: hidden; -webkit-backface-visibility: hidden; font-size: 26px; box-shadow: 0 4px 10px rgba(0,0,0,0.35); }
+  .eg-mcard .b { color: transparent; background: radial-gradient(circle, color-mix(in srgb, var(--gold) 50%, #fff) 0 14%, transparent 15%), repeating-linear-gradient(45deg, rgba(255,255,255,0.12) 0 6px, transparent 6px 12px), linear-gradient(135deg, var(--gold), color-mix(in srgb, var(--gold) 55%, #000)); box-shadow: inset 0 0 0 3px rgba(255,255,255,0.35), 0 4px 10px rgba(0,0,0,0.35); }
+  .eg-mcard .f { background: linear-gradient(180deg, #ffffff, #ece7da); transform: rotateY(180deg); }
+  .eg-mcard.match .f { box-shadow: 0 0 0 3px var(--ok), 0 0 18px var(--ok); animation: egMatch .5s; }
+  @keyframes egMatch { 50% { scale: 1.08; } }
+  .eg-echo { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 240px; aspect-ratio: 1; margin: 4px auto; padding: 8px; border-radius: 50%; background: #11151a; box-shadow: 0 10px 24px rgba(0,0,0,0.5), inset 0 0 0 4px rgba(255,255,255,0.06); }
+  .eg-echo button { border: none; cursor: pointer; background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c) 55%, #000), color-mix(in srgb, var(--c) 35%, #000)); box-shadow: inset 0 2px 0 rgba(255,255,255,0.12); transition: background .08s, box-shadow .08s, filter .08s; }
+  .eg-echo button:nth-child(1) { border-radius: 100% 0 0 0; } .eg-echo button:nth-child(2) { border-radius: 0 100% 0 0; } .eg-echo button:nth-child(3) { border-radius: 0 0 0 100%; } .eg-echo button:nth-child(4) { border-radius: 0 0 100% 0; }
+  .eg-echo button.lit, .eg-echo button:active { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c) 40%, #fff), var(--c)); box-shadow: 0 0 30px var(--c), inset 0 0 20px rgba(255,255,255,0.5); filter: brightness(1.1); }
+  .eg-echo::after { content: ''; position: absolute; left: 50%; top: 50%; width: 34%; height: 34%; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #3a4048, #11151a); box-shadow: 0 0 0 8px #11151a, inset 0 2px 0 rgba(255,255,255,0.15); pointer-events: none; }
+  .eg-ttt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 6px; border-radius: 16px; background: color-mix(in srgb, var(--gold) 55%, transparent); box-shadow: 0 8px 20px rgba(0,0,0,0.35); }
+  .eg-ttt button { aspect-ratio: 1; padding: 14%; border: none; border-radius: 10px; cursor: pointer; background: color-mix(in srgb, var(--panel) 92%, #000); box-shadow: inset 0 3px 8px rgba(0,0,0,0.4); transition: background .15s; }
+  .eg-ttt button:not(.on):hover { background: color-mix(in srgb, var(--panel) 80%, #fff); }
+  .eg-ttt svg { width: 100%; height: 100%; overflow: visible; fill: none; stroke-width: 5; stroke-linecap: round; }
+  .eg-ttt .x svg { stroke: var(--gold); filter: drop-shadow(0 0 6px var(--gold)); }
+  .eg-ttt .o svg { stroke: #7fdcff; filter: drop-shadow(0 0 6px #7fdcff); }
+  .eg-ttt path, .eg-ttt circle { stroke-dasharray: 80; stroke-dashoffset: 80; animation: egDraw .35s ease-out forwards; }
+  @keyframes egDraw { to { stroke-dashoffset: 0; } }
+  .eg-dice { display: flex; justify-content: center; gap: 22px; padding: 18px 0 8px; perspective: 500px; }
+  .eg-die { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 72px; height: 72px; padding: 10px; box-sizing: border-box; border-radius: 16px; background: radial-gradient(circle at 30% 25%, #ffffff, #ebe5d6 70%, #cfc6b0); box-shadow: inset 0 -4px 6px rgba(0,0,0,0.15), 0 8px 14px rgba(0,0,0,0.4); }
+  .eg-die i { border-radius: 50%; }
+  .eg-die i.p { background: radial-gradient(circle at 40% 35%, #555, #111); box-shadow: inset 0 1px 1px rgba(255,255,255,0.3); }
+  .eg-die.roll { animation: egRoll .55s cubic-bezier(.3,1.3,.5,1); }
+  .eg-die.roll:nth-child(2) { animation-duration: .65s; }
+  @keyframes egRoll { 0% { transform: translateY(0) rotateX(0) rotateZ(0); } 40% { transform: translateY(-40px) rotateX(360deg) rotateZ(90deg); } 100% { transform: none; } }
+  .eg-dice.pair .eg-die { box-shadow: 0 0 0 3px var(--gold), 0 0 22px var(--gold), 0 8px 14px rgba(0,0,0,0.4); }
+  .eg-letter { min-width: 40px; height: 48px; padding: 0 8px; border: none; border-radius: 8px; cursor: pointer; font: inherit; font-size: 24px; font-weight: 900; color: #3a2410; background: linear-gradient(180deg, #f6e3bb, #e2c48c); box-shadow: inset 0 2px 0 rgba(255,255,255,0.6), 0 4px 0 #a8834a, 0 6px 10px rgba(0,0,0,0.3); transition: transform .12s cubic-bezier(.3,1.6,.5,1), opacity .2s; }
+  .eg-letter:hover:not(:disabled) { transform: translateY(-3px) rotate(-3deg); }
+  .eg-letter:disabled { opacity: 0.25; transform: translateY(4px); box-shadow: 0 0 0 #a8834a; cursor: default; }
+  .eg-catch { position: absolute; inset: 0; z-index: 10; background: rgba(0,0,0,0.5); backdrop-filter: blur(3px); cursor: none; touch-action: none; }
+  .eg-hud { position: absolute; top: 3vh; left: 50%; transform: translateX(-50%); padding: 6px 22px; border-radius: 999px; font-size: clamp(22px, 2vw, 44px); font-weight: 900; color: var(--gold); background: rgba(0,0,0,0.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15); }
+  .eg-basket { position: absolute; bottom: 30px; left: 50%; width: 110px; height: 64px; transform: translateX(-50%); pointer-events: none; }
+  .eg-basket i { position: absolute; inset: 0; border-radius: 6px 6px 40px 40px; background: repeating-linear-gradient(45deg, rgba(0,0,0,0.18) 0 6px, transparent 6px 12px), repeating-linear-gradient(-45deg, rgba(0,0,0,0.18) 0 6px, transparent 6px 12px), linear-gradient(180deg, #d9a35a, #8a5a2a); box-shadow: inset 0 6px 0 #6b4220, 0 8px 16px rgba(0,0,0,0.45); }
+  .eg-drop { position: absolute; top: 0; font-style: normal; font-size: 44px; pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,0.4)); }
+  .eg-quit { position: absolute; top: 3vh; right: 3vw; }
+  .eg-over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: fadeIn .3s; }
+  .eg-over b { font-size: clamp(40px, 5vw, 100px); color: var(--gold); text-shadow: 0 0 30px color-mix(in srgb, var(--gold) 60%, transparent); }
+  `;
 
   // Which 5 games and 10 toys a theme's page has: always the same ones for the same theme
-  const BOX_SPOTS = ['l1', 'r1', 'l2', 'r2', 'l3', 'r3', 'b1', 'b2'];
+  const SPOTS = { ground: ['g1', 'g4', 'g2', 'g5', 'g3', 'g6'], hang: ['h1', 'h2'] };
   window.QUIZ_EGG_GAMES = Object.fromEntries(Object.values(GAMES).map((g) => [g.id, { icon: g.icon, name: g.name, how: g.how }]));
   window.QUIZ_EGG_PICK = (theme) => {
     const r = seeded(hash(`egg:${theme}`));
     const games = shuffle(Object.keys(GAMES), r).slice(0, 5);
-    const toys = [], boxes = [];
-    for (const id of shuffle(Object.keys(TOYS), r)) { if (toys.length >= 10) break; if (TOYS[id].box) { if (boxes.length >= BOX_SPOTS.length) continue; boxes.push(id); } toys.push(id); }
+    const toys = [], used = { ground: 0, hang: 0 };
+    for (const id of shuffle(Object.keys(TOYS), r)) { if (toys.length >= 10) break; const k = TOYS[id].box; if (k) { if (used[k] >= SPOTS[k].length) continue; used[k] += 1; } toys.push(id); }
     return { games, toys };
   };
 
@@ -749,17 +1215,188 @@
   const FLIERS = new Set(['🐝', '🦋', '🦉', '🐦', '🛸', '👻', '🦇', '🐞', '🪄', '🧚', '🐉', '🎈', '🚀']);
   const LURES = ['🐞', '🦋', '🐌', '🐝', '🦔', '🐸', '🦉', '🐿️', '🐢', '🦊', '🐙', '🦀', '🐧', '🐇', '📜', '🗝️', '🔮', '🎩', '🧭', '🪄'];
 
+  // ---- The landscape: layered hills fading into the sky, drawn scenery and the life living in it ----
+  const rgb = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#000'; x.fillStyle = c; const v = x.fillStyle; return v[0] === '#' ? [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) : (v.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number); };
+  const mix = (a, b, t) => { const A = rgb(a), B = rgb(b); return `#${A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('')}`; };
+  const glowA = (c, a) => `rgba(${rgb(c).join(',')},${a})`;
+  // Animals that live in the scene, only for the look: [creature, how it moves]
+  const CRITTERS = {
+    pines: [['🦌', 'graze'], ['🐇', 'hop'], ['🦌', 'graze']],
+    woods: [['🦔', 'walk'], ['🐇', 'hop'], ['🐈', 'sit']],
+    meadow: [['🐑', 'graze'], ['🐑', 'graze'], ['🐇', 'hop']],
+    city: [['🐈', 'walk'], ['🐕', 'walk']],
+    palms: [],
+    hills: [['🐇', 'hop'], ['🦔', 'walk']],
+  };
+  const SCENE_CSS = `
+    .egg-scene .eg-smoke { transform-box: fill-box; transform-origin: center; animation: egSmoke 6s linear infinite; opacity: 0; }
+    @keyframes egSmoke { 0% { transform: translate(0, 0) scale(0.5); opacity: 0; } 15% { opacity: 0.35; } 100% { transform: translate(40px, -110px) scale(2.6); opacity: 0; } }
+    .egg-scene .eg-blades { animation: egSpin 9s linear infinite; }
+    @keyframes egSpin { to { transform: rotate(360deg); } }
+    .egg-scene .eg-win.tw { animation: egWin 7s steps(1) infinite; }
+    @keyframes egWin { 40% { opacity: 0.15; } 70% { opacity: 1; } }
+    .egg-scene .eg-mist { animation: egMist 14s ease-in-out infinite alternate; }
+    @keyframes egMist { from { opacity: 0.45; transform: translateX(-30px); } to { opacity: 1; transform: translateX(30px); } }
+    .egg-scene .eg-glowwin { animation: egFlicker 3s ease-in-out infinite alternate; }
+    @keyframes egFlicker { 50% { opacity: 0.75; } }
+  `;
+
+  function buildScene(page, kit, c) {
+    if (!document.getElementById('egg-scene-css')) { const st = el('style'); st.id = 'egg-scene-css'; st.textContent = SCENE_CSS + (typeof scalePx === 'function' ? scalePx(TOY_CSS + GAME_CSS) : TOY_CSS + GAME_CSS); document.head.appendChild(st); }
+    const sc = kit.scene || {};
+    const kind = CRITTERS[sc.kind] ? sc.kind : 'woods';
+    const orb = sc.orb || 'moon', glow = sc.glow || c.colors[0];
+    const [back, front] = kit.ground && kit.ground.length >= 2 ? kit.ground : ['#2f6b45', '#163a27'];
+    const sky = getComputedStyle(document.documentElement).getPropertyValue('--bg1').trim() || '#0b1020';
+    const R = seeded(hash(`scene:${kit.theme}`)), rr = (a, b) => rand(a, b, R);
+    const W = 1920, H = 400, FRONT = 228;
+    const ridge = (base, amp) => { const ph = [R() * 6.28, R() * 6.28, R() * 6.28], f = [1 + R(), 2.5 + R() * 2, 6 + R() * 5]; return (x) => base - amp * (0.6 * Math.sin((x / W) * 6.28 * f[0] + ph[0]) + 0.3 * Math.sin((x / W) * 6.28 * f[1] + ph[1]) + 0.1 * Math.sin((x / W) * 6.28 * f[2] + ph[2])); };
+    const hillPath = (y) => { let d = `M-40,${H} `; for (let x = -40; x <= W + 40; x += 16) d += `L${x},${y(x).toFixed(1)} `; return `${d}L${W + 40},${H} Z`; };
+    const flat = kind === 'palms' || kind === 'city';
+    // Farther hills take on the sky's colour and lose contrast
+    const L = [
+      { y: ridge(kind === 'palms' ? 120 : 95, kind === 'palms' ? 60 : 34), fill: mix(back, sky, 0.62), k: 0.38 },
+      { y: ridge(140, kind === 'palms' ? 40 : 26), fill: mix(back, sky, 0.32), k: 0.6 },
+      { y: ridge(184, flat ? 8 : 20), fill: back, k: 0.8 },
+      { y: flat ? () => FRONT : ridge(FRONT, 12), fill: front, k: 1 },
+    ];
+    const pine = (x, y, h) => { const w = h * 0.6, p = [[0, -h], [0.34, -0.62], [0.16, -0.62], [0.46, -0.32], [0.24, -0.32], [0.58, -0.06], [0.07, -0.06], [0.07, 0.04]]; const pts = [...p.map(([a, b], i) => i ? [x + a * w, y + b * h] : [x, y + b]), ...p.slice(1).reverse().map(([a, b]) => [x - a * w, y + b * h])]; return `<path d="M${pts.map((q) => q.map((v) => v.toFixed(1)).join(',')).join(' L')} Z"/>`; };
+    const tree = (x, y, h) => `<rect x="${(x - h * 0.04).toFixed(1)}" y="${(y - h * 0.5).toFixed(1)}" width="${(h * 0.08).toFixed(1)}" height="${(h * 0.52).toFixed(1)}"/><circle cx="${x.toFixed(1)}" cy="${(y - h * 0.7).toFixed(1)}" r="${(h * 0.3).toFixed(1)}"/><circle cx="${(x - h * 0.2).toFixed(1)}" cy="${(y - h * 0.5).toFixed(1)}" r="${(h * 0.21).toFixed(1)}"/><circle cx="${(x + h * 0.2).toFixed(1)}" cy="${(y - h * 0.53).toFixed(1)}" r="${(h * 0.2).toFixed(1)}"/>`;
+    const palm = (x, y, h) => { const lean = rr(-0.25, 0.25) * h, tx = x + lean, ty = y - h; const F = [[-0.55, 0.12], [-0.42, -0.16], [-0.12, -0.26], [0.18, -0.24], [0.46, -0.12], [0.56, 0.16]]; return `<path d="M${x},${y} Q${(x + lean * 0.2).toFixed(1)},${(y - h * 0.5).toFixed(1)} ${tx.toFixed(1)},${ty.toFixed(1)}" fill="none" stroke="currentColor" stroke-width="${(h * 0.045).toFixed(1)}" stroke-linecap="round"/>${F.map(([a, b]) => { const ex = tx + a * h, ey = ty + b * h, mx = (tx + ex) / 2, my = (ty + ey) / 2 - h * 0.12; return `<path d="M${tx.toFixed(1)},${ty.toFixed(1)} Q${mx.toFixed(1)},${(my - h * 0.05).toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)} Q${mx.toFixed(1)},${(my + h * 0.05).toFixed(1)} ${tx.toFixed(1)},${ty.toFixed(1)} Z"/>`; }).join('')}`; };
+    const cabin = (x, y, s) => `<rect x="${x - s / 2}" y="${y - s * 0.6}" width="${s}" height="${s * 0.64}"/><path d="M${x - s * 0.64},${y - s * 0.56} L${x},${y - s * 1.06} L${x + s * 0.64},${y - s * 0.56} Z"/><rect x="${x + s * 0.2}" y="${y - s * 1.02}" width="${s * 0.13}" height="${s * 0.32}"/>`;
+    const cabinLight = (x, y, s) => `<rect class="eg-glowwin" x="${x - s * 0.3}" y="${y - s * 0.42}" width="${s * 0.22}" height="${s * 0.18}" fill="#ffd27a"/><circle cx="${x - s * 0.19}" cy="${y - s * 0.33}" r="${s * 0.5}" fill="url(#eg-warm)"/>${[0, 2, 4].map((d) => `<circle class="eg-smoke" cx="${x + s * 0.265}" cy="${y - s * 1.06}" r="${s * 0.09}" fill="${glowA('#ffffff', 0.5)}" style="animation-delay:-${d}s"/>`).join('')}`;
+    const windmill = (x, y, h) => `<path d="M${x - h * 0.11},${y + 2} L${x - h * 0.05},${y - h} L${x + h * 0.05},${y - h} L${x + h * 0.11},${y + 2} Z"/><g class="eg-blades" style="transform-origin:${x}px ${y - h}px">${[0, 90, 180, 270].map((a) => `<path transform="rotate(${a} ${x} ${y - h})" d="M${x - h * 0.03},${y - h} L${x - h * 0.06},${y - h - h * 0.62} L${x + h * 0.05},${y - h - h * 0.62} L${x + h * 0.03},${y - h} Z"/>`).join('')}</g><circle cx="${x}" cy="${y - h}" r="${h * 0.05}"/>`;
+    const lamp = (x, y, h) => `<rect x="${x - 2}" y="${y - h}" width="4" height="${h + 2}"/><path d="M${x},${y - h} q14,-6 22,4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="${x + 22}" cy="${y - h + 6}" r="4" fill="#ffe2a0"/><circle cx="${x + 22}" cy="${y - h + 6}" r="40" fill="url(#eg-warm)"/>`;
+    // What stands on each layer, in the layer's own colour; lights go on top
+    const across = (from, to, gap, fn) => { let s = ''; for (let x = from + rr(0, gap[0]); x < to; x += rr(gap[0], gap[1])) s += fn(x); return s; };
+    const shapes = [], lights = [];
+    L.forEach((ly, i) => {
+      const k = ly.k, at = (x) => ly.y(x) + 3;
+      let s = '', li = '';
+      if (kind === 'pines') s += across(-20, W + 20, i === 3 ? [140, 340] : [30 * k, 80 * k], (x) => pine(x, at(x), rr(55, 120) * k));
+      if (kind === 'woods') s += across(-20, W + 20, i === 3 ? [200, 420] : [45 * k, 110 * k], (x) => (R() < 0.3 ? pine(x, at(x), rr(60, 110) * k) : tree(x, at(x), rr(50, 100) * k)));
+      if (kind === 'meadow' && i > 0) s += across(-20, W + 20, [160, 420], (x) => tree(x, at(x), rr(60, 110) * k));
+      if (kind === 'hills' && i > 1) s += across(-20, W + 20, [240, 520], (x) => tree(x, at(x), rr(40, 80) * k));
+      if (kind === 'palms' && i >= 2) s += across(-20, W + 20, i === 3 ? [90, 160] : [120, 260], (x) => (i === 3 && x > 420 && x < 1500 ? '' : palm(x, at(x), rr(110, 200) * k)));
+      if (kind === 'city' && i < 2) {
+        for (let x = -20; x < W + 20; x += rr(14, 34) * (i ? 1.6 : 1)) {
+          const w = rr(34, 80) * (i ? 1.3 : 0.9), h = rr(50, 190) * (i ? 0.9 : 1.25), y = at(x + w / 2) + 8;
+          s += `<rect x="${x.toFixed(1)}" y="${(y - h).toFixed(1)}" width="${w.toFixed(1)}" height="${(h + 12).toFixed(1)}"/>`;
+          if (R() < 0.18) s += `<rect x="${(x + w / 2 - 1).toFixed(1)}" y="${(y - h - 26).toFixed(1)}" width="2" height="26"/>`;
+          for (let wy = y - h + 8; wy < y - 6; wy += i ? 13 : 10) for (let wx = x + 5; wx < x + w - 5; wx += i ? 10 : 8) if (R() < 0.2) li += `<rect class="eg-win${R() < 0.2 ? ' tw' : ''}" x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="${i ? 4 : 3}" height="${i ? 5 : 4}" style="animation-delay:-${rr(0, 7).toFixed(1)}s"/>`;
+          x += w;
+        }
+      }
+      if (kind === 'city' && i === 2) s += across(-20, W + 20, [70, 160], (x) => tree(x, at(x), rr(30, 50)));
+      if (kind === 'city' && i === 3) for (let x = 140; x < W; x += 300) { s += lamp(x, at(x), 110); }
+      if ((kind === 'woods' && i === 2) || (kind === 'pines' && i === 2)) { const x = kind === 'woods' ? 1460 : 470; s += cabin(x, at(x), 70); li += cabinLight(x, at(x), 70); }
+      if (kind === 'meadow' && i < 2) { const x = i ? 1470 : 430; s += windmill(x, at(x), i ? 120 : 80); }
+      if ((kind === 'meadow' || kind === 'woods' || kind === 'hills') && i === 3) { let d = ''; for (let x = -20; x < W + 20; x += rr(4, 9)) { const y = at(x) - 2, h = rr(5, 14); d += `M${x.toFixed(1)},${y.toFixed(1)} q${rr(-2, 2).toFixed(1)},${(-h / 2).toFixed(1)} ${rr(-4, 4).toFixed(1)},${(-h).toFixed(1)} `; } s += `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`; }
+      shapes.push(s); lights.push(li);
+    });
+    // The moon, the sun, or a striped sun for a retro night
+    const ox = sc.orbX || 1430;
+    const orbSvg = orb === 'retro'
+      ? `<circle cx="${ox}" cy="150" r="130" fill="url(#eg-retro)" mask="url(#eg-stripes)"/>`
+      : orb === 'sun'
+        ? `<circle cx="${ox}" cy="90" r="58" fill="#fff6d6"/>`
+        : `<circle cx="${ox}" cy="80" r="44" fill="url(#eg-moon)"/>`;
+    const stripes = Array.from({ length: 7 }, (_, i) => `<rect x="${ox - 140}" y="${160 + i * 17 + i * i * 0.6}" width="280" height="${2 + i * 1.6}" fill="#000"/>`).join('');
+    const mist = (y, a) => `<rect class="eg-mist" x="-80" y="${y - 40}" width="${W + 160}" height="90" fill="url(#eg-mist)" opacity="${a}"/>`;
+    const grid = kind === 'palms' ? `<g class="eg-grid" stroke="${glowA(glow, 0.55)}" stroke-width="1.5">${Array.from({ length: 25 }, (_, j) => `<line x1="${W / 2 + (j - 12) * 34}" y1="${FRONT}" x2="${W / 2 + (j - 12) * 260}" y2="${H}"/>`).join('')}${Array.from({ length: 10 }, () => `<line x1="-40" x2="${W + 40}" y1="${FRONT}" y2="${FRONT}"/>`).join('')}</g>` : '';
+    const svg = `<svg class="eg-land" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+      <radialGradient id="eg-halo"><stop offset="0" stop-color="${glowA(glow, orb === 'sun' ? 0.5 : 0.32)}"/><stop offset="1" stop-color="${glowA(glow, 0)}"/></radialGradient>
+      <radialGradient id="eg-moon" cx="0.4" cy="0.38"><stop offset="0" stop-color="#fffdf0"/><stop offset="1" stop-color="${mix('#e9e4cf', glow, 0.2)}"/></radialGradient>
+      <radialGradient id="eg-warm"><stop offset="0" stop-color="rgba(255,200,110,0.4)"/><stop offset="1" stop-color="rgba(255,200,110,0)"/></radialGradient>
+      <linearGradient id="eg-retro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe94d"/><stop offset="0.55" stop-color="#ff8a3c"/><stop offset="1" stop-color="${glow}"/></linearGradient>
+      <linearGradient id="eg-mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${glowA(mix(glow, '#ffffff', 0.5), 0)}"/><stop offset="0.5" stop-color="${glowA(mix(glow, '#ffffff', 0.5), 0.16)}"/><stop offset="1" stop-color="${glowA(mix(glow, '#ffffff', 0.5), 0)}"/></linearGradient>
+      <mask id="eg-stripes"><rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>${stripes}</mask>
+    </defs>${orbSvg}${L.map((ly, i) => `<g fill="${ly.fill}" color="${ly.fill}"><path d="${hillPath(ly.y)}" stroke="${glowA(glow, 0.18 + i * 0.05)}" stroke-width="1.5"/>${shapes[i]}</g><g fill="#ffd98a">${lights[i]}</g>${i < 2 ? mist(L[i + 1].y(W / 2) - 10, 0.9 - i * 0.3) : ''}`).join('')}${grid}</svg>`;
+    const scene = el('div', 'egg-scene', `<div class="eg-horizon"></div>${svg}`);
+    scene.style.setProperty('--glow', glow);
+    const light = rgb(front).reduce((a, b) => a + b) / 765 > 0.5;
+    page.style.setProperty('--sil', light ? mix(front, '#000', 0.78) : mix(mix(front, sky, 0.4), '#000', 0.45));
+    page.style.setProperty('--rim', glowA(mix(glow, '#ffffff', 0.35), 0.75));
+    page.prepend(scene);
+    page.appendChild(el('div', 'egg-vignette'));
+
+    // Where the front hill starts, in page pixels
+    const scale = () => Math.max(innerWidth / W, (innerHeight * 0.4) / H);
+    const groundTop = () => innerHeight - (H - FRONT) * scale();
+    const every = (ms, fn) => { const id = setInterval(() => { if (!c.alive()) { clearInterval(id); return; } try { fn(); } catch (e) { /* Skipped */ } }, ms); };
+    const sky2 = el('div', 'eg-sky'); scene.insertBefore(sky2, scene.querySelector('svg'));
+    const life = el('div', 'eg-life'); scene.appendChild(life);
+    // The orb's glow lives in the sky so it fades out softly above the hills
+    const halo = el('i', 'eg-halo'); halo.style.setProperty('--h', glowA(glow, orb === 'sun' ? 0.45 : 0.3)); sky2.appendChild(halo);
+    const land = scene.querySelector('svg');
+    const placeHalo = () => { if (!page.isConnected) { removeEventListener('resize', placeHalo); return; } const m = land.getScreenCTM(); if (!m) return; const cy = orb === 'retro' ? 150 : orb === 'sun' ? 90 : 80, r = (orb === 'moon' ? 260 : 340) * m.a; halo.style.cssText += `;left:${(m.a * ox + m.e).toFixed(0)}px;top:${(m.d * cy + m.f).toFixed(0)}px;width:${(r * 2).toFixed(0)}px;height:${(r * 2).toFixed(0)}px`; };
+    requestAnimationFrame(placeHalo); addEventListener('resize', placeHalo);
+    const night = orb !== 'sun';
+    // Stars twinkle in a night sky
+    if (night) for (let i = 0; i < 110; i++) { const s = el('i', 'eg-star'); s.style.cssText = `left:${rand(0, 100).toFixed(2)}%;top:${(rand(0, 1) ** 1.6 * 62).toFixed(2)}%;--s:${rand(1, 2.8).toFixed(1)};animation-duration:${rand(2, 6).toFixed(1)}s;animation-delay:-${rand(0, 6).toFixed(1)}s;opacity:${rand(0.3, 0.9).toFixed(2)}`; sky2.appendChild(s); }
+    // A star shoots across now and then
+    if (night) every(7000, () => { if (Math.random() < 0.45) streak(sky2, false); });
+    if (kind === 'pines') for (let i = 0; i < 90; i++) { const f = el('i', 'eg-snow'); f.style.cssText = `left:${rand(-5, 100).toFixed(1)}%;--s:${rand(2, 6).toFixed(1)};--sway:${rand(-6, 6).toFixed(1)}vw;animation-duration:${rand(10, 22).toFixed(1)}s;animation-delay:-${rand(0, 22).toFixed(1)}s;opacity:${rand(0.35, 0.9).toFixed(2)}`; scene.appendChild(f); }
+    // Fireworks far over the city
+    if (kind === 'city') every(2600, () => { if (Math.random() < 0.35) return; const x = rand(8, 92) * innerWidth / 100, y = rand(18, 46) * innerHeight / 100, col = pick(c.colors); for (let i = 0; i < 22; i++) { const d = el('i', 'eg-fw'); d.style.cssText = `left:${x}px;top:${y}px;background:${col};box-shadow:0 0 6px ${col}`; sky2.appendChild(d); const a = (i / 22) * 6.28, r = rand(50, 90) * scale(); d.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r + 30}px) scale(0.3)`, opacity: 0 }], { duration: 1800, easing: 'cubic-bezier(.15,.7,.3,1)' }).onfinish = () => d.remove(); } });
+    // A flock of birds crosses the sky
+    if (kind === 'woods' || kind === 'meadow' || kind === 'hills') {
+      const flock = () => {
+        const f = el('div', 'eg-flock'), n = int(3, 6), ltr = Math.random() < 0.5;
+        f.style.setProperty('--bird', night ? glowA(mix(glow, '#ffffff', 0.4), 0.55) : 'rgba(20,24,40,0.7)');
+        for (let i = 0; i < n; i++) { const b = el('i', 'eg-bird', '<svg viewBox="0 0 24 10"><path d="M1,7 Q6,1 12,6 Q18,1 23,7"/></svg>'); b.style.cssText = `left:${i * 26}px;top:${Math.abs(i - n / 2) * 12}px;animation-delay:-${rand(0, 0.5).toFixed(2)}s;--sz:${rand(0.8, 1.15).toFixed(2)}`; f.appendChild(b); }
+        const y = rand(14, 36) * innerHeight / 100; f.style.top = `${y}px`;
+        sky2.appendChild(f);
+        f.animate([{ transform: `translate(${ltr ? -12 : 112}vw, 0)${ltr ? '' : ' scaleX(-1)'}` }, { transform: `translate(${ltr ? 40 : 60}vw, -3vh)${ltr ? '' : ' scaleX(-1)'}` }, { transform: `translate(${ltr ? 112 : -12}vw, 1vh)${ltr ? '' : ' scaleX(-1)'}` }], { duration: rand(24000, 34000) }).onfinish = () => f.remove();
+      };
+      setTimeout(flock, 2500); every(20000, flock);
+    }
+    // Fireflies, butterflies or floating motes near the grass
+    const floaters = [];
+    const addFloater = (cls, n, col) => { for (let i = 0; i < n; i++) { const f = el('i', cls); if (col) f.style.setProperty('--c', col(i)); f.style.animationDelay = `-${rand(0, 3).toFixed(1)}s`; life.appendChild(f); floaters.push({ f, x: rand(0.03, 0.97), y: rand(0.62, 0.95), ax: rand(20, 70), ay: rand(10, 30), sx: rand(0.2, 0.5), sy: rand(0.3, 0.7), p: rand(0, 6.28) }); } };
+    if (kind === 'woods') addFloater('eg-ff', 18, () => '#fff2a0');
+    if (kind === 'hills') addFloater('eg-ff', 14, () => mix(glow, '#ffffff', 0.4));
+    if (kind === 'meadow') addFloater('eg-bfly', 5, (i) => c.colors[i % c.colors.length]);
+    // Animals going about their day on the grass
+    const critters = (sc.critters || CRITTERS[kind]).map(([who, how], i) => {
+      const e = el('i', `eg-critter ${how}`, `<span>${who}</span>`);
+      life.appendChild(e);
+      return { e, how, x: rand(0.08, 0.92) * innerWidth, lane: rand(0.015, 0.07), dir: Math.random() < 0.5 ? -1 : 1, rest: int(60, 300), go: 0, size: { '🦌': 46, '🐑': 38, '🐕': 34, '🐈': 30 }[who] || 26 };
+    });
+    let t = 0;
+    c.loop(() => {
+      t += 1 / 60;
+      const gt = groundTop();
+      floaters.forEach((o) => { o.f.style.transform = `translate(${(o.x * innerWidth + Math.sin(t * o.sx + o.p) * o.ax).toFixed(0)}px, ${(o.y * innerHeight + Math.sin(t * o.sy + o.p * 2) * o.ay).toFixed(0)}px)`; });
+      critters.forEach((o) => {
+        const speed = { graze: 0.3, hop: 1.5, walk: 0.55, sit: 0 }[o.how];
+        if (o.go > 0) { o.go -= 1; o.x += o.dir * speed; if (o.x < 40 || o.x > innerWidth - 40) o.dir = -o.dir; if (o.go === 0) o.rest = int(o.how === 'walk' ? 40 : 120, o.how === 'walk' ? 160 : 420); }
+        else if (speed && --o.rest <= 0) { o.go = int(o.how === 'hop' ? 40 : 120, o.how === 'hop' ? 100 : 400); if (Math.random() < 0.35) o.dir = -o.dir; }
+        o.e.classList.toggle('moving', o.go > 0);
+        const s = (0.85 + o.lane * 4) * o.size * Math.min(1.4, scale());
+        o.e.style.fontSize = `${s.toFixed(0)}px`;
+        o.e.style.transform = `translate(${o.x.toFixed(0)}px, ${(gt + o.lane * innerHeight).toFixed(0)}px)${o.dir < 0 ? ' scaleX(-1)' : ''}`;
+      });
+      if (kind === 'palms') { const ls = scene.querySelectorAll('.eg-grid line'); for (let j = 0; j < 10; j++) { const v = ((j + (t * 0.35) % 1) / 10) ** 2, y = FRONT + (H - FRONT) * v; ls[25 + j].setAttribute('y1', y.toFixed(1)); ls[25 + j].setAttribute('y2', y.toFixed(1)); } }
+    });
+    return { groundTop };
+  }
+  // A shooting star: a bright head with a fading tail, flying down across the sky
+  function streak(into, clickable, onHit) {
+    const m = el(clickable ? 'button' : 'i', 'eg-shoot', '<i></i>');
+    const x0 = rand(30, 110) * innerWidth / 100, y0 = rand(0, 28) * innerHeight / 100, dx = -rand(0.5, 0.9) * innerWidth, dy = rand(0.15, 0.32) * innerHeight;
+    m.style.cssText = `left:${x0}px;top:${y0}px`;
+    m.firstChild.style.transform = `rotate(${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1)}deg)`;
+    if (onHit) m.addEventListener('pointerdown', (e) => { onHit(e); m.remove(); });
+    into.appendChild(m);
+    m.animate([{ transform: 'translate(0,0)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.75 }, { transform: `translate(${dx}px,${dy}px)`, opacity: 0 }], { duration: clickable ? 3200 : rand(1100, 1800), easing: 'cubic-bezier(.3,.1,.7,1)' }).onfinish = () => m.remove();
+  }
+
   window.QUIZ_EGG_TOYS = (page, kit) => {
     const pickSet = window.QUIZ_EGG_PICK(kit.theme || 'page');
     const play = (fn) => { try { fn(); } catch (e) { /* No sound */ } };
     const layer = el('div', 'egg-toys'), eco = el('div', 'egg-eco');
-    // The landscape the creatures live on: two rolling hills and the theme's props along them
-    const [back, front] = kit.ground && kit.ground.length >= 2 ? kit.ground : ['#1f5a3a', '#2c7a4e'];
-    const LR = seeded(hash(`ground:${kit.theme}`)), hill = (base, amp, n) => { let d = `M0,100 L0,${base}`; for (let i = 0; i <= n; i++) d += ` Q${(i - 0.5) * 1000 / n},${base - amp * (0.4 + LR())} ${i * 1000 / n},${base}`; return `${d} L1000,100 Z`; };
-    const props = (kit.props && kit.props.length ? kit.props : ['🌳', '🪨', '🌼']).map((pr, i, all) => `<i class="eg-prop" style="left:${(4 + (92 * i) / Math.max(1, all.length - 1) + rand(-3, 3, LR)).toFixed(1)}%;bottom:${rand(42, 62, LR).toFixed(0)}%;font-size:${rand(38, 60, LR).toFixed(0)}px">${pr}</i>`).join('');
-    const ground = el('div', 'egg-ground', `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="${hill(38, 22, 4)}" fill="${back}"/><path d="${hill(60, 16, 6)}" fill="${front}"/></svg>${props}`);
-    page.append(ground, layer, eco);
-    const groundTop = () => innerHeight * 0.86;
+    page.append(layer, eco);
     const keys = [], loops = [];
     const onKey = (e) => { if (!page.isConnected) { removeEventListener('keydown', onKey); return; } keys.forEach((f) => f(e.key)); };
     addEventListener('keydown', onKey);
@@ -770,17 +1407,18 @@
       strings: kit.strings || [], alive: () => page.isConnected,
       beep: (f, d, type = 'triangle', v = 0.07) => play(() => kit.tone(f, 0, d, type, v)),
       ding: (f, d = 0.6) => play(() => kit.bell(f, 0, d)),
-      buzz: () => play(() => kit.tone(140, 0.02, 0.35, 'sawtooth', 0.06)),
+      buzz: () => { play(() => kit.tone(140, 0.02, 0.35, 'sawtooth', 0.06)); const card = page.querySelector('.egg-window.open .egg-card:not([hidden])'); if (card) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); } },
       key: (f) => keys.push(f),
       loop: (f) => loops.push(f),
       burst,
     };
+    const { groundTop } = buildScene(page, kit, c);
     const frame = () => { if (!page.isConnected) return; loops.forEach((f) => { try { f(); } catch (e) { /* A broken toy stops alone */ } }); requestAnimationFrame(frame); };
     requestAnimationFrame(frame);
 
     function burst(x, y, n = 16, big = false) {
       for (let i = 0; i < n; i++) {
-        const s = el('i', 'egg-spark', Math.random() < 0.35 ? pick(c.symbols) : '');
+        const s = el('i', 'egg-spark', Math.random() < 0.3 ? '✦' : '');
         const a = (i / n) * Math.PI * 2 + rand(-0.2, 0.2), d = rand(60, big ? 260 : 150);
         s.style.cssText = `left:${x}px;top:${y}px;--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d).toFixed(0)}px;--c:${pick(c.colors)};--s:${rand(0.6, 1.4).toFixed(2)}`;
         layer.appendChild(s); setTimeout(() => s.remove(), 1100);
@@ -791,11 +1429,13 @@
     c.strings.forEach((s, i) => s.addEventListener('pointerdown', () => c.ding(NOTES[i % NOTES.length], 1.2)));
 
     // The page's toys; the ones that need a spot get a corner of their own
-    let spot = 0;
+    const at = { ground: 0, hang: 0 };
+    const gnd = () => page.style.setProperty('--gnd', `${Math.round(innerHeight - groundTop() - innerHeight * 0.035)}px`);
+    gnd(); const onResize = () => { if (!page.isConnected) { removeEventListener('resize', onResize); return; } gnd(); }; addEventListener('resize', onResize);
     pickSet.toys.forEach((id) => {
       const t = TOYS[id];
       let box = null;
-      if (t.box) { box = el('div', `egg-spot ${BOX_SPOTS[spot++]}`); box.dataset.toy = id; page.appendChild(box); }
+      if (t.box) { box = el('div', `egg-spot ${t.box} ${SPOTS[t.box][at[t.box]++]}`); box.dataset.toy = id; page.appendChild(box); }
       try { t.build(c, box); } catch (e) { /* A broken toy is left out */ }
     });
 
@@ -825,6 +1465,7 @@
       play(() => [784, 988, 1175, 1568].forEach((f, i) => kit.bell(f, i * 0.09, 0.8)));
       burst(innerWidth / 2, innerHeight * 0.2, 36, true);
       lures[g] && lures[g].classList.add('solved');
+      if (built[g]) built[g].classList.add('won');
       // The game's window closes once its secret is found
       setTimeout(() => { const card = built[g]; if (card && !card.hidden) { card.hidden = true; win.classList.remove('open'); } }, 1300);
       if (pickSet.games.every((x) => kit.has(gid(x))) && kit.unlock(aid)) setTimeout(treasure, 1500);
@@ -837,13 +1478,13 @@
     const openGame = (g) => {
       [...win.children].forEach((x) => { x.hidden = true; });
       if (!built[g]) {
-        const card = el('section', 'egg-card', `<h4>${GAMES[g].icon} ${GAMES[g].name}<button class="egg-x" title="Close" aria-label="Close">✕</button></h4><p class="eg-how">${GAMES[g].how}</p>`);
+        const card = el('section', 'egg-card', `<h4><span class="eg-ico" aria-hidden="true">${GAMES[g].icon}</span><span class="eg-title">${GAMES[g].name}<small class="eg-how">${GAMES[g].how}</small></span><button class="egg-x" title="Close" aria-label="Close">✕</button></h4><div class="eg-stamp" aria-hidden="true"><b>Solved!</b></div>`);
         card.querySelector('.egg-x').addEventListener('click', () => { card.hidden = true; win.classList.remove('open'); });
         const body = el('div', 'eg-body'); card.appendChild(body); win.appendChild(card);
         try { GAMES[g].build(body, c, () => won(g)); } catch (e) { body.textContent = 'This game is resting.'; }
         built[g] = card;
       }
-      built[g].hidden = false; win.classList.add('open');
+      built[g].hidden = false; built[g].classList.remove('won'); win.classList.add('open');
       c.ding(1568, 0.4);
     };
     const R = seeded(hash(`lure:${kit.theme}`)), pool = shuffle(kit.lures && kit.lures.length >= 5 ? [...kit.lures, ...LURES] : LURES, R);
@@ -858,7 +1499,7 @@
       const lane = rand(0.02, 0.09) * innerHeight;
       const o = { x: rand(innerWidth * 0.12, innerWidth * 0.88), y: flies ? rand(innerHeight * 0.3, innerHeight * 0.7) : groundTop() + lane, a: rand(0, 6.28), dir: Math.random() < 0.5 ? -1 : 1, wait: 0, awake: kind !== 'sleepy', shown: kind !== 'peek' };
       if (kind === 'sleepy') {
-        l.insertAdjacentHTML('beforeend', '<i class="zz">💤</i>');
+        l.insertAdjacentHTML('beforeend', '<i class="zz">z<b>z</b></i>');
         if (flies) { o.y = groundTop() + lane; l.classList.replace('flier', 'walker'); }
         let t = null;
         l.addEventListener('pointerenter', () => { t = setTimeout(() => { o.awake = true; l.classList.add('awake'); c.beep(880, 0.1); }, 1200); });

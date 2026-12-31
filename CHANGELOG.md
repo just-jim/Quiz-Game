@@ -2,6 +2,15 @@
 
 The main features added between the tagged versions. Smaller fixes and visual polish are left out.
 
+## Next
+
+- **Secret rooms redrawn:** layered hills that fade into the sky, a moon, sun or retro sun, and scenery for each theme (snowy pines with a cabin, woods, a meadow with windmills, neon palms over a moving grid, a lit-up city, quiet hills). Snow, fireflies, butterflies, birds, shooting stars and fireworks, and animals going about their day.
+- **Toys that belong in the scene:** they stand on the grass or hang from the ceiling, drawn instead of emoji.
+- **Mini games polished:** a new game window, tactile pieces, a shake on a wrong answer and a "Solved!" stamp, with drawn dice, cups, a Simon pad, bulbs, a jar, a safe, moles, a pond and a hungry monster.
+- **Shape masks on logos:** besides rectangles, a cover can be drawn point by point around odd-shaped parts of a logo.
+- **Point on map watches restarts:** a history of when it was opened, started and restarted, and a team that restarts within a minute of the time running out is disqualified, locked for a minute and marked on that phone.
+- **Category type badges** on top of each category on the board, and type icons before the categories on the main menu.
+
 ## v1.17 (2026-12-30)
 
 - **Saved questions:**

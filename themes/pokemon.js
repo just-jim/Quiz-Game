@@ -22,7 +22,7 @@
   /* Category headers: dark glass with the type colour on top */
   .cat {
     background: linear-gradient(180deg, color-mix(in srgb, var(--accent, #ff5a3c) 28%, #13306e), #0f1e4c);
-    border-top-color: var(--accent, #ff5a3c); color: #fffdf5;
+    border-top-color: var(--accent, #ff5a3c); --cat-edge: var(--accent, #ff5a3c); color: #fffdf5;
     box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), 0 8px 20px rgba(0,0,0,0.35);
   }
   /* Glossy type-coloured squares with yellow values */
@@ -89,8 +89,8 @@
     artifact: { icon: "🥇", name: "The champion medal" },
     lures: ["🐛", "🐦", "🐭", "🐢", "🦎", "🐸"],
     words: ["catch", "trainer", "spark", "thunder", "battle", "evolve", "berry", "badge", "journey", "rival"],
-    ground: ["#3f8f3a", "#58b04a"],
-    props: ["🌳", "🌿", "🪨", "🌸", "🌳", "🌾"],
+    ground: ["#5fae4f", "#2f6e2c"],
+    scene: { kind: "meadow", orb: "sun", glow: "#ffe08a" },
     art: '<span class="egg-ball" aria-label="Capture ball"></span>',
   },
   confetti: ["#e3350d", "#ffffff", "#ffd21f", "#3f9bff", "#4fd26a", "#ff6fc0"],

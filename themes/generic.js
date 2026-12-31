@@ -22,7 +22,7 @@
   /* Category headers: dark glass with the column colour on top */
   .cat {
     background: linear-gradient(180deg, color-mix(in srgb, var(--accent, #7aa2f7) 16%, #1f2335), #1a1b26);
-    border-top-color: var(--accent, #7aa2f7); color: #e1e7ff;
+    border-top-color: var(--accent, #7aa2f7); --cat-edge: var(--accent, #7aa2f7); color: #e1e7ff;
     box-shadow: inset 0 0 0 1px rgba(200,211,245,0.06), 0 8px 20px rgba(0,0,0,0.35);
   }
   /* Glass squares: a hairline edge, a faint lit top and the value in the column colour */
@@ -74,8 +74,8 @@
     artifact: { icon: "💎", name: "The perfect diamond" },
     lures: ["🐞", "🦋", "🐌", "🐝", "🐢", "🦔"],
     words: ["quiz", "smart", "answer", "puzzle", "secret", "clever", "bright", "winner", "riddle", "trivia"],
-    ground: ["#26304f", "#323d63"],
-    props: ["🪴", "🪨", "🌵", "🪴", "🗿", "🌾"],
+    ground: ["#3a4670", "#1a2038"],
+    scene: { kind: "hills", orb: "moon", glow: "#bb9af7" },
     colors: ["#7aa2f7", "#bb9af7", "#7dcfff", "#9ece6a", "#e0af68"],
   },
   icons: { title: "", winner: "🏆", tie: "🤝" },

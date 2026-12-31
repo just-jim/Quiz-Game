@@ -12,7 +12,7 @@
     --panel: #0e1330; --panel-2: #0b1029; --veil: rgba(4,5,13,0.88); --veil-strong: rgba(4,5,13,0.94);
   }
   /* Category headers with a gold rim */
-  .cat { background: linear-gradient(180deg, #0b0f26, #182055); border-top-color: #f5c451; }
+  .cat { background: linear-gradient(180deg, #0b0f26, #182055); border-top-color: #f5c451; --cat-edge: #f5c451; }
   /* Midnight squares with a gold hairline and a soft gleam on top */
   .cell {
     background:
@@ -62,8 +62,8 @@
     artifact: { icon: "🕛", name: "The midnight clock" },
     lures: ["🦉", "🐈‍⬛", "🎩", "🦋", "🐞", "🪄"],
     words: ["midnight", "toast", "cheers", "fireworks", "sparkle", "countdown", "party", "confetti", "bubbly", "wishes"],
-    ground: ["#1b2358", "#0c1233"],
-    props: ["🏙️", "🌃", "🏢", "🌉", "🏙️", "🎪"],
+    ground: ["#2a356f", "#0a0f2a"],
+    scene: { kind: "city", orb: "moon", glow: "#f5c451" },
     colors: ["#f5c451", "#ff9ec4", "#a8e8ff", "#fff3c4", "#b9a6ff"],
     item: () => "✦",
   },
