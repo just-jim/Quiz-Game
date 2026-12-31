@@ -2,7 +2,7 @@
 
 The main features added between the tagged versions. Smaller fixes and visual polish are left out.
 
-## Next
+## v1.25 (2026-12-31)
 
 - **Secret rooms redrawn:** layered hills that fade into the sky, a moon, sun or retro sun, and scenery for each theme (snowy pines with a cabin, woods, a meadow with windmills, neon palms over a moving grid, a lit-up city, quiet hills). Snow, fireflies, butterflies, birds, shooting stars and fireworks, and animals going about their day.
 - **Toys that belong in the scene:** they stand on the grass or hang from the ceiling, drawn instead of emoji.
@@ -11,10 +11,12 @@ The main features added between the tagged versions. Smaller fixes and visual po
 - **Point on map watches restarts:** a history of when it was opened, started and restarted, and a team that restarts within a minute of the time running out is disqualified, locked for a minute and marked on that phone.
 - **Saved questions:** each one edits in the set editor's own window for its type, and the questions you extract and keep get their own Extracted tab, apart from My selections.
 - **A new review deck:** cards stacked like a deck that tilt as you drag them, stamps and a tint that grow with the drag, a quick flick to decide, round ✕ and ✓ buttons, a progress bar and an undo that flies the card back.
+- **Review at your own pace:** move back and forth between cards without deciding, edit a card on top of the deck, and set any saved question's points.
 - **Reviewing imports shows what matters for each type:** the crop's frame and what players see for close-ups, the silhouette next to the picture, both versions of a logo, the map or the clip, and where the question was extracted from, with its link.
 - **Logos can have an answer photo:** a second photo shown at the answer reveal instead of the first one.
 - **Silhouettes can use their own photo or pixels:** a silhouette photo players see instead of the black shape, or the picture pixelated as much as you like.
 - **Faster on phones:** the main menu and board do almost no work at rest, the light strings respond at once, and the secret room is much lighter and pauses the page beneath it.
+- **More windows come back after a refresh:** Saved questions with its tab and filters, Default data, Users, Easter eggs, the Changelog and a secret room.
 - **Category type badges** on top of each category on the board, and type icons before the categories on the main menu.
 - **Extract questions from a link:** 📥 Extract questions in Saved questions takes a video or web page link.
   - The helper finds every question and chooses each one's type.
