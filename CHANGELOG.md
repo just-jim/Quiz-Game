@@ -2,7 +2,7 @@
 
 The main features added between the tagged versions. Smaller fixes and visual polish are left out.
 
-## Next
+## v1.27 (2026-12-31)
 
 - **The Extractor:** its own window under ☰ → Helpers, with an Extract tab that shows each step on a timeline and a progress bar while it runs, and the To review deck moved out of Saved questions.
 - **A tidier menu:** Question sets and Saved questions sit under Questions, and Game history and Numbers (the player statistics) under Statistics.
