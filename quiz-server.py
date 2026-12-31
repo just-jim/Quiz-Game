@@ -397,9 +397,15 @@ def clean_img(img):
         if cover:
             out["cover"] = cover
     # A logo's own picture for the answer, shown instead of the first one once it is revealed
-    reveal = img.get("reveal")
-    if out.get("url") and isinstance(reveal, dict) and _picture_url(reveal.get("url")):
-        out["reveal"] = {"url": reveal["url"]}
+    # A logo's answer photo, and what players see on a silhouette instead of its black shape: its own photo, or pixels
+    for field in ("reveal", "seen"):
+        second = img.get(field)
+        if out.get("url") and isinstance(second, dict) and _picture_url(second.get("url")):
+            out[field] = {"url": second["url"]}
+    if img.get("style") == "pixel":
+        pixel = img.get("pixel")
+        out["style"] = "pixel"
+        out["pixel"] = max(6, min(60, round(pixel))) if isinstance(pixel, (int, float)) and not isinstance(pixel, bool) else 24
     return out or None
 
 
@@ -2814,18 +2820,19 @@ class App:
                     except ApiError:
                         q = {k: v for k, v in q.items() if k != "img"}
                         lost += 1
-                # A logo's answer picture is kept the same way, next to the first one
-                shown = (q.get("img") or {}).get("reveal") or {}
-                if isinstance(shown.get("url"), str) and (UPLOAD_URL.fullmatch(shown["url"]) or DATA_URL.fullmatch(shown["url"])):
-                    try:
-                        src = cached_image(shown["url"], self.uploads, self.root)
-                        media.mkdir(parents=True, exist_ok=True)
-                        name = f"{q['id']}-answer{'.png' if src.suffix == '.png' else '.jpg'}"
-                        shutil.copy2(src, media / name)
-                        q = {**q, "img": {**q["img"], "reveal": {"url": f"saved:{name}"}}}
-                    except (ApiError, OSError):
-                        q = {**q, "img": {k: v for k, v in q["img"].items() if k != "reveal"}}
-                        lost += 1
+                # A logo's answer picture and a silhouette's own photo are kept the same way, next to the first one
+                for field, tail in (("reveal", "answer"), ("seen", "seen")):
+                    shown = (q.get("img") or {}).get(field) or {}
+                    if isinstance(shown.get("url"), str) and (UPLOAD_URL.fullmatch(shown["url"]) or DATA_URL.fullmatch(shown["url"])):
+                        try:
+                            src = cached_image(shown["url"], self.uploads, self.root)
+                            media.mkdir(parents=True, exist_ok=True)
+                            name = f"{q['id']}-{tail}{'.png' if src.suffix == '.png' else '.jpg'}"
+                            shutil.copy2(src, media / name)
+                            q = {**q, "img": {**q["img"], field: {"url": f"saved:{name}"}}}
+                        except (ApiError, OSError):
+                            q = {**q, "img": {k: v for k, v in q["img"].items() if k != field}}
+                            lost += 1
                 out.append(q)
             write_atomic(self.root / "saved-questions" / "questions.js", saved_file_text(out))
             note = f" {lost} {'picture' if lost == 1 else 'pictures'} couldn't be kept." if lost else ""

@@ -44,6 +44,7 @@ Keep every question that's already in the file. Add the new ones at the start.
 - `pin` is for `map` questions only: `{ "lat": 48.86, "lon": 2.29 }` with 2 decimals.
 - `img` is for picture types, and optional for `map`: `{ "url": "https://…" }`, a direct link to the image file.
   - `zoom` may add `"crop": { "x", "y", "w", "h" }`, the close-up players see as fractions of the photo (sides 0.05 to 0.8). Without it the editor uses the middle.
+  - `figure` may add `"seen": { "url": … }`, the photo players see during the question instead of the black silhouette, for example the video's own silhouette or blurred image; the answer reveal shows `url`. Or `"style": "pixel"` with `"pixel"` (6 to 60 blocks across, fewer is coarser) to show the picture pixelated instead.
   - `logo` may add `"cover"`, a list of boxes `{ "x", "y", "w", "h" }` that hide the brand's name, and `"reveal": { "url": … }`, a second photo shown at the answer reveal instead of the first.
 - `clip` is for songs, and optional: `{ "url": "<Apple preview link>", "start": 12.5 }`. Without it, the editor finds a clip when the question is used in a set.
 - `tags`: 2 to 5 short lowercase tags (topic, era, place) so the host can find it later.

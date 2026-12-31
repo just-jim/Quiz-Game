@@ -1324,6 +1324,12 @@ class PictureTests(unittest.TestCase):
         self.assertNotIn("source", bad)
         self.assertNotIn("sourceUrl", bad)
 
+    def test_clean_img_keeps_a_silhouettes_own_photo_and_pixels(self):
+        out = qs.clean_img({"url": "https://a.example/x.png", "seen": {"url": "upload:0123456789abcdef"}, "style": "pixel", "pixel": 300})
+        self.assertEqual((out["seen"], out["style"], out["pixel"]), ({"url": "upload:0123456789abcdef"}, "pixel", 60))
+        self.assertNotIn("style", qs.clean_img({"url": "https://a.example/x.png", "style": "blur"}))
+        self.assertEqual(qs.clean_img({"url": "https://a.example/x.png", "style": "pixel", "pixel": True})["pixel"], 24)
+
     def test_clean_img_keeps_a_drawn_cover_shape(self):
         shape = {"x": 0.1, "y": 0.2, "w": 0.4, "h": 0.3, "pts": [[0, 0], [1, 0.2], [0.5, 1]]}
         bad = [{"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2, "pts": pts} for pts in ([[0, 0], [1, 1]], [[0, 0], [2, 0], [1, 1]], [[0, 0], [1, True], [1, 1]], "abc")]

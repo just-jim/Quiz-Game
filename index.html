@@ -397,12 +397,38 @@
   .saved-modal .qa-head .spacer, .sv-extract .spacer { flex: 1; }
   .sv-backdrop .load-drawer { width: calc(min(1200px, 96vw) - 48px); }
   .btn.ex-open.on { border-color: var(--gold); color: var(--gold); }
-  .sv-extract { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,209,102,0.35); }
+  /* Extract questions: a panel in the window's own style, with the link field like the other fields */
+  .sv-extract { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: linear-gradient(180deg, rgba(255,209,102,0.09), rgba(255,209,102,0.02)); border: 1px solid rgba(255,209,102,0.35); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
+  .sv-extract.ex-in { animation: dropIn .18s ease-out; }
   .sv-extract p { margin: 0; }
-  .sv-extract .ex-url { flex: 1; min-width: 0; }
-  .sv-extract .ex-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sv-extract .ex-needs { display: grid; gap: 4px; font-size: 0.9em; }
-  .sv-extract .ex-notes { margin: 0; padding-left: 1.2em; max-height: 8em; overflow-y: auto; font-size: 0.85em; color: var(--muted); }
+  .ex-head { display: flex; align-items: center; gap: 12px; }
+  .ex-ico { flex: none; width: 2.3em; height: 2.3em; display: grid; place-items: center; border-radius: 50%; font-size: 1.05em; font-weight: 900; background: rgba(255,209,102,0.15); box-shadow: inset 0 0 0 1px rgba(255,209,102,0.3); color: var(--gold); }
+  .ex-ico.ok { background: rgba(76,217,138,0.16); box-shadow: inset 0 0 0 1px rgba(76,217,138,0.45); color: var(--ok); }
+  .ex-ico.bad { background: rgba(255,90,90,0.14); box-shadow: inset 0 0 0 1px rgba(255,90,90,0.45); color: var(--bad); }
+  .ex-spin { width: 1.1em; height: 1.1em; border-radius: 50%; border: 2px solid rgba(255,209,102,0.25); border-top-color: var(--gold); animation: spin .9s linear infinite; }
+  .ex-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ex-title b { font-size: 1.08em; font-weight: 800; }
+  .ex-title small { color: var(--muted); font-size: 0.9em; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; }
+  .sv-extract a { color: var(--gold); text-decoration: none; }
+  .sv-extract a:hover { text-decoration: underline; }
+  .ex-acts { flex: none; display: flex; align-items: center; gap: 6px; }
+  .ex-row { display: flex; align-items: center; gap: 8px; }
+  .ex-field { position: relative; flex: 1; min-width: 0; display: flex; }
+  .ex-field .ex-url { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.22); border-radius: 10px; padding: 0.6em 0.8em 0.6em 2.3em; outline: none; transition: border-color .15s, box-shadow .15s; }
+  .ex-field .ex-url::placeholder { color: var(--muted); }
+  .ex-field .ex-url:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,209,102,0.18); }
+  .ex-link { position: absolute; left: 0.75em; top: 50%; translate: 0 -50%; font-style: normal; opacity: 0.7; pointer-events: none; }
+  .btn.ex-go { flex: none; padding: 0.55em 1.3em; }
+  .ex-step { color: var(--muted); font-size: 0.92em; }
+  .ex-step b { color: var(--ink); }
+  .ex-needs { display: grid; gap: 6px; }
+  .ex-need { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.08); font-size: 0.92em; }
+  .ex-need > i { flex: none; font-style: normal; }
+  .ex-need > span { flex: 1; min-width: 0; line-height: 1.35; }
+  .ex-need code, .ex-notes code { font-size: 0.92em; padding: 0.05em 0.35em; border-radius: 5px; background: rgba(255,255,255,0.08); }
+  .ex-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ex-chip { padding: 0.15em 0.7em; border-radius: 999px; font-size: 0.88em; font-weight: 700; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); }
+  .ex-notes { margin: 0; padding: 8px 10px 8px 1.8em; max-height: 8em; overflow-y: auto; border-radius: 10px; background: rgba(0,0,0,0.18); font-size: 0.88em; color: var(--muted); display: grid; gap: 2px; }
   .sv-bar { gap: 8px; flex-wrap: wrap; }
   .sv-bar .spacer { flex: 1; }
   .sv-search { flex: 1 1 260px; min-width: 200px; }
@@ -469,18 +495,43 @@
   .sv-edit-cols { display: flex; gap: 16px; min-height: 0; }
   .sv-fields { flex: 1 1 380px; display: flex; flex-direction: column; gap: 8px; }
   .sv-map { flex: 1 1 520px; height: 420px; }
-  .rv { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 0; }
-  .rv-count { margin: 0; min-width: 12em; text-align: center; }
-  .rv-nav { justify-content: center; gap: 12px; }
-  .rv-card { position: relative; width: min(620px, 90%); max-height: 62vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 26px 28px; border-radius: 22px; background: linear-gradient(160deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04)); border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 18px 44px rgba(0,0,0,0.5); cursor: grab; touch-action: none; user-select: none; transition: transform 0.25s ease, opacity 0.25s ease; --keep: 0; --reject: 0; }
-  .rv-card.rv-in { animation: rvIn 0.3s ease-out both; }
-  .rv-card.fly-right { transform: translateX(130%) rotate(20deg); opacity: 0; }
-  .rv-card.fly-left { transform: translateX(-130%) rotate(-20deg); opacity: 0; }
-  @keyframes rvIn { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: none; } }
-  .rv-type { font-size: 0.85em; color: var(--muted); }
-  .rv-q { margin: 0; font-size: 1.35em; color: #fff; }
-  .rv-a { margin: 0; font-size: 1.6em; font-weight: 800; color: var(--gold); }
+  /* To review: a deck of cards to swipe, with big round buttons */
+  .rv { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; --pull: 0; overflow: hidden; }
+  .rv > .rv-top, .rv > .rv-actions, .rv > .rv-hint { flex: none; }
+  .rv-top { width: min(560px, 90%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .rv-progress { width: 100%; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .rv-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), var(--ok)); transition: width .4s ease; }
+  .rv-count { margin: 0; color: var(--muted); font-size: 0.95em; }
+  .rv-countrow { position: relative; width: 100%; display: flex; justify-content: center; align-items: center; min-height: 28px; }
+  .btn.rv-undo { position: absolute; right: 0; top: 50%; translate: 0 -50%; }
+  .btn.rv-undo .icon { width: 1.05em; height: 1.05em; }
+  .rv-count b { color: var(--ink); }
+  .rv-ok { color: var(--ok); font-weight: 700; }
+  .rv-stage { flex: 0 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .rv-deck { max-height: 100%; min-height: 0; }
+  .rv-deck > .rv-card { max-height: 100%; }
+  .rv-top-card { overflow-y: auto; scrollbar-width: thin; }
+  .rv-side { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: var(--ink); font-size: 26px; line-height: 1; cursor: pointer; transition: background .15s, transform .15s, opacity .15s; }
+  .rv-side:hover:not(:disabled) { background: rgba(255,255,255,0.14); transform: scale(1.08); }
+  .rv-side:disabled { opacity: 0.25; cursor: default; }
+  .rv-deck { position: relative; display: grid; width: min(620px, 72vw); }
+  .rv-deck > .rv-card { grid-area: 1 / 1; }
+  .rv-card { position: relative; box-sizing: border-box; width: 100%; max-height: 60vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 22px 26px 18px; border-radius: 24px; background: linear-gradient(165deg, color-mix(in srgb, var(--panel) 80%, #fff 8%), color-mix(in srgb, var(--panel) 95%, #000)); border: 1px solid rgba(255,255,255,0.16); box-shadow: 0 22px 50px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12); user-select: none; --keep: 0; --reject: 0; }
+  .rv-top-card { z-index: 3; cursor: grab; touch-action: pan-y; will-change: transform; }
+  .rv-top-card.dragging { cursor: grabbing; }
+  /* The cards behind: smaller and lower, rising a little as the top one is pulled away */
+  .rv-under { z-index: calc(3 - var(--d)); pointer-events: none; transform: translateY(calc((var(--d) - var(--pull) * 0.6) * 14px)) scale(calc(1 - (var(--d) - var(--pull) * 0.6) * 0.045)); opacity: calc(1 - var(--d) * 0.25); filter: brightness(calc(1 - var(--d) * 0.12)); transition: transform .25s ease; }
+  .rv-tint { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: 0; }
+  .rv-top-card .rv-tint { opacity: 1; background: linear-gradient(90deg, rgba(255,90,90,calc(var(--reject) * 0.3)), transparent 45%, transparent 55%, rgba(76,217,138,calc(var(--keep) * 0.3))); }
+  .rv-top-card { box-shadow: 0 22px 50px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12), 0 0 0 calc(var(--keep) * 3px) rgba(76,217,138,0.7), 0 0 0 calc(var(--reject) * 3px) rgba(255,90,90,0.7); }
+  .rv-head { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .rv-chip { padding: 0.2em 0.75em; border-radius: 999px; font-size: 0.85em; font-weight: 700; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); }
+  .rv-chip.pts { color: var(--gold); border-color: rgba(255,209,102,0.4); background: rgba(255,209,102,0.1); }
+  .rv-q { margin: 0; font-size: 1.35em; font-weight: 700; color: #fff; line-height: 1.3; }
+  .rv-a { margin: 0; }
+  .rv-a span { display: inline-block; padding: 0.15em 0.8em; border-radius: 12px; font-size: 1.45em; font-weight: 900; color: var(--gold); background: rgba(255,209,102,0.1); box-shadow: inset 0 0 0 1px rgba(255,209,102,0.3); }
   .rv-h { margin: 0; color: var(--muted); }
+  .rv-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
   .rv-map { width: 100%; height: 220px; pointer-events: none; }
   .rv-img { max-width: 100%; max-height: 220px; border-radius: 12px; object-fit: contain; pointer-events: none; }
   .rv-shots { display: flex; gap: 12px; width: 100%; height: 210px; pointer-events: none; }
@@ -490,20 +541,43 @@
   .rv-shot .pic-box { flex: 1; min-height: 0; height: auto; border-radius: 10px; background: rgba(0,0,0,0.3); }
   .rv-src { font-size: 0.85em; color: var(--muted); }
   .rv-src a { color: var(--gold); pointer-events: auto; }
+  /* A saved row's small source button, with where it came from in a card on hover */
   .btn.sv-srcpill { position: relative; text-decoration: none; }
   .sv-srctip { position: fixed; left: var(--tx, 0); top: var(--ty, 0); transform: translateY(calc(-100% - 6px)); z-index: 60; display: none; flex-direction: column; gap: 3px; width: max-content; max-width: min(460px, 70vw); padding: 8px 10px; border-radius: 8px; background: var(--panel); border: 1px solid rgba(255,209,102,0.45); box-shadow: 0 8px 20px rgba(0,0,0,0.45); color: var(--ink); font-weight: 600; white-space: normal; text-align: left; pointer-events: none; }
   .sv-srctip b { color: var(--ink); }
   .sv-srctip span { color: var(--muted); font-size: 0.92em; word-break: break-all; }
   .sv-srcpill:hover .sv-srctip, .sv-srcpill:focus .sv-srctip { display: flex; }
-  .rv-stamp { position: absolute; top: 18px; font-style: normal; font-weight: 900; font-size: 1.4em; letter-spacing: 2px; padding: 2px 10px; border: 3px solid; border-radius: 8px; pointer-events: none; }
-  .rv-stamp.keep { left: 18px; color: var(--ok); opacity: var(--keep); transform: rotate(-12deg); }
-  .rv-stamp.reject { right: 18px; color: var(--bad); opacity: var(--reject); transform: rotate(12deg); }
-  .rv-card.fly-right .rv-stamp.keep, .rv-card.fly-left .rv-stamp.reject { opacity: 1; }
-  .rv-actions { gap: 12px; justify-content: center; }
-  .btn.rv-no { border-color: var(--bad); color: var(--bad); }
-  .btn.rv-yes { border-color: var(--ok); color: var(--ok); }
-  .rv-end { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
-  .rv-done { font-size: 1.6em; font-weight: 800; margin: 0; }
+  .rv-stamp { position: absolute; top: 22px; z-index: 2; font-style: normal; font-weight: 900; font-size: 1.7em; letter-spacing: 3px; padding: 2px 12px; border: 4px solid; border-radius: 10px; pointer-events: none; transform-origin: center; }
+  .rv-stamp.keep { left: 20px; color: var(--ok); opacity: var(--keep); transform: rotate(-14deg) scale(calc(0.7 + var(--keep) * 0.3)); text-shadow: 0 0 12px rgba(76,217,138,0.5); }
+  .rv-stamp.reject { right: 20px; color: var(--bad); opacity: var(--reject); transform: rotate(14deg) scale(calc(0.7 + var(--reject) * 0.3)); text-shadow: 0 0 12px rgba(255,90,90,0.5); }
+  .rv-enter-in { animation: rvIn .4s cubic-bezier(.2,1.2,.4,1) both; }
+  .rv-enter-rise { animation: rvRise .35s cubic-bezier(.2,1.2,.4,1) both; }
+  .rv-enter-next { animation: rvFromRight .32s cubic-bezier(.2,1,.4,1) both; }
+  .rv-enter-prev { animation: rvFromLeft .32s cubic-bezier(.2,1,.4,1) both; }
+  .rv-enter-undo-right { animation: rvBackRight .45s cubic-bezier(.2,1.2,.4,1) both; }
+  .rv-enter-undo-left { animation: rvBackLeft .45s cubic-bezier(.2,1.2,.4,1) both; }
+  @keyframes rvIn { from { opacity: 0; transform: translateY(24px) scale(0.94); } }
+  @keyframes rvRise { from { transform: translateY(14px) scale(0.955); filter: brightness(0.88); } }
+  @keyframes rvFromRight { from { transform: translateX(40%) rotate(4deg); opacity: 0; } }
+  @keyframes rvFromLeft { from { transform: translateX(-40%) rotate(-4deg); opacity: 0; } }
+  @keyframes rvBackRight { from { transform: translateX(110%) rotate(24deg); opacity: 0; } }
+  @keyframes rvBackLeft { from { transform: translateX(-110%) rotate(-24deg); opacity: 0; } }
+  .rv-actions { display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .rv-btn { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,255,255,0.16); background: radial-gradient(circle at 50% 30%, rgba(255,255,255,0.12), rgba(255,255,255,0.03)); color: var(--ink); font-size: 24px; font-weight: 900; cursor: pointer; box-shadow: 0 8px 20px rgba(0,0,0,0.35); transition: transform .18s cubic-bezier(.3,1.6,.5,1), background .18s, box-shadow .18s, opacity .18s; }
+  .rv-btn:hover:not(:disabled) { transform: scale(1.1); }
+  .rv-btn:active:not(:disabled) { transform: scale(0.94); }
+  .rv-btn:disabled { opacity: 0.3; cursor: default; }
+  .rv-btn.small { width: 46px; height: 46px; font-size: 19px; color: var(--muted); }
+  .rv-btn.no, .rv-btn.yes { width: 72px; height: 72px; font-size: 32px; }
+  .rv-btn.no { color: var(--bad); border-color: rgba(255,90,90,0.5); }
+  .rv-btn.yes { color: var(--ok); border-color: rgba(76,217,138,0.5); }
+  /* The button the drag leans towards lights up */
+  .rv[data-lean="reject"] .rv-btn.no { transform: scale(1.15); background: rgba(255,90,90,0.2); box-shadow: 0 0 24px rgba(255,90,90,0.5); }
+  .rv[data-lean="keep"] .rv-btn.yes { transform: scale(1.15); background: rgba(76,217,138,0.2); box-shadow: 0 0 24px rgba(76,217,138,0.5); }
+  .rv-hint { margin: 0; font-size: 0.82em; color: var(--muted); }
+  .rv-end { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; animation: popIn .3s; }
+  .rv-end-ico { font-size: 3.4em; animation: trophyFloat 3s ease-in-out infinite; }
+  .rv-done { font-size: 1.7em; font-weight: 900; margin: 0; color: var(--gold); }
   .modal.changelog-modal { width: min(820px, 94vw); max-height: 88vh; display: flex; flex-direction: column; font-size: 15px; }
   .changelog-modal .md { overflow-y: auto; padding-right: 8px; line-height: 1.5; }
   .md h3 { font-size: 1.35em; margin: 1.1em 0 0.3em; color: var(--gold); }
@@ -849,6 +923,9 @@
   .pic-box.edit.trim-mode { cursor: default; }
   /* Mask and Crop: two big halves across the logo */
   /* The Mask and Crop tabs and the image buttons beside them share one height, so their lines meet */
+  .logo-tabs.figure-tabs { grid-template-columns: 1fr 1fr; }
+  .tab-opt { font-size: 0.75em; font-weight: 600; opacity: 0.6; }
+  .reveal-del { margin-top: 6px; }
   .logo-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; flex: none; box-sizing: border-box; height: 36px; border-bottom: 1px solid rgba(255,255,255,0.15); }
   .btn.logo-tab { justify-content: center; margin-bottom: -1px; padding: 0.55em 1em 0.45em; background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: 10px 10px 0 0; color: var(--muted); font-size: clamp(14px, 1vw, 19px); font-weight: 700; }
   .btn.logo-tab:hover:not(.on) { background: rgba(255,255,255,0.06); color: var(--ink); }
@@ -920,6 +997,8 @@
   .ed-panel.pic-panel { top: 14px; left: 14px; right: 14px; bottom: 14px; width: auto; }
   /* A saved question's window fills its own popup */
   .modal.qa.ed.sv-ed { background: none; border: none; box-shadow: none; padding: 0; }
+  .modal-backdrop.sv-ed-over { z-index: 60; background: rgba(0,0,0,0.55); animation: fadeIn .18s ease-out; }
+  .sv-ed-over > .modal { animation: popIn .24s cubic-bezier(0.2, 0.8, 0.3, 1); }
   .modal.qa.ed.sv-ed.edit { width: min(760px, 96vw); height: auto; }
   .sv-ed.edit > .ed-panel { position: relative; inset: auto; }
   .sv-ed > .ed-panel { inset: 0; width: auto; }
@@ -1325,6 +1404,11 @@
   .pic-frame.plate { --pad: min(4cqw, 4cqh); background: #fff; box-shadow: 0 0 0 var(--pad) #fff; border-radius: 1px; }
   /* Silhouette: the picture drawn black */
   .pic-frame.shape img { filter: brightness(0); }
+  .pic-frame img.pixel-wait { filter: blur(6px); }
+  .pic-frame img.pixel-blur, #pic-hover img.pixel-blur { filter: blur(10px); }
+  .fig-style { margin: 6px 0 0; gap: 12px; align-items: center; }
+  .fig-pixel { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+  .fig-pixel input { width: 180px; accent-color: var(--gold); }
   .pic-cover { position: absolute; background: linear-gradient(var(--panel), var(--panel)), #000; }
   .pic-cover.shape { background: none; }
   .pic-cover-fill { position: absolute; inset: 0; background: linear-gradient(var(--panel), var(--panel)), #000; }
@@ -2089,7 +2173,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.22';
+const APP_VERSION = '1.23';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -3084,6 +3168,7 @@ function render() {
   scrollsAfter(scrolls);
   picHoverCheck();
   saveNote();
+  pixelateAll();
   enterAnimations();
   // A song preview stops when its button is gone, for example when the editor closes
   if (PREVIEW.audio && !document.querySelector('.bt-preview')) stopPreview();
@@ -3918,7 +4003,7 @@ function picsHtml() {
     const img = q.img || {}, src = edPicSrc(cat, q.img), zoom = cat.type === 'zoom', logo = cat.type === 'logo', figure = cat.type === 'figure';
     const crop = zoom ? fitCrop(img.crop || FALLBACK_CROP) : null;
     if (figure && src) checkAlpha(src);
-    const seen = zoom ? pictureFrame(src, { crop }) : figure ? pictureFrame(src, { plate: true, shape: true }) : '';
+    const seen = zoom ? pictureFrame(src, { crop }) : figure ? figureFrame(img, src) : '';
     return `
       <div class="pics-row${edRowDrag && edRowDrag.c === c && edRowDrag.r === r ? ' lifted' : ''}" data-qrow="${r}">
         <span class="qa-pts">${VALUES[r]}</span>
@@ -4111,7 +4196,7 @@ function btHtml() {
 const unfiled = (q) => {
   const { clip, img, ...rest } = q;
   if (clip && clip.url) rest.clip = { url: clip.url, start: clip.start };
-  if (img && img.url) rest.img = { url: img.url, ...(img.checked ? { checked: true } : {}), ...(img.crop ? { crop: { ...img.crop } } : {}), ...(img.cover ? { cover: img.cover.map((b) => ({ ...b, ...(b.pts ? { pts: b.pts.map((q) => [...q]) } : {}) })) } : {}), ...(img.reveal ? { reveal: { ...img.reveal } } : {}) };
+  if (img && img.url) rest.img = { url: img.url, ...(img.checked ? { checked: true } : {}), ...(img.crop ? { crop: { ...img.crop } } : {}), ...(img.cover ? { cover: img.cover.map((b) => ({ ...b, ...(b.pts ? { pts: b.pts.map((q) => [...q]) } : {}) })) } : {}), ...(img.reveal ? { reveal: { ...img.reveal } } : {}), ...(img.seen ? { seen: { ...img.seen } } : {}), ...(img.style === 'pixel' ? { style: 'pixel', pixel: img.pixel } : {}) };
   return rest;
 };
 const questionKey = (q) => `${q.q || ''}|${q.a || ''}`.trim().toLowerCase();
@@ -4359,7 +4444,7 @@ function picLoaded(img) {
 // A picture fitted in its box, with optional cover boxes (del gives each a ✕), white plate, black shape and lazy loading; a broken link shows No picture
 // crop shows only that part, enlarged at most ZOOM_UPSCALE times; outline marks a part on the whole picture
 // trim shows only that part of a logo at its own size, with the covers moved to match
-const pictureFrame = (src, { cover = [], plate = false, shape = false, cls = '', del = false, lazy = false, crop = null, outline = null, inner = '', trim = null } = {}) => {
+const pictureFrame = (src, { cover = [], plate = false, shape = false, cls = '', del = false, lazy = false, crop = null, outline = null, inner = '', trim = null, pixel = 0 } = {}) => {
   if (!src) return `<div class="pic-box ${cls}">${picNone}</div>`;
   const c = crop && fitCrop(crop), size = PIC_SIZE[src], o = outline && cleanBox(outline), t = !c && logoCrop(trim), ar = PIC_AR[src];
   const frame = c ? `<div class="pic-frame crop${size ? '' : ' pending'}" data-crop="${c.x} ${c.y} ${c.w} ${c.h}"${size ? ` style="${cropStyle(c, size)}"` : ''}>`
@@ -4369,7 +4454,8 @@ const pictureFrame = (src, { cover = [], plate = false, shape = false, cls = '',
   const imgStyle = part ? ` style="width:${100 / part.w}%;height:${100 / part.h}%;left:${-part.x / part.w * 100}%;top:${-part.y / part.h * 100}%"` : '';
   cover = cover.map(cleanCover).filter(Boolean);
   if (t) cover = cover.map((b) => ({ ...b, x: (b.x - t.x) / t.w, y: (b.y - t.y) / t.h, w: b.w / t.w, h: b.h / t.h }));
-  return `<div class="pic-box ${cls}">${frame}<img src="${esc(src)}" alt=""${imgStyle}${lazy ? ' loading="lazy"' : ''}`
+  const px = pixel ? PIXEL_CACHE[`${pixel}|${src}`] : null, shown = px && px !== 'busy' && px !== 'blur' ? px : src;
+  return `<div class="pic-box ${cls}">${frame}<img src="${esc(shown)}" alt=""${imgStyle}${lazy ? ' loading="lazy"' : ''}${pixel ? ` data-pixel="${pixel}" data-pixel-src="${esc(src)}" class="${shown === src ? (px === 'blur' ? 'pixel-blur' : 'pixel-wait') : ''}"` : ''}`
     + ' onload="picLoaded(this)" onerror="this.parentNode.outerHTML=picNone">'
     + cover.map((b, i) => `<div class="pic-cover${b.pts ? ' shape' : ''}" style="left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%">`
       + (b.pts ? `<i class="pic-cover-fill" style="clip-path:polygon(${b.pts.map(([x, y]) => `${+(x * 100).toFixed(2)}% ${+(y * 100).toFixed(2)}%`).join(',')})"></i>` : '')
@@ -4379,11 +4465,50 @@ const pictureFrame = (src, { cover = [], plate = false, shape = false, cls = '',
 };
 // The picture on the question and answer screens; logo covers on the question screen only; zoom crop on the question screen, its outline on the answer screen
 // Silhouettes on a plate, black on the question screen
+// What players see on a silhouette question: its own silhouette photo, the picture pixelated, or the picture's black silhouette
+const PIXEL_DEFAULT = 24, PIXEL_MIN = 6, PIXEL_MAX = 60;
+const pixelBlocks = (n) => Math.round(Math.min(PIXEL_MAX, Math.max(PIXEL_MIN, +n || PIXEL_DEFAULT)));
+function figureLook(img, src) {
+  const own = img && img.seen && revealSrc(img.seen.url);
+  if (own) return { src: own, own: true };
+  if (img && img.style === 'pixel') return { src, pixel: pixelBlocks(img.pixel) };
+  return { src, shape: true };
+}
+const figureFrame = (img, src, extra = {}) => { const l = figureLook(img, src); return pictureFrame(l.src, { plate: true, shape: !!l.shape, pixel: l.pixel || 0, ...extra }); };
+// Pixelated pictures, made once for each picture and size: a picture this page can't read is blurred instead
+const PIXEL_CACHE = {};
+function pixelateAll(root = document) {
+  root.querySelectorAll('img[data-pixel]').forEach((el) => {
+    const src = el.dataset.pixelSrc, n = +el.dataset.pixel, key = `${n}|${src}`, got = PIXEL_CACHE[key];
+    if (got === 'blur') { el.classList.add('pixel-blur'); el.classList.remove('pixel-wait'); return; }
+    if (got && got !== 'busy') { if (el.getAttribute('src') !== got) el.setAttribute('src', got); el.classList.remove('pixel-wait'); return; }
+    if (got === 'busy') return;
+    PIXEL_CACHE[key] = 'busy';
+    const im = new Image();
+    if (/^https?:/i.test(src) && !src.startsWith(location.origin)) im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      try {
+        const w = im.naturalWidth, h = im.naturalHeight, bw = n, bh = Math.max(1, Math.round((n * h) / w));
+        const small = document.createElement('canvas'); small.width = bw; small.height = bh;
+        small.getContext('2d').drawImage(im, 0, 0, bw, bh);
+        const scale = Math.max(1, Math.round(Math.min(800, w) / bw)), big = document.createElement('canvas'); big.width = bw * scale; big.height = bh * scale;
+        const x = big.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(small, 0, 0, big.width, big.height);
+        PIXEL_CACHE[key] = big.toDataURL('image/png');
+      } catch (e) { PIXEL_CACHE[key] = 'blur'; }
+      pixelateAll();
+    };
+    im.onerror = () => { PIXEL_CACHE[key] = 'blur'; pixelateAll(); };
+    im.src = src;
+  });
+}
+// The field a picture's second photo goes in: what players see on a silhouette, the answer photo on a logo
+const secondField = (cat) => cat && cat.type === 'figure' ? 'seen' : 'reveal';
 // A logo's answer picture: its own second picture, else the first one whole
 const revealSrc = (url) => !picUrlOk(url) ? '' : isSavedPic(url) ? `saved-questions/media/${url.slice(6)}` : HELPER && !isDataPic(url) ? `/api/images/file?url=${encodeURIComponent(url)}` : url;
 const pictureHtml = (cat, q, cls, covered) => {
   const logo = cat.type === 'logo', figure = cat.type === 'figure', zoom = cat.type === 'zoom', img = q.img || {}, crop = zoom ? fitCrop(img.crop || FALLBACK_CROP) : null;
   if (logo && !covered) return pictureFrame((img.reveal && revealSrc(img.reveal.url)) || pictureSrc(cat, q, ACTIVE.id), { plate: true, cls });
+  if (figure && covered) return figureFrame(img, pictureSrc(cat, q, ACTIVE.id), { cls });
   return pictureFrame(pictureSrc(cat, q, ACTIVE.id), {
     cover: logo && covered && Array.isArray(img.cover) ? img.cover.map(cleanCover).filter(Boolean) : [], plate: logo || figure, shape: figure && covered, cls,
     crop: covered ? crop : null, outline: covered ? null : crop, trim: logo ? img.crop : null,
@@ -4582,7 +4707,7 @@ const picRetryable = (cat, q) => HELPER && PIC_FAIL[picTerm(cat, q)];
 // A small picture for a row; q tells whether its search runs or failed
 function picThumb(cat, img, q, whole, src = edPicSrc(cat, img)) {
   if (src && cat.type === 'zoom' && !whole) return `<span class="bt-thumb">${pictureFrame(src, { crop: img.crop || FALLBACK_CROP, lazy: true })}</span>`;
-  if (src && cat.type === 'figure') { checkAlpha(src); return `<span class="bt-thumb">${pictureFrame(src, { plate: true, shape: true, lazy: true })}</span>`; }
+  if (src && cat.type === 'figure') { checkAlpha(src); const l = figureLook(img, src); return `<span class="bt-thumb" data-figure="${esc(JSON.stringify({ o: src, s: l.src, p: l.pixel || 0, k: !!l.shape }))}">${figureFrame(img, src, { lazy: true })}</span>`; }
   if (src && cat.type === 'logo') return `<span class="bt-thumb">${pictureFrame(src, { cover: img.cover || [], plate: true, lazy: true, trim: img.crop })}</span>`;
   if (src) return `<span class="bt-thumb"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.outerHTML=thumbBroken"></span>`;
   const term = picTerm(cat, q), wait = HELPER && !PIC_FAIL[term] && (PIC_RUN[term] || !picList(cat, q));
@@ -4634,7 +4759,8 @@ function picHoverCheck(target) {
   // A zoom crop shows as its outline on the whole picture, as on the answer screen
   const cf = t.querySelector('.pic-frame.crop'), cr = cf ? cf.dataset.crop.split(' ').map(Number) : null;
   const outline = cr ? `<div class="pic-outline" style="left:${cr[0] * 100}%;top:${cr[1] * 100}%;width:${cr[2] * 100}%;height:${cr[3] * 100}%"></div>` : '';
-  const pair = !!t.querySelector('.pic-frame.shape'), key = src + covers + (pair ? '|pair' : '') + (tr ? `|${tr}` : '') + (cr ? `|crop${cr}` : '');
+  let fig = null; try { const f = t.closest('[data-figure]'); fig = f ? JSON.parse(f.dataset.figure) : null; } catch (e) { /* Not a silhouette */ }
+  const pair = !!fig, key = (fig ? fig.o : src) + covers + (fig ? `|pair${fig.s}|${fig.p}|${fig.k}` : '') + (tr ? `|${tr}` : '') + (cr ? `|crop${cr}` : '');
   // An idea with more images shows four of them
   const alts = t.closest('[data-alts]'), grid = alts ? alts.dataset.alts.split('\n') : null, shapes = !!alts && alts.dataset.shape !== undefined;
   picHoverFrom = t;
@@ -4655,11 +4781,12 @@ function picHoverCheck(target) {
   box.dataset.part = tr ? tr[2] / tr[3] : '';
   if (box.dataset.key !== key) {
     box.dataset.key = key;
-    box.innerHTML = pair ? `<div class="hv-pair"><img src="${esc(src)}" alt=""><img class="hv-shape" src="${esc(src)}" alt=""></div>`
+    box.innerHTML = pair ? `<div class="hv-pair"><img src="${esc(fig.o)}" alt=""><img${fig.k ? ' class="hv-shape"' : ''} src="${esc(fig.p ? (PIXEL_CACHE[`${fig.p}|${fig.o}`] || fig.o) : fig.s)}"${fig.p ? ` data-pixel="${fig.p}" data-pixel-src="${esc(fig.o)}"` : ''} alt=""></div>`
       : tr ? `<div class="hv-frame hv-trim"><img src="${esc(src)}" alt="" style="width:${100 / tr[2]}%;height:${100 / tr[3]}%;left:${-tr[0] / tr[2] * 100}%;top:${-tr[1] / tr[3] * 100}%">${covers}</div>`
       : `<div class="hv-frame"><img src="${esc(src)}" alt="">${covers}${outline}</div>`;
     box.querySelector('img').onload = picHoverPlace;
     box.querySelector('img').onerror = picHoverHide;
+    pixelateAll(box);
   }
   box.classList.remove('hidden');
   picHoverPlace();
@@ -4731,8 +4858,9 @@ function fillSuggestionPictures() {
 // Makes url the question's picture, checked; the old saved file is kept as was
 function choosePicture(cat, q, url) {
   if (q.img && q.img.url === url) { q.img.checked = true; return; }
-  const was = q.img && (q.img.file || q.img.was), reveal = q.img && q.img.reveal;
-  q.img = firstImg(cat, url, { checked: true, ...(was ? { was } : {}), ...(reveal ? { reveal } : {}) });
+  const was = q.img && (q.img.file || q.img.was), keep = {};
+  ['reveal', 'seen', 'style', 'pixel'].forEach((k) => { if (q.img && q.img[k] !== undefined) keep[k] = q.img[k]; });
+  q.img = firstImg(cat, url, { checked: true, ...(was ? { was } : {}), ...keep });
 }
 // Longest side of a picture from this computer, and the shortest any picture may have
 const LOCAL_PIC_SIDE = 1280, PIC_MIN_SIDE = 100;
@@ -4780,7 +4908,7 @@ async function useLocalPicture(file) {
   } catch (err) { why = err.message; }
   p.localBusy = false;
   if (!ED || ED.panel !== p || ED.cats[p.c].qs[p.r] !== q) return;
-  if (url && revealTab(p)) { q.img = { ...q.img, reveal: { url }, checked: true }; } else if (url) { choosePicture(cat, q, url); p.cropError = ''; } else p.linkError = why;
+  if (url && revealTab(p)) { q.img = { ...q.img, [secondField(cat)]: { url }, checked: true }; } else if (url) { choosePicture(cat, q, url); p.cropError = ''; } else p.linkError = why;
   keepEditor(); picRender();
 }
 
@@ -4952,7 +5080,7 @@ function picturePanelHtml(p, cat) {
   const q = cat.qs[p.r], img = q.img, src = edPicSrc(cat, img), from = picSource(cat, p.src), imgs = picList(cat, q, from) || [], searching = (p.searching || {})[from], covers = (img && img.cover) || [], [aLabel, hLabel] = PICTURE_FIELDS[cat.type] || ['Answer', DETAILS_LABEL];
   const figure = cat.type === 'figure', logoTab = ['crop', 'reveal'].includes(p.logoTab) ? p.logoTab : 'mask';
   if (figure && src && src in PIC_ALPHA) PIC_SEEN[src] = true;
-  const tag = (u) => figure && noAlpha(proxySrc(u)) ? '<span class="pic-tag">no transparency</span>' : '';
+  const tag = (u) => figure && p.logoTab !== 'reveal' && noAlpha(proxySrc(u)) ? '<span class="pic-tag">no transparency</span>' : '';
   // Images the host hid stay in the list, so more images never bring them back, but aren't shown
   const hidden = new Set(q.imgsHidden || []), shown = imgs.filter((u) => p.showHidden || !hidden.has(u));
   const cand = ([u, i]) => hidden.has(u) && !p.showHidden ? '' : `<div class="pic-cand-box${hidden.has(u) ? ' was-hidden' : ''}"><button class="pic-cand${img && img.url === u ? ' on' : ''}" data-act="pic-pick" data-i="${i}" aria-label="Use this image"><img src="${proxySrc(u)}" alt="" loading="lazy" onerror="this.remove()">${tag(u)}</button>${favStar(q, u)}${img && img.url === u ? '' : hideButton(hidden.has(u), u, `data-act="pic-hide" data-i="${i}"`)}</div>`;
@@ -4993,9 +5121,11 @@ function picturePanelHtml(p, cat) {
           <div class="pic-main">
             ${cat.type === 'zoom' && src ? cropToolHtml(p, src, img) : cat.type === 'logo' && src ? `<div class="logo-tabs" role="tablist">${[['mask', 'Mask'], ['crop', 'Crop'], ['reveal', `Answer photo${img.reveal ? ' ✓' : ''}`]].map(([k, label]) => `<button role="tab" aria-selected="${k === logoTab ? 'true' : 'false'}" class="btn logo-tab${k === logoTab ? ' on' : ''}" data-act="pic-logo-tab" data-t="${k}">${label}</button>`).join('')}</div>
             ${logoTab === 'reveal' ? logoRevealHtml(img) : `<div class="pic-big logo">${pictureFrame(src, { cover: covers, plate: true, cls: `edit${logoTab === 'crop' ? ' trim-mode' : ''}`, del: logoTab === 'mask', inner: logoCropHtml(img, logoTab === 'crop') + (logoTab === 'mask' ? polyHtml(p.poly) : '') })}</div>
-            <p class="ed-note logo-note">${logoTab === 'crop' ? `Drag the dashed edges to crop the image.${logoCrop(img.crop) ? ' <button class="btn ed-mini" data-act="pic-untrim">Reset ↺</button>' : ''}` : covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : `${maskToolsHtml(p)}${p.maskShape ? (p.poly && p.poly.length ? `${p.poly.length >= 3 ? '<button class="btn ed-mini primary" data-act="pic-poly-done">✓ Done</button> ' : ''}<button class="btn ed-mini" data-act="pic-poly-undo">↶ Undo point</button> <button class="btn ed-mini" data-act="pic-poly-cancel">✕ Cancel</button> ` : '') + (IS_PHONE ? 'Tap round the part to cover, point by point; tap the first point to close the shape.' : 'Click round the part to cover, point by point; click the first point, double-click or press Enter to close the shape.') : IS_PHONE ? 'Drag over any lettering that names the brand to cover it; a cover\'s corners move and resize it.' : 'Drag over any lettering that names the brand to cover it; hold space while dragging to move the box.'}`}</p>`}`
-      : figure && src ? `<div class="pic-big figure">${pictureFrame(src, { plate: true })}<div class="crop-prev"><small class="muted">Players see</small>${pictureFrame(src, { plate: true, shape: true })}</div></div>
-            <p class="ed-error${noAlpha(src) ? '' : ' pic-warn-off'}">This image has no transparent background, so players would see a black rectangle. Pick another.</p>`
+            <p class="ed-note logo-note">${logoTab === 'crop' ? `Drag the dashed edges to crop the image.${logoCrop(img.crop) ? ' <button class="btn ed-mini" data-act="pic-untrim">Reset ↺</button>' : ''}` : covers.length >= COVER_MAX ? `At most ${COVER_MAX} covers.` : `${maskToolsHtml(p)}${p.maskShape ? (p.poly && p.poly.length ? `${p.poly.length >= 3 ? '<button class="btn ed-mini primary" data-act="pic-poly-done">✓ Done</button> ' : ''}<button class="btn ed-mini" data-act="pic-poly-undo">${UNDO_ICON}Undo point</button> <button class="btn ed-mini" data-act="pic-poly-cancel">✕ Cancel</button> ` : '') + (IS_PHONE ? 'Tap round the part to cover, point by point; tap the first point to close the shape.' : 'Click round the part to cover, point by point; click the first point, double-click or press Enter to close the shape.') : IS_PHONE ? 'Drag over any lettering that names the brand to cover it; a cover\'s corners move and resize it.' : 'Drag over any lettering that names the brand to cover it; hold space while dragging to move the box.'}`}</p>`}`
+      : figure && src ? `<div class="logo-tabs figure-tabs" role="tablist">${[['mask', 'Picture'], ['reveal', `Custom Silhouette ${img.seen ? '✓' : '<small class="tab-opt">(optional)</small>'}`]].map(([k, label]) => { const on = (k === 'reveal') === (p.logoTab === 'reveal'); return `<button role="tab" aria-selected="${on}" class="btn logo-tab${on ? ' on' : ''}" data-act="pic-logo-tab" data-t="${k}">${label}</button>`; }).join('')}</div>
+            ${p.logoTab === 'reveal' ? logoRevealHtml(img, true) : `<div class="pic-big figure">${pictureFrame(src, { plate: true })}<div class="crop-prev"><small class="muted">Players see</small>${figureFrame(img, src)}</div></div>
+            ${figureStyleHtml(img)}
+            <p class="ed-error${noAlpha(src) && figureLook(img, src).shape ? '' : ' pic-warn-off'}">This image has no transparent background, so players would see a black rectangle. Pick another, or pixelate it instead.</p>`}`
       : `<div class="pic-big">${src ? `<img src="${esc(src)}" alt="" onerror="this.outerHTML=thumbBroken">` : 'No image yet'}</div>`}
             <div class="pic-fields">
               <label class="ed-field">${aLabel} <input type="text" data-panel="a" value="${esc(p.a)}"></label>
@@ -5161,13 +5291,21 @@ document.addEventListener('paste', (e) => {
 });
 
 // A logo's optional second picture, shown at the answer reveal instead of the first one
-const logoRevealHtml = (img) => {
-  const r = img.reveal && revealSrc(img.reveal.url);
-  return `<div class="pic-big logo">${r ? pictureFrame(r, { plate: true }) : `<div class="pic-box logo-reveal-none"><p><b>No answer photo</b>The answer reveal shows the first photo whole, without its crop and covers.</p></div>`}</div>
-            <p class="ed-note logo-note">${r ? '<button class="btn ed-mini del-soft" data-act="pic-reveal-del">✕ Remove the answer photo</button> ' : ''}Optional: a different photo for the answer reveal, for example the full logo with its name. Pick one of the images on the right, paste a link or upload one while this tab is open.</p>`;
+const logoRevealHtml = (img, figure = false) => {
+  const own = figure ? img.seen : img.reveal, r = own && revealSrc(own.url);
+  const remove = r ? `<div class="row reveal-del"><button class="btn ed-mini del-soft" data-act="pic-reveal-del">✕ Remove the ${figure ? 'custom silhouette' : 'answer photo'}</button></div>` : '';
+  return `<div class="pic-big logo">${r ? pictureFrame(r, { plate: true }) : `<div class="pic-box logo-reveal-none"><p><b>${figure ? 'No custom silhouette' : 'No answer photo'}</b>${figure ? 'Players see the silhouette, or the pixelated picture if you chose that.' : 'The answer reveal shows the first photo whole, without its crop and covers.'}</p></div>`}</div>
+            ${remove}<p class="ed-note logo-note">${figure ? 'Players see this photo instead of the silhouette. Pick an image on the right, paste a link or upload one.' : 'Optional: a different photo for the answer reveal, for example the full logo with its name. Pick one of the images on the right, paste a link or upload one while this tab is open.'}</p>`;
 };
-// Makes url the logo's answer picture; a web link is kept on this computer through the helper, so it still shows offline
-async function setReveal(q, url) {
+// How a silhouette is shown when it has no photo of its own: a black silhouette, or pixelated as much as chosen
+const figureStyleHtml = (img) => {
+  if (img.seen) return '<p class="ed-note fig-style">Players see the custom silhouette. Remove it to use a silhouette or pixels.</p>';
+  const pixel = img.style === 'pixel';
+  return `<div class="row fig-style"><span class="mask-tools" role="group" aria-label="What players see">${[['shape', '👤 Silhouette'], ['pixel', '▦ Pixelated']].map(([k, label]) => `<button class="btn ed-mini${(k === 'pixel') === pixel ? ' on' : ''}" data-act="pic-fig-style" data-s="${k}" aria-pressed="${(k === 'pixel') === pixel}">${label}</button>`).join('')}</span>
+    ${pixel ? `<label class="fig-pixel">Pixels <input type="range" data-fig-pixel min="${PIXEL_MIN}" max="${PIXEL_MAX}" step="1" value="${PIXEL_MAX + PIXEL_MIN - pixelBlocks(img.pixel)}" aria-label="How strongly it is pixelated"></label>` : ''}</div>`;
+};
+// Makes url the picture's second photo (field: what a silhouette's players see, or a logo's answer photo); a web link is kept on this computer through the helper, so it still shows offline
+async function setReveal(q, url, field = 'reveal') {
   if (!q.img) return;
   let keep = url;
   if (HELPER && /^https?:/i.test(url)) {
@@ -5177,10 +5315,10 @@ async function setReveal(q, url) {
     } catch (e) { /* The link itself is kept */ }
   }
   if (!q.img) return;
-  q.img = { ...q.img, reveal: { url: keep }, checked: true };
+  q.img = { ...q.img, [field]: { url: keep }, checked: true };
   keepEditor(); picRender();
 }
-const revealTab = (p) => p && p.kind === 'picture' && p.logoTab === 'reveal' && ED.cats[p.c].type === 'logo';
+const revealTab = (p) => p && p.kind === 'picture' && p.logoTab === 'reveal' && ['logo', 'figure'].includes(ED.cats[p.c].type);
 // Rectangle or Shape: how a new cover is drawn on a logo
 const maskToolsHtml = (p) => `<span class="mask-tools" role="group" aria-label="Cover shape">${[['box', '<svg class="mask-ico" viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="8" rx="1"/></svg>Rectangle'], ['shape', '<svg class="mask-ico" viewBox="0 0 16 16"><path d="M3 5 L9 2 L14 7 L11 14 L4 12 Z"/></svg>Shape']].map(([m, label]) => `<button class="btn ed-mini${(m === 'shape') === !!p.maskShape ? ' on' : ''}" data-act="pic-mask-mode" data-m="${m}" aria-pressed="${(m === 'shape') === !!p.maskShape}">${label}</button>`).join('')}</span> `;
 // Dragging on a logo in the picture panel draws a cover box over it
@@ -6548,7 +6686,7 @@ function renderBoard() {
       <div class="turn">${finished ? 'All questions played!' : powerTracker()}</div>
       <div class="menu">
         ${finished ? '<button class="btn primary" data-act="results">🏆 Results</button>' : ''}
-        <button class="btn" data-act="undo" ${S.history.length ? '' : 'disabled'} title="Undo the last question"><svg class="icon" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
+        <button class="btn" data-act="undo" ${S.history.length ? '' : 'disabled'} title="Undo the last question">${UNDO_ICON}Undo</button>
         <span class="board-menu-at">
           <button class="btn board-burger" data-act="menu" title="Menu" aria-label="Menu">${BURGER_ICON}</button>
           ${MENU ? `<div class="settings-menu board-menu">
@@ -7743,7 +7881,8 @@ const handlers = {
   },
   'pic-src'(b) { openPicTab(ED.panel, b.dataset.src); },
   'pic-logo-tab'(b) { ED.panel.logoTab = b.dataset.t; ED.panel.poly = null; picRender(); },
-  'pic-reveal-del'() { const p = ED.panel, q = ED.cats[p.c].qs[p.r]; if (q.img && q.img.reveal) { const { reveal, ...rest } = q.img; q.img = { ...rest, checked: true }; keepEditor(); picRender(); } },
+  'pic-reveal-del'() { const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r], f = secondField(cat); if (q.img && q.img[f]) { const { [f]: gone, ...rest } = q.img; q.img = { ...rest, checked: true }; keepEditor(); picRender(); } },
+  'pic-fig-style'(b) { const p = ED.panel, q = ED.cats[p.c].qs[p.r]; if (!q.img) return; const { style, pixel, ...rest } = q.img; q.img = b.dataset.s === 'pixel' ? { ...rest, style: 'pixel', pixel: pixelBlocks(pixel), checked: true } : { ...rest, checked: true }; keepEditor(); picRender(); },
   'pic-mask-mode'(b) { ED.panel.maskShape = b.dataset.m === 'shape'; ED.panel.poly = null; picRender(); },
   'pic-poly-done'() { const q = polyQ(); if (q) polyDone(q); },
   'pic-poly-undo'() { if (polyQ()) { ED.panel.poly.pop(); picRender(); } },
@@ -7804,7 +7943,7 @@ const handlers = {
   'pic-pick'(b) {
     const p = ED.panel, cat = ED.cats[p.c], q = cat.qs[p.r];
     const u = picList(cat, q, p.src)[+b.dataset.i];
-    if (revealTab(p)) { unhidePic(q, u); setReveal(q, u); return; }
+    if (revealTab(p)) { unhidePic(q, u); setReveal(q, u, secondField(cat)); return; }
     choosePicture(cat, q, u); unhidePic(q, u); p.linkError = ''; p.cropError = ''; render();
   },
   // The AI helper chooses the zoom crop again
@@ -7854,7 +7993,7 @@ const handlers = {
     }
     if (!ED || ED.panel !== p || ED.cats[p.c].qs[p.r] !== q) return;
     if (!ok) p.linkError = why || "That link isn't an image.";
-    else if (revealTab(p)) { p.link = ''; p.pop = null; setReveal(q, url); return; }
+    else if (revealTab(p)) { p.link = ''; p.pop = null; setReveal(q, url, secondField(cat)); return; }
     else { choosePicture(cat, q, url); setPicList(cat, q, p.src, [url, ...(picList(cat, q, p.src) || []).filter((u) => u !== url)]); p.link = ''; p.pop = null; }
     keepEditor(); picRender();
   },
@@ -8104,12 +8243,12 @@ const handlers = {
   'changelog-close'() { CHANGELOG = null; render(); },
   'sv-close'() { SAVED = null; if (ED && ED.savedEdit) ED = null; render(); },
   'ex-open'() { EXTRACT.open = !EXTRACT.open || extractRunning(); EXTRACT.error = ''; render(); if (EXTRACT.open) { extractRefresh(); setTimeout(() => { const el = document.querySelector('[data-ex-url]'); if (el) el.focus(); }); } },
-  'ex-close'() { EXTRACT.open = false; if (EXTRACT.job) EXTRACT.seen = EXTRACT.job.id; render(); },
-  'ex-again'() { if (EXTRACT.job) EXTRACT.seen = EXTRACT.job.id; EXTRACT.open = true; EXTRACT.url = ''; EXTRACT.error = ''; render(); },
+  'ex-close'() { EXTRACT.open = false; extractSeen(); render(); },
+  'ex-again'() { extractSeen(); EXTRACT.open = true; EXTRACT.url = ''; EXTRACT.error = ''; render(); },
   'ex-start'() { extractStart(); },
   async 'ex-stop'() { try { const got = await api('DELETE', 'extract'); EXTRACT.job = got.job; } catch (err) { EXTRACT.error = err.message; } render(); },
   'ex-install'(b) { extractInstall(b.dataset.tool); },
-  'ex-review'() { if (EXTRACT.job) EXTRACT.seen = EXTRACT.job.id; EXTRACT.open = false; SAVED.tab = 'review'; SAVED.edit = null; REVIEW.fresh = true; render(); },
+  'ex-review'() { extractSeen(); EXTRACT.open = false; SAVED.tab = 'review'; SAVED.edit = null; REVIEW.fresh = true; render(); },
   'sv-tab'(b) { SAVED.tab = b.dataset.t; SAVED.edit = null; SAVED.error = ''; REVIEW.fresh = true; render(); },
   'rv-keep'() { reviewDecide(true); },
   'rv-reject'() { reviewDecide(false); },
@@ -8117,7 +8256,7 @@ const handlers = {
     const last = REVIEW.undo.pop(); if (!last) return;
     REVIEW.id = last.item.id;
     await savedChange((list) => last.kept ? list.map((y) => y.id === last.item.id ? last.item : y) : [...list.slice(0, last.index), last.item, ...list.slice(last.index)]);
-    REVIEW.done = Math.max(0, REVIEW.done - 1); REVIEW.fresh = true; render();
+    REVIEW.done = Math.max(0, REVIEW.done - 1); REVIEW.enter = last.kept ? 'undo-right' : 'undo-left'; render();
   },
   'rv-edit'() { const x = reviewCurrent(); if (x) { REVIEW.id = x.id; handlers['sv-edit']({ dataset: { id: x.id } }); } },
   'rv-prev'() { reviewMove(-1); },
@@ -8784,6 +8923,8 @@ function cleanImg(img) {
   const cover = Array.isArray(img.cover) ? img.cover.map(cleanCover).filter(Boolean).slice(0, 8) : [];
   if (cover.length) out.cover = cover;
   if (out.url && img.reveal && picUrlOk(img.reveal.url)) out.reveal = { url: img.reveal.url };
+  if (out.url && img.seen && picUrlOk(img.seen.url)) out.seen = { url: img.seen.url };
+  if (img.style === 'pixel') { out.style = 'pixel'; out.pixel = pixelBlocks(img.pixel); }
   return Object.keys(out).length ? out : null;
 }
 // Keeps only the fields the game understands, like the helper does
@@ -10221,6 +10362,14 @@ function savedPanelDone() {
   if (!item.clip && old.clip && isClips(cat) && songTerm(old, cat.type) === songTerm(item, cat.type)) item.clip = old.clip;
   setTimeout(() => savedChange((list) => list.map((x) => x.id === old.id ? item : x)));
 }
+// The pixel slider: the previews follow while it moves, and the picture keeps it when let go
+document.addEventListener('input', (e) => {
+  if (!e.target.dataset || e.target.dataset.figPixel === undefined || !ED || !ED.panel) return;
+  const q = ED.cats[ED.panel.c].qs[ED.panel.r]; if (!q || !q.img) return;
+  const n = pixelBlocks(PIXEL_MAX + PIXEL_MIN - +e.target.value); q.img = { ...q.img, pixel: n };
+  document.querySelectorAll('.ed-panel img[data-pixel]').forEach((el) => { el.dataset.pixel = n; }); pixelateAll();
+});
+document.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.figPixel !== undefined && ED) { keepEditor(); picRender(); } });
 // A saved question's window remembers its points, and whether it was closed with Save
 document.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.svPoints !== undefined && ED && ED.savedEdit) ED.savedEdit.points = e.target.value; });
 const markSavedApply = () => ['ed-apply', 'pic-apply', 'place-apply'].forEach((k) => { const f = handlers[k]; if (!f || f.savedWrap) return; handlers[k] = Object.assign(function (...a) { const ed = ED && ED.savedEdit ? ED : null; if (ed) ed.savedApplied = true; const out = f.apply(this, a); if (ed && ed.panel) ed.savedApplied = false; return out; }, { savedWrap: true }); });
@@ -10232,7 +10381,7 @@ function savedPanelHtml() {
   // The points are chosen here; Any leaves them open
   const pts = ED.savedEdit.points !== undefined ? ED.savedEdit.points : x.points || '';
   html = html.replace(` · ${VALUES[p.r]}</small>`, '</small>').replace('</h3>', `<label class="sv-pts">Points <select data-sv-points><option value="">Any</option>${VALUES.map((v) => `<option value="${v}"${+pts === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label></h3>`);
-  return `<div class="host-ui"><div class="modal-backdrop"><div class="modal qa ed sv-ed has-panel ${p.kind}">${html}${p.ask ? panelAskHtml() : ''}</div></div></div>`;
+  return `<div class="host-ui"><div class="modal-backdrop sv-ed-over"><div class="modal qa ed sv-ed has-panel ${p.kind}">${html}${p.ask ? panelAskHtml() : ''}</div></div></div>`;
 }
 function savedEditHtml() {
   const e = SAVED.edit, cat = { type: e.type }, map = isMap(cat), clips = isClips(cat), pics = isPictures(cat), place = map && findPlace(e.a);
@@ -10267,7 +10416,8 @@ function savedSuggHtml() {
   </div>`;
 }
 function savedHtml() {
-  if (ED && ED.savedEdit && ED.panel) return savedPanelHtml();
+  // Editing a question opens its window over Saved questions, which stays where it was behind it
+  const over = ED && ED.savedEdit && ED.panel ? savedPanelHtml() : '';
   const w = SAVED, all = SAVED_ALL || [], review = all.filter((x) => x.review).length, tags = {};
   const listTab = w.tab === 'extracted' ? 'extracted' : 'all', kept = all.filter((x) => savedInTab(x, listTab)), extracted = all.filter((x) => savedInTab(x, 'extracted')).length;
   kept.forEach((x) => (x.tags || []).forEach((t) => { tags[t] = (tags[t] || 0) + 1; }));
@@ -10296,10 +10446,13 @@ function savedHtml() {
       ${body}
     </div>
     ${extractRunning() ? loadBarHtml() : ''}
-  </div></div>`;
+  </div></div>${over}`;
 }
 // Extracting questions from a link through the helper: { job, tools, open, url, error, installing, seen }
-const EXTRACT = { job: null, tools: null, open: false, url: '', error: '', installing: '', seen: '' };
+// The finished extraction already closed is remembered, so its note doesn't come back after a refresh
+const EXTRACT_SEEN_KEY = 'dinnerQuiz.extractSeen';
+const EXTRACT = { job: null, tools: null, open: false, url: '', error: '', installing: '', seen: (() => { try { return localStorage.getItem(EXTRACT_SEEN_KEY) || ''; } catch (e) { return ''; } })() };
+const extractSeen = () => { if (!EXTRACT.job) return; EXTRACT.seen = EXTRACT.job.id; try { localStorage.setItem(EXTRACT_SEEN_KEY, EXTRACT.seen); } catch (e) { /* Private mode */ } };
 const EXTRACT_POLL = 1500;
 const extractRunning = () => !!(EXTRACT.job && EXTRACT.job.state === 'running');
 const videoLink = (url) => /^https?:\/\/([^/]+\.)?(youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|tiktok\.com|twitch\.tv)(\/|$)/i.test(String(url || '').trim());
@@ -10316,6 +10469,9 @@ async function extractRefresh() {
   }
   clearTimeout(extractTimer);
   if (extractRunning()) extractTimer = setTimeout(extractRefresh, EXTRACT_POLL);
+  // While it runs only the step shown changes, in place, so nothing on screen starts over
+  const step = document.querySelector('.sv-extract .ex-step b');
+  if (step && was === 'running' && extractRunning()) { const now = job.now || 'Starting'; if (step.textContent !== now) step.textContent = now; return; }
   if (SAVED || was !== (job && job.state)) render();
 }
 async function extractStart() {
@@ -10342,30 +10498,37 @@ const typeCounts = (types) => Object.entries(types || {}).map(([t, n]) => { cons
 function extractHtml() {
   const job = EXTRACT.job, tools = EXTRACT.tools || {}, url = EXTRACT.url, inst = EXTRACT.installing;
   const shown = job && (job.state === 'running' || EXTRACT.seen !== job.id);
-  if (!EXTRACT.open && !shown) return '';
+  if ((!EXTRACT.open && !shown) || (SAVED && SAVED.tab === 'review' && !(job && job.state === 'running') && !EXTRACT.open)) { EXTRACT.drawn = false; return ''; }
+  // It slides in once when it appears, not on every redraw
+  const fresh = !EXTRACT.drawn; EXTRACT.drawn = true;
   const installBtn = (tool, label) => `<button class="btn ed-mini" data-act="ex-install" data-tool="${tool}" ${inst ? 'disabled' : ''}>${inst === tool ? `Installing ${label}…` : `⬇ Install ${label}`}</button>`;
-  const notes = [];
-  if (!AI_OK()) notes.push('<span>Extracting needs the AI helper (Claude, ChatGPT, Copilot or Gemini) on this computer.</span>');
-  else if (videoLink(url) && !AI_CAN('read')) notes.push(`<span>${esc(AI.name)} can't look at images here, so it can't read videos. Web pages still work.</span>`);
-  if (videoLink(url) && EXTRACT.tools && !tools['yt-dlp']) notes.push(`<span>Videos need yt-dlp.</span>${tools.brew ? installBtn('yt-dlp', 'yt-dlp') : '<span class="muted">Install Homebrew from brew.sh, then run <code>brew install yt-dlp</code>.</span>'}`);
-  if (videoLink(url) && EXTRACT.tools && !tools.ffmpeg) notes.push('<span>Videos need ffmpeg: run <code>brew install ffmpeg</code>.</span>');
-  if (videoLink(url) && EXTRACT.tools && !tools.numpy) notes.push(`<span>numpy finds zoom close-ups faster and more precisely. Without it they're found the slower way.</span>${installBtn('numpy', 'numpy')}`);
+  // What the link still needs: [icon, text, button]
+  const needs = [];
+  if (!AI_OK()) needs.push(['⚠️', 'Extracting needs the AI helper (Claude, ChatGPT, Copilot or Gemini) on this computer.', '']);
+  else if (videoLink(url) && !AI_CAN('read')) needs.push(['⚠️', `${esc(AI.name)} can't look at images here, so it can't read videos. Web pages still work.`, '']);
+  if (videoLink(url) && EXTRACT.tools && !tools['yt-dlp']) needs.push(['🧩', `Videos need yt-dlp.${tools.brew ? '' : ' Install Homebrew from brew.sh, then run <code>brew install yt-dlp</code>.'}`, tools.brew ? installBtn('yt-dlp', 'yt-dlp') : '']);
+  if (videoLink(url) && EXTRACT.tools && !tools.ffmpeg) needs.push(['🧩', 'Videos need ffmpeg: run <code>brew install ffmpeg</code>.', '']);
+  if (videoLink(url) && EXTRACT.tools && !tools.numpy) needs.push(['💡', "numpy finds zoom close-ups faster and more precisely. Without it they're found the slower way.", installBtn('numpy', 'numpy')]);
+  const needsHtml = needs.length ? `<div class="ex-needs">${needs.map(([i, t, btn]) => `<div class="ex-need"><i aria-hidden="true">${i}</i><span>${t}</span>${btn}</div>`).join('')}</div>` : '';
+  const close = '<button class="btn ed-mini" data-act="ex-close" title="Close" aria-label="Close">✕</button>';
+  const from = (j) => `<a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.source || j.url)} ↗</a>`;
   let body;
   if (job && job.state === 'running') {
-    body = `<div class="row"><span class="ex-what">⏳ Extracting from <a href="${esc(job.url)}" target="_blank" rel="noopener">${esc(job.source || job.url)}</a></span><span class="spacer"></span><button class="btn ed-mini danger" data-act="ex-stop">■ Stop</button></div>
-      <p class="muted">${esc(job.now || '')}. You can close this window: the progress also shows at the bottom of the set editor.</p>`;
+    body = `<div class="ex-head"><span class="ex-ico"><i class="ex-spin" aria-hidden="true"></i></span><div class="ex-title"><b>Extracting questions…</b><small>From ${from(job)}</small></div><div class="ex-acts"><button class="btn ed-mini danger" data-act="ex-stop">■ Stop</button></div></div>
+      <p class="ex-step"><b>${esc(job.now || 'Starting')}</b> · You can close this window: the progress also shows at the bottom of the set editor.</p>`;
   } else if (shown) {
-    const done = job.state === 'done';
-    body = `<div class="row"><span class="ex-what">${done ? `✓ ${job.added ? `Added ${plural(job.added, 'question', 'questions')} (${esc(typeCounts(job.types))})` : 'No new questions were found'}` : job.state === 'stopped' ? '■ The extraction was stopped.' : '✗ The extraction failed.'} <small class="muted">${esc(job.source || job.url)}</small></span><span class="spacer"></span>
-      ${done && job.added ? '<button class="btn ed-mini primary" data-act="ex-review">Review them</button>' : ''}<button class="btn ed-mini" data-act="ex-again">Extract another</button><button class="btn ed-mini" data-act="ex-close" aria-label="Close">✕</button></div>
-      ${job.error ? errorNote(job.error) : ''}${(job.notes || []).length ? `<ul class="ex-notes">${job.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`;
+    const done = job.state === 'done', ok = done && job.added;
+    const chips = ok && job.types ? `<div class="ex-chips">${Object.entries(job.types).filter(([, n]) => n).map(([t, n]) => `<span class="ex-chip">${typeIcon(t)} ${n} ${esc(typeName(t))}</span>`).join('')}</div>` : '';
+    body = `<div class="ex-head"><span class="ex-ico ${done ? 'ok' : 'bad'}">${done ? '✓' : job.state === 'stopped' ? '■' : '✗'}</span><div class="ex-title"><b>${done ? (job.added ? `Added ${plural(job.added, 'question', 'questions')} to To review` : 'No new questions were found') : job.state === 'stopped' ? 'The extraction was stopped' : 'The extraction failed'}</b><small>From ${from(job)}</small></div>
+      <div class="ex-acts">${ok ? '<button class="btn ed-mini primary" data-act="ex-review">Review them ▶</button>' : ''}<button class="btn ed-mini" data-act="ex-again">Extract another</button>${close}</div></div>
+      ${chips}${job.error ? errorNote(job.error) : ''}${(job.notes || []).length ? `<ul class="ex-notes">${job.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`;
   } else {
-    body = `<div class="row"><b>📥 Extract questions</b><input type="text" inputmode="url" class="ex-url" data-ex-url value="${esc(url)}" placeholder="Paste a link to a video or a web page" autocomplete="off">
-      <button class="btn ed-mini primary" data-act="ex-start" ${AI_OK() && url.trim() ? '' : 'disabled'}>Extract</button><button class="btn ed-mini" data-act="ex-close" aria-label="Close">✕</button></div>
-      <p class="muted">The helper finds every question in it, chooses each one's type, cuts out the pictures and adds them to To review.</p>
-      ${notes.length ? `<div class="ex-needs">${notes.map((n) => `<div class="row">${n}</div>`).join('')}</div>` : ''}${errorNote(EXTRACT.error)}`;
+    body = `<div class="ex-head"><span class="ex-ico">📥</span><div class="ex-title"><b>Extract questions</b><small>The helper finds every question in a video or web page, chooses each one's type, cuts out the pictures and adds them to To review.</small></div><div class="ex-acts">${close}</div></div>
+      <div class="ex-row"><span class="ex-field"><i class="ex-link" aria-hidden="true">🔗</i><input type="text" inputmode="url" class="ex-url" data-ex-url value="${esc(url)}" placeholder="Paste a link to a video or a web page" autocomplete="off"></span>
+      <button class="btn primary ex-go" data-act="ex-start" ${AI_OK() && url.trim() ? '' : 'disabled'}>Extract ▶</button></div>
+      ${needsHtml}${errorNote(EXTRACT.error)}`;
   }
-  return `<div class="sv-extract">${body}</div>`;
+  return `<div class="sv-extract${fresh ? ' ex-in' : ''}">${body}</div>`;
 }
 // To review: imported questions one card at a time; keep clears the flag, reject deletes; undo goes back one step
 const REVIEW = { undo: [], done: 0, fresh: true };
@@ -10376,7 +10539,8 @@ document.addEventListener('mouseover', placeSourceTip); document.addEventListene
 function sourcePill(x) {
   if (!x.source && !x.sourceUrl) return '';
   const tip = `<span class="sv-srctip" role="tooltip">${x.source ? `<b>${esc(x.source)}</b>` : ''}${x.sourceUrl ? `<span>${esc(x.sourceUrl)}</span>` : ''}</span>`;
-  return x.sourceUrl ? `<a class="btn ed-mini sv-srcpill" href="${esc(x.sourceUrl)}" target="_blank" rel="noopener" aria-label="Open where it came from">🔗${tip}</a>`
+  // One look for every source; with a link it opens it
+  return x.sourceUrl ? `<a class="btn ed-mini sv-srcpill" href="${esc(x.sourceUrl)}" target="_blank" rel="noopener" aria-label="Where it came from: open it">🔗${tip}</a>`
     : `<span class="btn ed-mini sv-srcpill" tabindex="0" aria-label="Where it came from">📄${tip}</span>`;
 }
 // Where an extracted question came from, linked when there is a link
@@ -10389,10 +10553,12 @@ function reviewMediaHtml(x) {
   if (isClips(cat)) return savedPreview(x);
   if (!src) return '';
   if (x.type === 'zoom') { const crop = fitCrop(img.crop || FALLBACK_CROP); return pair(pictureFrame(src, { outline: crop }), pictureFrame(src, { crop }), 'The whole photo', 'Players see'); }
-  if (x.type === 'figure') { checkAlpha(src); return pair(pictureFrame(src, { plate: true }), pictureFrame(src, { plate: true, shape: true }), 'The picture', 'Players see') + (noAlpha(src) ? '<p class="ed-error">This image has no transparent background, so players would see a black rectangle.</p>' : ''); }
+  if (x.type === 'figure') { checkAlpha(src); const l = figureLook(img, src); return pair(pictureFrame(src, { plate: true }), figureFrame(img, src), 'The picture', l.own ? 'Players see (custom silhouette)' : l.pixel ? 'Players see (pixelated)' : 'Players see') + (noAlpha(src) && l.shape ? '<p class="ed-error">This image has no transparent background, so players would see a black rectangle.</p>' : ''); }
   if (x.type === 'logo') { const answer = img.reveal && revealSrc(img.reveal.url); return pair(pictureFrame(src, { cover: Array.isArray(img.cover) ? img.cover : [], plate: true, trim: img.crop }), pictureFrame(answer || src, { plate: true }), 'Players see', answer ? 'The answer photo' : 'The answer'); }
   return `<div class="rv-shots one"><div class="rv-shot">${pictureFrame(src, { plate: false })}</div></div>`;
 }
+// The curved undo arrow every undo button uses
+const UNDO_ICON = '<svg class="icon" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
 // The card on show among the ones waiting: REVIEW.id, else the first
 function reviewAt(left) {
   const i = left.findIndex((y) => y.id === REVIEW.id);
@@ -10402,66 +10568,105 @@ const reviewCurrent = () => { const left = (SAVED_ALL || []).filter((y) => y.rev
 function reviewMove(step) {
   const left = (SAVED_ALL || []).filter((y) => y.review), at = reviewAt(left) + step;
   if (at < 0 || at >= left.length) return;
-  REVIEW.id = left[at].id; REVIEW.at = at; REVIEW.fresh = true; render();
+  REVIEW.id = left[at].id; REVIEW.at = at; REVIEW.enter = step > 0 ? 'next' : 'prev'; render();
 }
 function reviewHtml() {
   if (SAVED.edit) return savedEditHtml();
   const left = (SAVED_ALL || []).filter((x) => x.review), at = reviewAt(left), x = left[at];
-  const undo = REVIEW.undo.length ? '<button class="btn" data-act="rv-undo" title="Undo the last choice">↶ Undo</button>' : '';
-  if (!x) return `<div class="rv-end"><p class="rv-done">${REVIEW.done ? 'All reviewed 🎉' : 'Nothing to review.'}</p><p class="muted">Questions you ask the AI helper or Claude Code to import wait here until you keep or reject them.</p>${undo}</div>`;
-  const media = reviewMediaHtml(x);
-  const total = REVIEW.done + left.length, fresh = REVIEW.fresh;
-  REVIEW.fresh = false;
+  if (!x) return `<div class="rv-end"><span class="rv-end-ico">${REVIEW.done ? '🎉' : '🗂️'}</span><p class="rv-done">${REVIEW.done ? 'All reviewed!' : 'Nothing to review'}</p><p class="muted">${REVIEW.done ? `You went through ${plural(REVIEW.done, 'question', 'questions')}. The kept ones are in Extracted.` : 'Questions you extract or import wait here until you keep or reject them.'}</p>${REVIEW.undo.length ? `<button class="btn" data-act="rv-undo" title="Undo the last choice">${UNDO_ICON}Undo the last one</button>` : ''}</div>`;
+  const total = REVIEW.done + left.length, enter = REVIEW.enter || (REVIEW.fresh ? 'in' : '');
+  REVIEW.fresh = false; REVIEW.enter = '';
+  // The cards waiting behind the top one peek out underneath, as a deck
+  const under = left.slice(at + 1, at + 3).map((_, i) => `<div class="rv-card rv-under" style="--d:${i + 1}" aria-hidden="true"></div>`).reverse().join('');
+  const kind = CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0];
   return `<div class="rv">
-    <div class="row rv-nav">
-      <button class="btn ed-mini" data-act="rv-prev" ${at > 0 ? '' : 'disabled'} title="The previous card, without deciding (↑)">‹ Previous</button>
-      <p class="muted rv-count">${at + 1} of ${left.length} waiting${REVIEW.done ? ` · ${REVIEW.done} done` : ''}</p>
-      <button class="btn ed-mini" data-act="rv-next" ${at < left.length - 1 ? '' : 'disabled'} title="The next card, without deciding (↓)">Next ›</button>
+    <div class="rv-top">
+      <div class="rv-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${REVIEW.done}"><i style="width:${total ? (REVIEW.done / total) * 100 : 0}%"></i></div>
+      <div class="rv-countrow"><p class="rv-count"><b>${at + 1}</b> of ${left.length} waiting${REVIEW.done ? ` · <span class="rv-ok">${REVIEW.done} done</span>` : ''}</p>
+        <button class="btn ed-mini rv-undo" data-act="rv-undo" ${REVIEW.undo.length ? '' : 'disabled'} title="Undo the last choice">${UNDO_ICON}Undo</button></div>
     </div>
-    <div class="rv-card${fresh ? ' rv-in' : ''}" data-rv-card="${x.id}">
-      <span class="rv-type">${(CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0])[1]} · ${x.points ? `${x.points} points` : 'any points'}</span>
-      ${savedQText(x) ? `<p class="rv-q">${esc(savedQText(x))}</p>` : ''}
-      <p class="rv-a">${esc(x.a)}</p>
-      ${x.h ? `<p class="rv-h">${esc(x.h)}</p>` : ''}
-      ${media}
-      ${(x.tags || []).length ? `<span class="sv-tags">${x.tags.map((t) => `<i>${esc(t)}</i>`).join('')}</span>` : ''}
-      ${sourceHtml(x)}
-      <i class="rv-stamp keep">KEEP</i><i class="rv-stamp reject">REJECT</i>
+    <div class="rv-stage">
+      <button class="rv-side" data-act="rv-prev" ${at > 0 ? '' : 'disabled'} title="The previous card, without deciding (↑)" aria-label="Previous card">‹</button>
+      <div class="rv-deck">
+        ${under}
+        <div class="rv-card rv-top-card${enter ? ` rv-enter-${enter}` : ''}" data-rv-card="${x.id}">
+          <div class="rv-tint" aria-hidden="true"></div>
+          <div class="rv-head"><span class="rv-chip">${kind[1]}</span><span class="rv-chip pts">${x.points ? `${x.points} points` : 'Any points'}</span></div>
+          ${savedQText(x) ? `<p class="rv-q">${esc(savedQText(x))}</p>` : ''}
+          <p class="rv-a"><span>${esc(x.a)}</span></p>
+          ${x.h ? `<p class="rv-h">${esc(x.h)}</p>` : ''}
+          ${reviewMediaHtml(x)}
+          <div class="rv-foot">${(x.tags || []).length ? `<span class="sv-tags">${x.tags.map((t) => `<i>${esc(t)}</i>`).join('')}</span>` : ''}${sourceHtml(x)}</div>
+          <i class="rv-stamp keep">KEEP</i><i class="rv-stamp reject">REJECT</i>
+        </div>
+      </div>
+      <button class="rv-side" data-act="rv-next" ${at < left.length - 1 ? '' : 'disabled'} title="The next card, without deciding (↓)" aria-label="Next card">›</button>
     </div>
-    <div class="row rv-actions">
-      <button class="btn rv-no" data-act="rv-reject" title="Reject: it is deleted (←)">✗ Reject</button>
-      <button class="btn" data-act="rv-edit" title="Edit it first">✎ Edit</button>${undo}
-      <button class="btn rv-yes" data-act="rv-keep" title="Keep it (→)">✓ Keep</button>
+    <div class="rv-actions">
+      <button class="rv-btn no" data-act="rv-reject" title="Reject: it is deleted (←)" aria-label="Reject">✕</button>
+      <button class="rv-btn small" data-act="rv-edit" title="Edit it first" aria-label="Edit">✎</button>
+      <button class="rv-btn yes" data-act="rv-keep" title="Keep it (→)" aria-label="Keep">✓</button>
     </div>
+    <p class="rv-hint">Drag or flick the card: right keeps it, left rejects it · ← → decide · ↑ ↓ move between cards</p>
   </div>`;
 }
-// Keeps or rejects the card on top, after it flies off
+// Keeps or rejects the card on top: it flies off from where it is, at the speed it was thrown, and the next one rises
 let rvBusy = false;
-async function reviewDecide(keep) {
+const buzz = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* No vibration */ } };
+async function reviewDecide(keep, fling = {}) {
   const x = reviewCurrent(); if (!x || rvBusy) return;
-  // The next card takes the decided one's place
   const left = (SAVED_ALL || []).filter((y) => y.review), at = reviewAt(left); REVIEW.at = at; REVIEW.id = (left[at + 1] || left[at - 1] || {}).id || null;
-  rvBusy = true;
-  const card = document.querySelector('.rv-card');
-  if (card) { card.classList.add(keep ? 'fly-right' : 'fly-left'); await new Promise((r) => setTimeout(r, 250)); }
+  rvBusy = true; buzz(12);
+  const card = document.querySelector('.rv-top-card'), rv = document.querySelector('.rv');
+  if (card) {
+    const dir = keep ? 1 : -1, { dx = 0, dy = 0, rot = 0, vx = 0, vy = 0 } = fling, w = innerWidth;
+    card.style.setProperty(keep ? '--keep' : '--reject', 1); card.style.setProperty(keep ? '--reject' : '--keep', 0);
+    if (rv) rv.dataset.lean = keep ? 'keep' : 'reject';
+    const speed = Math.max(1.2, Math.abs(vx)), ms = Math.max(220, Math.min(420, (w * 0.9) / speed));
+    await card.animate([{ transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg)` }, { transform: `translate(${dir * (w * 0.9 + Math.abs(dx))}px, ${dy + vy * ms * 0.5}px) rotate(${dir * 28}deg)`, opacity: 0.2 }], { duration: ms, easing: 'cubic-bezier(.2,.6,.35,1)', fill: 'forwards' }).finished.catch(() => {});
+  }
   const index = SAVED_ALL.indexOf(x);
+  REVIEW.enter = 'rise';
   const ok = await savedChange((list) => keep ? list.map((y) => { if (y.id !== x.id) return y; const { review, ...rest } = y; return { ...rest, extracted: true }; }) : list.filter((y) => y.id !== x.id));
   if (ok) { REVIEW.undo.push({ item: x, index, kept: keep }); REVIEW.done++; }
-  REVIEW.fresh = true; rvBusy = false; render();
+  rvBusy = false; render();
 }
-// Dragging the card left or right decides once it has moved far enough
+// Dragging the card: it tilts from where it is held, its stamp and tint grow with the distance, and a far enough drag or a quick flick decides
 document.addEventListener('pointerdown', (e) => {
-  const card = e.target.closest && e.target.closest('[data-rv-card]'); if (!card || e.button > 0 || rvBusy) return;
-  const x0 = e.clientX; let dx = 0;
-  card.classList.remove('rv-in'); card.style.transition = 'none';
-  const move = (ev) => { dx = ev.clientX - x0; card.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`; card.style.setProperty('--keep', Math.max(0, Math.min(1, dx / 120))); card.style.setProperty('--reject', Math.max(0, Math.min(1, -dx / 120))); };
-  const up = () => {
-    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
-    card.style.transition = '';
-    if (Math.abs(dx) >= 120) { card.style.transform = ''; reviewDecide(dx > 0); return; }
-    card.style.transform = ''; card.style.setProperty('--keep', 0); card.style.setProperty('--reject', 0);
+  const card = e.target.closest && e.target.closest('.rv-top-card'); if (!card || e.button > 0 || rvBusy || e.target.closest('a, button, input')) return;
+  const rv = card.closest('.rv'), r = card.getBoundingClientRect(), fromTop = e.clientY < r.top + r.height / 2, x0 = e.clientX, y0 = e.clientY, reach = r.width * 0.42;
+  let dx = 0, dy = 0, rot = 0, frame = 0, armed = false, moved = false;
+  const trail = [{ t: performance.now(), x: x0, y: y0 }];
+  try { card.setPointerCapture(e.pointerId); } catch (err) { /* Released already */ }
+  card.getAnimations().forEach((a) => a.cancel());
+  card.classList.add('dragging');
+  const paint = () => {
+    frame = 0;
+    const c = Math.min(1, Math.abs(dx) / reach);
+    rot = Math.max(-18, Math.min(18, (dx / r.width) * 28)) * (fromTop ? 1 : -1);
+    card.style.transform = `translate(${dx.toFixed(1)}px, ${(dy * 0.4).toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
+    card.style.setProperty('--keep', dx > 0 ? c.toFixed(3) : 0); card.style.setProperty('--reject', dx < 0 ? c.toFixed(3) : 0);
+    if (rv) { rv.style.setProperty('--pull', c.toFixed(3)); rv.dataset.lean = c > 0.15 ? (dx > 0 ? 'keep' : 'reject') : ''; }
+    // A small buzz when letting go would decide
+    if (c >= 1 && !armed) { armed = true; buzz(8); } else if (c < 1) armed = false;
   };
-  document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  const move = (ev) => {
+    dx = ev.clientX - x0; dy = ev.clientY - y0; if (Math.abs(dx) > 4) moved = true;
+    trail.push({ t: performance.now(), x: ev.clientX, y: ev.clientY }); if (trail.length > 6) trail.shift();
+    if (!frame) frame = requestAnimationFrame(paint);
+  };
+  const up = () => {
+    card.removeEventListener('pointermove', move); card.removeEventListener('pointerup', up); card.removeEventListener('pointercancel', up);
+    cancelAnimationFrame(frame); paint(); card.classList.remove('dragging');
+    const a = trail[0], z = trail[trail.length - 1], dt = Math.max(1, z.t - a.t), vx = (z.x - a.x) / dt, vy = (z.y - a.y) / dt;
+    const flick = Math.abs(vx) > 0.6 && Math.sign(vx) === Math.sign(dx) && Math.abs(dx) > 30;
+    if (moved && (Math.abs(dx) >= reach || flick)) { reviewDecide(dx > 0, { dx, dy: dy * 0.4, rot, vx, vy }); return; }
+    // Not far enough: it springs back into the deck
+    card.animate([{ transform: card.style.transform }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+    card.style.transform = ''; card.style.setProperty('--keep', 0); card.style.setProperty('--reject', 0);
+    if (rv) { rv.style.setProperty('--pull', 0); rv.dataset.lean = ''; }
+  };
+  card.addEventListener('pointermove', move); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', up);
 });
 document.addEventListener('keydown', (e) => {
   if (!SAVED || SAVED.tab !== 'review' || SAVED.edit || (ED && ED.savedEdit) || e.target.closest('input, textarea, select')) return;
