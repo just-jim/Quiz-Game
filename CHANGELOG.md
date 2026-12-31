@@ -2,6 +2,11 @@
 
 The main features added between the tagged versions. Smaller fixes and visual polish are left out.
 
+## v1.33 (2026-12-31)
+
+- **Clip length on the play button:** a song question's button says how long the clip is, like ▶ Play 2 sec.
+- **A cozier New Year's Eve theme:** warm plum and champagne colours, a city skyline with lit windows, soft lights and gold glitter, and a drawn firework before the quiz name. A gold bead string across the top holds mirror balls, stars and the new year in foil numbers; grab and stretch it, and pull it right down to send up fireworks.
+
 ## v1.32 (2026-12-31)
 
 - **A first-time tour of making a set:** Manual mode (no AI) and Enhanced mode (AI suggestions), then the three steps. 📖 How it works opens it again.

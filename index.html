@@ -2331,7 +2331,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.32';
+const APP_VERSION = '1.33';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -3060,7 +3060,7 @@ function clipAudio(cat, src, stream, cl) {
   const a = new Audio(src);
   a.preload = 'auto';
   clip.audio = a; clip.type = cat.type; clip.start = stream ? cl.start : 0; clip.len = stream ? trimLen(cl, cat.type) : 0;
-  a.addEventListener('loadedmetadata', () => { const b = $('#clipbtn'); if (b) b.classList.remove('hidden'); });
+  a.addEventListener('loadedmetadata', () => { const b = $('#clipbtn'); if (b) b.classList.remove('hidden'); drawPlays(); });
   // The timer starts when the clip first ends; playing it again doesn't touch the timer
   const ended = () => { if (clip.audio === a && S.current && !S.current.timerStarted) startQuestionTimer(); };
   a.addEventListener('ended', ended);
@@ -3077,8 +3077,9 @@ function playClip() {
 }
 function drawPlays() {
   const n = (S.current && S.current.plays) || 0;
-  const b = $('#clipbtn');
-  if (b) b.textContent = n ? '▶ Play again' : '▶ Play clip';
+  const b = $('#clipbtn'), a = clip.audio, secs = clip.len || (a && isFinite(a.duration) ? a.duration : 0);
+  const len = secs ? ` ${+secs.toFixed(secs < 10 ? 1 : 0)} sec` : ' clip';
+  if (b) b.textContent = n ? `▶ Play again${secs ? ` · ${len.trim()}` : ''}` : `▶ Play${len}`;
 }
 
 // The who-plays-first wheel while it is open
