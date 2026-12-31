@@ -38,6 +38,22 @@ elif "TASK: suggestions" in prompt:
     pts = int(level.group(1)) if level else None
     tag = f"{pts}-" if pts else ""
     reply({"options": [{"points": pts or [200, 400, 600, 800, 1000][i % 5], "q": f"Idea {tag}{i}?", "a": f"Ans {tag}{i}"} for i in range(count)]})
+elif "TASK: extract_page" in prompt:
+    reply({"type": "", "why": "written trivia", "questions": [
+        {"type": "", "q": "Which planet is the red one?", "a": "Mars", "points": 200, "tags": ["space", "planets"]},
+        {"type": "logo", "a": "Acme", "image": 1, "tags": ["brands"]},
+        {"type": "logo", "a": "Nowhere", "tags": ["brands"]},
+        {"type": "", "q": "Already saved?", "a": "Yes", "tags": ["test"]}]})
+elif "TASK: extract_plan" in prompt:
+    reply({"type": "zoom", "why": "close-ups of photos", "questions": [
+        {"n": 1, "type": "zoom", "start": [1, 1], "question": [1, 2], "answer": [1, 4]},
+        {"n": 2, "type": "", "start": [1, 5], "question": [1, 6], "answer": [1, 7]}]})
+elif "TASK: extract_read" in prompt:
+    reply({"questions": [
+        {"n": 1, "type": "zoom", "a": "Test card", "h": "Colour bars", "points": 400, "tags": ["tv", "test"],
+         "picture": {"frame": "answer", "box": {"x": 0.25, "y": 0.25, "w": 0.5, "h": 0.5}},
+         "closeup": {"box": {"x": 0.4, "y": 0.4, "w": 0.15, "h": 0.25}}},
+        {"n": 2, "type": "", "q": "What is shown?", "a": "Bars", "tags": ["tv"]}]})
 elif "TASK: images" in prompt:
     reply({"images": [f"https://img.example/{n}.jpg" for n in ("a", "dead", "b", "c")]})
 elif "TASK: crop" in prompt:

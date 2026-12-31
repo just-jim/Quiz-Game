@@ -1317,6 +1317,13 @@ class PictureTests(unittest.TestCase):
         self.assertNotIn("reveal", qs.clean_img({"url": "https://a.example/x.png", "reveal": {"url": "file:///etc/passwd"}}))
         self.assertIsNone(qs.clean_img({"reveal": {"url": "https://a.example/y.png"}}))
 
+    def test_an_extracted_question_keeps_its_source(self):
+        out = qs.clean_saved({"id": "s-abc125", "type": "", "q": "Q?", "a": "A", "source": "  YouTube:\n Quiz night ", "sourceUrl": "https://www.youtube.com/watch?v=x"})
+        self.assertEqual((out["source"], out["sourceUrl"]), ("YouTube: Quiz night", "https://www.youtube.com/watch?v=x"))
+        bad = qs.clean_saved({"id": "s-abc126", "type": "", "q": "Q?", "a": "A", "source": 5, "sourceUrl": "javascript:alert(1)"})
+        self.assertNotIn("source", bad)
+        self.assertNotIn("sourceUrl", bad)
+
     def test_clean_img_keeps_a_drawn_cover_shape(self):
         shape = {"x": 0.1, "y": 0.2, "w": 0.4, "h": 0.3, "pts": [[0, 0], [1, 0.2], [0.5, 1]]}
         bad = [{"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2, "pts": pts} for pts in ([[0, 0], [1, 1]], [[0, 0], [2, 0], [1, 1]], [[0, 0], [1, True], [1, 1]], "abc")]
@@ -3933,3 +3940,138 @@ class MapTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+FFMPEG = qs.tool_path("ffmpeg")
+
+
+def wait_job(app, seconds=120):
+    import time
+    end = time.monotonic() + seconds
+    while app.extract_job.state == "running" and time.monotonic() < end:
+        time.sleep(0.2)
+    return app.extract_job.json()
+
+
+class ExtractHelperTests(unittest.TestCase):
+    def test_captions_become_timed_lines_without_repeats(self):
+        text = "1\n00:00:01,000 --> 00:00:02,000\n<i>Hello</i>\n\n2\n00:00:02,000 --> 00:00:03,000\nHello\n\n3\n00:01:05,500 --> 00:01:06,000\nNext one\n"
+        self.assertEqual(qs.srt_lines(text), [(1, "[0:01] Hello"), (65, "[1:05] Next one")])
+
+    def test_video_links_and_their_timed_links(self):
+        self.assertTrue(qs.is_video_url("https://youtu.be/WA4Lf2Q8fNw?si=x"))
+        self.assertTrue(qs.is_video_url("https://m.youtube.com/watch?v=WA4Lf2Q8fNw"))
+        self.assertFalse(qs.is_video_url("https://example.com/quiz"))
+        self.assertEqual(qs.timed_link("https://youtu.be/WA4Lf2Q8fNw?si=x", 83.4), "https://www.youtube.com/watch?v=WA4Lf2Q8fNw&t=83s")
+        self.assertEqual(qs.timed_link("https://vimeo.com/123", 10), "https://vimeo.com/123")
+
+    def test_page_text_marks_pictures_and_skips_scripts(self):
+        page = qs.PageText("https://example.com/quiz/")
+        page.feed('<html><head><title> Food  Quiz </title><script>var x = 1;</script></head><body><h1>Q1</h1>'
+                  '<p>What is <b>this</b>?</p><img src="pics/a.jpg" alt="A logo"><img src="data:image/png;base64,xx"></body></html>')
+        self.assertEqual(" ".join(page.title.split()), "Food Quiz")
+        self.assertEqual(page.images, ["https://example.com/quiz/pics/a.jpg"])
+        self.assertIn("What is this?", page.text())
+        self.assertIn("[image 1: A logo]", page.text())
+        self.assertNotIn("var x", page.text())
+
+    def test_extracted_questions_keep_only_saved_fields(self):
+        q = qs.extract_question({"type": "zoom", "q": "dropped", "a": "Kiwi", "points": 450, "tags": ["Food", "food", "fruit"], "x": 1}, None)
+        self.assertEqual(q, {"type": "zoom", "a": "Kiwi", "tags": ["food", "fruit"]})
+        self.assertEqual(qs.extract_question({"type": "", "q": "Q?", "a": "A"}, "zoom")["type"], "")
+        self.assertIsNone(qs.extract_question({"a": "A", "skip": "an advert"}, None))
+
+    def test_rules_come_from_the_save_questions_skill(self):
+        rules = qs.extract_rules()
+        self.assertIn("## Choosing the type", rules)
+        self.assertIn("## Extracting with the helper", rules)
+
+    @unittest.skipUnless(FFMPEG, "needs ffmpeg")
+    def test_close_up_is_found_in_its_photo(self):
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d)
+        photo, close = d / "photo.png", d / "close.png"
+        import subprocess
+        subprocess.run([FFMPEG, "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=640x360", "-frames:v", "1", "-y", str(photo)], check=True)
+        subprocess.run([FFMPEG, "-loglevel", "error", "-i", str(photo), "-vf", "crop=120:120:300:150,scale=480:480", "-y", str(close)], check=True)
+        for np in ((None,) if qs.numpy_module() is None else (None, "numpy")):
+            with mock.patch.object(qs, "numpy_module", return_value=None) if np is None else mock.patch.object(qs, "numpy_module", wraps=qs.numpy_module):
+                score, x, y, w, h = qs.find_closeup(FFMPEG, photo, 640, 360, close, 480, 480)
+            self.assertGreater(score, qs.MATCH_OK)
+            self.assertLess(abs(x - 300), 8)
+            self.assertLess(abs(y - 150), 8)
+            self.assertLess(abs(w - 120), 10)
+
+
+class ExtractTests(unittest.TestCase):
+    def setUp(self):
+        os.environ["QUIZ_CLAUDE_CMD"] = json.dumps(FAKE)
+        self.dir = Path(tempfile.mkdtemp())
+        self.app = qs.App(self.dir)
+        self.app.write_saved([{"id": "s-old111", "type": "", "q": "Already saved?", "a": "Yes", "tags": ["test"]}])
+
+    def tearDown(self):
+        os.environ.pop("QUIZ_CLAUDE_CMD", None)
+        os.environ.pop("FAKE_FFMPEG", None)
+        shutil.rmtree(self.dir)
+
+    def test_links_must_be_web_addresses(self):
+        with self.assertRaises(qs.ApiError) as err:
+            self.app.extract_start({"url": "file:///etc/passwd"})
+        self.assertEqual(err.exception.status, 400)
+
+    def test_videos_need_yt_dlp(self):
+        with mock.patch.object(qs, "tool_path", side_effect=lambda n: None if n == "yt-dlp" else "/bin/" + n):
+            with self.assertRaises(qs.ApiError) as err:
+                self.app.extract_start({"url": "https://youtu.be/abcdefghijk"})
+        self.assertEqual(err.exception.status, 503)
+        self.assertEqual(err.exception.extra.get("missing"), ["yt-dlp"])
+
+    def test_page_questions_are_saved_first_for_review_with_their_source(self):
+        page = b'<html><head><title>Quiz Night</title></head><body><p>1. Which planet is the red one? Mars</p><img src="/acme.png"></body></html>'
+        with mock.patch.object(qs, "fetch_page", return_value=page):
+            self.app.extract_start({"url": "https://www.example.com/quiz"})
+            job = wait_job(self.app)
+        self.assertEqual(job["state"], "done", job["error"])
+        saved = self.app.saved()["questions"]
+        self.assertEqual([q["a"] for q in saved], ["Mars", "Acme", "Yes"])
+        self.assertEqual(job["added"], 2)
+        self.assertEqual(job["types"], {"": 1, "logo": 1})
+        new = saved[0]
+        self.assertTrue(new["review"])
+        self.assertRegex(new["id"], r"^s-[a-z0-9]{12}$")
+        self.assertEqual(new["source"], "example.com: Quiz Night")
+        self.assertEqual(new["sourceUrl"], "https://www.example.com/quiz")
+        self.assertEqual(saved[1]["img"], {"url": "https://www.example.com/acme.png"})
+        self.assertTrue(any("Nowhere" in n for n in job["notes"]))
+        self.assertTrue(any("Already saved" in n for n in job["notes"]))
+        self.assertEqual([s["done"] for s in job["steps"]], [s["total"] for s in job["steps"]])
+
+    def test_only_one_extraction_runs_at_a_time(self):
+        self.app.extract_job = qs.Extraction("https://example.com/a")
+        with self.assertRaises(qs.ApiError) as err:
+            self.app.extract_start({"url": "https://example.com/b"})
+        self.assertEqual(err.exception.status, 409)
+        self.app.extract_stop()
+        self.assertTrue(self.app.extract_job.stopped)
+
+    @unittest.skipUnless(FFMPEG, "needs ffmpeg")
+    def test_video_questions_get_their_pictures_crops_and_timed_links(self):
+        os.environ["FAKE_FFMPEG"] = FFMPEG
+        fake = str(ROOT / "tests" / "fake_ytdlp.py")
+        with mock.patch.object(qs, "tool_path", side_effect=lambda n: fake if n == "yt-dlp" else FFMPEG if n == "ffmpeg" else None):
+            self.app.extract_start({"url": "https://youtu.be/abcdefghijk"})
+            job = wait_job(self.app, 300)
+        self.assertEqual(job["state"], "done", job["error"])
+        self.assertEqual(job["source"], "YouTube: Test Quiz (Tester)")
+        saved = self.app.saved()["questions"]
+        zoom = next(q for q in saved if q["type"] == "zoom")
+        self.assertEqual(zoom["a"], "Test card")
+        self.assertRegex(zoom["img"]["url"], r"^upload:[0-9a-f]{16}$")
+        self.assertTrue((self.app.uploads / (zoom["img"]["url"][7:] + ".jpg")).is_file())
+        self.assertEqual(zoom["sourceUrl"], "https://www.youtube.com/watch?v=abcdefghijk")
+        plain = next(q for q in saved if q["a"] == "Bars")
+        self.assertEqual(plain["sourceUrl"], "https://www.youtube.com/watch?v=abcdefghijk&t=8s")
+        self.assertNotIn("img", plain)
+        self.assertEqual(job["types"], {"zoom": 1, "": 1})
+        self.assertEqual([s["done"] for s in job["steps"]], [s["total"] for s in job["steps"]])

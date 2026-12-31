@@ -361,11 +361,15 @@
   .ed-error { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255,107,107,0.16); color: #ffd0d0; font-size: clamp(13px, 0.9vw, 18px); }
   .ed-done { font-size: clamp(15px, 1.1vw, 22px); margin: 0 0 12px; }
   .clear-list { padding-left: 1.4em; }
-  .sv-tabs { display: flex; gap: 8px; margin-left: 14px; }
-  .btn.sv-tab { font-size: clamp(15px, 1vw, 20px); padding: 0.45em 1.1em; border-radius: 999px; background: rgba(255,255,255,0.06); }
-  .btn.sv-tab.on { background: var(--gold); color: #1d1600; border-color: var(--gold); }
-  .btn.sv-tab.waiting:not(.on) { border-color: var(--gold); color: var(--gold); animation: svWait 1.6s ease-in-out infinite; }
-  @keyframes svWait { 50% { box-shadow: 0 0 0 5px rgba(255,209,102,0.18), 0 0 18px rgba(255,209,102,0.45); } }
+  /* My selections, Extracted and To review: tabs along a line, the open one joined to the window below */
+  .sv-tabs { display: flex; gap: 2px; flex: none; border-bottom: 1px solid rgba(255,255,255,0.15); }
+  .btn.sv-tab { position: relative; margin-bottom: -1px; padding: 0.55em 1.3em 0.5em; font-size: clamp(15px, 1vw, 20px); font-weight: 700; color: var(--muted); background: transparent; border: 1px solid transparent; border-bottom: 3px solid transparent; border-radius: 10px 10px 0 0; }
+  .btn.sv-tab:hover:not(.on) { background: rgba(255,255,255,0.06); color: var(--ink); }
+  .btn.sv-tab.on { color: var(--gold); background: rgba(255,209,102,0.1); border-color: rgba(255,255,255,0.15) rgba(255,255,255,0.15) var(--gold); font-weight: 800; }
+  .btn.sv-tab small { margin-left: 0.3em; font-size: 0.8em; opacity: 0.8; }
+  .btn.sv-tab.waiting:not(.on) { color: var(--gold); }
+  .btn.sv-tab.waiting:not(.on)::after { content: ''; position: absolute; top: 0.45em; right: 0.45em; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); animation: svWait 1.6s ease-in-out infinite; }
+  @keyframes svWait { 50% { opacity: 0.35; } }
   .sv-types { display: flex; flex-wrap: wrap; gap: 4px; }
   .sv-types .bt-ptab.empty { opacity: 0.45; }
   .sv-prev { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; margin-right: 0.5em; }
@@ -389,10 +393,23 @@
   .modal.saved-modal { width: min(1200px, 96vw); height: min(860px, 92vh); display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
   .saved-modal .qa-head { display: flex; align-items: center; gap: 16px; }
   .saved-modal .qa-head h2 { margin: 0; }
+  .modal-backdrop.sv-backdrop { flex-direction: column; }
+  .saved-modal .qa-head .spacer, .sv-extract .spacer { flex: 1; }
+  .sv-backdrop .load-drawer { width: calc(min(1200px, 96vw) - 48px); }
+  .btn.ex-open.on { border-color: var(--gold); color: var(--gold); }
+  .sv-extract { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,209,102,0.35); }
+  .sv-extract p { margin: 0; }
+  .sv-extract .ex-url { flex: 1; min-width: 0; }
+  .sv-extract .ex-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sv-extract .ex-needs { display: grid; gap: 4px; font-size: 0.9em; }
+  .sv-extract .ex-notes { margin: 0; padding-left: 1.2em; max-height: 8em; overflow-y: auto; font-size: 0.85em; color: var(--muted); }
   .sv-bar { gap: 8px; flex-wrap: wrap; }
   .sv-bar .spacer { flex: 1; }
   .sv-search { flex: 1 1 260px; min-width: 200px; }
   .sv-tagbar { display: flex; flex-wrap: wrap; gap: 5px; }
+  .btn.sv-tagfold { font-weight: 700; }
+  .btn.sv-tagfold b { color: var(--gold); }
+  .sv-tagbar.open .btn.sv-tagfold { border-color: rgba(255,209,102,0.5); }
   .btn.sv-tag.on { border-color: var(--gold); color: var(--gold); }
   .bt-saved-bar { gap: 6px; margin-bottom: 6px; }
   .bt-saved-head { position: sticky; top: 0; z-index: 2; padding-bottom: 4px; background: linear-gradient(rgba(255,255,255,0.05), rgba(255,255,255,0.05)), var(--panel); }
@@ -453,7 +470,8 @@
   .sv-fields { flex: 1 1 380px; display: flex; flex-direction: column; gap: 8px; }
   .sv-map { flex: 1 1 520px; height: 420px; }
   .rv { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 0; }
-  .rv-count { margin: 0; }
+  .rv-count { margin: 0; min-width: 12em; text-align: center; }
+  .rv-nav { justify-content: center; gap: 12px; }
   .rv-card { position: relative; width: min(620px, 90%); max-height: 62vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 26px 28px; border-radius: 22px; background: linear-gradient(160deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04)); border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 18px 44px rgba(0,0,0,0.5); cursor: grab; touch-action: none; user-select: none; transition: transform 0.25s ease, opacity 0.25s ease; --keep: 0; --reject: 0; }
   .rv-card.rv-in { animation: rvIn 0.3s ease-out both; }
   .rv-card.fly-right { transform: translateX(130%) rotate(20deg); opacity: 0; }
@@ -465,6 +483,18 @@
   .rv-h { margin: 0; color: var(--muted); }
   .rv-map { width: 100%; height: 220px; pointer-events: none; }
   .rv-img { max-width: 100%; max-height: 220px; border-radius: 12px; object-fit: contain; pointer-events: none; }
+  .rv-shots { display: flex; gap: 12px; width: 100%; height: 210px; pointer-events: none; }
+  .rv-shots.one .rv-shot { flex: 1; }
+  .rv-shot { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .rv-shot:empty { display: none; }
+  .rv-shot .pic-box { flex: 1; min-height: 0; height: auto; border-radius: 10px; background: rgba(0,0,0,0.3); }
+  .rv-src { font-size: 0.85em; color: var(--muted); }
+  .rv-src a { color: var(--gold); pointer-events: auto; }
+  .btn.sv-srcpill { position: relative; text-decoration: none; }
+  .sv-srctip { position: fixed; left: var(--tx, 0); top: var(--ty, 0); transform: translateY(calc(-100% - 6px)); z-index: 60; display: none; flex-direction: column; gap: 3px; width: max-content; max-width: min(460px, 70vw); padding: 8px 10px; border-radius: 8px; background: var(--panel); border: 1px solid rgba(255,209,102,0.45); box-shadow: 0 8px 20px rgba(0,0,0,0.45); color: var(--ink); font-weight: 600; white-space: normal; text-align: left; pointer-events: none; }
+  .sv-srctip b { color: var(--ink); }
+  .sv-srctip span { color: var(--muted); font-size: 0.92em; word-break: break-all; }
+  .sv-srcpill:hover .sv-srctip, .sv-srcpill:focus .sv-srctip { display: flex; }
   .rv-stamp { position: absolute; top: 18px; font-style: normal; font-weight: 900; font-size: 1.4em; letter-spacing: 2px; padding: 2px 10px; border: 3px solid; border-radius: 8px; pointer-events: none; }
   .rv-stamp.keep { left: 18px; color: var(--ok); opacity: var(--keep); transform: rotate(-12deg); }
   .rv-stamp.reject { right: 18px; color: var(--bad); opacity: var(--reject); transform: rotate(12deg); }
@@ -893,6 +923,9 @@
   .modal.qa.ed.sv-ed.edit { width: min(760px, 96vw); height: auto; }
   .sv-ed.edit > .ed-panel { position: relative; inset: auto; }
   .sv-ed > .ed-panel { inset: 0; width: auto; }
+  .sv-ed .ed-panel h3 { display: flex; align-items: center; gap: 8px; }
+  .sv-pts { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9em; font-weight: 700; }
+  .sv-pts select { font: inherit; padding: 0.2em 0.4em; border-radius: 7px; }
   .ed-panel.place-panel .place-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(16em, 2fr) minmax(0, 5fr); gap: 16px; }
   .place-fields { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
   .place-map { min-height: 0; display: flex; }
@@ -2056,7 +2089,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.21';
+const APP_VERSION = '1.22';
 // Quiz name, replaced by question-sets/settings.js when it loads
 let QUIZ_NAME = document.title;
 // The set in play as { id, name }
@@ -3305,6 +3338,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-nstep]');
   if (b && e.detail === 0 && !b.disabled) { const k = STEPPERS[b.dataset.nstep]; stepTo(b.dataset.nstep, k.get() + +b.dataset.d * k.step); render(); }
 });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.exUrl !== undefined) { e.preventDefault(); extractStart(); } });
 document.addEventListener('keydown', (e) => {
   const t = e.target; if (!t.dataset || !t.dataset.nstepVal) return;
   const key = t.dataset.nstepVal, k = STEPPERS[key];
@@ -5575,8 +5609,11 @@ const jeoLevel = (st, points) => (st.jeo = st.jeo || {})[points] || (st.jeo[poin
 // The helper's background work still to do for the editor, as groups of { key, label, left } and what runs now
 function loadJobs() {
   const jobs = [], now = [];
-  if (!HELPER || !ED) return { jobs, now };
-  const ed = ED, add = (key, label, left) => jobs.push({ key, label, left });
+  if (!HELPER) return { jobs, now };
+  const add = (key, label, left) => jobs.push({ key, label, left });
+  extractJobs(add, now);
+  if (!ED) return { jobs, now };
+  const ed = ED;
   add('cat-jeo', 'Jeopardy categories', (ed.jeo || {}).loading ? 1 : 0);
   const typeAsks = CAT_TYPES.filter(([v]) => ((ed.typeAsk || {})[v] || {}).loading);
   add('cat-ai', 'Category ideas from the AI helper', ((ed.aiTab || {}).loading ? 1 : 0) + typeAsks.length);
@@ -8066,16 +8103,27 @@ const handlers = {
   },
   'changelog-close'() { CHANGELOG = null; render(); },
   'sv-close'() { SAVED = null; if (ED && ED.savedEdit) ED = null; render(); },
+  'ex-open'() { EXTRACT.open = !EXTRACT.open || extractRunning(); EXTRACT.error = ''; render(); if (EXTRACT.open) { extractRefresh(); setTimeout(() => { const el = document.querySelector('[data-ex-url]'); if (el) el.focus(); }); } },
+  'ex-close'() { EXTRACT.open = false; if (EXTRACT.job) EXTRACT.seen = EXTRACT.job.id; render(); },
+  'ex-again'() { if (EXTRACT.job) EXTRACT.seen = EXTRACT.job.id; EXTRACT.open = true; EXTRACT.url = ''; EXTRACT.error = ''; render(); },
+  'ex-start'() { extractStart(); },
+  async 'ex-stop'() { try { const got = await api('DELETE', 'extract'); EXTRACT.job = got.job; } catch (err) { EXTRACT.error = err.message; } render(); },
+  'ex-install'(b) { extractInstall(b.dataset.tool); },
+  'ex-review'() { if (EXTRACT.job) EXTRACT.seen = EXTRACT.job.id; EXTRACT.open = false; SAVED.tab = 'review'; SAVED.edit = null; REVIEW.fresh = true; render(); },
   'sv-tab'(b) { SAVED.tab = b.dataset.t; SAVED.edit = null; SAVED.error = ''; REVIEW.fresh = true; render(); },
   'rv-keep'() { reviewDecide(true); },
   'rv-reject'() { reviewDecide(false); },
   async 'rv-undo'() {
     const last = REVIEW.undo.pop(); if (!last) return;
+    REVIEW.id = last.item.id;
     await savedChange((list) => last.kept ? list.map((y) => y.id === last.item.id ? last.item : y) : [...list.slice(0, last.index), last.item, ...list.slice(last.index)]);
     REVIEW.done = Math.max(0, REVIEW.done - 1); REVIEW.fresh = true; render();
   },
-  'rv-edit'() { const x = (SAVED_ALL || []).find((y) => y.review); if (x) handlers['sv-edit']({ dataset: { id: x.id } }); },
+  'rv-edit'() { const x = reviewCurrent(); if (x) { REVIEW.id = x.id; handlers['sv-edit']({ dataset: { id: x.id } }); } },
+  'rv-prev'() { reviewMove(-1); },
+  'rv-next'() { reviewMove(1); },
   'sv-fuzzy'() { SAVED.fuzzy = !SAVED.fuzzy; render(); },
+  'sv-tagfold'() { SAVED.tagsOpen = !SAVED.tagsOpen; render(); },
   'sv-tagf'(b) { const t = b.dataset.t; SAVED.tags = SAVED.tags.includes(t) ? SAVED.tags.filter((x) => x !== t) : [...SAVED.tags, t]; render(); },
   'sv-del'(b) { SAVED.deleting = b.dataset.id || null; render(); },
   async 'sv-del-yes'(b) { const id = b.dataset.id; SAVED.deleting = null; await savedChange((list) => list.filter((x) => x.id !== id)); },
@@ -8103,7 +8151,7 @@ const handlers = {
     const item = { id: e.id || newSavedId(), type: e.type, a, ...(q ? { q } : {}), ...(String(e.h || '').trim() && (hasDetails(cat) || e.type === 'music') ? { h: String(e.h).trim() } : {}),
       ...(VALUES.includes(+e.points) ? { points: +e.points } : {}), ...(isMap(cat) ? { pin: cleanPin(e.pin) } : {}), ...(img ? { img: { url: img } } : {}),
       ...(old.clip && isClips(cat) ? { clip: old.clip } : {}), tags: [...new Set(String(e.tags || '').split(',').map((t) => t.trim().toLowerCase()).filter((t) => t && t.length <= 24))].slice(0, 8),
-      added: old.added || localStamp(), ...(old.review ? { review: true } : {}), ...(old.extracted ? { extracted: true } : {}) };
+      added: old.added || localStamp(), ...(old.review ? { review: true } : {}), ...(old.extracted ? { extracted: true } : {}), ...(old.source ? { source: old.source } : {}), ...(old.sourceUrl ? { sourceUrl: old.sourceUrl } : {}) };
     if (await savedChange((list) => old.id ? list.map((x) => x.id === old.id ? item : x) : [item, ...list])) SAVED.edit = null;
     render();
   },
@@ -8569,6 +8617,13 @@ document.addEventListener('input', (e) => {
 document.addEventListener('input', (e) => {
   const t = e.target; if (!SAVED || !t.dataset) return;
   if (t.dataset.svFind !== undefined) { SAVED.q = t.value; savedListRender(); return; }
+  if (t.dataset.exUrl !== undefined) {
+    const was = EXTRACT.url; EXTRACT.url = t.value;
+    // The tools note and the Extract button change with the link, so the panel is drawn again keeping the caret
+    const btn = document.querySelector('[data-act="ex-start"]'); if (btn) btn.disabled = !(AI_OK() && t.value.trim());
+    if (videoLink(was) !== videoLink(t.value)) { const at = t.selectionStart; render(); const el = document.querySelector('[data-ex-url]'); if (el) { el.focus(); el.setSelectionRange(at, at); } }
+    return;
+  }
   if (t.dataset.sv && SAVED.edit && t.tagName !== 'SELECT') SAVED.edit[t.dataset.sv] = t.value;
   if (t.dataset.svSugg && SAVED.sugg && t.tagName !== 'SELECT') SAVED.sugg[t.dataset.svSugg] = t.value;
 });
@@ -10132,7 +10187,7 @@ const savedRowHtml = (x, n) => {
     <span class="sv-ico${isMap({ type: x.type }) && validPin(x.pin) ? ' map-ico' : ''}"${isMap({ type: x.type }) && validPin(x.pin) ? ` data-map-pin="${x.pin.lat},${x.pin.lon}"` : ''} title="${esc((CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0])[1].replace(/^\S+ /, ''))}">${typeIcon(x.type)}</span>
     <span class="sv-text"><span class="sv-prev">${savedPreview(x, true)}</span><span class="sv-q">${esc(savedQText(x))}</span> <b class="sv-a">${esc(x.a)}</b>${x.h ? ` <small class="muted">${esc(x.h)}</small>` : ''}</span>
     <span class="sv-tools">${SAVED.deleting === x.id ? `<button class="btn ed-mini danger" data-act="sv-del-yes" data-id="${x.id}">🗑 Delete</button><button class="btn ed-mini" data-act="sv-del" data-id="">Keep</button>`
-      : `<button class="btn ed-mini" data-act="sv-edit" data-id="${x.id}" title="Edit">✎</button><span class="sv-tag-at"><button class="btn ed-mini sv-tagbtn${tags.length ? ' has' : ''}${pop ? ' on' : ''}" data-act="sv-tags" data-id="${x.id}" title="${tags.length ? `Tags: ${esc(tags.join(', '))}` : AI_OK() ? 'No tags yet: click and the AI helper adds some' : 'No tags yet: click to add some'}" ${SAVED.tagging === x.id ? 'disabled' : ''}>${SAVED.tagging === x.id ? '…' : `🏷${tags.length ? `<small>${tags.length}</small>` : ''}`}</button>${pop ? savedTagPopHtml(x) : ''}</span><button class="btn ed-mini del-soft" data-act="sv-del" data-id="${x.id}" title="Delete">🗑</button>`}</span>
+      : `<button class="btn ed-mini" data-act="sv-edit" data-id="${x.id}" title="Edit">✎</button><span class="sv-tag-at"><button class="btn ed-mini sv-tagbtn${tags.length ? ' has' : ''}${pop ? ' on' : ''}" data-act="sv-tags" data-id="${x.id}" title="${tags.length ? `Tags: ${esc(tags.join(', '))}` : AI_OK() ? 'No tags yet: click and the AI helper adds some' : 'No tags yet: click to add some'}" ${SAVED.tagging === x.id ? 'disabled' : ''}>${SAVED.tagging === x.id ? '…' : `🏷${tags.length ? `<small>${tags.length}</small>` : ''}`}</button>${pop ? savedTagPopHtml(x) : ''}</span>${sourcePill(x)}<button class="btn ed-mini del-soft" data-act="sv-del" data-id="${x.id}" title="Delete">🗑</button>`}</span>
     ${usedBox(n)}
   </div>`;
 };
@@ -10145,6 +10200,7 @@ const savedListHtml = () => { const shown = savedShown(), used = USED || {}; ret
 const typeOptions = (cur, all) => `${all ? `<option value="*"${cur === null ? ' selected' : ''}>All types</option>` : ''}${CAT_TYPES.map(([v, label]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${label}</option>`).join('')}`;
 // Editing a saved question opens the set editor's own window for its type, on a one-category set of its own
 function savedPanelOpen(x) {
+  markSavedApply();
   const cat = { name: typeName(x.type), type: x.type || '', qs: VALUES.map(() => ({ a: '' })) }, r = Math.max(0, VALUES.indexOf(+x.points));
   cat.qs[r] = savedToQuestion(x, cat);
   delete cat.qs[r].bank;
@@ -10156,20 +10212,26 @@ function savedPanelOpen(x) {
 }
 // Once its window closes, a changed saved question is written back with its tags, points and review mark
 function savedPanelDone() {
-  const se = ED.savedEdit, cat = ED.cats[0], q = cat.qs[se.r];
+  const se = ED.savedEdit, cat = ED.cats[0], q = cat.qs[se.r], saved = ED.savedApplied;
   ED = null;
-  if (!q || !String(q.a || '').trim() || JSON.stringify(q) === se.start) return;
-  const old = (SAVED_ALL || []).find((x) => x.id === se.id); if (!old) return;
-  const fresh = questionToSaved(cat, q), item = { ...fresh, id: old.id, tags: old.tags || [], added: old.added || fresh.added, ...(old.points ? { points: old.points } : {}), ...(old.review ? { review: true } : {}), ...(old.extracted ? { extracted: true } : {}) };
+  const old = (SAVED_ALL || []).find((x) => x.id === se.id); if (!old || !q || !String(q.a || '').trim()) return;
+  const points = saved && se.points !== undefined ? (VALUES.includes(+se.points) ? +se.points : null) : old.points || null;
+  if (JSON.stringify(q) === se.start && points === (old.points || null)) return;
+  const fresh = questionToSaved(cat, q), item = { ...fresh, id: old.id, tags: old.tags || [], added: old.added || fresh.added, ...(points ? { points } : {}), ...(old.review ? { review: true } : {}), ...(old.extracted ? { extracted: true } : {}), ...(old.source ? { source: old.source } : {}), ...(old.sourceUrl ? { sourceUrl: old.sourceUrl } : {}) };
   if (!item.clip && old.clip && isClips(cat) && songTerm(old, cat.type) === songTerm(item, cat.type)) item.clip = old.clip;
   setTimeout(() => savedChange((list) => list.map((x) => x.id === old.id ? item : x)));
 }
+// A saved question's window remembers its points, and whether it was closed with Save
+document.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.svPoints !== undefined && ED && ED.savedEdit) ED.savedEdit.points = e.target.value; });
+const markSavedApply = () => ['ed-apply', 'pic-apply', 'place-apply'].forEach((k) => { const f = handlers[k]; if (!f || f.savedWrap) return; handlers[k] = Object.assign(function (...a) { const ed = ED && ED.savedEdit ? ED : null; if (ed) ed.savedApplied = true; const out = f.apply(this, a); if (ed && ed.panel) ed.savedApplied = false; return out; }, { savedWrap: true }); });
 // The saved question's window, on its own over Saved questions
 function savedPanelHtml() {
   const p = ED.panel, x = (SAVED_ALL || []).find((y) => y.id === ED.savedEdit.id) || {};
   // Saved questions keep no points place unless they have one, and no closest-wins mark
   let html = panelHtml().replace(/<label class="ed-check"><input type="checkbox" data-panel="closest"[^]*?<\/label>/, '');
-  if (!x.points) html = html.replace(` · ${VALUES[p.r]}</small>`, '</small>');
+  // The points are chosen here; Any leaves them open
+  const pts = ED.savedEdit.points !== undefined ? ED.savedEdit.points : x.points || '';
+  html = html.replace(` · ${VALUES[p.r]}</small>`, '</small>').replace('</h3>', `<label class="sv-pts">Points <select data-sv-points><option value="">Any</option>${VALUES.map((v) => `<option value="${v}"${+pts === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label></h3>`);
   return `<div class="host-ui"><div class="modal-backdrop"><div class="modal qa ed sv-ed has-panel ${p.kind}">${html}${p.ask ? panelAskHtml() : ''}</div></div></div>`;
 }
 function savedEditHtml() {
@@ -10219,39 +10281,151 @@ function savedHtml() {
       <select data-sv-filter="sort">${SAVED_SORTS.map(([v, l]) => `<option value="${v}"${w.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
     </div>
     ${types}
-    ${tagList.length ? `<div class="sv-tagbar">${tagList.map(([t, n]) => `<button class="btn ed-mini sv-tag${w.tags.includes(t) ? ' on' : ''}" data-act="sv-tagf" data-t="${esc(t)}">${esc(t)} <small>${n}</small></button>`).join('')}</div>` : ''}
+    ${tagList.length ? `<div class="sv-tagbar${w.tagsOpen ? ' open' : ''}"><button class="btn ed-mini sv-tagfold" data-act="sv-tagfold" aria-expanded="${!!w.tagsOpen}">🏷 Tags${w.tags.length ? ` <b>${w.tags.length} on</b>` : ` <small>${tagList.length}</small>`} <i class="fold-arrow" aria-hidden="true">${w.tagsOpen ? '▾' : '▸'}</i></button>${w.tagsOpen ? tagList.map(([t, n]) => `<button class="btn ed-mini sv-tag${w.tags.includes(t) ? ' on' : ''}" data-act="sv-tagf" data-t="${esc(t)}">${esc(t)} <small>${n}</small></button>`).join('') : w.tags.map((t) => `<button class="btn ed-mini sv-tag on" data-act="sv-tagf" data-t="${esc(t)}" title="Click to remove this filter">${esc(t)} ✕</button>`).join('')}</div>` : ''}
     <div class="sv-list" id="sv-list">${savedListHtml()}</div>
     <div class="row sv-foot"><span class="muted">${plural(kept.length, 'saved question', 'saved questions')}</span><span class="spacer"></span>
       ${w.clearing ? `<span class="ed-warn-inline">Delete every saved question? The default ones can be added back from 📦 Default data.</span><button class="btn ed-mini danger" data-act="sv-clear-yes">🗑 Delete all</button><button class="btn ed-mini" data-act="sv-clear">Keep</button>`
         : `<button class="btn ed-mini del-soft" data-act="sv-clear" ${all.length ? '' : 'disabled'}>🗑 Clear saved questions</button>`}</div>`;
-  return `<div class="host-ui"><div class="modal-backdrop">
+  const exBtn = HELPER ? `<button class="btn ed-mini ex-open${extractRunning() ? ' on' : ''}" data-act="ex-open" title="Extract questions from a video or a web page">${extractRunning() ? '⏳ Extracting…' : '📥 Extract questions'}</button>` : '';
+  return `<div class="host-ui"><div class="modal-backdrop sv-backdrop">
     <div class="modal saved-modal">
-      <div class="qa-head"><h2>🗃️ Saved questions</h2>${tabs}${closeX('sv-close')}</div>
+      <div class="qa-head"><h2>🗃️ Saved questions</h2><span class="spacer"></span>${exBtn}${closeX('sv-close')}</div>
+      ${tabs}
+      ${extractHtml()}
       ${w.busy ? `<p class="muted">${esc(w.busy)}</p>` : ''}${w.edit || w.tab === 'review' ? '' : errorNote(w.error)}
       ${body}
     </div>
+    ${extractRunning() ? loadBarHtml() : ''}
   </div></div>`;
+}
+// Extracting questions from a link through the helper: { job, tools, open, url, error, installing, seen }
+const EXTRACT = { job: null, tools: null, open: false, url: '', error: '', installing: '', seen: '' };
+const EXTRACT_POLL = 1500;
+const extractRunning = () => !!(EXTRACT.job && EXTRACT.job.state === 'running');
+const videoLink = (url) => /^https?:\/\/([^/]+\.)?(youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|tiktok\.com|twitch\.tv)(\/|$)/i.test(String(url || '').trim());
+let extractTimer = null;
+// The helper's tools and the extraction running now or last, kept up to date while one runs
+async function extractRefresh() {
+  if (!HELPER) return;
+  const was = EXTRACT.job && EXTRACT.job.state;
+  try { const got = await api('GET', 'extract'); EXTRACT.tools = got.tools || null; EXTRACT.job = got.job || null; } catch (e) { return; }
+  const job = EXTRACT.job;
+  if (job && was === 'running' && job.state !== 'running') {
+    // The new questions are read again so the window and the menu badge show them
+    try { SAVED_ALL = await savedRead(); USED = null; } catch (e) { /* Read again when the window opens */ }
+  }
+  clearTimeout(extractTimer);
+  if (extractRunning()) extractTimer = setTimeout(extractRefresh, EXTRACT_POLL);
+  if (SAVED || was !== (job && job.state)) render();
+}
+async function extractStart() {
+  const url = EXTRACT.url.trim();
+  if (!/^https?:\/\/\S+$/i.test(url)) { EXTRACT.error = 'Paste a link to a video or a web page, starting with https://'; render(); return; }
+  EXTRACT.error = '';
+  try { const got = await api('POST', 'extract', { url }); EXTRACT.job = got.job; EXTRACT.seen = ''; } catch (err) { EXTRACT.error = err.message; }
+  render();
+  extractRefresh();
+}
+async function extractInstall(tool) {
+  EXTRACT.installing = tool; EXTRACT.error = ''; render();
+  try { const got = await api('POST', 'extract/install', { tool }); EXTRACT.tools = got.tools; } catch (err) { EXTRACT.error = err.message; }
+  EXTRACT.installing = ''; render();
+}
+// The extraction's steps for the loading strip, each as a job group with what is left
+function extractJobs(add, now) {
+  const job = EXTRACT.job; if (!job || job.state !== 'running') return;
+  job.steps.forEach((s) => add(`ex:${s.key}`, `Extracting · ${s.label}`, Math.max(0, s.total - s.done)));
+  if (job.now) now.unshift(`Extracting: ${job.now}`);
+}
+const typeCounts = (types) => Object.entries(types || {}).map(([t, n]) => { const label = (CAT_TYPES.find(([v]) => v === t) || CAT_TYPES[0])[1].replace(/^\S+ /, '').toLowerCase(); return `${n} ${n > 1 && !/s$|choice$/.test(label) ? `${label}s` : label}`; }).join(', ');
+// The Extract questions panel: the link, the tools it needs, then the running extraction or how it went
+function extractHtml() {
+  const job = EXTRACT.job, tools = EXTRACT.tools || {}, url = EXTRACT.url, inst = EXTRACT.installing;
+  const shown = job && (job.state === 'running' || EXTRACT.seen !== job.id);
+  if (!EXTRACT.open && !shown) return '';
+  const installBtn = (tool, label) => `<button class="btn ed-mini" data-act="ex-install" data-tool="${tool}" ${inst ? 'disabled' : ''}>${inst === tool ? `Installing ${label}…` : `⬇ Install ${label}`}</button>`;
+  const notes = [];
+  if (!AI_OK()) notes.push('<span>Extracting needs the AI helper (Claude, ChatGPT, Copilot or Gemini) on this computer.</span>');
+  else if (videoLink(url) && !AI_CAN('read')) notes.push(`<span>${esc(AI.name)} can't look at images here, so it can't read videos. Web pages still work.</span>`);
+  if (videoLink(url) && EXTRACT.tools && !tools['yt-dlp']) notes.push(`<span>Videos need yt-dlp.</span>${tools.brew ? installBtn('yt-dlp', 'yt-dlp') : '<span class="muted">Install Homebrew from brew.sh, then run <code>brew install yt-dlp</code>.</span>'}`);
+  if (videoLink(url) && EXTRACT.tools && !tools.ffmpeg) notes.push('<span>Videos need ffmpeg: run <code>brew install ffmpeg</code>.</span>');
+  if (videoLink(url) && EXTRACT.tools && !tools.numpy) notes.push(`<span>numpy finds zoom close-ups faster and more precisely. Without it they're found the slower way.</span>${installBtn('numpy', 'numpy')}`);
+  let body;
+  if (job && job.state === 'running') {
+    body = `<div class="row"><span class="ex-what">⏳ Extracting from <a href="${esc(job.url)}" target="_blank" rel="noopener">${esc(job.source || job.url)}</a></span><span class="spacer"></span><button class="btn ed-mini danger" data-act="ex-stop">■ Stop</button></div>
+      <p class="muted">${esc(job.now || '')}. You can close this window: the progress also shows at the bottom of the set editor.</p>`;
+  } else if (shown) {
+    const done = job.state === 'done';
+    body = `<div class="row"><span class="ex-what">${done ? `✓ ${job.added ? `Added ${plural(job.added, 'question', 'questions')} (${esc(typeCounts(job.types))})` : 'No new questions were found'}` : job.state === 'stopped' ? '■ The extraction was stopped.' : '✗ The extraction failed.'} <small class="muted">${esc(job.source || job.url)}</small></span><span class="spacer"></span>
+      ${done && job.added ? '<button class="btn ed-mini primary" data-act="ex-review">Review them</button>' : ''}<button class="btn ed-mini" data-act="ex-again">Extract another</button><button class="btn ed-mini" data-act="ex-close" aria-label="Close">✕</button></div>
+      ${job.error ? errorNote(job.error) : ''}${(job.notes || []).length ? `<ul class="ex-notes">${job.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`;
+  } else {
+    body = `<div class="row"><b>📥 Extract questions</b><input type="text" inputmode="url" class="ex-url" data-ex-url value="${esc(url)}" placeholder="Paste a link to a video or a web page" autocomplete="off">
+      <button class="btn ed-mini primary" data-act="ex-start" ${AI_OK() && url.trim() ? '' : 'disabled'}>Extract</button><button class="btn ed-mini" data-act="ex-close" aria-label="Close">✕</button></div>
+      <p class="muted">The helper finds every question in it, chooses each one's type, cuts out the pictures and adds them to To review.</p>
+      ${notes.length ? `<div class="ex-needs">${notes.map((n) => `<div class="row">${n}</div>`).join('')}</div>` : ''}${errorNote(EXTRACT.error)}`;
+  }
+  return `<div class="sv-extract">${body}</div>`;
 }
 // To review: imported questions one card at a time; keep clears the flag, reject deletes; undo goes back one step
 const REVIEW = { undo: [], done: 0, fresh: true };
+// A saved row's label for where it came from: the source's first words or the site, with the whole source and link on hover
+// The hover card sits above its label on the screen, so the scrolling list doesn't cut it off
+const placeSourceTip = (e) => { const pill = e.target.closest && e.target.closest('.sv-srcpill'); if (!pill) return; const r = pill.getBoundingClientRect(); const tip = pill.querySelector('.sv-srctip'), w = tip ? Math.min(tip.scrollWidth || 460, innerWidth * 0.7) : 0; pill.style.setProperty('--tx', `${Math.round(Math.max(8, Math.min(r.left, innerWidth - w - 16)))}px`); pill.style.setProperty('--ty', `${Math.round(r.top)}px`); };
+document.addEventListener('mouseover', placeSourceTip); document.addEventListener('focusin', placeSourceTip);
+function sourcePill(x) {
+  if (!x.source && !x.sourceUrl) return '';
+  const tip = `<span class="sv-srctip" role="tooltip">${x.source ? `<b>${esc(x.source)}</b>` : ''}${x.sourceUrl ? `<span>${esc(x.sourceUrl)}</span>` : ''}</span>`;
+  return x.sourceUrl ? `<a class="btn ed-mini sv-srcpill" href="${esc(x.sourceUrl)}" target="_blank" rel="noopener" aria-label="Open where it came from">🔗${tip}</a>`
+    : `<span class="btn ed-mini sv-srcpill" tabindex="0" aria-label="Where it came from">📄${tip}</span>`;
+}
+// Where an extracted question came from, linked when there is a link
+const sourceHtml = (x) => !x.source && !x.sourceUrl ? '' : `<span class="rv-src">From ${x.sourceUrl ? `<a href="${esc(x.sourceUrl)}" target="_blank" rel="noopener">${esc(x.source || new URL(x.sourceUrl).hostname)} ↗</a>` : esc(x.source)}</span>`;
+// A review card's picture, as the set editor previews it: the whole picture and what players see, the map, or the clip
+function reviewMediaHtml(x) {
+  const cat = { type: x.type }, img = x.img || {}, src = img.url ? savedPicSrc(img) : '';
+  const pair = (a, b, la, lb) => `<div class="rv-shots"><div class="rv-shot"><small class="muted">${la}</small>${a}</div><div class="rv-shot"><small class="muted">${lb}</small>${b}</div></div>`;
+  if (isMap(cat)) return `${validPin(x.pin) ? `<div class="rv-map">${mapSvg({ key: 'review', answer: x.pin })}</div>` : ''}${src ? pair(pictureFrame(src), '', 'Photo', '') : ''}`;
+  if (isClips(cat)) return savedPreview(x);
+  if (!src) return '';
+  if (x.type === 'zoom') { const crop = fitCrop(img.crop || FALLBACK_CROP); return pair(pictureFrame(src, { outline: crop }), pictureFrame(src, { crop }), 'The whole photo', 'Players see'); }
+  if (x.type === 'figure') { checkAlpha(src); return pair(pictureFrame(src, { plate: true }), pictureFrame(src, { plate: true, shape: true }), 'The picture', 'Players see') + (noAlpha(src) ? '<p class="ed-error">This image has no transparent background, so players would see a black rectangle.</p>' : ''); }
+  if (x.type === 'logo') { const answer = img.reveal && revealSrc(img.reveal.url); return pair(pictureFrame(src, { cover: Array.isArray(img.cover) ? img.cover : [], plate: true, trim: img.crop }), pictureFrame(answer || src, { plate: true }), 'Players see', answer ? 'The answer photo' : 'The answer'); }
+  return `<div class="rv-shots one"><div class="rv-shot">${pictureFrame(src, { plate: false })}</div></div>`;
+}
+// The card on show among the ones waiting: REVIEW.id, else the first
+function reviewAt(left) {
+  const i = left.findIndex((y) => y.id === REVIEW.id);
+  return i >= 0 ? i : Math.min(Math.max(0, REVIEW.at || 0), Math.max(0, left.length - 1));
+}
+const reviewCurrent = () => { const left = (SAVED_ALL || []).filter((y) => y.review); return left[reviewAt(left)] || null; };
+function reviewMove(step) {
+  const left = (SAVED_ALL || []).filter((y) => y.review), at = reviewAt(left) + step;
+  if (at < 0 || at >= left.length) return;
+  REVIEW.id = left[at].id; REVIEW.at = at; REVIEW.fresh = true; render();
+}
 function reviewHtml() {
   if (SAVED.edit) return savedEditHtml();
-  const left = (SAVED_ALL || []).filter((x) => x.review), x = left[0];
+  const left = (SAVED_ALL || []).filter((x) => x.review), at = reviewAt(left), x = left[at];
   const undo = REVIEW.undo.length ? '<button class="btn" data-act="rv-undo" title="Undo the last choice">↶ Undo</button>' : '';
   if (!x) return `<div class="rv-end"><p class="rv-done">${REVIEW.done ? 'All reviewed 🎉' : 'Nothing to review.'}</p><p class="muted">Questions you ask the AI helper or Claude Code to import wait here until you keep or reject them.</p>${undo}</div>`;
-  const media = isMap({ type: x.type }) && validPin(x.pin) ? `<div class="rv-map">${mapSvg({ key: 'review', answer: x.pin })}</div>`
-    : x.img && x.img.url ? `<img class="rv-img" src="${esc(savedPicSrc(x.img))}" alt="">` : '';
+  const media = reviewMediaHtml(x);
   const total = REVIEW.done + left.length, fresh = REVIEW.fresh;
   REVIEW.fresh = false;
   return `<div class="rv">
-    <p class="muted rv-count">${REVIEW.done + 1} of ${total}</p>
+    <div class="row rv-nav">
+      <button class="btn ed-mini" data-act="rv-prev" ${at > 0 ? '' : 'disabled'} title="The previous card, without deciding (↑)">‹ Previous</button>
+      <p class="muted rv-count">${at + 1} of ${left.length} waiting${REVIEW.done ? ` · ${REVIEW.done} done` : ''}</p>
+      <button class="btn ed-mini" data-act="rv-next" ${at < left.length - 1 ? '' : 'disabled'} title="The next card, without deciding (↓)">Next ›</button>
+    </div>
     <div class="rv-card${fresh ? ' rv-in' : ''}" data-rv-card="${x.id}">
-      <span class="rv-type">${(CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0])[1]}${x.points ? ` · ${x.points}` : ''}</span>
+      <span class="rv-type">${(CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0])[1]} · ${x.points ? `${x.points} points` : 'any points'}</span>
       ${savedQText(x) ? `<p class="rv-q">${esc(savedQText(x))}</p>` : ''}
       <p class="rv-a">${esc(x.a)}</p>
       ${x.h ? `<p class="rv-h">${esc(x.h)}</p>` : ''}
       ${media}
       ${(x.tags || []).length ? `<span class="sv-tags">${x.tags.map((t) => `<i>${esc(t)}</i>`).join('')}</span>` : ''}
+      ${sourceHtml(x)}
       <i class="rv-stamp keep">KEEP</i><i class="rv-stamp reject">REJECT</i>
     </div>
     <div class="row rv-actions">
@@ -10264,7 +10438,9 @@ function reviewHtml() {
 // Keeps or rejects the card on top, after it flies off
 let rvBusy = false;
 async function reviewDecide(keep) {
-  const x = (SAVED_ALL || []).find((y) => y.review); if (!x || rvBusy) return;
+  const x = reviewCurrent(); if (!x || rvBusy) return;
+  // The next card takes the decided one's place
+  const left = (SAVED_ALL || []).filter((y) => y.review), at = reviewAt(left); REVIEW.at = at; REVIEW.id = (left[at + 1] || left[at - 1] || {}).id || null;
   rvBusy = true;
   const card = document.querySelector('.rv-card');
   if (card) { card.classList.add(keep ? 'fly-right' : 'fly-left'); await new Promise((r) => setTimeout(r, 250)); }
@@ -10288,14 +10464,16 @@ document.addEventListener('pointerdown', (e) => {
   document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 });
 document.addEventListener('keydown', (e) => {
-  if (!SAVED || SAVED.tab !== 'review' || SAVED.edit || e.target.closest('input, textarea, select')) return;
+  if (!SAVED || SAVED.tab !== 'review' || SAVED.edit || (ED && ED.savedEdit) || e.target.closest('input, textarea, select')) return;
+  if (e.key === 'ArrowUp') { e.preventDefault(); reviewMove(-1); }
+  if (e.key === 'ArrowDown') { e.preventDefault(); reviewMove(1); }
   if (e.key === 'ArrowRight') { e.preventDefault(); reviewDecide(true); }
   if (e.key === 'ArrowLeft') { e.preventDefault(); reviewDecide(false); }
 });
 // The list part only, so typing in the search keeps its focus
 function savedListRender() { const el = document.getElementById('sv-list'); if (el) el.innerHTML = savedListHtml(); }
 async function savedOpen(tab = 'all') {
-  Object.assign(REVIEW, { undo: [], done: 0, fresh: true });
+  Object.assign(REVIEW, { undo: [], done: 0, fresh: true, id: null, at: 0 });
   SAVED_ALL = null; SAVED_ERR = '';
   SAVED = { tab, q: '', fuzzy: false, type: null, tags: [], sort: 'new', edit: null, sugg: null, deleting: null, clearing: false, busy: '', error: '', tagging: null };
   USED = null; render();
@@ -10596,7 +10774,7 @@ function uiSnapshot() {
   if (MENU) ui.menu = true;
   if (puModal) ui.pu = true;
   if (qaModal === 2 && VIEW) ui.view = VIEW.id;
-  if (qaModal === 3 && ED) {
+  if (qaModal === 3 && ED && !ED.savedEdit) {
     keepSongPanel();
     const { busy, ...ed } = ED;
     ui.ed = { ...ed, ...(busy ? { interrupted: true } : {}) };
@@ -10611,6 +10789,13 @@ function uiSnapshot() {
       ...(making ? { error: 'The page was reloaded while the AI helper was making the theme. It may still finish: look for it in the list in a few minutes before making it again.' } : other ? { error: RELOADED_BUSY } : {}) };
   }
   if (TMDB) ui.tmdb = TMDB.busy ? { error: RELOADED_BUSY } : {};
+  // Saved questions with its tab, filters and the question being edited; the other windows of the menu
+  if (SAVED) ui.saved = { tab: SAVED.tab, q: SAVED.q, fuzzy: SAVED.fuzzy, type: SAVED.type, tags: SAVED.tags, sort: SAVED.sort, tagsOpen: !!SAVED.tagsOpen, ...(ED && ED.savedEdit ? { editing: ED.savedEdit.id } : {}) };
+  if (DEFAULTS) ui.defaults = { tab: DEFAULTS.tab || null };
+  if (USER_MENU) ui.users = true;
+  if (EGG_HINT) ui.eggHint = { reveal: EGG_HINT.reveal, games: EGG_HINT.games };
+  if (CHANGELOG) ui.changelog = true;
+  if ($('#egg') && !EGG_PREV) ui.egg = true;
   if (AI_POP) ui.aiPop = true;
   if (PEOPLE) ui.people = PEOPLE;
   if (STATS) ui.stats = true;
@@ -10679,6 +10864,17 @@ async function restoreUi() {
   }
   if (ui.theme) { await handlers['theme-open'](); Object.assign(THEME, ui.theme); }
   if (ui.tmdb) TMDB = { value: '', busy: '', error: ui.tmdb.error || '', done: '' };
+  if (ui.saved) {
+    await savedOpen(ui.saved.tab || 'all');
+    if (SAVED) {
+      const { editing, ...w } = ui.saved; Object.assign(SAVED, w);
+      const x = editing && (SAVED_ALL || []).find((y) => y.id === editing); if (x && !ED) savedPanelOpen(x);
+    }
+  }
+  if (ui.defaults) { handlers['defaults-open'](); if (ui.defaults.tab) DEFAULTS.tab = ui.defaults.tab; }
+  if (ui.users) USER_MENU = {};
+  if (ui.eggHint) { await handlers['egg-hint'](); if (EGG_HINT) Object.assign(EGG_HINT, ui.eggHint); }
+  if (ui.changelog) await handlers['changelog-open']();
   AI_POP = !!ui.aiPop && HELPER && !AI.tool;
   if (ui.people) PEOPLE = ui.people;
   STATS = !!ui.stats;
@@ -10694,6 +10890,7 @@ async function restoreUi() {
   if (searching && ED && ED.panel && ED.panel.kind === 'song') handlers['song-find']();
   if (searching && ED && ED.panel && ED.panel.kind === 'picture') panelPictures(ED.panel, searching === 'more');
   if (ui.wheel && S.phase === 'setup') spinWheel(ui.wheel);
+  if (ui.egg) eggOpen(false);
   if (ui.timer && S.current && S.current.step === 'question') restoreTimer(ui.timer);
   return ui;
 }
@@ -10730,6 +10927,7 @@ async function boot() {
   await BIG_READY;
   if (HELPER) {
     try { const st = await api('GET', 'status'); AI = { tool: st.ai || null, name: st.ai_name || '', can: new Set(st.can || []) }; TMDB_OK = !!st.tmdb; JEO_OK = !!st.jeopardy; } catch (e) { HELPER = false; WEB = webMode(); }
+    if (HELPER) extractRefresh();
   }
   // The settings and theme, the save and the sets list load together
   const look = (async () => {

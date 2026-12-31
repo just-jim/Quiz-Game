@@ -10,9 +10,16 @@ The main features added between the tagged versions. Smaller fixes and visual po
 - **Shape masks on logos:** besides rectangles, a cover can be drawn point by point around odd-shaped parts of a logo.
 - **Point on map watches restarts:** a history of when it was opened, started and restarted, and a team that restarts within a minute of the time running out is disqualified, locked for a minute and marked on that phone.
 - **Saved questions:** each one edits in the set editor's own window for its type, and the questions you extract and keep get their own Extracted tab, apart from My selections.
+- **Reviewing imports shows what matters for each type:** the crop's frame and what players see for close-ups, the silhouette next to the picture, both versions of a logo, the map or the clip, and where the question was extracted from, with its link.
 - **Logos can have an answer photo:** a second photo shown at the answer reveal instead of the first one.
 - **Faster on phones:** the main menu and board do almost no work at rest, the light strings respond at once, and the secret room is much lighter and pauses the page beneath it.
 - **Category type badges** on top of each category on the board, and type icons before the categories on the main menu.
+- **Extract questions from a link:** 📥 Extract questions in Saved questions takes a video or web page link.
+  - The helper finds every question and chooses each one's type.
+  - For videos it cuts the pictures out of the frames, and finds where each zoom close-up sits in its photo.
+  - New questions wait in To review, with their source and a link to their moment in the video.
+  - The progress shows in the same loading strip as the set editor's, and the extraction can be stopped.
+  - Videos need yt-dlp and ffmpeg. yt-dlp and numpy (for faster, more precise close-ups) can be installed from the window.
 
 ## v1.17 (2026-12-30)
 

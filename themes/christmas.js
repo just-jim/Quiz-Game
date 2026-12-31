@@ -35,13 +35,19 @@
   .lights i {
     position: absolute; top: calc(var(--y) + 3px); transform: translateX(-50%);
     width: 20px; height: 20px; border-radius: 50%;
-    background: var(--c); box-shadow: 0 0 16px 4px var(--c); animation: twinkle 1.4s ease-in-out infinite alternate; animation-delay: var(--d);
+    background: var(--c); animation: twinkle 1.4s ease-in-out infinite alternate; animation-delay: var(--d);
   }
   .lights i::before {
     content: ''; position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
     width: 55%; height: 7px; border-radius: 2px; background: #1c221e;
   }
   @keyframes twinkle { from { opacity: 0.35; } to { opacity: 1; } }
+  /* Each bulb's glow is its own layer that comes and goes with the twinkle, so the graphics chip draws it */
+  .lights i::after, .lights-side i::after, #egg .egg-side i::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+    box-shadow: 0 0 16px 4px var(--c); animation: glowPulse 1.4s ease-in-out infinite alternate; animation-delay: var(--d); will-change: opacity;
+  }
+  @keyframes glowPulse { from { opacity: 0; } to { opacity: 1; } }
   #decor-top { left: -60px; right: -60px; }
   /* Two more strings hanging down the sides, on the main menu only */
   .lights-side { display: none; position: absolute; width: 40px; pointer-events: none; }
@@ -54,7 +60,7 @@
   .lights-side path { fill: none; stroke: #1c221e; stroke-width: 2px; vector-effect: non-scaling-stroke; }
   .lights-side i {
     position: absolute; width: 20px; height: 20px; border-radius: 50%; transform: translate(-50%, -50%) rotate(calc(var(--a, 0deg) + var(--turn))) translateY(13px);
-    background: var(--c); box-shadow: 0 0 16px 4px var(--c); animation: twinkle 1.4s ease-in-out infinite alternate; animation-delay: var(--d);
+    background: var(--c); animation: twinkle 1.4s ease-in-out infinite alternate; animation-delay: var(--d);
   }
   .lights-side i::before {
     content: ''; position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
@@ -70,7 +76,7 @@
   .xt-balls circle:nth-child(3n) { animation-delay: -0.4s; }
   #egg .egg-side i {
     width: 20px; height: 20px; border-radius: 50%; transform: translate(-50%, -50%) rotate(calc(var(--a, 0deg) + var(--turn, -90deg))) translateY(13px);
-    background: var(--c); box-shadow: 0 0 16px 4px var(--c); animation: twinkle 1.4s ease-in-out infinite alternate; animation-delay: var(--d);
+    background: var(--c); animation: twinkle 1.4s ease-in-out infinite alternate; animation-delay: var(--d);
   }
   #egg .egg-side i.odd { --turn: 90deg; }
   #egg .egg-side i::before {
