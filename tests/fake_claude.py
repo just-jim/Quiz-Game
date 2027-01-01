@@ -5,6 +5,9 @@ import sys
 
 prompt = sys.argv[sys.argv.index("-p") + 1] if "-p" in sys.argv else ""
 mode = os.environ.get("FAKE_CLAUDE_MODE", "")
+if "--version" in sys.argv:
+    print("fake 1.0")
+    sys.exit(0)
 
 
 def reply(obj):
@@ -82,7 +85,5 @@ elif "TASK: questions" in prompt or "TASK: surprise" in prompt:
     count = int(asked.group(1)) if asked else 6
     cats = [{"name": f"Category {c}", "qs": [{"q": f"Q{c}{i}?", "a": f"A{c}{i}"} for i in range(5)]} for c in range(count)]
     reply({"name": "Surprise Quiz", "categories": cats})
-elif "--version" in sys.argv:
-    print("fake 1.0")
 else:
     reply("unknown task")

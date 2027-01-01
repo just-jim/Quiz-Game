@@ -1,5 +1,5 @@
 window.QUIZ_SETTINGS = {
-  "theme": "christmas",
+  "theme": "cozy-green",
   "set": "christmas-dinner",
-  "name": "New Year's Eve Quiz"
+  "name": "Just_Quiz"
 };

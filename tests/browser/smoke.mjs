@@ -23,7 +23,7 @@ function copyGame() {
   for (const d of ['themes', 'map', 'sounds']) fs.cpSync(path.join(ROOT, d), path.join(TMP, d), { recursive: true });
   fs.mkdirSync(path.join(TMP, 'question-sets'));
   fs.writeFileSync(path.join(TMP, 'question-sets', 'index.js'), 'window.QUIZ_SET_INDEX = [];\n');
-  fs.writeFileSync(path.join(TMP, 'question-sets', 'settings.js'), 'window.QUIZ_SETTINGS = {"theme": "generic"};\n');
+  fs.writeFileSync(path.join(TMP, 'question-sets', 'settings.js'), 'window.QUIZ_SETTINGS = {"theme": "cozy-green"};\n');
   fs.mkdirSync(path.join(TMP, 'saved-questions'));
   fs.writeFileSync(path.join(TMP, 'saved-questions', 'questions.js'), 'window.QUIZ_SAVED = [];\n');
   fs.writeFileSync(path.join(TMP, 'saved-questions', 'extracted.js'), 'window.QUIZ_EXTRACTED = [];\n');

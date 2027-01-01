@@ -15,6 +15,7 @@ import math
 import os
 import random
 import re
+import secrets
 import shutil
 import socket
 import ssl
@@ -158,10 +159,28 @@ def plain_name(name):
     return " ".join(EMOJI.sub(" ", str(name or "")).split())
 
 
+# A category's or question's own id, which stays when its name, question or answer changes
+ITEM_ID = re.compile(r"[a-z0-9]{8,16}")
+
+
+def item_id(item):
+    """The item's id when it has a valid one, else a new one."""
+    found = item.get("id") if isinstance(item, dict) else None
+    return found if isinstance(found, str) and ITEM_ID.fullmatch(found) else secrets.token_hex(5)
+
+
+def without_ids(data):
+    """A set without its categories' and questions' ids, to compare two copies by what they hold."""
+    if not isinstance(data, dict) or not isinstance(data.get("categories"), list):
+        return data
+    drop = lambda x: {k: v for k, v in x.items() if k != "id"} if isinstance(x, dict) else x
+    return {**data, "categories": [{**drop(c), "qs": [drop(q) for q in c.get("qs") or []]} if isinstance(c, dict) else c for c in data["categories"]]}
+
+
 def clean_category(cat, tolerant=False):
     """Keeps only the category fields the game understands; tolerant fills missing question and answer text."""
     cat = song_category(cat)
-    out = {"name": plain_name(cat["name"]) or cat["name"].strip()}
+    out = {"id": item_id(cat), "name": plain_name(cat["name"]) or cat["name"].strip()}
     if cat.get("type"):
         out["type"] = cat["type"]
     if cat.get("type") in CLIP_TYPES and isinstance(cat.get("clips"), str) and re.fullmatch(r"[a-z0-9-]+", cat["clips"]):
@@ -171,7 +190,7 @@ def clean_category(cat, tolerant=False):
     if isinstance(cat.get("jeopardy"), str) and cat["jeopardy"].strip():
         out["jeopardy"] = cat["jeopardy"].strip()
     qs = [{**q, "q": q.get("q") or "", "a": q.get("a") or ""} for q in cat["qs"]] if tolerant else cat["qs"]
-    out["qs"] = [clean_question(q, cat.get("type")) for q in qs]
+    out["qs"] = [{"id": item_id(q), **clean_question(q, cat.get("type"))} for q in qs]
     return out
 
 
@@ -234,6 +253,10 @@ def clean_suggestions(value, cats=()):
         if not isinstance(item, dict) or not isinstance(item.get("name"), str) or len(out) >= MAX_CATS:
             continue
         entry = {"name": item["name"]}
+        if isinstance(item.get("id"), str) and ITEM_ID.fullmatch(item["id"]):
+            entry["id"] = item["id"]
+        if item.get("asked") is True:
+            entry["asked"] = True
         for key in ("list", "hidden"):
             items = item.get(key)
             entry[key] = [x for x in items if isinstance(x, dict)][:MAX_SUGGESTIONS] if isinstance(items, list) else []
@@ -2928,7 +2951,7 @@ class App:
         mine = [s for s in self.store.list_sets() if not s.get("draft")]
         mine_ids, default_ids = {s["id"] for s in mine}, {s["id"] for s in sets}
         save = self.default_save()
-        same = lambda sid: sid in mine_ids and self.store.read_set(sid) == default.read_set(sid)
+        same = lambda sid: sid in mine_ids and without_ids(self.store.read_set(sid)) == without_ids(default.read_set(sid))
         return {"sets": [{**s, "mine": s["id"] in mine_ids, "same": same(s["id"])} for s in sets],
                 "saved": len(read_saved(self.root / DEFAULT_SAVED)),
                 "extracted": len(read_saved(self.root / DEFAULT_EXTRACTED)),
@@ -3984,7 +4007,7 @@ class App:
         (self.themes / "index.js").write_text(f"window.QUIZ_THEME_INDEX = {listing};\n", encoding="utf-8")
 
     def current_theme(self):
-        return self.store.get_settings().get("theme") or "christmas"
+        return self.store.get_settings().get("theme") or "cozy-green"
 
     def set_theme(self, req):
         tid = req.get("theme")
@@ -4021,7 +4044,7 @@ class App:
         return {"ok": True, "themes": self.list_themes()}
 
     def theme(self, req):
-        """Has the AI helper write a new theme file in themes/ and switches to it."""
+        """Has the AI helper write a new theme file in themes/; the page switches the user to it."""
         description = str(req.get("description") or "").strip()
         if not description:
             raise ApiError(400, "Describe the theme first.")
@@ -4036,7 +4059,7 @@ class App:
         prompt = (
             "TASK: theme\nRead .claude/skills/change-theme/SKILL.md and write a new theme now. The host has already "
             "approved, so don't ask questions; choose the palette, decorations, icons and sounds yourself, following "
-            f"every rule in the skill.\nTheme: {description}\nTheme file: {target}\nIts first line must be "
+            f"every rule in the skill, including whether the theme should be cozy and whether it gets a landscape.\nTheme: {description}\nTheme file: {target}\nIts first line must be "
             f'(window.QUIZ_THEMES = window.QUIZ_THEMES || {{}})["{tid}"] = {{\n'
             "Only write that file. Don't change index.html, the questions or the quiz name. Reply with one short "
             "sentence describing the theme."
@@ -4054,7 +4077,37 @@ class App:
                 path.unlink()
             raise ApiError(502, "The AI helper's theme file was incomplete, so it was removed. Please try again.")
         self.write_theme_index()
-        self.set_theme({"theme": tid})
+        name = next((t["name"] for t in self.list_themes() if t["id"] == tid), tid)
+        return {"ok": True, "id": tid, "name": name, "summary": summary.strip()[:400]}
+
+    def modify_theme(self, tid, req):
+        """Has the AI helper change an existing theme file as the host asks; the old file comes back if it fails."""
+        path = self._theme_path(tid)
+        if not path or not path.exists():
+            raise ApiError(404, "That theme wasn't found.")
+        change = str(req.get("change") or "").strip()[:1000]
+        if not change:
+            raise ApiError(400, "Say what to change first.")
+        before = path.read_text(encoding="utf-8")
+        target = f"themes/{tid}.js"
+        prompt = (
+            "TASK: theme\nRead .claude/skills/change-theme/SKILL.md and change an existing theme now. The host has already "
+            "approved, so don't ask questions; make the change yourself, following every rule in the skill.\n"
+            f"Theme file: {target}\nThe change: {change}\nKeep everything the change doesn't ask about, including its "
+            f'first line (window.QUIZ_THEMES = window.QUIZ_THEMES || {{}})["{tid}"] = {{ and its name.\n'
+            "Only write that file. Don't change index.html, the questions or the quiz name. Reply with one short "
+            "sentence describing what changed."
+        )
+        try:
+            summary = run_ai(prompt, need=("read", "write"), timeout=900, cwd=self.root, files=(target,))
+        except ApiError:
+            write_atomic(path, before)
+            raise
+        text = path.read_text(encoding="utf-8") if path.exists() else ""
+        if f'["{tid}"]' not in text or "window.QUIZ_THEMES" not in text or "css:" not in text:
+            write_atomic(path, before)
+            raise ApiError(502, "The AI helper's theme file was incomplete, so the theme was left as it was. Please try again.")
+        self.write_theme_index()
         name = next((t["name"] for t in self.list_themes() if t["id"] == tid), tid)
         return {"ok": True, "id": tid, "name": name, "summary": summary.strip()[:400]}
 
@@ -4796,6 +4849,8 @@ class Handler(SimpleHTTPRequestHandler):
             return app.set_theme(self._body())
         if method == "POST" and parts == ["theme"]:
             return app.theme(self._body())
+        if method == "POST" and parts[:1] == ["themes"] and len(parts) == 3 and parts[2] == "modify":
+            return app.modify_theme(parts[1], self._body())
         if method == "DELETE" and parts[:1] == ["themes"] and len(parts) == 2:
             return app.delete_theme(parts[1])
         if method == "PUT" and parts[:1] == ["themes"] and len(parts) == 2:

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Christmas Dinner Quiz</title>
+<title>Just_Quiz</title>
 <style id="base-css">
   /* Futura draws ~ very high, so that one character comes from Avenir Next */
   @font-face { font-family: "Quiz Tilde"; src: local("AvenirNext-Regular"), local("Avenir Next Regular"); font-weight: 100 500; unicode-range: U+007E; }
@@ -57,6 +57,19 @@
   /* Setup */
   .setup { max-width: min(1540px, 92vw); margin: 0 auto; min-height: 100vh; overflow: hidden; padding: 36px 24px 24px; }
   .setup h1 { font-size: clamp(40px, 3.8vw, 80px); margin: 0; }
+  .title-ico { font: inherit; line-height: 1; padding: 0 0.08em; margin-right: 0.18em; border: none; border-radius: 0.2em; background: none; color: inherit; cursor: pointer; transition: background 0.15s, transform 0.15s; }
+  .title-ico:hover, .title-ico:focus-visible { background: rgba(255,255,255,0.08); transform: scale(1.06); outline: none; }
+  .title-ico.empty { opacity: 0; font-size: 0.5em; vertical-align: middle; }
+  .setup h1:hover .title-ico.empty { opacity: 0.4; }
+  .modal.icon-pick { width: min(980px, 94vw); }
+  .ip-own { gap: 10px; margin-bottom: 12px; }
+  .ip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.6em, 1fr)); gap: 6px; }
+  .ip-cell { display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; min-height: 2.2em; font-size: 1.8em; border-radius: 10px; border: 1px solid transparent; background: rgba(255,255,255,0.06); cursor: pointer; color: inherit; }
+  .ip-cell:hover { background: rgba(255,255,255,0.14); }
+  .ip-cell.on { border-color: var(--gold); background: rgba(255,209,102,0.16); }
+  .ip-cell.wide { font-size: 1.1em; padding: 0 1em; }
+  .ip-cell.wide small { font-size: 0.72em; color: var(--muted); }
+  .ip-cell .nye-fw, .ip-cell .pk-title-ball { font-size: 1em; }
   /* Quiz name: a pencil shows on hover, and double-clicking turns it into a field of the same size */
   .title-name { position: relative; cursor: text; }
   /* The pencil beside the quiz name, shown on hover, opens its renaming like a double click */
@@ -160,6 +173,31 @@
   .modal.confirm-modal { width: min(640px, 92vw); }
   .modal.use-ask { width: min(760px, 92vw); }
   .modal.tour-modal { width: min(900px, 92vw); }
+  .boring-big { font-size: 1.3em; font-weight: 700; margin: 0.4em 0 0.8em; }
+  .modal.boring-tc { width: min(900px, 94vw); height: 88vh; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .boring-tc h2 { font-size: 1.25em; }
+  .tc-scroll { flex: 1; min-height: 0; overflow-y: auto; background: #f6f3ea; color: #2a2a2a; border-radius: 8px; padding: 22px 30px; font-family: Georgia, "Times New Roman", serif; font-size: 15px; line-height: 1.75; text-align: justify; }
+  .tc-scroll section { margin-bottom: 160px; }
+  .tc-scroll h4 { font-size: 1.15em; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid #bbb; padding-bottom: 4px; margin: 0 0 14px; color: #222; }
+  .tc-scroll h5 { font-size: 1em; margin: 28px 0 6px; color: #333; }
+  .tc-scroll p { margin: 0 0 95px; }
+  .tc-scroll ul { margin: 0 0 60px; padding-left: 1.6em; }
+  .tc-scroll li { margin-bottom: 14px; }
+  .tc-chart { margin: 10px auto 60px; max-width: 460px; text-align: center; }
+  .tc-chart svg { width: 100%; font-family: Georgia, serif; font-size: 10px; }
+  .tc-chart rect { fill: #9aa3ad; } .tc-chart rect.bad { fill: #b4645c; }
+  .tc-chart .ax { fill: none; stroke: #555; stroke-width: 1; } .tc-chart text { fill: #555; text-anchor: middle; } .tc-chart .lab { font-style: italic; }
+  .tc-chart figcaption { font-size: 0.85em; font-style: italic; color: #666; }
+  .tc-end { text-align: center; font-style: italic; color: #777; margin: 40px 0 10px !important; }
+  .btn.primary.off { opacity: 0.4; filter: grayscale(0.8); cursor: not-allowed; }
+  .modal.boring-sign { width: min(720px, 94vw); }
+  .bs-checks { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 14px; }
+  .bs-check { display: flex !important; gap: 10px; align-items: center; margin: 0 !important; cursor: pointer; }
+  .bs-check input { width: 1.2em; height: 1.2em; accent-color: var(--gold); flex: none; }
+  .bs-toggle { margin-bottom: 14px; }
+  .bs-sig { display: flex; align-items: flex-end; gap: 10px; }
+  .bs-sig .muted { align-self: center; }
+  .bs-pad { flex: 1; width: 100%; max-width: 560px; height: 120px; background: #fbfaf5; border-radius: 8px; border-bottom: 2px solid #777; cursor: crosshair; touch-action: none; }
   .tour-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 6px 0 4px; }
   .tour-mode { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,209,102,0.35); }
   .tour-mode b { font-size: 1.15em; color: var(--gold); }
@@ -243,11 +281,44 @@
   .cat-none { font-size: clamp(16px, 1.25vw, 26px); padding: 0.55em 0; border: 1px solid transparent; color: var(--gold); font-weight: 700; }
   /* Emoji keep the message as tall as a row of chips */
   .cat-none i { font-style: normal; line-height: 0; }
-  .cat-set { margin-left: 0.6em; font-size: 0.6em; font-weight: 600; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .setup h2 .cat-warn { margin-left: auto; padding-left: 1em; font-size: 0.55em; }
-  .setup h2 .cat-acts { margin: -0.5em 0 -0.5em auto; padding-left: 1em; display: flex; gap: 8px; flex: none; }
-  .setup h2 .cat-warn + .cat-acts { margin-left: 0; }
-  .cat-acts .btn { font-size: clamp(14px, 1vw, 21px); display: inline-flex; align-items: center; color: var(--ink); font-weight: 600; }
+  .quiz-pick { position: relative; margin: -0.35em 0 -0.35em 0.55em; min-width: 0; display: inline-flex; font-size: 0.62em; z-index: 6; }
+  .qp-btn { display: inline-flex; align-items: center; gap: 0.6em; max-width: 24em; padding: 0.42em 0.7em 0.42em 1em; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer;
+    background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04)); border: 1px solid rgba(255,209,102,0.45); border-radius: 999px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 14px rgba(0,0,0,0.25); transition: border-color 0.15s, background 0.15s, box-shadow 0.15s; }
+  .qp-btn:hover, .quiz-pick.open .qp-btn { border-color: var(--gold); background: linear-gradient(180deg, rgba(255,209,102,0.2), rgba(255,209,102,0.06)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 0 0 3px rgba(255,209,102,0.15), 0 6px 18px rgba(0,0,0,0.3); }
+  .qp-cur { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .qp-chev { flex: none; width: 1em; height: 1em; fill: none; stroke: var(--gold); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
+  .quiz-pick.open .qp-chev { transform: rotate(180deg); }
+  .qp-menu { position: absolute; left: 0; top: calc(100% + 10px); width: 30em; max-width: 80vw; padding: 10px; border-radius: 16px; font-weight: 500; color: var(--ink);
+    background: var(--panel); border: 1px solid rgba(255,209,102,0.3); box-shadow: 0 18px 50px rgba(0,0,0,0.55), 0 2px 0 rgba(255,255,255,0.04) inset; animation: qpIn 0.16s ease-out; transform-origin: 20% 0; }
+  @keyframes qpIn { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+  .qp-new { display: flex; align-items: center; gap: 0.9em; width: 100%; padding: 0.75em 0.9em; font: inherit; text-align: left; color: var(--ink); cursor: pointer; border-radius: 12px;
+    background: linear-gradient(135deg, rgba(255,209,102,0.2), rgba(255,209,102,0.05)); border: 1px dashed rgba(255,209,102,0.55); transition: background 0.15s, border-color 0.15s; }
+  .qp-new:hover { background: linear-gradient(135deg, rgba(255,209,102,0.32), rgba(255,209,102,0.1)); border-style: solid; border-color: var(--gold); }
+  .qp-new-ico svg { width: 1.7em; height: 1.7em; display: block; fill: var(--gold); stroke: none; }
+  .qp-new-ico path { stroke: #1d1600; stroke-width: 2.6; stroke-linecap: round; fill: none; }
+  .qp-new-text { display: flex; flex-direction: column; gap: 2px; }
+  .qp-new-text b { color: var(--gold); font-size: 1.05em; }
+  .qp-new-text small { color: var(--muted); font-size: 0.8em; font-weight: 500; }
+  .qp-label { display: flex; align-items: center; gap: 0.6em; margin: 14px 6px 6px; font-size: 0.72em; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .qp-label::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0.18), transparent); }
+  .qp-label small { order: 2; padding: 0.1em 0.55em; border-radius: 999px; background: rgba(255,255,255,0.08); letter-spacing: 0; font-size: 1em; }
+  .qp-list { display: flex; flex-direction: column; gap: 2px; max-height: 46vh; overflow-y: auto; }
+  .qp-set { display: grid; grid-template-columns: 1.2em minmax(0, 1fr) auto; align-items: center; gap: 0.7em; width: 100%; padding: 0.6em 0.8em; font: inherit; text-align: left; color: var(--ink); cursor: pointer;
+    background: transparent; border: 1px solid transparent; border-radius: 10px; transition: background 0.12s; }
+  .qp-set:hover { background: rgba(255,255,255,0.07); }
+  .qp-set.on { background: rgba(255,209,102,0.12); border-color: rgba(255,209,102,0.35); }
+  .qp-set.on .qp-name { color: var(--gold); font-weight: 800; }
+  .qp-check { color: var(--gold); font-weight: 900; }
+  .qp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .qp-set .set-types { font-size: 0.58em; gap: 3px; opacity: 0.9; }
+  .qp-menu .set-types .ed-badge:hover::after { display: none; }
+  /* The open quiz list stays above the sections after it, even frosted ones */
+  .setup section:has(.quiz-pick.open) { position: relative; z-index: 20; }
+  /* A tooltip drawn over everything, for places that scroll */
+  #float-tip { position: fixed; z-index: 9999; transform: translate(-50%, calc(-100% - 6px)); padding: 0.3em 0.7em; border-radius: 8px; background: var(--panel-2, #111); border: 1px solid rgba(255,209,102,0.5); color: var(--gold); font-size: clamp(12px, 0.75vw, 15px); font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 16px rgba(0,0,0,0.5); }
+  .qp-none { margin: 6px 8px; font-size: 0.9em; }
   .cat-warn { margin-left: 8px; color: var(--gold); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .setup label { display: inline-flex; align-items: center; margin-right: 28px; }
   /* Power-up squares: the three kinds with their counts, a small board, and a menu per square */
@@ -300,7 +371,8 @@
   .x2 .engrave { font-size: 1.55em; letter-spacing: 0; color: transparent; text-shadow: 0 0 0 #573400, 0 0.045em 0 rgba(255,240,185,0.8); }
   /* A picture in its own colours, sunk into the coin: a dark edge above and a light one below */
   .x2 .engrave.tinted { font-size: 0.9em; color: initial; text-shadow: 0 -0.05em 0 rgba(87,52,0,0.75), 0 0.06em 0 rgba(255,244,200,0.9), 0 0 0.12em rgba(87,52,0,0.45); }
-  .tmeta .held { position: relative; display: inline-flex; white-space: nowrap; }
+  .tmeta .cards { display: inline-flex; align-items: center; gap: 0.3em; }
+  .tmeta .held { position: relative; display: inline-flex; align-items: center; white-space: nowrap; }
   .held-n { position: absolute; right: -0.55em; bottom: -0.35em; padding: 0 0.25em; border-radius: 0.6em; background: var(--ink); color: #1d1600; font-style: normal; font-size: 0.55em; font-weight: 900; line-height: 1.35; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
   .trk { display: inline-flex; align-items: center; gap: 0.35em; }
   .trk-label { margin-right: 0.3em; font-size: 0.55em; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
@@ -1095,6 +1167,7 @@
   #ba-hover .ba-tag.l { left: 4px; } #ba-hover .ba-tag.r { right: 4px; }
   /* History thumbnails: beside each question, the map around its pin, a crossed picture when it can't be loaded */
   .gv-q .gv-thumb { float: left; margin: 2px 12px 2px 0; }
+  .gv-q .gv-thumb + .gv-thumb { margin-left: -6px; }
   .gv-thumb .pic-frame.plate, .gv-ba { background: #fff; }
   .gv-map svg { width: 100%; height: 100%; display: block; background: #9fc3d9; }
   .gv-map .gv-pin { fill: #e23a3a; stroke: #fff; stroke-width: 1; }
@@ -1624,9 +1697,11 @@
   .sname .chose { --chose: color-mix(in srgb, var(--gold) 35%, var(--muted)); display: inline-flex; flex-direction: column; align-items: center; max-width: 100%; }
   .sname .chose b { box-sizing: border-box; max-width: 100%; padding: 0.05em 0.6em; border: 2px solid var(--chose); border-radius: 0.75em; text-align: center; }
   .sname .chose small { margin-top: 0.2em; font-size: 0.5em; font-weight: 700; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; color: var(--chose); white-space: nowrap; }
-  .ubtn { max-width: 100%; white-space: nowrap; background: rgba(127,220,255,0.12); border: 2px solid transparent; border-radius: 10px; padding: 0.45em 0.7em; font-size: clamp(14px, 1.3vw, 28px); transition: opacity .2s, filter .2s, box-shadow .2s; }
+  .ubtn { position: relative; max-width: 100%; white-space: nowrap; background: rgba(127,220,255,0.12); border: 2px solid transparent; border-radius: 10px; padding: 0.45em 0.7em; font-size: clamp(14px, 1.3vw, 28px); transition: opacity .2s, filter .2s, box-shadow .2s; }
   .score-grid .ubtn { font-size: var(--fs); }
   .ubtn.icon { min-width: 2.6em; padding: 0.45em 0.5em; text-align: center; }
+  .ubtn .ub-n { margin-left: 0.4em; padding: 0 0.3em; border-radius: 0.6em; background: var(--ink); color: #1d1600; font-style: normal; font-size: 0.7em; font-weight: 900; line-height: 1.35; vertical-align: 0.1em; }
+  .ubtn.icon .ub-n { position: absolute; right: -0.45em; bottom: -0.35em; margin: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
   /* Power-ups a team hasn't played are faded; played ones light up */
   .ubtn:not(.on) { opacity: 0.4; filter: saturate(0.4); }
   .ubtn:not(.on):hover { opacity: 0.75; filter: none; }
@@ -1728,6 +1803,7 @@
   /* Theme decoration layers */
   #app { position: relative; z-index: 1; }
   #decor-back { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  html.point-only #app, html.point-only #decor-back, html.point-only #decor-top, html.point-only #overlay { display: none; }
   /* While the secret room is open the page under it rests */
   html.egg-on #app, html.egg-on #decor-back, html.egg-on #decor-top { visibility: hidden; }
   html.egg-on #app *, html.egg-on #decor-back *, html.egg-on #decor-top * { animation-play-state: paused !important; }
@@ -1797,7 +1873,7 @@
   .egg-scene .eg-horizon { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, color-mix(in srgb, var(--glow) 14%, transparent) 72%, color-mix(in srgb, var(--glow) 6%, transparent) 90%); }
   .egg-scene .eg-sky { position: absolute; inset: 0; }
   .egg-scene .eg-halo { position: absolute; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, var(--h), transparent); pointer-events: none; }
-  .egg-scene svg.eg-land { position: absolute; left: 0; bottom: 0; width: 100%; height: 40vh; }
+  .egg-scene svg.eg-land { position: absolute; left: 0; bottom: 0; width: 100%; height: 40vh; overflow: visible; }
   .egg-scene .eg-life { position: absolute; inset: 0; }
   .egg-vignette { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 55%, rgba(0,0,0,0.42)); }
   .egg-scene .eg-skycv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -1996,9 +2072,9 @@
   html.phone .setup section { padding: 0.65em 0.9em; margin-top: 10px; }
   html.phone .setup h2 { font-size: 20px; flex-wrap: wrap; }
   html.phone .setup h2 .cat-warn { flex-basis: 100%; margin: 4px 0 0; padding: 0; font-size: 0.65em; white-space: normal; }
-  html.phone .cat-set { flex: 1; }
-  html.phone .setup h2:has(.cat-acts) { flex-wrap: wrap; }
-  html.phone .setup h2 .cat-acts { flex-basis: 100%; margin: 6px 0 0; padding: 0; }
+  html.phone .quiz-pick { flex: 1; font-size: 15px; }
+  html.phone .qp-btn { max-width: 100%; }
+  html.phone .qp-menu { width: calc(100vw - 40px); }
   html.phone .team-inputs { grid-template-columns: 1fr; }
   html.phone .app-version { display: none; }
   html.phone .settings-menu .menu-ver { display: block; }
@@ -2302,7 +2378,7 @@ const ARTIST_BONUS = 50;
 const EXACT_BONUS = 100;
 const PENALTY_SHARE = 0.25;
 const penalty = (v) => Math.round(v * PENALTY_SHARE);
-const MAX_STREAK = 3;
+const MAX_STREAK = 3, STREAK_BONUS = 100;
 // Power-up cards hidden on the board, and how many of each
 const POWERS = { guess: { count: 3, name: 'Second guess', icon: '🃏' }, piggy: { count: 2, name: 'Piggy-back', icon: '🐷' }, double: { count: 1, name: 'Double points', icon: '×2' } };
 // Power-ups in general
@@ -2315,9 +2391,11 @@ const HOLD = { guess: 'cards', piggy: 'piggy', double: 'doubles' };
 // Categories of the set in use, empty when no set is in use, and the ones this game plays
 let SET_CATS = [], CATS = [];
 // Categories a game can play, and a set can have
-const CAT_MIN = 3, CAT_MAX = 9, SET_CAT_MIN = 3, SET_CAT_MAX = 12;
+const CAT_MIN = 1, CAT_MAX = 8, SET_CAT_MIN = 3, SET_CAT_MAX = 12;
 const firstCats = (n) => SET_CATS.map((_, i) => i).slice(0, n);
 // Whether the quiz helper (quiz-server.py) is serving the page
+// The page was opened straight on Point on map, so it runs as the map alone
+const POINT_ONLY = location.hash === '#point';
 let HELPER = location.protocol === 'http:';
 // Whether the quiz runs without the helper: everything is kept in this browser
 const webMode = () => !HELPER;
@@ -2331,9 +2409,12 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.34';
+const APP_VERSION = '1.35';
 // Quiz name, replaced by question-sets/settings.js when it loads
+const DEFAULT_NAME = 'Just_Quiz';
 let QUIZ_NAME = document.title;
+// The theme a new player starts with
+const DEFAULT_THEME = 'cozy-green';
 // The set in play as { id, name }
 let ACTIVE = null;
 // Question sets from question-sets/index.js as [{ id, name, updated }]
@@ -2385,8 +2466,158 @@ let NEW_ASK = false;
 // Whether a game is under way, on the board or paused on the main page
 const inGame = () => S.phase !== 'setup' || !!S.paused;
 
-function freshState(keep) {
-  const teams = keep ? keep.teams : ['Team 1', 'Team 2', 'Team 3'].map((name) => ({ name }));
+// The agreement for a game of more than 8 categories: a warning, the terms to read to the end, then a signed form
+let BORING = null;
+const BORING_CHECKS = [
+  'I have counted the categories and there really are that many.',
+  'I accept that dessert may go cold while we finish the board.',
+  'I will not blame the quiz when someone falls asleep on the sofa.',
+  'I promise to keep the snacks coming for as long as it takes.',
+];
+const BORING_TOGGLE = 'Remind my friends that this was my idea';
+const boringSigned = () => !!BORING && BORING.checks.length === BORING_CHECKS.length && BORING.toggle && BORING.sig.reduce((n, line) => n + line.length, 0) > 12;
+// The terms: sections of clauses, some with points and one with a chart nobody asked for
+function boringTerms(n) {
+  const h = n * 5, mins = n * 5 * 2, pl = (x, one, many) => `${x} ${x === 1 ? one : many}`;
+  const P = (t) => `<p>${t}</p>`, L = (items) => `<ul>${items.map((t) => `<li>${t}</li>`).join('')}</ul>`;
+  const chart = `<figure class="tc-chart"><svg viewBox="0 0 420 170" aria-hidden="true"><path d="M40 10V140H410" class="ax"/>${Array.from({ length: 12 }, (_, k) => { const y = 20 + (k * k) * 0.82, x = 52 + k * 30; return `<rect x="${x}" y="${y.toFixed(1)}" width="18" height="${(140 - y).toFixed(1)}" class="${k + 1 > 8 ? 'bad' : ''}"/><text x="${x + 9}" y="156">${k + 1}</text>`; }).join('')}<text x="8" y="80" class="lab" transform="rotate(-90 14 76)">Fun</text><text x="225" y="169" class="lab">Categories</text></svg><figcaption>Figure 1. Fun felt by players, by number of categories. Readings above 8 are estimates, made by a tired statistician.</figcaption></figure>`;
+  const secs = [
+    ['Definitions', [
+      ['1.1 The Host', P(`“The Host” means you, the person who just chose more than ${CAT_MAX} categories and is now reading this, which already says a lot.`)],
+      ['1.2 The Players', P('“The Players” means your friends and family, who came for dinner and a bit of fun, and not for an evening that ends at breakfast.')],
+      ['1.3 The Game', P(`“The Game” means a quiz of ${pl(n, 'category', 'categories')} and ${h} questions, which the Host understands is ${h - CAT_MAX * 5} questions more than any reasonable person would ask.`)],
+      ['1.4 Long', P(`“Long” means roughly ${mins} minutes or more, a length that the Host accepts is long, very long, and in the opinion of most people, too long.`)],
+    ]],
+    ['Acknowledgements', [
+      ['2.1 General acknowledgement', P(`The Host acknowledges that the Game will be long. The Host further acknowledges that the Game will be longer than a game of ${CAT_MAX} categories, and that this is the whole point of this agreement.`)],
+      ['2.2 Repeated acknowledgement', P('For the avoidance of doubt, the Host acknowledges again that the Game will be long, and that acknowledging it a second time does not make it shorter.')],
+      ['2.3 Things the Host accepts', L(['that the Players may check the time more than once;', 'that somebody will ask “how many are left?” at least three times;', 'that the 1000-point questions will be answered by people who stopped caring at 600;', 'that the power-ups will be forgotten by the fourth category.'])],
+    ]],
+    ['The enjoyment of the Players', [
+      ['3.1 Expected enjoyment', P('The Players are expected to enjoy the first categories a great deal, the middle ones politely, and the last ones not at all.')],
+      ['3.2 The chart', chart],
+      ['3.3 Reading the chart', P(`As shown in Figure 1, fun goes down as the categories go up. The bars past ${CAT_MAX} are drawn in a worrying colour on purpose. The Host has looked at them and chosen to continue anyway.`)],
+      ['3.4 No promise of fun', P('Nothing in this agreement promises fun. The quiz makes every effort to be fun; the Host, by going past eight categories, makes every effort to undo it.')],
+    ]],
+    ['Time', [
+      ['4.1 The length of the evening', P(`The Host understands that ${h} questions, each with a question, a timer, an answer and some arguing about the answer, take time, and that this time comes out of the same evening as dinner, dessert and going home.`)],
+      ['4.2 Breaks', L(['Toilet breaks are allowed and will be needed.', 'Snack breaks are strongly encouraged.', 'A short nap between categories is not part of the official rules, but will happen.'])],
+      ['4.3 No refunds of time', P('Time spent in the Game cannot be given back. The quiz has looked into this and it is simply not possible.')],
+    ]],
+    ['Responsibilities of the Host', [
+      ['5.1 Keeping spirits up', P('The Host is responsible for keeping the Players awake, fed and in a good mood for the whole of the Game, including the parts nobody wanted.')],
+      ['5.2 Complaints', P('All complaints from the Players go to the Host. The quiz will take no complaints, as it clearly warned the Host, several times, in writing, right here.')],
+      ['5.3 Honesty', P('If asked “whose idea was this?”, the Host agrees to answer truthfully.')],
+    ]],
+    ['Things the quiz is not responsible for', [
+      ['6.1 List', L(['cold food;', 'long faces;', 'players who leave “just for a minute” and do not come back;', 'teams that give up and write “Paris” for every answer;', 'the Host’s own regret, which usually arrives around category seven.'])],
+      ['6.2 Everything else', P('The quiz is also not responsible for anything else that happens because the Game is long, which, the Host understands, it will be.')],
+    ]],
+    ['Repeated understanding', [
+      ['7.1 Understanding', P('The Host understands that the Game will be long.')],
+      ['7.2 Understanding, again', P('The Host understands, once more, that the Game will be long, and that this clause exists only to make that point again.')],
+      ['7.3 Understanding, in other words', P('The Host understands that the Game will go on for a while, take some time, not be quick, last, drag a little, and in general be the opposite of short.')],
+      ['7.4 Final understanding', P(`The Host understands that a game of ${CAT_MAX} categories was available, that it was a perfectly good game, and that it was turned down.`)],
+    ]],
+    ['Changing your mind', [
+      ['8.1 The way out', P(`At any point before signing, the Host may press Cancel and go back to a lovely game of ${CAT_MAX} categories. Nobody will know. The quiz will not mention it.`)],
+      ['8.2 After signing', P('After signing, the Host may still take categories away at any time, which the quiz would quietly recommend.')],
+    ]],
+    ['Appendix A: Shorter games the Host could have chosen', Array.from({ length: CAT_MAX }, (_, k) => [`A.${k + 1} A game of ${pl(k + 1, 'category', 'categories')}`, P(`A game of ${pl(k + 1, 'category', 'categories')} has ${(k + 1) * 5} questions and takes about ${(k + 1) * 10} minutes. ${k + 1 < 4 ? 'It is short, sweet and over before the dessert.' : k + 1 < 7 ? 'It is a fine length, and the Players would have enjoyed it.' : 'It is already on the long side, and still shorter than the Game.'} The Host did not choose it.`)])],
+    ['Appendix B: Questions the Host may be asked', [
+      ['B.1 “Is it nearly over?”', P('No. The Host agrees to say “nearly” anyway, as is the custom.')],
+      ['B.2 “Why are there so many categories?”', P('Because the Host read these terms, agreed to them and signed them. The Host may point to this clause.')],
+      ['B.3 “Can we stop after this one?”', P('The Host may allow it. The quiz will not be offended, and will keep the scores where they are.')],
+      ['B.4 “Whose idea was this?”', P('See clause 5.3.')],
+    ]],
+    ['Appendix C: Once more, for the record', [
+      ['C.1', P('The Game will be long.')],
+      ['C.2', P('The Game will be long, and the Host knew.')],
+      ['C.3', P('The Game will be long, the Host knew, and the Host went ahead.')],
+      ['C.4', P('The Game will be long, the Host knew, the Host went ahead, and the Host scrolled all the way down here to say so.')],
+    ]],
+    ['General', [
+      ['9.1 The whole agreement', P('This is the whole agreement between the Host and the quiz about long games. There is no other agreement, and there will not be a shorter one.')],
+      ['9.2 Reading', P('By reaching this point the Host confirms that the terms were read, or at least scrolled past with real determination.')],
+      ['9.3 Last words', P('The Game will be long. Thank you for reading. Please scroll a little further to the end.')],
+    ]],
+  ];
+  return secs.map(([title, subs], k) => `<section><h4>${k + 1}. ${title}</h4>${subs.map(([t, body]) => `<h5>${t}</h5>${body}`).join('')}</section>`).join('') + '<p class="tc-end">— End of the terms and conditions —</p>';
+}
+function boringHtml() {
+  const b = BORING, n = S.cats.length + (b.step === 'won' ? 0 : 1);
+  if (b.step === 'ask') return `
+  <div class="modal-backdrop">
+    <div class="modal fit confirm-modal boring-ask">
+      <div class="qa-head"><h2>😴 That's a long game</h2>${closeX('boring-stay')}</div>
+      <p class="boring-big">The game will be very long with more than ${CAT_MAX} categories.</p>
+      <div class="row modal-actions"><button class="btn" data-act="boring-terms">I understand</button><span class="spacer"></span><button class="btn primary" data-act="boring-stay">Stay at ${CAT_MAX}</button></div>
+    </div>
+  </div>`;
+  if (b.step === 'terms') return `
+  <div class="modal-backdrop">
+    <div class="modal boring-tc">
+      <div class="qa-head"><h2>The game will be boring for your players, do you agree?</h2>${closeX('boring-stay')}</div>
+      <p class="ed-note">Terms and conditions for hosting a game of ${n} categories. Please read them to the end.</p>
+      <div class="tc-scroll">${boringTerms(n)}</div>
+      <div class="row modal-actions"><span class="muted tc-left">${b.read ? 'Thank you for reading.' : 'Scroll to the end to agree.'}</span><span class="spacer"></span><button class="btn" data-act="boring-stay">Cancel</button><button class="btn primary${b.read ? '' : ' off'}" data-act="boring-agree" aria-disabled="${!b.read}" title="${b.read ? '' : 'Read all the terms and conditions to the end first'}">I agree</button></div>
+    </div>
+  </div>`;
+  if (b.step === 'sign') return `
+  <div class="modal-backdrop">
+    <div class="modal fit boring-sign">
+      <div class="qa-head"><h2>At my own risk I will host a game with ${n} categories</h2>${closeX('boring-stay')}</div>
+      <div class="bs-checks">${BORING_CHECKS.map((t, k) => `<label class="bs-check"><input type="checkbox" data-act="boring-check" data-n="${k}" ${b.checks.includes(k) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
+      <button class="sv-hideused bs-toggle${b.toggle ? ' on' : ''}" data-act="boring-toggle" role="switch" aria-checked="${b.toggle}"><span class="sw"></span>${esc(BORING_TOGGLE)}</button>
+      <div class="bs-sig"><span class="muted">Sign here</span><canvas class="bs-pad" width="560" height="120" aria-label="Signature"></canvas><button class="btn ed-mini" data-act="boring-sig-clear">Clear</button></div>
+      <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="boring-stay">Cancel</button><button class="btn primary" data-act="boring-unlock" ${boringSigned() ? '' : 'disabled'}>🔓 Unlock boring game</button></div>
+    </div>
+  </div>`;
+  return `
+  <div class="modal-backdrop">
+    <div class="modal fit confirm-modal boring-won">
+      <div class="qa-head"><h2>🏳️ Ok, you won.</h2>${closeX('boring-stay')}</div>
+      <p class="boring-big">${n} categories it is. Good luck, and keep the snacks coming.</p>
+      <div class="row modal-actions"><span class="spacer"></span><button class="btn primary" data-act="boring-start" ${catProblem() || !allPlaced() ? 'disabled' : ''}>Start boring game ▶</button></div>
+    </div>
+  </div>`;
+}
+// The signature pad: its lines are kept, so it draws them again after each render
+function drawSig() {
+  const c = document.querySelector('.bs-pad'); if (!c || !BORING) return;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  g.strokeStyle = '#1b2a6b'; g.lineWidth = 2.4; g.lineCap = 'round'; g.lineJoin = 'round';
+  BORING.sig.forEach((line) => { g.beginPath(); line.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); });
+}
+let sigLine = null;
+document.addEventListener('pointerdown', (e) => {
+  const c = e.target.closest && e.target.closest('.bs-pad'); if (!c || !BORING) return;
+  e.preventDefault();
+  const r = c.getBoundingClientRect(), at = (ev) => [(ev.clientX - r.left) * c.width / r.width, (ev.clientY - r.top) * c.height / r.height];
+  sigLine = [at(e)]; BORING.sig.push(sigLine);
+  const move = (ev) => { sigLine.push(at(ev)); drawSig(); };
+  const up = () => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up); sigLine = null;
+    const go = document.querySelector('[data-act="boring-unlock"]'); if (go) go.disabled = !boringSigned();
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+});
+// Reaching the end of the terms lets the host agree
+document.addEventListener('scroll', (e) => {
+  const el = e.target; if (!BORING || BORING.step !== 'terms' || !el.classList || !el.classList.contains('tc-scroll')) return;
+  if (el.scrollTop + el.clientHeight < el.scrollHeight - 8 || BORING.read) return;
+  BORING.read = true;
+  const go = document.querySelector('[data-act="boring-agree"]');
+  if (go) { go.classList.remove('off'); go.setAttribute('aria-disabled', 'false'); go.title = ''; }
+  const left = document.querySelector('.tc-left'); if (left) left.textContent = 'Thank you for reading.';
+}, true);
+
+// Two empty team places for a new game: teams and players are chosen again each time
+const blankTeams = () => [{ name: '' }, { name: '' }];
+// keepTeams keeps the setup's teams, for a setup that only changes its question set
+function freshState(keep, keepTeams) {
+  const teams = keep && keepTeams ? keep.teams : blankTeams();
   // A new game with the same set keeps its categories; another set starts from its first ones
   const sameSet = keep && keep.setId === (ACTIVE ? ACTIVE.id : null) && catsFit(keep.cats);
   const cats = sameSet ? [...keep.cats] : firstCats(CAT_MAX);
@@ -2399,6 +2630,7 @@ function freshState(keep) {
     timer: keep ? keep.timer : 30,
     history: [], current: null,
     setId: ACTIVE ? ACTIVE.id : null,
+    ...(sameSet && keep.boringOk && cats.length > CAT_MAX ? { boringOk: true } : {}),
   };
 }
 
@@ -2506,13 +2738,13 @@ const catsFit = (cats) => Array.isArray(cats) && cats.length > 0 && cats.every((
 function noSetMessage() {
   if (ACTIVE) return '';
   if (GAME_HELD) return "The question set didn't load, so the game under way is kept. Reload the page to go back to it.";
-  return SET_INDEX.some((x) => !x.draft) ? 'No question set in use. Choose one with Use in ☰ → ❓ Questions → 📋 Question sets.' : 'No question set yet. Make one in ☰ → ❓ Questions → 📋 Question sets.';
+  return SET_INDEX.some((x) => !x.draft) ? 'No quiz chosen yet. Choose one in the list above.' : 'No quiz yet. Make one with Create your own Quiz in the list above.';
 }
 // What stops the chosen categories from being played, or ''
 function catProblem() {
   if (!ACTIVE) return noSetMessage();
   if (S.cats.length < CAT_MIN) return `Choose at least ${CAT_MIN} categories · ${S.cats.length} chosen`;
-  if (S.cats.length > CAT_MAX) return `Choose at most ${CAT_MAX} categories · ${S.cats.length} chosen`;
+  if (S.cats.length > CAT_MAX && !S.boringOk) return `Choose at most ${CAT_MAX} categories · ${S.cats.length} chosen`;
   return '';
 }
 // Points CATS at this game's categories; games saved before the choice existed play the whole set
@@ -3194,7 +3426,30 @@ const powerIcon = (kind) => kind === 'double' ? `<b class="x2">${POWERS.double.i
   : `<b class="x2 coin">${kind === 'guess' ? CARDS_SVG : `<span class="engrave tinted">${POWERS[kind].icon}</span>`}</b>`;
 const powerLabel = (kind) => `${powerIcon(kind)} ${POWERS[kind].name}`;
 let LOOK = {}, ICONS = BASE_ICONS, DECOR = {}, THEME_ID = null;
-const titleText = () => `${ICONS.title ? ICONS.title + ' ' : ''}${esc(QUIZ_NAME)}`;
+const titleText = () => `${titleIcon() ? titleIcon() + ' ' : ''}${esc(QUIZ_NAME)}`;
+// The icon before the quiz name: the one the user chose for this theme, else the theme's own; '' when none
+const titleIcon = () => { const mine = ((currentUserSafe() || {}).icons || {})[THEME_ID || '']; return typeof mine === 'string' ? (mine ? esc(mine) : '') : ICONS.title; };
+const currentUserSafe = () => (USERS && Array.isArray(USERS.users) ? currentUser() : null);
+// Icons to choose from for the quiz name: the themes' own and a selection of objects, animals and symbols
+const TITLE_ICONS = ['🎄', '🎲', '🕹️', '🎆', '🎇', '🥂', '🍾', '🎉', '🎊', '🎈', '🎁', '🪅', '🪩', '🏆', '⭐', '🌟', '✨', '💫', '🔥', '⚡', '❄️', '⛄', '🔔', '🎃',
+  '🦉', '🦊', '🐱', '🐶', '🐼', '🦁', '🐸', '🐙', '🦋', '🐝', '🐞', '🐢', '🦄', '🐉', '🐧', '🦜', '🐬',
+  '🍀', '🌸', '🌻', '🌈', '☀️', '🌙', '🪐', '🌲', '🚀', '🛸', '⚓', '🧭', '🗺️',
+  '🎯', '🎮', '🧩', '♟️', '🃏', '🎨', '🎭', '🎬', '🎵', '🎸', '🥁', '📚', '💡', '🔮', '🗝️', '💎', '👑',
+  '🍕', '🍩', '🧁', '🍿', '☕', '🍓', '🍒', '⚽', '🏀',
+  '🥇', '🏅', '🕯️', '🏮', '🐨', '🐯', '🦀', '🍂', '🌍', '🏰', '🎰', '🎺', '🍪', '🍉', '🎾', '🐳', '🐻', '🐰', '🦔', '🦩', '🦚', '🐿️', '🐠', '🌵', '🍄', '🌺', '🌊', '⛵', '🎡', '🎠', '🧸', '🪁',
+  '🐺', '🦌', '🐘', '🦒', '🐋', '🦈', '🐌', '🍁', '🌴', '🌷', '⛰️', '🌋', '🏝️', '🎻'];
+let ICON_PICK = false;
+function iconPickHtml() {
+  const mine = ((currentUserSafe() || {}).icons || {})[THEME_ID || ''], own = typeof mine !== 'string';
+  return `
+  <div class="modal-backdrop">
+    <div class="modal fit icon-pick">
+      <div class="qa-head"><h2>Choose icon</h2>${closeX('icon-close')}</div>
+      <div class="row ip-own"><button class="ip-cell wide${own ? ' on' : ''}" data-act="icon-set" data-icon="__theme">${ICONS.title || '–'}<small>Theme's default</small></button><button class="ip-cell wide${mine === '' ? ' on' : ''}" data-act="icon-set" data-icon="">∅<small>No icon</small></button></div>
+      <div class="ip-grid">${TITLE_ICONS.map((x) => `<button class="ip-cell${mine === x ? ' on' : ''}" data-act="icon-set" data-icon="${x}" aria-label="${x}">${x}</button>`).join('')}</div>
+    </div>
+  </div>`;
+}
 
 function applyTheme(id, theme) {
   LOOK = theme || {}; THEME_ID = theme ? id : null;
@@ -3227,12 +3482,13 @@ function eggOpen(trick = false) {
   const egg = LOOK.egg; if (!egg || $('#egg')) return;
   if (trick && THEME_ID) eggUnlock(`theme:${THEME_ID}`);
   const colors = egg.colors || ['#ffd166'];
-  // Strings all across the page, each of its own length
-  const n = Math.max(8, Math.min(16, Math.round(innerWidth / 120)));
+  // A few strings down each side, each of its own length, leaving the middle clear for the art and the title
+  const side = innerWidth < 700 ? 2 : 4, n = side * 2;
   const strings = Array.from({ length: n }, (_, s) => {
-    const at = 3 + (94 * s) / (n - 1), len = 30 + ((s * 37) % 11) * 6 + (s % 2 ? 0 : 6), m = Math.max(3, Math.round(len / 9));
-    const items = Array.from({ length: m }, (_, i) => `<i class="${i % 2 ? 'odd' : 'even'}" style="top:${(((i + 0.5) / m) * 100).toFixed(2)}%;left:50%;--c:${colors[(i + s * 2) % colors.length]};--d:${(i % 4) * -0.35}s">${egg.item ? egg.item(i, s) : ''}</i>`).join('');
-    return `<div class="egg-side" style="left:${at.toFixed(2)}vw;height:${len}vh"><svg viewBox="0 0 20 1000" preserveAspectRatio="none"><path d="M10,0 L10,1000"/></svg>${items}</div>`;
+    const k = s % side, right = s >= side, at = right ? 89 - (23 * k) / (side - 1 || 1) : 3 + (27 * k) / (side - 1 || 1), drop = [0, 46, 18, 64][(k + (right ? 2 : 0)) % 4];
+    const len = [54, 36, 46, 30][(k + (right ? 1 : 0)) % 4], m = Math.max(3, Math.round(len / 9));
+    const items = Array.from({ length: m }, (_, i) => `<i class="${i % 2 ? 'odd' : 'even'}" style="top:calc(${drop}px + ${(((i + 0.5) / m) * 100).toFixed(2)}% - ${(drop * ((i + 0.5) / m)).toFixed(1)}px);left:50%;--c:${colors[(i + s * 2) % colors.length]};--d:${(i % 4) * -0.35}s">${egg.item ? egg.item(i, s) : ''}</i>`).join('');
+    return `<div class="egg-side" style="left:${at.toFixed(2)}vw;height:calc(${len}vh + ${drop}px)"><svg viewBox="0 0 20 1000" preserveAspectRatio="none"><path d="M10,0 L10,1000"/></svg>${items}</div>`;
   }).join('');
   const page = document.createElement('div');
   page.id = 'egg';
@@ -3273,7 +3529,7 @@ async function eggVisit(id) {
 }
 
 // Lists whose scroll a render keeps while they show the same thing: the picture panel and a difficulty's suggestions
-const KEPT_SCROLLS = [['.pic-scroll', () => ED && ED.panel], ['.pic-main', () => ED && ED.panel], ['.bt-list', () => ED && `${ED.tab || 0}|${ED.ptab || ''}|${btView() ? suggTab(ED.tab || 0) : ''}`]];
+const KEPT_SCROLLS = [['.tc-scroll', () => BORING && BORING.step], ['.pic-scroll', () => ED && ED.panel], ['.pic-main', () => ED && ED.panel], ['.bt-list', () => ED && `${ED.tab || 0}|${ED.ptab || ''}|${btView() ? suggTab(ED.tab || 0) : ''}`]];
 // What showed after the last render, so only what is new animates in
 const SEEN = { popups: new Set(), menu: false, phase: '' };
 function enterAnimations() {
@@ -3309,6 +3565,8 @@ function scrollsAfter(was) {
   if (window.scrollX !== was.x || window.scrollY !== was.y) window.scrollTo(was.x, was.y);
 }
 function render() {
+  if (POINT_ONLY) { padRender(); mapsBind(); return; }
+  if (!QUIZ_MENU) { const tip = document.getElementById('float-tip'); if (tip) tip.remove(); }
   if (ED && ED.savedEdit && !ED.panel) savedPanelDone();
   if (BA && !BA.drag) baHide();
   if (TRIM && TRIM.inPanel && (!ED || TRIM.ed !== ED || !ED.panel || ED.panel.kind !== 'edit')) { stopTrimSound(); TRIM = null; }
@@ -3394,7 +3652,7 @@ function renderSetup() {
         ${S.teams.map((t, i) => `
         <div class="team-slot">
           <div class="slot-head">
-            <span class="picker"><input type="text" data-team="${i}" value="${esc(t.name)}" maxlength="20" autocomplete="off"></span>
+            <span class="picker"><input type="text" data-team="${i}" value="${esc(t.name)}" maxlength="20" autocomplete="off" placeholder="Choose or type a team"></span>
             ${S.teams.length > 2 ? `<button class="slot-x" data-act="team-remove" data-i="${i}" title="Remove team" aria-label="Remove team">×</button>` : ''}
           </div>
           ${membersHtml(`slot:${i}`)}
@@ -3408,19 +3666,19 @@ function renderSetup() {
     <section>
       <h2><span class="sec-icon" aria-hidden="true">🏁</span>Who plays first?</h2>
       <div class="row">
-        ${S.teams.map((t, i) => `<button class="btn chip ${i === S.picker ? 'on' : ''}" data-act="first" data-i="${i}">${esc(t.name)}</button>`).join('')}
+        ${S.teams.map((t, i) => `<button class="btn chip ${i === S.picker ? 'on' : ''}" data-act="first" data-i="${i}">${esc(t.name.trim() || `Team ${i + 1}`)}</button>`).join('')}
         <span class="first-or">or</span>
         <button class="btn dice-btn" data-act="draw" title="Let the dice pick who plays first"><span class="dice">🎲</span>Pick at random</button>
       </div>
     </section>
 
     <section>
-      <h2><span class="sec-icon" aria-hidden="true">🗂️</span>Categories${ACTIVE ? `<span class="cat-set">from ${esc(ACTIVE.name)}</span>` : ''}${ACTIVE && catProblem() ? `<span class="cat-warn">⚠️ ${esc(catProblem())}</span>` : ''}<span class="cat-acts"><button class="btn" data-act="sets-open">📋 Choose Quiz</button><button class="btn" data-act="ed-open">${PLUS}Create your own Quiz</button></span></h2>
+      <h2><span class="sec-icon" aria-hidden="true">🗂️</span>Choose Quiz:${quizPickHtml()}${ACTIVE && catProblem() ? `<span class="cat-warn">⚠️ ${esc(catProblem())}</span>` : ''}</h2>
       <div class="row cat-pick">${ACTIVE ? SET_CATS.map((c, i) => `<button class="btn chip ${S.cats.includes(i) ? 'on' : ''}" data-act="cat-pick" data-i="${i}" title="${esc(plainName(c.name))}"><span class="cat-ico" aria-hidden="true">${typeIcon(c.type)}</span><span class="cat-chip-name">${esc(plainName(c.name))}</span></button>`).join('') : `<span class="cat-none">${esc(noSetMessage()).replace(/\p{Extended_Pictographic}\uFE0F?/gu, '<i>$&</i>')}</span>`}</div>
     </section>
 
     <section>
-      <h2><span class="sec-icon" aria-hidden="true">⏱️</span>Timing</h2>
+      <h2><span class="sec-icon" aria-hidden="true">⏱️</span>Timer</h2>
       <div class="cat-count timer-field">
         <span class="timer-label-top">Answering time</span>
         ${numStepHtml('timer')}
@@ -3439,7 +3697,7 @@ function renderSetup() {
       <button class="btn big rules-btn" data-act="rules-qr" ${catProblem() ? 'disabled' : ''} title="The rules for the players">${RULES_ICON}Rules</button>
       ${CATS.some(isMap) ? `<button class="btn big qr-btn" data-act="qr-show" title="Show the QR code for 🗺️ Point on map" aria-label="Show the QR code for Point on map">${QR_ICON}Map</button>` : ''}
       ${catProblem() || allPlaced() ? '' : `<span class="muted">Place all ${POWERUP_COUNT} power-ups to start</span>`}
-      <button class="btn primary big" data-act="start" ${catProblem() || !allPlaced() ? 'disabled' : ''}>Start game ▶</button>
+      <button class="btn primary big" data-act="start" ${catProblem() || !allPlaced() ? 'disabled' : ''}>${S.cats.length > CAT_MAX ? 'Start boring game ▶' : 'Start game ▶'}</button>
     </div>`}
   </div>
   <div class="settings">
@@ -3483,6 +3741,8 @@ function renderSetup() {
   ${HISTORY ? (GAME ? gameHtml() : historyHtml()) + deleteGameHtml() : ''}
   ${CLEAR ? clearHtml() : ''}
   ${DEFAULTS ? defaultsHtml() : ''}
+  ${BORING ? boringHtml() : ''}
+  ${ICON_PICK ? iconPickHtml() : ''}
   ${SAVED ? savedHtml() : ''}
   ${CHANGELOG ? changelogHtml() : ''}
   ${EGG_HINT ? eggHintHtml() : ''}
@@ -3640,6 +3900,29 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); t.value = stepTo(key, k.get() + (e.key === 'ArrowUp' ? k.step : -k.step)); }
   if (e.key === 'Enter') { e.preventDefault(); t.blur(); }
 });
+// The quiz list's type icons name themselves in a tooltip over everything, so the list neither clips it nor scrolls
+document.addEventListener('mouseover', (e) => {
+  const el = e.target.closest && e.target.closest('.qp-menu [data-tip]');
+  let tip = document.getElementById('float-tip');
+  if (!el) { if (tip) tip.remove(); return; }
+  if (!tip) { tip = document.createElement('div'); tip.id = 'float-tip'; document.body.appendChild(tip); }
+  const r = el.getBoundingClientRect();
+  tip.textContent = el.dataset.tip;
+  tip.style.left = `${r.left + r.width / 2}px`; tip.style.top = `${r.top}px`;
+});
+// The main screen's quiz list: making a new set, then every set to play
+let QUIZ_MENU = false;
+function quizPickHtml() {
+  const sets = SET_INDEX.filter((x) => !x.draft).slice().sort((x, y) => String(x.name).localeCompare(String(y.name)));
+  const cur = ACTIVE && ACTIVE.id;
+  const row = (x) => `<button class="qp-set${x.id === cur ? ' on' : ''}" data-act="quiz-pick" data-id="${esc(x.id)}" role="option" aria-selected="${x.id === cur}"><span class="qp-check" aria-hidden="true">${x.id === cur ? '✓' : ''}</span><span class="qp-name">${esc(x.name)}</span>${typeLabels(x.types)}</button>`;
+  const menu = QUIZ_MENU ? `<div class="qp-menu" role="listbox" aria-label="Quiz">
+      <button class="qp-new" data-act="quiz-new"><span class="qp-new-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5"/><path d="M12 7v10M7 12h10"/></svg></span><span class="qp-new-text"><b>Create your own Quiz</b><small>A new set of questions, with or without the AI helper</small></span></button>
+      <div class="qp-label"><span>Available quizzes</span><small>${sets.length}</small></div>
+      <div class="qp-list">${sets.length ? sets.map(row).join('') : '<p class="muted qp-none">No quizzes yet. Make the first one above.</p>'}</div>
+    </div>` : '';
+  return `<span class="quiz-pick${QUIZ_MENU ? ' open' : ''}"><button class="qp-btn" data-act="quiz-menu" aria-haspopup="listbox" aria-expanded="${QUIZ_MENU}"><span class="qp-cur">${cur ? esc(ACTIVE.name) : 'Choose a quiz'}</span><svg class="qp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${menu}</span>`;
+}
 document.addEventListener('change', (e) => {
   const t = e.target; if (!t.dataset || !t.dataset.nstepVal) return;
   t.value = stepTo(t.dataset.nstepVal, parseInt(t.value, 10)); render();
@@ -4350,7 +4633,7 @@ function btHtml() {
   const aiRow = (o, i) => `
           <div class="bt-sugg-row${o.good ? ' good' : ''}" draggable="true" data-drag-idea="${i}" data-jeo="">
             ${listen(o)}
-            ${pics ? `<span class="thumb-wrap"><span class="bt-thumb-open" data-act="bt-use" data-i="${i}"${ideaAlts(cat, o)}>${picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o, true)}</span>${o.a && !o.img && !picList(cat, o) && picRetryable(cat, o) ? `<button class="thumb-retry" data-act="pic-retry" data-i="${i}" title="Try again: ${esc(PIC_FAIL[picTerm(cat, o)])}" aria-label="Try again">↻</button>` : ''}</span>` : ''}
+            ${pics ? `<span class="thumb-wrap"><span class="bt-thumb-open" data-act="bt-use" data-i="${i}"${ideaAlts(cat, o)}>${picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o, true)}</span>${o.a && !o.img && !picList(cat, o) && picRetryable(cat, o) ? `<button class="thumb-retry" data-act="pic-retry" data-i="${i}" title="Try again: ${esc(picRetryable(cat, o))}" aria-label="Try again">↻</button>` : ''}</span>` : ''}
             ${map && edPicSrc(cat, o.img) ? `<span class="bt-thumb-open" data-act="bt-use" data-i="${i}">${picThumb(cat, o.img, o, true)}</span>` : ''}
             <button class="ed-option bt-sugg${sameQuestion(o, chosenAt(o)) ? ' chosen' : ''}" data-act="bt-use" data-i="${i}">
               <span class="qa-pts">${o.points}</span><span>${qText(o)}</span><b>${aText(o)}</b>
@@ -4425,6 +4708,8 @@ function listChosen(c) {
 }
 // An edited question's own suggestion takes the new version, so no second copy is added
 function followEdit(c, r, old, q) {
+  // An edited question stays the same question
+  if (old && old.id && !q.id) q.id = old.id;
   if (!old || !old.a || sameQuestion(old, q)) return;
   const st = suggState(c), v = VALUES[r], here = (o) => o.points === v || !o.points;
   [st.list, ((st.jeo || {})[v] || {}).list || []].forEach((list) => {
@@ -4664,7 +4949,7 @@ function useSuggestion(i, list = suggState(ED.tab || 0).list, at) {
   if (r < 0 || sameQuestion(o, cat.qs[r])) return;
   // An AI idea put at other points moves there in the ideas too
   if (at && list === suggState(c).list) { o.points = at; sortSuggestions(suggState(c)); }
-  const { points, us, good, jcat, ...q } = JSON.parse(JSON.stringify(o));
+  const { points, us, good, jcat, id, ...q } = JSON.parse(JSON.stringify(o));
   if (list !== suggState(c).list) q.jeo = true;
   if (cat.type === 'zoom' && q.img && q.img.url && !q.img.crop) q.img = { ...q.img, ...zoomStart() };
   if (isMap(cat)) autoPin(q);
@@ -5012,7 +5297,8 @@ function checkAlpha(src) {
 // A silhouette picture known to have no transparent background
 const noAlpha = (src) => { if (src) checkAlpha(src); return !!src && PIC_ALPHA[src] === false; };
 // Why a row's picture search failed, when asking again could help
-const picRetryable = (cat, q) => HELPER && PIC_FAIL[picTerm(cat, q)];
+// A failed search is kept on the question, so a set opened again only searches when the host asks
+const picRetryable = (cat, q) => HELPER && (PIC_FAIL[picTerm(cat, q)] || (q.picFail && "No image was found. Try again to search once more."));
 // A small picture for a row; q tells whether its search runs or failed
 function picThumb(cat, img, q, whole, src = edPicSrc(cat, img)) {
   if (src && cat.type === 'zoom' && !whole) return `<span class="bt-thumb">${pictureFrame(src, { crop: img.crop || FALLBACK_CROP, lazy: true })}</span>`;
@@ -5143,13 +5429,13 @@ function fillPictures() {
     cat.qs.forEach((q) => {
       if (!q.a || q.img) return;
       const kept = picList(cat, q), ready = kept && kept.length ? { images: kept, source: q.imgsFrom } : PIC_FOUND[picTerm(cat, q)];
-      if (ready) { giveFirst(cat, q, ready); changed = true; } else if (!want && !PIC_FAIL[picTerm(cat, q)] && !PIC_LATER[picTerm(cat, q)]) { want = q; wcat = cat; }
+      if (ready) { giveFirst(cat, q, ready); changed = true; } else if (!want && !q.picFail && !PIC_FAIL[picTerm(cat, q)] && !PIC_LATER[picTerm(cat, q)]) { want = q; wcat = cat; }
     });
   }
   if (!want || picBusy || (picFull() && !PIC_RUN[picTerm(wcat, want)])) return changed;
   const ed = ED, term = picTerm(wcat, want);
   picBusy = true;
-  findPictures(wcat, want).then((out) => { if (!want.img && picTerm(wcat, want) === term) giveFirst(wcat, want, out); }).catch(() => { /* Shown on the row with a retry */ })
+  findPictures(wcat, want).then((out) => { if (!want.img && picTerm(wcat, want) === term) giveFirst(wcat, want, out); }).catch(() => { if (!PIC_LATER[term]) want.picFail = true; })
     .finally(() => { picBusy = false; if (ED === ed) { keepEditor(); picRender(); } pumpPictures(); });
   return changed;
 }
@@ -5162,12 +5448,12 @@ function fillSuggestionPictures() {
   const ideas = order.flatMap((c) => [...suggState(c).list].sort((x, y) => (c === open && y.points === pt) - (c === open && x.points === pt)).map((o) => [ED.cats[c], o]));
   let changed = false;
   for (const [cat, o] of ideas) {
-    if (!o.a || picList(cat, o) || o.img) continue;
+    if (!o.a || picList(cat, o) || o.img || o.picFail) continue;
     const term = picTerm(cat, o);
     if (PIC_FOUND[term]) { setPicList(cat, o, '', PIC_FOUND[term].images); if (cat.type !== 'still') o.imgsFrom = PIC_FOUND[term].source; changed = true; continue; }
     if (PIC_FAIL[term] || PIC_RUN[term] || PIC_LATER[term]) continue;
     if (picFull()) break;
-    findPictures(cat, o).then((out) => { if (picTerm(cat, o) === term) { setPicList(cat, o, '', out.images); if (cat.type !== 'still') o.imgsFrom = out.source; } }).catch(() => { /* The row shows No image */ })
+    findPictures(cat, o).then((out) => { if (picTerm(cat, o) === term) { setPicList(cat, o, '', out.images); if (cat.type !== 'still') o.imgsFrom = out.source; } }).catch(() => { if (!PIC_LATER[term]) o.picFail = true; })
       .finally(() => { if (ED === ed) { keepEditor(); picRender(); } pumpPictures(); });
   }
   return changed;
@@ -5816,15 +6102,15 @@ const DRAFT_KEY = 'dinnerQuiz.draft', PENDING_PREFIX = 'dinnerQuiz.draft.', sugg
 const suggToStore = (ed = ED) => (ed.cats || []).map((cat, c) => {
   const st = ed.sugg[c] || {};
   const jeo = Object.fromEntries(Object.entries(st.jeo || {}).filter(([, lv]) => lv.list.length || lv.level != null).map(([p, lv]) => [p, { list: lv.list, level: lv.level }]));
-  return { name: cat.name, list: st.list || [], hidden: st.hidden || [], steer: st.steer || '', ...(Object.keys(jeo).length ? { jeo } : {}) };
-}).filter((x) => x.list.length || x.hidden.length || x.steer || x.jeo);
-// Stored suggestions matched to the categories by name; a category with some is not asked again
+  return { name: cat.name, ...(cat.id ? { id: cat.id } : {}), ...(st.asked ? { asked: true } : {}), list: st.list || [], hidden: st.hidden || [], steer: st.steer || '', ...(Object.keys(jeo).length ? { jeo } : {}) };
+}).filter((x) => x.asked || x.list.length || x.hidden.length || x.steer || x.jeo);
+// Stored suggestions matched to the categories by id, else by name; a category asked once is not asked again by itself
 function suggFromStore(stored, cats) {
   const out = {};
   (cats || []).forEach((cat, c) => {
-    const x = (stored || []).find((k) => k.name === cat.name);
+    const x = (stored || []).find((k) => cat.id && k.id === cat.id) || (stored || []).find((k) => k.name === cat.name && (!k.id || !cat.id));
     if (!x) return;
-    out[c] = { list: x.list || [], hidden: x.hidden || [], steer: x.steer || '', loading: false, asked: !!(x.list || []).length, error: '' };
+    out[c] = { list: x.list || [], hidden: x.hidden || [], steer: x.steer || '', loading: false, asked: !!x.asked || !!(x.list || []).length || !!(x.hidden || []).length, error: '' };
     if (x.jeo && typeof x.jeo === 'object') {
       out[c].jeo = Object.fromEntries(Object.entries(x.jeo).filter(([p, lv]) => VALUES.includes(+p) && lv && typeof lv === 'object')
         .map(([p, lv]) => [p, { list: Array.isArray(lv.list) ? lv.list : [], level: typeof lv.level === 'number' ? lv.level : null, loading: false, error: '' }]));
@@ -6087,7 +6373,7 @@ function loadJobs() {
       add(`jeo:${c}`, `${name} · Jeopardy questions`, jl.length);
       if (jl.length) now.push(`Finding Jeopardy questions for ${name}`);
       if (isPictures(cat)) {
-        const wants = (q) => q.a && !q.img && !picList(cat, q) && !PIC_FAIL[picTerm(cat, q)];
+        const wants = (q) => q.a && !q.img && !picList(cat, q) && !q.picFail && !PIC_FAIL[picTerm(cat, q)];
         const qs = cat.qs.filter(wants), ideas = (st.list || []).filter(wants);
         add(`img:${c}`, `${name} · images for questions`, qs.length);
         add(`idea-img:${c}`, `${name} · images for ideas`, ideas.length);
@@ -6910,7 +7196,7 @@ function themeHtml() {
     const inUse = id === THEME_ID;
     const tools = t.deleting === id
       ? `<span class="ed-warn-inline">Delete for good?</span><button class="btn ed-mini danger" data-act="theme-delete-yes" data-id="${esc(id)}">🗑 Delete</button><button class="btn ed-mini" data-act="theme-delete" data-id="">Keep</button>`
-      : inUse ? '' : `<button class="btn ed-mini" data-act="theme-delete" data-id="${esc(id)}" ${HELPER ? '' : 'disabled'}>🗑 Delete</button>`;
+      : `<button class="btn ed-mini" data-act="theme-modify" data-id="${esc(id)}" title="Say what to change and the AI helper changes it" ${themeCan() ? '' : 'disabled'}>✎ Modify</button>${inUse ? '' : `<button class="btn ed-mini" data-act="theme-delete" data-id="${esc(id)}" ${HELPER ? '' : 'disabled'}>🗑 Delete</button>`}`;
     // With the helper the name has a pencil, and a double click renames it too
     const nameHtml = t.renaming === id
       ? `<input type="text" class="ed-rename" data-theme-rename value="${esc(name)}" maxlength="40" aria-label="Theme name"><button class="btn ed-mini" data-act="theme-rename-save" data-id="${esc(id)}">✓ Save</button><button class="btn ed-mini" data-act="theme-rename" data-id="">Cancel</button>`
@@ -6939,14 +7225,15 @@ function themeHtml() {
   ${t.making ? `
   <div class="modal-backdrop">
     <div class="modal fit theme-make">
-      <div class="qa-head"><h2>🎨 New theme</h2>${closeX('theme-new-close')}</div>
+      <div class="qa-head"><h2>${t.modifying ? `🎨 Modify ${esc((t.list.find((x) => x.id === t.modifying) || {}).name || 'the theme')}` : '🎨 New theme'}</h2>${closeX('theme-new-close')}</div>
       ${errorNote(t.error)}
-      <p class="warn">The AI helper takes a few minutes to make it.</p>
-      <label class="ed-field">Describe the theme <textarea data-theme="description" rows="2" placeholder="For example: a 90s video game night with neon colours">${esc(t.description)}</textarea></label>
+      <p class="warn">The AI helper takes a few minutes to ${t.modifying ? 'change' : 'make'} it.</p>
+      ${t.modifying ? `<label class="ed-field">What should change? <textarea data-theme="change" rows="2" placeholder="For example: warmer colours, and stars instead of snow">${esc(t.change || '')}</textarea></label>`
+        : `<label class="ed-field">Describe the theme <textarea data-theme="description" rows="2" placeholder="For example: a 90s video game night with neon colours">${esc(t.description)}</textarea></label>`}
       <div class="row modal-actions">
         <span class="spacer"></span>
         <button class="btn" data-act="theme-new-close">Cancel</button>
-        <button class="btn primary" data-act="theme-apply" ${themeCan() ? '' : 'disabled'}>Make theme ▶</button>
+        <button class="btn primary" data-act="${t.modifying ? 'theme-modify-apply' : 'theme-apply'}" ${themeCan() ? '' : 'disabled'}>${t.modifying ? 'Change theme ▶' : 'Make theme ▶'}</button>
       </div>
       ${t.busy ? busyNote(t.busy) : ''}
     </div>
@@ -6965,8 +7252,8 @@ let NAME = null;
 
 // The quiz name on the setup screen, renamed by double-clicking it
 function titleHtml() {
-  if (NAME) return `<h1>${ICONS.title ? `${ICONS.title} ` : ''}<input type="text" class="title-input" data-quiz-name value="${esc(NAME.value)}" maxlength="60" ${NAME.busy ? 'disabled' : ''} aria-label="Quiz name"></h1>`;
-  return `<h1><span class="title-name" data-dbl="name-open"><span class="title-text">${titleText()}</span><button class="title-pencil" data-act="name-open" title="Rename the quiz" aria-label="Rename the quiz">✎</button></span></h1>`;
+  if (NAME) return `<h1>${titleIcon() ? `${titleIcon()} ` : ''}<input type="text" class="title-input" data-quiz-name value="${esc(NAME.value)}" maxlength="60" ${NAME.busy ? 'disabled' : ''} aria-label="Quiz name"></h1>`;
+  return `<h1><button class="title-ico${titleIcon() ? '' : ' empty'}" data-act="icon-open" title="Choose the icon" aria-label="Choose the icon">${titleIcon() || '✦'}</button><span class="title-name" data-dbl="name-open"><span class="title-text">${esc(QUIZ_NAME)}</span><button class="title-pencil" data-act="name-open" title="Rename the quiz" aria-label="Rename the quiz">✎</button></span></h1>`;
 }
 
 // TMDB key popup state
@@ -7137,8 +7424,11 @@ const noGuess = (cur) => CATS[parseId(cur.id)[0]].type === 'choice';
 // compact shows only the icons, for the answer screen
 function cardButtons(cur, t, i, compact) {
   const used = cur.used.includes(i), copy = copyBy(cur, i), doubled = (cur.doubled || []).includes(i);
-  const button = (kind, cls, act, on, extra = '', off = '') =>
-    `<button class="ubtn ${cls}${on ? ' on' : ''}${compact ? ' icon' : ''}" data-act="${act}" data-i="${i}" title="${off || POWERS[kind].name + extra}" ${off ? 'disabled' : ''}>${compact ? powerIcon(kind) : powerLabel(kind) + extra}</button>`;
+  // How many of a power-up the team holds shows when it is more than one
+  const button = (kind, cls, act, on, extra = '', off = '') => {
+    const n = t[HOLD[kind]] || 0, many = n > 1 ? `<i class="ub-n">×${n}</i>` : '';
+    return `<button class="ubtn ${cls}${on ? ' on' : ''}${compact ? ' icon' : ''}" data-act="${act}" data-i="${i}" title="${off || `${n > 1 ? `${n} × ` : ''}${POWERS[kind].name}${extra}`}" ${off ? 'disabled' : ''}>${compact ? powerIcon(kind) : powerLabel(kind) + extra}${many}</button>`;
+  };
   const guess = t.cards > 0 || used ? button('guess', '', 'use', used, '', noGuess(cur) ? `${POWERS.guess.name} can't be played on multiple choice` : '') : '';
   const piggy = t.piggy > 0 || copy ? button('piggy', 'pig', 'copy', copy, copy ? ` on ${esc(S.teams[copy.from].name)}` : '') : '';
   const double = t.doubles > 0 || doubled ? button('double', 'dbl', 'double', doubled) : '';
@@ -7151,7 +7441,18 @@ function fitOverlay() {
   fit.style.zoom = '';
   if (IS_PHONE) return;
   const need = fit.scrollHeight, room = body.clientHeight;
-  if (need > room) fit.style.zoom = (Math.floor((room / need) * 1000) / 1000).toFixed(3);
+  if (need <= room) return;
+  let z = Math.floor((room / need) * 1000) / 1000;
+  fit.style.zoom = z.toFixed(3);
+  // A picture that grows back into the room it was given is shrunk again until everything shows
+  for (let n = 0; n < 5; n++) {
+    const kids = [...fit.children].map((el) => el.getBoundingClientRect()).filter((r) => r.height), box = body.getBoundingClientRect();
+    if (!kids.length) return;
+    const span = Math.max(...kids.map((r) => r.bottom)) - Math.min(...kids.map((r) => r.top));
+    if (span <= box.height + 1) return;
+    z = Math.floor(z * (box.height / span) * 0.99 * 1000) / 1000;
+    fit.style.zoom = z.toFixed(3);
+  }
 }
 
 // Shrinks the pins step's side column when the teams don't fit beside the map
@@ -7191,10 +7492,11 @@ function scorePickHtml(cur, v, closest, music, next = '') {
             exact ? `<i class="pill extra">+${EXACT_BONUS} exact</i>` : '']
             : res === 'only' ? [`<i class="pill win">+${ARTIST_BONUS} artist</i>`]
             : res === 'wrong' && !closest ? [`<i class="pill loss">−${penalty(v)}</i>`] : []).filter(Boolean);
-          const bonus = ok && getsBonus(cur, i) ? [`<i class="pill extra">+${BONUS} bonus</i>`] : [];
+          const streak = ok && i === cur.picker && S.streak + 1 >= MAX_STREAK ? STREAK_BONUS : 0;
+          const bonus = [...(ok && getsBonus(cur, i) ? [`<i class="pill extra">+${BONUS} bonus</i>`] : []), ...(streak ? [`<i class="pill extra">+${streak} ${MAX_STREAK} in a row</i>`] : [])];
           // The ×2 pill holds the pills it doubles; the bonus stays outside
           const pills = [...(doubled && base.length ? [`<span class="pill mult wrap">${base.join('')}<b>×2</b></span>`] : base), ...bonus];
-          const delta = teamPoints(cur, i, res, v, closest);
+          const delta = teamPoints(cur, i, res, v, closest) + streak;
           // The points this question gives, summed when there is more than one part
           const sum = delta && base.length + bonus.length + (doubled && base.length ? 1 : 0) > 1 ? `<b class="total${delta < 0 ? ' neg' : ''}">${delta < 0 ? '−' : '+'}${Math.abs(delta)}</b>` : '';
           const gain = pills.length ? `<span class="parts">${pills.join('')}</span>${sum}` : '';
@@ -7333,6 +7635,8 @@ function padOpen() {
 }
 function padClose() {
   if (padBlocked()) return;
+  // The map-only page becomes the whole game by loading again without #point
+  if (POINT_ONLY) { location.replace(location.pathname + location.search); return; }
   clearInterval(PAD_TICK); clearInterval(PAD_DQ_TICK); PAD = null; PAD_LOG = [];
   if (location.hash === '#point') history.replaceState(null, '', location.pathname + location.search);
   render();
@@ -7476,6 +7780,9 @@ function zoomReveal(root, crop) {
     { duration: 2300, delay: 450, easing: 'cubic-bezier(0.75, 0, 0.2, 1)', fill: 'backwards' });
   const line = frame.querySelector('.pic-outline');
   if (line) line.animate([{ opacity: 0 }, { opacity: 0, offset: 0.85 }, { opacity: 1 }], { duration: 2900, fill: 'backwards' });
+  // The answer comes once the whole photo is shown
+  root.querySelectorAll('.ov-body .answer, .ov-body .hint').forEach((el) => el.animate([{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'scale(1)' }],
+    { duration: 450, delay: 2750, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'backwards' }));
 }
 function renderOverlay() {
   keepUi();
@@ -7574,7 +7881,12 @@ function renderOverlay() {
     ${PIGGY !== null && (cur.step === 'cards' || cur.step === 'answer' || cur.step === 'pins') ? piggyHtml(cur) : ''}`;
 
   fitQuestion();
-  if (cur.step === 'answer') { const fresh = animatedAnswer !== cur.id; animatedAnswer = cur.id; fitOverlay(); if (fresh && cat.type === 'zoom' && q.img) zoomReveal(ov, q.img.crop); }
+  if (cur.step === 'answer') {
+    const fresh = animatedAnswer !== cur.id; animatedAnswer = cur.id; fitOverlay();
+    // A picture that loads later changes the room it takes
+    ov.querySelectorAll('.ov-body img').forEach((img) => { if (!img.complete) img.addEventListener('load', () => requestAnimationFrame(fitOverlay), { once: true }); });
+    if (fresh && cat.type === 'zoom' && q.img) zoomReveal(ov, q.img.crop);
+  }
   if (cur.step === 'pins' && cur.revealed) animatedReveal = cur.id;
   if (cur.step === 'pins') fitPinsSide();
   if (cur.step === 'cards') animatedCards = cur.id;
@@ -7670,19 +7982,22 @@ function finishQuestion() {
   copiesOf(cur).forEach((x) => spend(x.by, 'piggy'));
   (cur.doubled || []).forEach((i) => spend(i, 'doubles'));
 
+  // Three right in a row earn the streak bonus before the choosing moves on
+  const streakDone = isRight(results[prevPicker]) && S.streak + 1 >= MAX_STREAK;
+  if (streakDone) S.teams[prevPicker].score += STREAK_BONUS;
   S.log = (S.log || []).concat({
-    cat: c, from: S.cats[c], catName: CATS[c].name, value: v, type: CATS[c].type || null, closest, picker: prevPicker, found: foundOf(cur), copies: copiesOf(cur), doubled: [...(cur.doubled || [])],
+    cat: c, from: S.cats[c], catName: CATS[c].name, ...(CATS[c].id ? { cid: CATS[c].id } : {}), ...(q.id ? { qid: q.id } : {}), value: v, type: CATS[c].type || null, closest, picker: prevPicker, found: foundOf(cur), copies: copiesOf(cur), doubled: [...(cur.doubled || [])],
     q: q.q || null, a: q.a, h: q.h || null,
     ...(isMap(CATS[c]) ? { pins: S.teams.map((_, i) => validPin((cur.pins || {})[i]) ? cleanPin(cur.pins[i]) : null), km: S.teams.map((_, i) => teamKm(cur, q, i)),
       ...(S.teams.some((_, i) => validPin((cur.pins || {})[`${i}b`])) ? { pins2: S.teams.map((_, i) => validPin((cur.pins || {})[`${i}b`]) ? cleanPin(cur.pins[`${i}b`]) : null) } : {}) } : {}),
-    results, cards: [...cur.used], points, scores: S.teams.map((t) => t.score),
+    results, cards: [...cur.used], points, scores: S.teams.map((t) => t.score), ...(streakDone ? { streakBonus: { team: prevPicker, points: STREAK_BONUS } } : {}),
   });
   let msg;
   if (isRight(results[prevPicker])) {
     S.streak++;
     if (S.streak >= MAX_STREAK) {
       S.picker = nextTeam(prevPicker); S.streak = 0;
-      msg = `${MAX_STREAK} in a row! ${S.teams[S.picker].name} choosing next`;
+      msg = `${MAX_STREAK} in a row! +${STREAK_BONUS} for ${S.teams[prevPicker].name}. ${S.teams[S.picker].name} choosing next`;
     } else {
       msg = `${S.teams[prevPicker].name} choosing again`;
     }
@@ -7723,7 +8038,8 @@ function questionActions(cur) {
   if (!cur.timerStarted) {
     return `<span class="row"><button class="btn" data-act="show-a">Skip to answer</button></span><span></span><button class="btn primary big" data-act="t-start">Start timer ▶</button>`;
   }
-  return `<span class="row"></span><span></span><button class="btn primary big" data-act="show-a">${isMap(CATS[parseId(cur.id)[0]]) ? 'Place the pins ▶' : 'Show answer ▶'}</button>`;
+  // With power-ups to play the answer waits for them first
+  return `<span class="row"></span><span></span><button class="btn primary big" data-act="show-a">${canUseCards() ? `${PU_ICON} Power-ups? ▶` : isMap(CATS[parseId(cur.id)[0]]) ? 'Place the pins ▶' : 'Show answer ▶'}</button>`;
 }
 
 // Show answer ignores clicks until this time
@@ -7753,7 +8069,10 @@ const handlers = {
   'cat-pick'(b) {
     const i = +b.dataset.i, k = S.cats.indexOf(i);
     if (k >= 0 && S.cats.length === 1) return;
+    // More than 8 categories only after agreeing that the game will be long
+    if (k < 0 && S.cats.length >= CAT_MAX && !S.boringOk) { BORING = { step: 'ask', i, checks: [], toggle: false, sig: [], read: false }; render(); return; }
     k >= 0 ? S.cats.splice(k, 1) : S.cats.push(i);
+    if (S.cats.length <= CAT_MAX) delete S.boringOk;
     S.cats.sort((x, y) => x - y);
     useGameCats(); shufflePowerups(); save(); render();
   },
@@ -8448,10 +8767,10 @@ const handlers = {
     const c = ED.tab || 0, cat = ED.cats[c], idea = b.dataset.i != null, q = idea ? suggState(c).list[+b.dataset.i] : cat.qs[+b.dataset.r], ed = ED;
     if (!q) return;
     const term = picTerm(cat, q);
-    delete PIC_FAIL[term]; delete PIC_TRIES[term]; clearTimeout(PIC_LATER[term]); delete PIC_LATER[term];
+    delete PIC_FAIL[term]; delete PIC_TRIES[term]; clearTimeout(PIC_LATER[term]); delete PIC_LATER[term]; delete q.picFail;
     render();
     findPictures(cat, q, null, false).then((out) => { if (idea) { setPicList(cat, q, '', out.images); if (cat.type !== 'still') q.imgsFrom = out.source; } else if (!q.img) giveFirst(cat, q, out); })
-      .catch(() => { /* Shown on the row */ }).finally(() => { if (ED === ed) { keepEditor(); picRender(); } });
+      .catch(() => { q.picFail = true; }).finally(() => { if (ED === ed) { keepEditor(); picRender(); } });
   },
   'song-open'() { ED.panel = { kind: 'song', c: ED.tab || 0 }; ED.error = ''; render(); const f = document.querySelector('[data-panel="find"]'); if (f) f.focus(); },
   async 'song-find'() {
@@ -8552,6 +8871,39 @@ const handlers = {
   },
   // Question sets
   'sets-open'() { openSets(); },
+  // The main screen's quiz list
+  'quiz-menu'() { QUIZ_MENU = !QUIZ_MENU; render(); },
+  'quiz-new'() { QUIZ_MENU = false; handlers['ed-open'](); },
+  async 'quiz-pick'(b) {
+    QUIZ_MENU = false;
+    if (ACTIVE && b.dataset.id === ACTIVE.id) { render(); return; }
+    await handlers['ed-play'](b);
+    if (SETS.error) { toast(SETS.error); SETS.error = ''; }
+  },
+  // The icon before the quiz name, chosen per user and theme
+  'icon-open'() { ICON_PICK = true; render(); },
+  'icon-close'() { ICON_PICK = false; render(); },
+  'icon-set'(b) {
+    const u = currentUser(), icon = b.dataset.icon, all = { ...(u.icons || {}) };
+    if (icon === '__theme') delete all[THEME_ID || '']; else all[THEME_ID || ''] = icon;
+    u.icons = all; ICON_PICK = false; writeSave(); render();
+  },
+  // The long agreement for more than 8 categories
+  'boring-stay'() { BORING = null; render(); },
+  'boring-terms'() { BORING.step = 'terms'; BORING.read = false; render(); },
+  'boring-agree'() { if (!BORING.read) { toast('Read all the terms and conditions first'); return; } BORING.step = 'sign'; render(); drawSig(); },
+  'boring-check'(b) { const n = +b.dataset.n, c = BORING.checks; BORING.checks = c.includes(n) ? c.filter((x) => x !== n) : [...c, n]; render(); drawSig(); },
+  'boring-toggle'() { BORING.toggle = !BORING.toggle; render(); drawSig(); },
+  'boring-sig-clear'() { BORING.sig = []; render(); drawSig(); },
+  'boring-unlock'() {
+    if (!boringSigned()) return;
+    const i = BORING.i;
+    if (!S.cats.includes(i)) S.cats.push(i);
+    S.cats.sort((x, y) => x - y); S.boringOk = true;
+    BORING = { step: 'won' };
+    useGameCats(); shufflePowerups(); save(); render();
+  },
+  'boring-start'() { BORING = null; render(); if (!catProblem() && allPlaced()) handlers.start(); },
   // Team and player pickers
   'pick-team'(b) {
     const slot = S.teams[+b.dataset.i], team = SAVE.teams.find((t) => t.id === b.dataset.id);
@@ -8835,8 +9187,22 @@ const handlers = {
   },
   'theme-close'() { THEME = null; render(); },
   'theme-fav'(b) { const favs = themeKept(THEME_FAV_KEY), id = b.dataset.id; localStorage.setItem(THEME_FAV_KEY, JSON.stringify(favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id])); render(); },
-  'theme-new'() { if (!themeCan()) return; THEME.making = true; THEME.error = ''; THEME.done = ''; render(); setTimeout(() => { const f = document.querySelector('[data-theme="description"]'); if (f) f.focus(); }); },
-  'theme-new-close'() { if (THEME.busy) return; THEME.making = false; THEME.error = ''; render(); },
+  'theme-new'() { if (!themeCan()) return; THEME.making = true; THEME.modifying = null; THEME.error = ''; THEME.done = ''; render(); setTimeout(() => { const f = document.querySelector('[data-theme="description"]'); if (f) f.focus(); }); },
+  'theme-modify'(b) { if (!themeCan()) return; THEME.making = true; THEME.modifying = b.dataset.id; THEME.change = ''; THEME.error = ''; THEME.done = ''; render(); setTimeout(() => { const f = document.querySelector('[data-theme="change"]'); if (f) f.focus(); }); },
+  'theme-new-close'() { if (THEME.busy) return; THEME.making = false; THEME.modifying = null; THEME.error = ''; render(); },
+  async 'theme-modify-apply'() {
+    const t = THEME, id = t.modifying;
+    if (!themeCan() || !id) return;
+    if (!(t.change || '').trim()) { t.error = 'Say what to change first.'; render(); return; }
+    t.busy = 'The AI helper is changing the theme… this can take a few minutes. Keep this window open.'; t.error = ''; t.done = ''; render();
+    try {
+      const { name } = await api('POST', `themes/${encodeURIComponent(id)}/modify`, { change: t.change });
+      if (id === THEME_ID) { delete (window.QUIZ_THEMES || {})[id]; await switchTheme(id); }
+      t.list = await loadThemeIndex(); t.change = ''; t.making = false; t.modifying = null;
+      toast(`Theme changed: ${name}`);
+    } catch (err) { t.error = err.message; }
+    t.busy = ''; render();
+  },
   // TMDB key
   'tmdb-open'() { TMDB = { value: '', busy: '', error: '', done: '' }; render(); setTimeout(() => { const f = document.querySelector('[data-tmdb-key]'); if (f) f.focus(); }); },
   'tmdb-close'() { TMDB = null; render(); },
@@ -8882,11 +9248,9 @@ const handlers = {
     const id = b.dataset.id, name = (THEME.list.find((x) => x.id === id) || {}).name || id;
     THEME.busy = 'Switching theme…'; THEME.error = ''; THEME.done = ''; render();
     try {
-      await loadTheme(id);
-      const saved = await saveSettings({ theme: id });
       await switchTheme(id);
-      if (saved.downloaded) THEME.done = `The theme is changed to “${esc(name)}”. ${settingsDownloaded}`;
-      else toast(`Theme: ${name}`);
+      await userPref({ theme: id });
+      toast(`Theme: ${name}`);
     } catch (err) { THEME.error = err.message; }
     THEME.busy = ''; render();
   },
@@ -8906,7 +9270,7 @@ const handlers = {
   },
   async 'theme-delete-yes'(b) {
     THEME.busy = 'Deleting…'; THEME.error = ''; THEME.done = ''; render();
-    try { await api('DELETE', `themes/${b.dataset.id}`); delete (window.QUIZ_THEMES || {})[b.dataset.id]; THEME.list = await loadThemeIndex(); } catch (err) { THEME.error = err.message; }
+    try { await api('DELETE', `themes/${b.dataset.id}`); delete (window.QUIZ_THEMES || {})[b.dataset.id]; await forgetTheme(b.dataset.id); THEME.list = await loadThemeIndex(); } catch (err) { THEME.error = err.message; }
     THEME.deleting = null; THEME.busy = ''; render();
   },
   async 'theme-apply'() {
@@ -8915,8 +9279,8 @@ const handlers = {
     THEME.busy = 'The AI helper is making the theme… this can take a few minutes. Keep this window open.'; THEME.error = ''; THEME.done = ''; render();
     try {
       const { id, name } = await api('POST', 'theme', { description: THEME.description });
-      window.QUIZ_SETTINGS = { ...(window.QUIZ_SETTINGS || {}), theme: id };
       await switchTheme(id);
+      await userPref({ theme: id });
       THEME.list = await loadThemeIndex(); THEME.description = ''; THEME.making = false;
       toast(`Theme: ${name}`);
     } catch (err) { THEME.error = err.message; }
@@ -9055,7 +9419,7 @@ const handlers = {
 // Clicks that choose an option, and clicks whose action already plays its own sound
 const SELECT_ACTS = new Set(['bt-ptab', 'bt-use', 'bt-stab', 'bt-jeo-use', 'bt-js-use', 'bt-tab', 'pic-pick', 'pic-src', 'piggy-pick', 'first', 'mark', 'use', 'pu-cell', 'pu-set', 'ed-pick', 'ed-jeo-pick', 'ed-slot-del', 'ed-ctab', 'ed-mode', 'ed-play', 'theme-use']);
 // Buttons with an effect of their own: popups opening and closing, stages, saving, removing and the game's marks
-const OPEN_ACTS = new Set(['ed-open', 'ed-pics', 'ed-trim', 'set-view', 'set-edit', 'game-open', 'pic-open', 'place-open', 'ed-edit', 'bt-write', 'ed-cat', 'theme-new', 'game-settings', 'pu-show', 'song-open']);
+const OPEN_ACTS = new Set(['theme-modify', 'ed-open', 'ed-pics', 'ed-trim', 'set-view', 'set-edit', 'game-open', 'pic-open', 'place-open', 'ed-edit', 'bt-write', 'ed-cat', 'theme-new', 'game-settings', 'pu-show', 'song-open']);
 const CLOSE_ACTS = new Set(['qa-hide', 'game-back', 'view-back', 'trim-back', 'pics-close', 'ed-panel-close', 'pu-hide', 'ed-leave-no', 'theme-new-close', 'game-delete-no', 'ed-close', 'piggy-close']);
 const ACT_SFX = {
   'ed-save': 'confirm', 'ed-leave-save': 'confirm', start: 'confirm', 'tmdb-save': 'confirm',
@@ -9093,6 +9457,8 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('.rv-info')) { const i = $('.rv-info.open'); if (i) i.classList.remove('open'); }
   // A click outside the help popup closes it
   if (ED && ED.aiHelp && !e.target.closest('.ai-help') && !(b && b.dataset.act === 'ai-help')) { ED.aiHelp = false; if (!b || b.disabled) render(); }
+  // A click outside the quiz list closes it
+  if (QUIZ_MENU && !e.target.closest('.quiz-pick')) { QUIZ_MENU = false; if (!b || b.disabled) render(); }
   // A click outside the differences window closes it
   if (DEFAULTS && DEFAULTS.diff && e.target.classList.contains('def-diff-back')) { DEFAULTS.diff = null; render(); return; }
   // A click outside Copy to… closes it
@@ -9358,14 +9724,16 @@ function cleanFound(q) {
   return { ...(links(q.imgs).length ? { imgs: links(q.imgs), ...(['msdb', 'tmdb', 'web'].includes(q.imgsFrom) ? { imgsFrom: q.imgsFrom } : {}) } : {}), ...(Object.keys(by).length ? { imgsBy: by } : {}),
     ...(links(q.imgsHidden).length ? { imgsHidden: links(q.imgsHidden) } : {}), ...(links(q.imgsFav).length ? { imgsFav: links(q.imgsFav) } : {}) };
 }
+// A category's or question's own id, kept when its name or text changes, like the helper's item_id
+const itemId = (x) => x && typeof x.id === 'string' && /^[a-z0-9]{8,16}$/.test(x.id) ? x.id : [...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, '0')).join('');
 function cleanSet(data, found = true) {
   const cats = data.categories.map(songCat).map((cat) => ({
-    name: cat.name.trim(), ...(cat.type ? { type: cat.type } : {}),
+    id: itemId(cat), name: cat.name.trim(), ...(cat.type ? { type: cat.type } : {}),
     ...(typeof cat.jeopardy === 'string' && cat.jeopardy.trim() ? { jeopardy: cat.jeopardy.trim() } : {}),
     ...(isClips(cat) && cat.clips ? { clips: cat.clips } : {}),
     ...((isPictures(cat) || isMap(cat) || isText(cat)) && typeof cat.media === 'string' && /^[a-z0-9-]+$/.test(cat.media) ? { media: cat.media } : {}),
     qs: cat.qs.map((q) => ({
-      ...(isClips(cat) || ((isPictures(cat) || isMap(cat)) && !String(q.q || '').trim()) ? {} : { q: String(q.q || '').trim() }), a: String(q.a).trim(),
+      id: itemId(q), ...(isClips(cat) || ((isPictures(cat) || isMap(cat)) && !String(q.q || '').trim()) ? {} : { q: String(q.q || '').trim() }), a: String(q.a).trim(),
       ...(hasDetails(cat) && q.h && String(q.h).trim() ? { h: String(q.h).trim() } : {}),
       ...(q.closest === true && cat.type !== 'ballpark' && !isMap(cat) ? { closest: true } : {}),
       ...(isMap(cat) && validPin(q.pin) ? { pin: cleanPin(q.pin) } : {}),
@@ -9592,9 +9960,20 @@ async function saveSettings(patch) {
 }
 const settingsDownloaded = 'It was downloaded as <b>settings.js</b>. Move it into the question-sets folder, replacing the old one if there is one, so it stays after a reload.';
 
+// A deleted theme leaves nothing behind: no user keeps it as their theme or icon, its secrets leave every user's trophies, and it leaves the theme order
+async function forgetTheme(id) {
+  USERS.users.forEach((u) => {
+    if (u.theme === id) delete u.theme;
+    if (u.icons && id in u.icons) { const { [id]: gone, ...rest } = u.icons; u.icons = rest; }
+  });
+  Object.values(USERS.data || {}).forEach((d) => { if (d && Array.isArray(d.eggs)) d.eggs = d.eggs.filter((x) => x !== `theme:${id}` && x !== `artifact:${id}` && !x.startsWith(`game:${id}:`)); });
+  [THEME_ORDER_KEY, THEME_FAV_KEY].forEach((k) => localStorage.setItem(k, JSON.stringify(themeKept(k).filter((x) => x !== id))));
+  await writeSave();
+}
+// The user's own choices, kept with their teams and games: the quiz name, theme and set; the settings file only holds the defaults
+async function userPref(patch) { Object.assign(currentUser(), patch); await writeSave(); return {}; }
 async function saveName(name) {
-  const saved = await saveSettings({ name });
-  if (saved.downloaded) return { downloaded: true, note: `The name is changed. ${settingsDownloaded}` };
+  await userPref({ quizName: name });
   return { note: 'Quiz name saved' };
 }
 
@@ -9752,7 +10131,8 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
 
   y = heading('The team choosing the question', y);
   y = bullets([
-    [R('Correct answer: '), R('+100 bonus', 'bold'), R(' and choose again, '), R('up to 3 times in a row', 'bold'), R('.')],
+    [R('Correct answer: '), R(`+${BONUS} bonus`, 'bold'), R(' and choose again, '), R(`up to ${MAX_STREAK} times in a row`, 'bold'), R('.')],
+    [R(`${MAX_STREAK} correct in a row: `), R(`+${STREAK_BONUS} more`, 'bold'), R(', then the next team chooses.')],
     [R('Otherwise the next team chooses.')],
   ], y) + 3;
 
@@ -10158,8 +10538,13 @@ async function histPdfThumbs(g) {
         ctx.drawImage(t, 0, 0);
       });
     } else if (cat.type === 'zoom' && img.crop) {
+      // The whole photo, with the part players saw outlined and the rest dimmed
       const cr = cleanBox(img.crop);
-      split(() => put(main, null, false), () => put(main, cr, false));
+      put(main, null, true, (dx, dy, dw, dh) => {
+        const bx = dx + cr.x * dw, by = dy + cr.y * dh, bw = cr.w * dw, bh = cr.h * dh;
+        ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.rect(dx, dy, dw, dh); ctx.rect(bx, by, bw, bh); ctx.fill('evenodd'); ctx.restore();
+        ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
+      });
     } else put(main, null, false);
     return c;
   }));
@@ -10245,7 +10630,7 @@ function drawGamePdf(g, k, air, scale = 3) {
         ...(what ? [{ text: what, size: 8, color: doc.grey }] : []),
       ],
       ...g.teams.map((_, i) => {
-        const res = s.results[i], p = s.points[i];
+        const res = s.results[i], p = stepPoints(s, i);
         const played = cardsPlayed(s, i).flatMap((c) => [
           { text: POWERS[c].name, badge: CARD_PRINT[c].color, coin: c, size: 6.5 },
           ...(c === 'piggy' ? [{ text: `on ${name(copyBy(s, i).from)}`, size: 7, color: CARD_PRINT.piggy.color }] : []),
@@ -10606,6 +10991,18 @@ function userMenuHtml() {
   </div></div></div>`;
 }
 // Switches to a user: Just_Jim's teams and games come from the default data the first time
+// The quiz name the current user chose, else the settings' default, else the page's own
+function useUserName() {
+  const mine = currentUser().quizName, dflt = (window.QUIZ_SETTINGS || {}).name;
+  QUIZ_NAME = (typeof mine === 'string' && mine.trim()) || (typeof dflt === 'string' && dflt.trim()) || DEFAULT_NAME;
+  document.title = QUIZ_NAME;
+}
+// The theme the current user chose, else the one in the settings, else the default
+async function useUserTheme() {
+  const want = (currentUser() || {}).theme || (window.QUIZ_SETTINGS || {}).theme || DEFAULT_THEME;
+  if (want === THEME_ID) return;
+  try { await switchTheme(want); } catch (e) { /* The theme in use stays */ }
+}
 async function selectUser(id) {
   const u = USERS.users.find((x) => x.id === id); if (!u || S.paused) return;
   if (u.repo && !saveValid(USERS.data[id])) { const theirs = await defaultPeople(); USERS.data[id] = { version: 1, updated: null, players: theirs.players, teams: theirs.teams, games: theirs.games }; }
@@ -10613,6 +11010,9 @@ async function selectUser(id) {
   // The setup's teams are the new user's to fill in
   S.teams.forEach((t) => { t.teamId = null; t.players = []; });
   save(); await writeSave();
+  useUserName(); await useUserTheme();
+  // The user's own set, when it is there and no game is under way
+  if (u.set && u.set !== (ACTIVE && ACTIVE.id) && !inGame() && SET_INDEX.some((x) => x.id === u.set && !x.draft)) { try { await useSet(u.set); } catch (e) { /* The set in use stays */ } }
   USER_MENU = null; MENU = false; render();
 }
 async function deleteUser(id) {
@@ -11585,15 +11985,18 @@ function histSet(id) {
   }
   return HIST_SETS[id];
 }
-// The set's question a history step was: by its category's place, else its name, and its points, while its answer still matches
+// The set's question a history step was: by its category's place, else its name, else its type, and its points, while its answer still matches
 const sameText = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 function histQuestion(g, s) {
   const set = histSet(g.set && g.set.id);
   if (!set) return set;
-  const cats = set.categories, at = Number.isInteger(s.from) ? cats[s.from] : null;
-  const cat = at && sameText(at.name, s.catName) ? at : cats.find((c) => sameText(c.name, s.catName)) || at;
-  const q = cat && cat.qs[VALUES.indexOf(s.value)];
-  return q && sameText(q.a, s.a) ? { cat, q, setId: g.set.id } : null;
+  const cats = set.categories, at = Number.isInteger(s.from) ? cats[s.from] : null, r = VALUES.indexOf(s.value);
+  // A question with its own id is found by it, whatever its category is called or its answer says now
+  if (s.qid) { for (const c of cats) { const q = c.qs.find((x) => x.id === s.qid); if (q) return { cat: c, q, setId: g.set.id }; } }
+  const fits = (c) => !!c && !!c.qs[r] && sameText(c.qs[r].a, s.a);
+  // A renamed category is still found by a question of its type with the same points and answer
+  const cat = [at && sameText(at.name, s.catName) ? at : null, cats.find((c) => sameText(c.name, s.catName)), at, cats.find((c) => (c.type || null) === (s.type || null) && fits(c))].find(fits);
+  return cat ? { cat, q: cat.qs[r], setId: g.set.id } : null;
 }
 const HIST_GONE = `<span class="bt-thumb gv-thumb gv-gone" title="The picture can't be loaded: its question set was changed or deleted"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><path class="cut" d="M4 4l16 16"/></svg></span>`;
 // A picture's two looks, what players saw and the answer: a logo's covers or changed version, a silhouette's shape
@@ -11613,7 +12016,7 @@ function histThumb(g, s) {
   if (h === undefined) return text ? '' : '<span class="bt-thumb gv-thumb"><span class="thumb-spin" aria-label="Loading the picture"></span></span>';
   if (!h) return text ? '' : HIST_GONE;
   const { cat, q, setId } = h;
-  if (isMap(cat)) return validPin(q.pin) ? histMapThumb(q.pin) : '';
+  if (isMap(cat)) { const photo = q.img && pictureSrc(cat, q, setId); return `${validPin(q.pin) ? histMapThumb(q.pin) : ''}${photo ? `<span class="bt-thumb gv-thumb">${pictureFrame(photo, { lazy: true })}</span>` : ''}`; }
   const src = q.img ? pictureSrc(cat, q, setId) : '';
   if (!src) return text ? '' : HIST_GONE;
   if (cat.type === 'zoom' && q.img.crop) { const c = q.img.crop; return `<span class="bt-thumb gv-thumb" data-outline="${c.x} ${c.y} ${c.w} ${c.h}">${pictureFrame(src, { outline: c, lazy: true })}</span>`; }
@@ -11675,6 +12078,9 @@ document.addEventListener('pointerdown', (e) => { if (!BA || !e.target.closest |
 document.addEventListener('pointermove', (e) => { if (BA && BA.drag) baMove(e); });
 document.addEventListener('pointerup', () => { if (BA) BA.drag = false; });
 
+// A history step's points for team i, with its streak bonus
+const stepStreak = (s, i) => s.streakBonus && s.streakBonus.team === i ? s.streakBonus.points : 0;
+const stepPoints = (s, i) => s.points[i] + stepStreak(s, i);
 function gameHtml() {
   const g = SAVE.games.find((x) => x.id === GAME);
   if (!g) { GAME = null; return historyHtml(); }
@@ -11689,7 +12095,7 @@ function gameHtml() {
       <td class="gv-q">${histThumb(g, s)}<b>${esc(s.catName || `Category ${s.cat + 1}`)} · ${s.value}</b><span class="gv-by">Chosen by ${esc((g.teams[s.picker] || {}).name || 'a team')}${foundOf(s) ? ` <span class="gv-found pu-${foundOf(s)}">Found ${powerLabel(foundOf(s))}</span>` : ''}</span>${what ? `<small>${what}</small>` : ''}</td>
       ${g.teams.map((_, i) => `<td class="gv-cell${i === s.picker ? ' chose' : ''}">
         <span class="gv-res r-${s.results[i]}">${RESULT_MARKS[s.results[i]] || ''}${cardsPlayed(s, i).map((k) => ` ${powerIcon(k)}${k === 'piggy' ? ` ${esc(g.teams[copyBy(s, i).from] ? g.teams[copyBy(s, i).from].name : '')}` : ''}`).join('')}</span>
-        <b class="${s.points[i] > 0 ? 'up' : s.points[i] < 0 ? 'down' : ''}">${signed(s.points[i])}</b>
+        <b class="${stepPoints(s, i) > 0 ? 'up' : stepPoints(s, i) < 0 ? 'down' : ''}"${stepStreak(s, i) ? ` title="With +${stepStreak(s, i)} for ${MAX_STREAK} in a row"` : ''}>${signed(stepPoints(s, i))}</b>
         <small>${s.scores[i]}</small></td>`).join('')}
     </tr>`;
   }).join('');
@@ -11713,14 +12119,14 @@ function gameHtml() {
 async function useSet(id) {
   const set = await loadSet(id);
   // Saving the set in play keeps its chosen categories by name, as far as they are still there
-  const kept = ACTIVE && ACTIVE.id === id ? CATS.map((c) => c.name) : null;
+  const kept = ACTIVE && ACTIVE.id === id ? CATS.map((c) => ({ id: c.id, name: c.name })) : null;
   SET_CATS = set.categories; ACTIVE = { id, name: set.name };
-  if (kept) S.cats = kept.map((n) => SET_CATS.findIndex((c) => c.name === n)).filter((i) => i >= 0);
+  if (kept) S.cats = kept.map((k) => SET_CATS.findIndex((c) => (k.id && c.id === k.id) || (!k.id && c.name === k.name))).filter((i) => i >= 0);
   localStorage.setItem(SET_KEY, id);
   timerStop(); stopClip();
-  S = freshState(S); useGameCats(); save();
-  if ((window.QUIZ_SETTINGS || {}).set === id) return {};
-  try { return await saveSettings({ set: id }); } catch (e) { return {}; }
+  S = freshState(S, !inGame()); useGameCats(); save();
+  if (currentUser().set !== id) await userPref({ set: id }).catch(() => {});
+  return {};
 }
 
 // Leaves no set in use and starts a new setup
@@ -11731,16 +12137,17 @@ function dropActiveSet() {
   if (window.QUIZ_SETTINGS && window.QUIZ_SETTINGS.set === id) { const { set, ...rest } = window.QUIZ_SETTINGS; window.QUIZ_SETTINGS = rest; }
   if (WEB && id) keepStore(WEB_SETTINGS_KEY, { ...(readStore(WEB_SETTINGS_KEY) || {}), set: null });
   timerStop(); stopClip();
-  S = freshState(S); useGameCats(); save();
+  S = freshState(S, !inGame()); useGameCats(); save();
 }
 
 // The set in play after it was edited: new questions and clips, same game
 async function refreshActiveSet(id, edited) {
-  const set = await loadSet(id), kept = CATS.map((c) => c.name);
+  const set = await loadSet(id), kept = CATS.map((c) => c.name), keptIds = CATS.map((c) => c.id);
   SET_CATS = set.categories; ACTIVE = { id, name: set.name };
   // Each pick follows its category in the editor, or its name when the editor doesn't know where it was
   const known = (edited || []).some((c) => Number.isInteger(c.from));
   const moved = (i, k) => {
+    if (keptIds[k]) { const at = SET_CATS.findIndex((c) => c.id === keptIds[k]); if (at >= 0) return at; }
     const j = known ? edited.findIndex((c) => c.from === i) : -1;
     if (j >= 0 && SET_CATS[j] && SET_CATS[j].name === String(edited[j].name).trim()) return j;
     return known && j < 0 ? -1 : SET_CATS.findIndex((c) => c.name === kept[k]);
@@ -11920,31 +12327,34 @@ async function settleInterrupted() {
 }
 
 async function boot() {
+  // Point on map opened on a phone starts with only the map: no save, sets, theme or decorations
+  if (POINT_ONLY) { document.documentElement.classList.add('point-only'); padOpen(); loadWorld(); return; }
   await BIG_READY;
   if (HELPER) {
     try { const st = await api('GET', 'status'); AI = { tool: st.ai || null, name: st.ai_name || '', can: new Set(st.can || []) }; TMDB_OK = !!st.tmdb; JEO_OK = !!st.jeopardy; } catch (e) { HELPER = false; WEB = webMode(); }
     if (HELPER) extractRefresh();
   }
-  // The settings and theme, the save and the sets list load together
+  // The settings and theme, the save and the sets list load together; the user's own name and theme go over the settings' defaults
+  const saved = loadSave();
   const look = (async () => {
     try { await loadScript('question-sets/settings.js'); } catch (e) { /* No settings file: the page title is used */ }
     // On the web this browser's choices go over the repo's settings
     if (WEB) window.QUIZ_SETTINGS = { ...(window.QUIZ_SETTINGS || {}), ...(readStore(WEB_SETTINGS_KEY) || {}) };
-    const name = window.QUIZ_SETTINGS && window.QUIZ_SETTINGS.name;
-    if (typeof name === 'string' && name.trim()) { QUIZ_NAME = name.trim(); document.title = QUIZ_NAME; }
-    const chosen = (window.QUIZ_SETTINGS && window.QUIZ_SETTINGS.theme) || 'christmas';
-    for (const id of [...new Set([chosen, 'christmas'])]) {
+    await saved;
+    useUserName();
+    const chosen = currentUser().theme || (window.QUIZ_SETTINGS && window.QUIZ_SETTINGS.theme) || DEFAULT_THEME;
+    for (const id of [...new Set([chosen, DEFAULT_THEME])]) {
       try { applyTheme(id, await loadTheme(id)); break; } catch (e) { /* Try the next one, else keep the plain look */ }
     }
   })();
-  const [, , index] = await Promise.all([look, loadSave(), loadIndex()]);
+  const [, , index] = await Promise.all([look, saved, loadIndex()]);
   // Forget teams and players this setup points to that the save file no longer has
   S.teams.forEach((t) => {
     t.players = (t.players || []).filter((id) => SAVE.players.some((p) => p.id === id));
     if (t.teamId && !SAVE.teams.some((x) => x.id === t.teamId)) t.teamId = null;
   });
   const finished = index.filter((x) => !x.draft), known = (id) => id && finished.some((x) => x.id === id);
-  const pick = [(window.QUIZ_SETTINGS || {}).set, localStorage.getItem(SET_KEY)].find(known);
+  const pick = [currentUser().set, (window.QUIZ_SETTINGS || {}).set, localStorage.getItem(SET_KEY)].find(known);
   let setFailed = INDEX_FAILED && !pick;
   if (pick) {
     try {
@@ -11956,6 +12366,8 @@ async function boot() {
   GAME_HELD = setFailed && !ACTIVE && inGame();
   // A game saved with another set, or with no set in use, starts fresh
   if ((S.setId || null) !== (ACTIVE ? ACTIVE.id : null) || (!ACTIVE && inGame())) S = freshState(S);
+  // The main menu opens with two empty team places; a game that was left stays as it was
+  else if (S.phase === 'setup' && !S.paused) { S.teams = blankTeams().map((t) => ({ ...t, score: 0, cards: 0, piggy: 0, doubles: 0, teamId: null, players: [] })); S.picker = 0; }
   useGameCats(); save();
   render();
   if (S.current && S.current.step === 'question') timerDraw();

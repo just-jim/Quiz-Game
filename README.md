@@ -19,7 +19,7 @@ You can also open `index.html` in a browser, or play it from a website such as G
 
 ## Play
 
-1. Choose a question set in ☰ → **Questions** → **Question sets** with **Play**.
+1. Choose a question set in the **Choose Quiz:** list on the main screen, or in ☰ → **Questions** → **Question sets** with **Play**.
 2. Set up the teams and players, who plays first (🎲 spins a wheel), the categories and the answer timer.
 3. Press **🔀 Shuffle power-ups**.
 4. Press **Start game**.
@@ -52,7 +52,7 @@ Besides normal questions, categories can be:
 
 ## Themes and easter eggs
 
-Switch the look in ☰ → **Themes**, or describe a new one with **+ New theme** (needs the AI helper).
+Switch the look in ☰ → **Themes**; each user keeps their own, and a new one starts with **Flags**. Describe a new theme with **+ New theme**, or change one with **✎ Modify** (both need the AI helper).
 
 Every theme hides a secret room with toys and five mini games. ☰ → **Easter eggs** has a riddle for the current theme and a showcase of what each user found.
 

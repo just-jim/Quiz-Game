@@ -1,6 +1,7 @@
 import html
 import importlib.util
 import json
+import re
 import os
 import random
 import shutil
@@ -401,6 +402,25 @@ class ClipTests(unittest.TestCase):
         qs.cut_clip(PREVIEW_WAV, 10, out)
         with wave.open(str(out)) as w:
             self.assertAlmostEqual(w.getnframes() / w.getframerate(), 2.0, places=2)
+
+    def test_categories_and_questions_keep_their_ids_when_renamed_or_edited(self):
+        sid = self.app.save_set(sample_set("Party"))["id"]
+        saved = self.app.store.get_set(sid)
+        ids = [(c["id"], [q["id"] for q in c["qs"]]) for c in saved["categories"]]
+        self.assertTrue(all(re.fullmatch(r"[a-z0-9]{8,16}", x) for c, qids in ids for x in [c, *qids]))
+        self.assertEqual(len({x for c, qids in ids for x in [c, *qids]}), 6 + 30)
+        saved["categories"][1]["name"] = "Renamed"
+        saved["categories"][1]["qs"][0].update(q="New question?", a="New answer")
+        self.app.save_set(saved, sid)
+        again = self.app.store.get_set(sid)
+        self.assertEqual([(c["id"], [q["id"] for q in c["qs"]]) for c in again["categories"]], ids)
+
+    def test_suggestions_keep_their_category_id_and_whether_they_were_asked(self):
+        out = qs.clean_suggestions([{"name": "Cat", "id": "abcdef1234", "asked": True, "list": []}, {"name": "Other", "id": "BAD id", "asked": "yes"}])
+        self.assertEqual(out[0]["id"], "abcdef1234")
+        self.assertIs(out[0]["asked"], True)
+        self.assertNotIn("id", out[1])
+        self.assertNotIn("asked", out[1])
 
     def test_saving_cuts_a_clip_for_each_song(self):
         sid = self.app.save_set(sample_set("Party"))["id"]
@@ -1941,7 +1961,7 @@ class ClaudeTests(unittest.TestCase):
         self.assertEqual(out["name"], "Spooky")
         self.assertTrue((self.dir / "themes" / "halloween-night.js").exists())
         self.assertIn('"halloween-night"', (self.dir / "themes" / "index.js").read_text())
-        self.assertEqual(self.app.store.get_settings()["theme"], "halloween-night")
+        self.assertNotIn("theme", self.app.store.get_settings())
         self.assertEqual(page.read_text(), "<title>Old</title><script></script></html>")
 
     def test_broken_theme_file_is_removed(self):
@@ -1950,6 +1970,28 @@ class ClaudeTests(unittest.TestCase):
         with self.assertRaises(qs.ApiError):
             self.app.theme({"description": "Halloween"})
         self.assertFalse((self.dir / "themes" / "halloween.js").exists())
+
+    def test_a_theme_is_changed_in_its_own_file(self):
+        self._theme_file("party", "Party")
+        os.environ["FAKE_CLAUDE_MODE"] = "theme"
+        os.environ["FAKE_CLAUDE_ROOT"] = str(self.dir)
+        out = self.app.modify_theme("party", {"change": "Make it warmer"})
+        self.assertEqual(out["id"], "party")
+        self.assertIn("color: orange", (self.dir / "themes" / "party.js").read_text())
+        self.assertIn('"Spooky"', (self.dir / "themes" / "index.js").read_text())
+        with self.assertRaises(qs.ApiError):
+            self.app.modify_theme("party", {"change": "  "})
+        with self.assertRaises(qs.ApiError):
+            self.app.modify_theme("nope", {"change": "x"})
+
+    def test_a_broken_change_leaves_the_theme_as_it_was(self):
+        self._theme_file("party", "Party")
+        before = (self.dir / "themes" / "party.js").read_text()
+        os.environ["FAKE_CLAUDE_MODE"] = "theme-bad"
+        os.environ["FAKE_CLAUDE_ROOT"] = str(self.dir)
+        with self.assertRaises(qs.ApiError):
+            self.app.modify_theme("party", {"change": "Make it warmer"})
+        self.assertEqual((self.dir / "themes" / "party.js").read_text(), before)
 
     def test_same_theme_name_twice_gets_new_id(self):
         self._theme_file("party", "Party")
@@ -1996,10 +2038,10 @@ class ClaudeTests(unittest.TestCase):
         self.app.set_active_set({"set": keep})
         self.assertEqual(self.app.store.get_settings()["set"], keep)
 
-    def test_christmas_is_in_use_without_a_setting(self):
-        self._theme_file("christmas", "Christmas")
+    def test_flags_is_in_use_without_a_setting(self):
+        self._theme_file("cozy-green", "Flags")
         with self.assertRaises(qs.ApiError):
-            self.app.delete_theme("christmas")
+            self.app.delete_theme("cozy-green")
 
     def test_quiz_name_is_saved(self):
         sid = self.app.save_set(sample_set("Party"))["id"]
@@ -3617,7 +3659,7 @@ class PrivateDataTests(unittest.TestCase):
         self.dir = Path(tempfile.mkdtemp())
         sets = self.dir / "question-sets"
         qs.Store(sets).save_set(sample_set("Mock One"))
-        (sets / "settings.js").write_text('window.QUIZ_SETTINGS = {"theme": "generic"};\n')
+        (sets / "settings.js").write_text('window.QUIZ_SETTINGS = {"theme": "cozy-green"};\n')
         (self.dir / "saved-questions").mkdir()
         (self.dir / "saved-questions" / "questions.js").write_text('window.QUIZ_SAVED = [{"id": "s-abc123", "type": "", "q": "Q?", "a": "A", "tags": []}];\n')
 
