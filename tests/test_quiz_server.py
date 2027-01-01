@@ -1116,11 +1116,11 @@ class PictureTests(unittest.TestCase):
         self.assertIn('a large, sharp photo of "Eiffel Tower" (Paris landmark)', prompts[0])
         self.assertIn("with the subject filling most of the picture", prompts[0])
 
-    def test_unchecked_pictures_are_named_in_the_note(self):
+    def test_unchecked_pictures_leave_no_note(self):
         data = still_set()
         del data["categories"][1]["qs"][3]["img"]["checked"]
         out = self.app.save_set(data)
-        self.assertIn("Images not checked yet: Film 3", out["note"])
+        self.assertNotIn("note", out)
 
     def test_not_a_picture_is_refused(self):
         with self.assertRaises(qs.ApiError):
@@ -1173,12 +1173,12 @@ class PictureTests(unittest.TestCase):
         self.app.save_set(self.app.store.get_set(sid), sid)
         self.assertTrue((folder / "films" / "200.wav").exists() and (folder / "films-2" / "200.jpg").exists())
 
-    def test_a_picture_without_a_link_is_named_only_as_not_checked(self):
+    def test_a_picture_without_a_link_gets_no_note(self):
         data = still_set()
         del data["categories"][1]["qs"][2]["img"]
         out = self.app.save_set(data)
-        self.assertNotIn("No image could be saved", out["note"])
-        self.assertIn("Images not checked yet: Film 2", out["note"])
+        self.assertNotIn("No image could be saved", out.get("note", ""))
+        self.assertNotIn("not checked", out.get("note", ""))
 
     def test_the_key_file_is_not_served(self):
         (self.dir / "tmdb-key.txt").write_text("secret-key\n")

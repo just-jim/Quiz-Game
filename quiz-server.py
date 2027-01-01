@@ -3334,15 +3334,11 @@ class App:
         # The set as saved, so the editor gets the clip and picture files without asking again
         saved = self.store.get_set(sid)
         out = {"id": sid, "set": saved}
-        unchecked = [q["a"] for cat in saved["categories"] if cat.get("type") in PICTURE_TYPES
-                     for q in cat["qs"] if not (q.get("img") or {}).get("checked")]
         notes = []
         if missing:
             notes.append("No clip could be saved for " + ", ".join(missing) + ".")
         if no_picture:
             notes.append("No image could be saved for " + ", ".join(no_picture) + ".")
-        if unchecked:
-            notes.append("Images not checked yet: " + ", ".join(unchecked) + ".")
         if notes:
             out["note"] = " ".join(notes)
         return out

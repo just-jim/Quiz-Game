@@ -1006,6 +1006,10 @@
     background: var(--panel-2); border: 2px solid var(--gold); border-radius: 14px; padding: 14px 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
     display: flex; flex-direction: column; gap: 6px;
   }
+  /* Editing, writing or renaming opens in the middle of the editor, over a dimmed editor */
+  .modal.qa.ed:is(.panel-edit, .panel-write, .panel-cat)::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: rgba(0,0,0,0.5); animation: fadeIn .18s ease-out; }
+  .modal.qa.ed:is(.panel-edit, .panel-write, .panel-cat) > .ed-panel { top: 50%; bottom: auto; left: 50%; right: auto; transform: translate(-50%, -50%); width: min(760px, calc(100% - 44px)); max-height: calc(100% - 40px); overflow-y: auto; }
+  .modal.qa.ed:is(.panel-edit, .panel-write, .panel-cat) > .ed-panel.song-edit { width: calc(100% - 44px); }
   /* The popup's own close button hides behind an open side panel */
   .has-panel > .qa-head .modal-x { visibility: hidden; }
   .ed-panel h3 { margin: 0 0 6px; font-size: clamp(14px, 1vw, 20px); }
@@ -2447,7 +2451,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.37';
+const APP_VERSION = '1.38';
 // Quiz name, replaced by question-sets/settings.js when it loads
 const DEFAULT_NAME = 'Just_Quiz';
 let QUIZ_NAME = document.title;
@@ -3017,17 +3021,21 @@ function mapsBind() {
     svg.addEventListener('wheel', (e) => { e.preventDefault(); mapZoom(key, svg, e.clientX, e.clientY, Math.exp(-e.deltaY / 400)); }, { passive: false });
     const touches = new Map();
     let drag = null, pinch = null, live = null;
-    // While a finger or the mouse moves the map, the drawn map slides and scales; the view is drawn again once it lets go
-    const liveStart = () => { if (!live) live = { tx: 0, ty: 0, s: 1, r: svg.getBoundingClientRect() }; svg.style.transformOrigin = '0 0'; svg.style.willChange = 'transform'; };
-    const liveShow = () => { svg.style.transform = `translate(${live.tx.toFixed(1)}px,${live.ty.toFixed(1)}px) scale(${live.s.toFixed(4)})`; };
+    // While a finger or the mouse moves the map, its view is drawn again once a frame: moved from the last drawn spot to the pointer, and zoomed by the pinch
+    const liveStart = (at) => { if (!live) live = { from: at, to: at, f: 1, frame: 0 }; };
+    const liveDraw = () => {
+      live.frame = 0;
+      const v = MAP_VIEWS[key] || mapView(key);
+      if (live.f !== 1) { mapZoom(key, svg, live.from[0], live.from[1], live.f); live.f = 1; }
+      const a = mapPoint(svg, live.from[0], live.from[1]), b = mapPoint(svg, live.to[0], live.to[1]);
+      if (a && b) { v.x += a[0] - b[0]; v.y += a[1] - b[1]; mapApply(key, svg); }
+      live.from = live.to;
+    };
+    const liveShow = () => { if (!live.frame) live.frame = requestAnimationFrame(liveDraw); };
     const liveEnd = () => {
       if (!live) return;
-      const { tx, ty, s, r } = live; live = null;
-      svg.style.transform = ''; svg.style.willChange = '';
-      const v = MAP_VIEWS[key] || mapView(key), mid = mapPoint(svg, r.left + (r.width / 2 - tx) / s, r.top + (r.height / 2 - ty) / s);
-      v.z = Math.max(1, Math.min(MAP_ZMAX, v.z * s));
-      if (mid) { v.x = mid[0]; v.y = mid[1]; }
-      mapApply(key, svg);
+      if (live.frame) { cancelAnimationFrame(live.frame); liveDraw(); }
+      live = null;
     };
     svg.addEventListener('pointerdown', (e) => {
       if (e.button > 0) return;
@@ -3052,10 +3060,8 @@ function mapsBind() {
       if (pinch && touches.size === 2) {
         const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
         const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-        liveStart();
-        const z = (MAP_VIEWS[key] || mapView(key)).z, f = Math.max(1 / (z * live.s), Math.min(MAP_ZMAX / (z * live.s), d / pinch.d));
-        const m = [mid[0] - live.r.left, mid[1] - live.r.top], pm = [pinch.mid[0] - live.r.left, pinch.mid[1] - live.r.top];
-        live.tx = m[0] - (pm[0] - live.tx) * f; live.ty = m[1] - (pm[1] - live.ty) * f; live.s *= f;
+        liveStart(pinch.mid);
+        live.f *= d / pinch.d; live.to = mid;
         liveShow();
         pinch.d = d; pinch.mid = mid; return;
       }
@@ -3068,7 +3074,7 @@ function mapsBind() {
         drag.pin.style.transform = `translate(${p[0].toFixed(2)}px,${p[1].toFixed(2)}px) scale(calc(var(--u) * var(--ps, 1)))`;
         drag.at = p;
       } else {
-        liveStart(); live.tx += e.clientX - prev[0]; live.ty += e.clientY - prev[1]; liveShow();
+        liveStart(prev); live.to = [e.clientX, e.clientY]; liveShow();
       }
     });
     const end = (e) => {
@@ -3576,7 +3582,7 @@ function enterAnimations() {
   const popups = new Set();
   document.querySelectorAll('.modal-backdrop').forEach((bd) => {
     const m = bd.querySelector('.modal'); if (!m) return;
-    const key = m.className.replace(/\bhas-panel\b/g, '').replace(/\s+/g, ' ').trim();
+    const key = m.className.replace(/\bhas-panel\b|\bpanel-[a-z]+\b/g, '').replace(/\s+/g, ' ').trim();
     popups.add(key);
     if (!SEEN.popups.has(key) && !bd.closest('.host-ui')) bd.classList.add('pop-in');
   });
@@ -4514,7 +4520,7 @@ function editorHtml() {
   }
   return `
   <div class="modal-backdrop ed-backdrop">
-    <div class="modal qa ed${e.panel ? ' has-panel' : ''}" data-step="${esc(e.step)}">
+    <div class="modal qa ed${e.panel ? ` has-panel panel-${e.panel.kind}` : ''}" data-step="${esc(e.step)}">
       <div class="qa-head">
         <h2>${e.editId ? `${SET_ICON}${esc(e.name)}` : draftTitleHtml()}</h2>
         ${closeX('ed-close')}
@@ -4558,7 +4564,7 @@ function picsHtml() {
   }).join('');
   return `
   <div class="modal-backdrop ed-backdrop">
-    <div class="modal qa ed pics${e.panel ? ' has-panel' : ''}">
+    <div class="modal qa ed pics${e.panel ? ` has-panel panel-${e.panel.kind}` : ''}">
       <div class="qa-head">
         <h2>🖼 Images · ${esc(e.name || 'New question set')}</h2>
         ${closeX('pics-close')}
@@ -4891,10 +4897,8 @@ function btSavedHtml(c) {
   const clip = ['music', 'theme'], same = (x) => (x.type || '') === type || (clip.includes(type) && clip.includes(x.type));
   const list = bankAll(kind).filter((x) => !x.review && same(x) && !(e.savedHideUsed && used[x.id]) && savedMatch(x, e.savedQ || '', !!e.savedFuzzy))
     .sort((a, b) => (a.points || 9999) - (b.points || 9999) || String(b.added || '').localeCompare(String(a.added || '')));
-  const ask = e.savedAsk;
   return `<div class="bt-saved-head"><div class="row bt-saved-bar">${findBox(`data-bt-saved-find value="${esc(e.savedQ || '')}" placeholder="Search ${kind} questions"`, 'bt-saved-fuzzy', !!e.savedFuzzy)}<button class="sv-hideused mini${e.savedHideUsed ? ' on' : ''}" data-act="bt-saved-hideused" role="switch" aria-checked="${!!e.savedHideUsed}" aria-label="Toggle used" title="Toggle used"><span class="sw"></span></button></div>
     </div>
-    ${ask ? `<div class="def-ask"><span>Replace the ${VALUES[ask.r]} question?</span><button class="btn ed-mini danger" data-act="bt-saved-yes">Replace</button><button class="btn ed-mini" data-act="bt-saved-no">Cancel</button></div>` : ''}
     <div id="bt-saved-list">${btSavedRows(list, used, false, cat, kind)}</div>`;
 }
 // Whether a saved question is already in the set being edited
@@ -4918,7 +4922,7 @@ function useSaved(id, r) {
   const x = bankFind(id), c = ED.tab || 0, cat = ED.cats[c]; if (!x || !fitsCat(x, cat)) return;
   listChosen(c);
   cat.qs[r] = savedToQuestion(x, cat);
-  ED.savedAsk = null; keepEditor(); render();
+  keepEditor(); render();
 }
 // The idea being dragged to a question's place: { i, jeo }
 let DRAG_IDEA = null, DRAG_SAVED = null;
@@ -4982,20 +4986,21 @@ function tourHtml() {
   </div>`;
 }
 function useAskHtml() {
-  const u = ED.useAsk, cat = ED.cats[ED.tab || 0], o = ideaList(u.jeo, u.v)[u.i];
+  const u = ED.useAsk, cat = ED.cats[ED.tab || 0], o = u.saved ? bankFind(u.saved) && savedToQuestion(bankFind(u.saved), cat) : ideaList(u.jeo, u.v)[u.i];
   if (!o) { ED.useAsk = null; return ''; }
+  const any = u.points == null;
   const said = (q) => esc(answerOnly(cat) ? q.a : q.q);
-  // One card per points value: its own place replaces, empty ones take the idea, the others show what they hold
+  // One card per points value: any place can take it, replacing what it holds; its own place stands out
   const slot = (v, r) => {
     const q = cat.qs[r], own = v === u.points, open = !q.a;
-    const what = own ? `<span class="use-do">Replace</span><span class="use-q">${said(q)}</span>` : open ? '<span class="use-do">Put it here</span><span class="use-q">Empty</span>' : `<span class="use-q">${said(q)}</span>`;
-    return `<button class="use-slot${own ? ' own' : open ? ' open' : ''}" data-act="ed-use-at" data-v="${v}" ${own || open ? '' : 'disabled'}><b>${v}</b>${what}</button>`;
+    const what = open ? '<span class="use-do">Put it here</span><span class="use-q">Empty</span>' : `<span class="use-do">Replace</span><span class="use-q">${said(q)}</span>`;
+    return `<button class="use-slot${own ? ' own' : open ? ' open' : ''}" data-act="ed-use-at" data-v="${v}"><b>${v}</b>${what}</button>`;
   };
   return `
   <div class="modal-backdrop">
     <div class="modal fit confirm-modal use-ask">
       <div class="qa-head"><h2>Where should the idea go?</h2>${closeX('ed-use-at')}</div>
-      <p class="ed-note">The idea: <b>${said(o)}</b><br>Its place, ${u.points}, already has a question.</p>
+      <p class="ed-note">${u.saved ? 'The question' : 'The idea'}: <b>${said(o)}</b><br>${any ? 'It has no points of its own: choose its place.' : `Its place, ${u.points}, already has a question. Choose where it goes.`}</p>
       <div class="use-slots">${VALUES.map(slot).join('')}</div>
       <div class="row modal-actions"><span class="spacer"></span><button class="btn" data-act="ed-use-at">Cancel</button></div>
     </div>
@@ -8473,16 +8478,16 @@ const handlers = {
   'bt-unpick'(b) { ED.unpickAsk = { c: b.dataset.c != null ? +b.dataset.c : ED.tab || 0, r: +b.dataset.r }; render(); },
   'bt-unpick-no'() { ED.unpickAsk = null; render(); },
   'bt-unpick-yes'() { const u = ED.unpickAsk; ED.unpickAsk = null; if (!u) return; listChosen(u.c); ED.cats[u.c].qs[u.r] = { q: '', a: '' }; ED.panel = null; render(); },
-  'bt-stab'(b) { stopPreview(); ED.stab = { ...ED.stab, [ED.tab || 0]: b.dataset.t }; ED.savedAsk = null; if (b.dataset.t === 'saved' || b.dataset.t === 'extracted') { USED = null; SAVED_ALL = null; EXT_ALL = null; SAVED_ERR = ''; } render(); fillJeopardy(); },
+  'bt-stab'(b) { stopPreview(); ED.stab = { ...ED.stab, [ED.tab || 0]: b.dataset.t }; if (b.dataset.t === 'saved' || b.dataset.t === 'extracted') { USED = null; SAVED_ALL = null; EXT_ALL = null; SAVED_ERR = ''; } render(); fillJeopardy(); },
   'bt-saved-fuzzy'() { ED.savedFuzzy = !ED.savedFuzzy; render(); },
   // A saved question goes to its own points place when that is empty, else the first empty one, else it asks to replace its own
+  // A saved or extracted question goes straight to its own empty place, else asks where, like an idea
   'bt-saved-use'(b) {
     const cat = ED.cats[ED.tab || 0], x = bankFind(b.dataset.id); if (!x || !fitsCat(x, cat)) return;
-    const own = VALUES.indexOf(x.points), empty = cat.qs.findIndex((q) => !q.a), r = own >= 0 && !cat.qs[own].a ? own : empty >= 0 ? empty : own >= 0 ? own : VALUES.indexOf(ED.ptab || VALUES[0]);
-    if (cat.qs[r].a) { ED.savedAsk = { id: x.id, r }; render(); } else useSaved(x.id, r);
+    const own = VALUES.indexOf(x.points);
+    if (own >= 0 && !cat.qs[own].a) { useSaved(x.id, own); return; }
+    ED.useAsk = { saved: x.id, points: own >= 0 ? x.points : null }; render();
   },
-  'bt-saved-yes'() { const a = ED.savedAsk; if (a) useSaved(a.id, a.r); },
-  'bt-saved-no'() { ED.savedAsk = null; render(); },
   'bt-saved-retry'() { SAVED_ERR = ''; render(); },
   async 'save-q'(b) {
     const c = ED.tab || 0, cat = ED.cats[c], from = b.dataset.from, i = +b.dataset.i;
@@ -8493,7 +8498,11 @@ const handlers = {
   'bt-jeo-use'(b) { pickIdea(+b.dataset.i, true, +b.dataset.v || undefined); },
   'bt-js-use'(b) { pickIdea(+b.dataset.i, 's'); },
   // The answer to Replace?: the idea goes at the points chosen, or nowhere
-  'ed-use-at'(b) { const u = ED.useAsk; ED.useAsk = null; if (u && b.dataset.v) useSuggestion(u.i, ideaList(u.jeo, u.v), +b.dataset.v); render(); },
+  'ed-use-at'(b) {
+    const u = ED.useAsk; ED.useAsk = null;
+    if (u && b.dataset.v && u.saved) { useSaved(u.saved, VALUES.indexOf(+b.dataset.v)); return; }
+    if (u && b.dataset.v) useSuggestion(u.i, ideaList(u.jeo, u.v), +b.dataset.v); render();
+  },
   'bt-jeo-more'() { askJeopardy(ED.tab || 0, ED.ptab || VALUES[0]); },
   'bt-ptab'(b) { if (b.closest('.bt-ptabs')) stopPreview(); ED.ptab = +b.dataset.v; if (ED.fav) ED.fav[ED.tab || 0] = false; render(); fillJeopardy(); },
   'bt-preview'(b) { playPreview(b.dataset.song); },
@@ -9521,6 +9530,17 @@ function actSfx(b) {
   if (CLOSE_ACTS.has(act) || act.endsWith('-close')) return 'close';
   return null;
 }
+// A click on a window's dimmed surround presses that window's own close or Cancel button; a press that started inside it doesn't count
+let DOWN_AT = null;
+document.addEventListener('pointerdown', (e) => { DOWN_AT = e.target; }, true);
+document.addEventListener('click', (e) => {
+  const bd = e.target;
+  if (bd.matches && bd.matches('.modal.qa.ed:is(.panel-edit, .panel-write, .panel-cat)') && DOWN_AT === bd) { const c = bd.querySelector(':scope > .ed-panel [data-act="ed-panel-close"]'); if (c) c.click(); return; }
+  if (!bd.classList || !bd.classList.contains('modal-backdrop') || DOWN_AT !== bd) return;
+  const own = (sel) => [...bd.querySelectorAll(sel)].find((b) => b.closest('.modal-backdrop') === bd && !b.disabled);
+  const x = own('.modal-x') || own('[data-act="ed-panel-close"]');
+  if (x) x.click();
+});
 // Acts that make no click: their own sound, or a new tab that would cut it off
 const OWN_SOUND_ACTS = new Set(['rules-pdf', 'clip-play', 'bt-preview', 'open', 'show-q', 'show-a', 'cards-done', 'done', 'results', 'draw', 'play-clip']);
 
@@ -11423,7 +11443,6 @@ function panelClipHtml(c, r) {
     <div class="sv-clip-row">${trimWaveHtml(k, cat, q)}
       <button class="btn ed-mini trim-play" data-act="trim-play" data-k="${k}" ${w ? '' : 'disabled'} title="Play the clip">${trimSound && trimSound.k === k ? PAUSE_SVG : PLAY_SVG}</button>
       <button class="btn ed-mini bt-rev${cl.rev ? ' on' : ''}" data-act="panel-clip-rev" ${q.clip ? '' : 'disabled'} title="${cl.rev ? 'Played backwards: click to play it normally' : 'Play it backwards, for songs everyone knows'}" aria-pressed="${!!cl.rev}">${cl.rev ? '⏩' : '⏪'}</button></div>
-    <small class="muted">Drag the gold part to move it, or its edges to make it longer or shorter.</small>
   </div>`;
 }
 const svTab = (t, label, waiting) => `<button role="tab" aria-selected="${SAVED.tab === t}" class="btn sv-tab${SAVED.tab === t ? ' on' : ''}${waiting ? ' waiting' : ''}" data-act="sv-tab" data-t="${t}">${label}</button>`;
