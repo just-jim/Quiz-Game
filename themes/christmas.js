@@ -15,6 +15,12 @@
   .setup { padding-top: 70px; }
   .settings { top: 66px; }
   .top-space { height: 58px; }
+  /* A warm glow low in the sky behind the hills, and solid team cards in front of them */
+  #decor-back::before { content: ''; position: absolute; left: -10%; right: -10%; bottom: -25vh; height: 70vh; background: radial-gradient(ellipse at 50% 100%, rgba(255,196,120,0.16), rgba(255,140,120,0.05) 45%, transparent 70%); }
+  /* A soft moon over the left of the sky */
+  #decor-back .xm-moon { position: absolute; left: 7%; top: 16%; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fffdf2, #e6e9f0 70%); box-shadow: 0 0 40px 14px rgba(230,240,255,0.22), 0 0 140px 60px rgba(200,220,255,0.08); }
+  .team { background: linear-gradient(180deg, #17382a, #0d241a); box-shadow: inset 0 0 0 1px rgba(255,209,102,0.16), 0 6px 18px rgba(0,0,0,0.45); }
+  .team.picking { background: linear-gradient(rgba(255,209,102,0.12), rgba(255,209,102,0.12)), linear-gradient(180deg, #17382a, #0d241a); }
   /* Category headers with a snow cap */
   .cat { background: radial-gradient(ellipse at 50% 25%, #6e0a1b 0%, #4a0612 55%, #2a030a 100%); border-top-color: #f4fbff; --cat-edge: #f4fbff; }
   /* Red velvet with a soft sheen and darkened edges */
@@ -69,11 +75,15 @@
     width: 55%; height: 7px; border-radius: 2px; background: #1c221e;
   }
   /* The easter egg page: bulbs on dark cables around the tree */
-  #egg { --egg-cord: #1c221e; }
+  #egg { --egg-cord: rgba(212,175,55,0.38); background: radial-gradient(ellipse at 50% 100%, rgba(255,190,80,0.12), transparent 55%), radial-gradient(ellipse at 80% 0%, rgba(160,200,255,0.1), transparent 50%), linear-gradient(180deg, #0b2a1f 0%, #143a2d 60%, #123a2c 100%); }
+  #egg .eg-glowwin { fill: #ffcf6b; filter: drop-shadow(0 0 8px #ffb347); }
+  /* The room's windows glow like candles in the snow */
+  #egg .egg-scene .eg-glowwin { fill: #ffc861; }
   .egg-art { filter: drop-shadow(0 0 50px rgba(255,209,102,0.45)); }
   .xt-star { transform-origin: 100px 34px; animation: xtStar 2.4s ease-in-out infinite; }
   @keyframes xtStar { 50% { transform: scale(1.12) rotate(8deg); } }
-  .xt-balls circle { animation: twinkle 1.6s ease-in-out infinite alternate; }
+  .xt-balls circle { animation: xtBauble 1.6s ease-in-out infinite alternate; }
+  @keyframes xtBauble { from { opacity: 0.8; } to { opacity: 1; } }
   .xt-balls circle:nth-child(2n) { animation-delay: -0.8s; }
   .xt-balls circle:nth-child(3n) { animation-delay: -0.4s; }
   #egg .egg-side i {
@@ -103,10 +113,10 @@
       { fx: "orbit", items: ["🔔", "⭐", "🎁"] },
       { fx: "confetti" },
     ],
-    lures: ["🦌", "🐧", "⛄", "🧝", "🐿️", "🦉"],
+    lures: ["🦉", "🦊", "⛄", "🧝", "🐧", "🦌"],
     words: ["snow", "gift", "tree", "star", "bell", "elf", "candy", "reindeer", "sleigh", "holly"],
-    ground: ["#a9bfd4", "#eef5fb"],
-    scene: { kind: "pines", orb: "moon", glow: "#9cc8ff" },
+    ground: ["#4f6b66", "#a9bab6"],
+    scene: { kind: "pines", orb: "moon", orbX: 260, moon: "#f4f6f0", moonR: 32, cabin: "#3a2a22", glow: "#ffbe50" },
     colors: ["#ff4d4d", "#ffd166", "#4cd98a", "#7fdcff", "#ff8fd8"],
   },
   confetti: ["#c8323a", "#1f7a4d", "#ffd166", "#ffffff", "#7fdcff"],
@@ -133,6 +143,18 @@
       const size = 8 + Math.random() * 16;
       return `<i style="left:${Math.random() * 100}%;font-size:calc(${size}px * var(--k));opacity:${0.1 + Math.random() * 0.2};--drift:calc(${(Math.random() - 0.5) * 120}px * var(--k));animation-duration:${8 + Math.random() * 10}s;animation-delay:${-Math.random() * 18}s">${flakes[Math.floor(Math.random() * flakes.length)]}</i>`;
     }).join('');
+    back.insertAdjacentHTML('afterbegin', '<div class="xm-moon"></div>');
+    const LAND = { kind: 'pines', snow: true, sky: '#0a1c15', ground: ['#1f4034', '#5f7a86'], glow: '#ffe2b0', orb: '', height: 290, seed: 25 };
+    // A landscape along the bottom (themes/lib/landscape.js), behind the rest of the decorations
+    let land = null;
+    const gen = back.dataset.gen = String((+back.dataset.gen || 0) + 1);
+    const landscape = () => {
+      if (back.dataset.gen !== gen) return;
+      if (window.QUIZ_LANDSCAPE) { land = window.QUIZ_LANDSCAPE(back, LAND); return; }
+      if (!document.querySelector('script[data-landscape]')) { const sc = document.createElement('script'); sc.src = 'themes/lib/landscape.js'; sc.dataset.landscape = '1'; document.head.appendChild(sc); }
+      setTimeout(landscape, 120);
+    };
+    landscape();
 
     // String of twinkling lights on one arching cable, redrawn when the window resizes
     const W = 1000, H = 58, hook = 4, ctrl = 44;
@@ -182,6 +204,6 @@
       rope();
     };
     draw();
-    return { resize: draw };
+    return { resize: () => { draw(); if (land) land.redraw(); } };
   },
 };

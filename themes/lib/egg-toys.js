@@ -1324,24 +1324,32 @@
       }
       if (kind === 'city' && i === 2) s += across(-20, W + 20, [70, 160], (x) => tree(x, at(x), rr(30, 50)));
       if (kind === 'city' && i === 3) for (let x = 140; x < W; x += 300) { s += lamp(x, at(x), 110); }
-      if ((kind === 'woods' && i === 2) || (kind === 'pines' && i === 2)) { const x = kind === 'woods' ? 1460 : 470; s += cabin(x, at(x), 70); moving += cabinLight(x, at(x), 70); }
+      if ((kind === 'woods' && i === 2) || (kind === 'pines' && i === 2)) {
+        // Two cabins, one to each side, in the theme's own wall colour when it has one
+        [kind === 'woods' ? 1460 : 470, kind === 'woods' ? 420 : 1700].forEach((x, n) => { const sz = n ? 56 : 70; moving += `<g fill="${sc.cabin || ly.fill}">${cabin(x, at(x), sz)}</g>` + cabinLight(x, at(x), sz); });
+      }
+      // A string of warm lanterns sagging between posts along the front hill
+      if (sc.lanterns && i === 3) for (let x0 = 60; x0 < W - 200; x0 += 520) { const x1 = x0 + 420, y0 = at(x0) - 70, y1 = at(x1) - 70, mid = (y0 + y1) / 2 + 36; moving += `<path d="M${x0},${y0} Q${(x0 + x1) / 2},${mid + 36} ${x1},${y1}" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="1.2"/><rect x="${x0 - 2}" y="${y0}" width="4" height="72" fill="${ly.fill}"/><rect x="${x1 - 2}" y="${y1}" width="4" height="72" fill="${ly.fill}"/>` + Array.from({ length: 11 }, (_, j) => { const t = (j + 1) / 12, px = x0 + (x1 - x0) * t, py = (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * (mid + 36) + t * t * y1; return `<circle class="eg-glowwin" cx="${px.toFixed(1)}" cy="${(py + 4).toFixed(1)}" r="4" fill="#ffd27a"/><circle cx="${px.toFixed(1)}" cy="${(py + 4).toFixed(1)}" r="16" fill="url(#eg-warm)"/>`; }).join(''); }
       if (kind === 'meadow' && i < 2) { const x = i ? 1470 : 430, [tower, blades] = windmill(x, at(x), i ? 120 : 80); s += tower; moving += `<g fill="${ly.fill}">${blades}</g>`; }
       if ((kind === 'meadow' || kind === 'woods' || kind === 'hills') && i === 3) { let d = ''; for (let x = -20; x < W + 20; x += rr(4, 9)) { const y = at(x) - 2, h = rr(5, 14); d += `M${x.toFixed(1)},${y.toFixed(1)} q${rr(-2, 2).toFixed(1)},${(-h / 2).toFixed(1)} ${rr(-4, 4).toFixed(1)},${(-h).toFixed(1)} `; } s += `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`; }
       shapes.push(s); lights.push(li);
     });
     // The moon, the sun, or a striped sun for a retro night
     const ox = sc.orbX || 1430;
-    const orbSvg = orb === 'retro'
-      ? `<circle cx="${ox}" cy="150" r="130" fill="url(#eg-retro)" mask="url(#eg-stripes)"/>`
+    // Over a city the moon rides above the rooftops; the landscape may draw above its own top edge
+    const oy = kind === 'city' ? -190 : orb === 'retro' ? 150 : orb === 'sun' ? 40 : -50;
+    const orbSvg = orb === 'none' ? '' : orb === 'retro'
+      ? `<circle cx="${ox}" cy="130" r="160" fill="url(#eg-retro)" mask="url(#eg-stripes)"/>`
       : orb === 'sun'
-        ? `<circle cx="${ox}" cy="90" r="58" fill="#fff6d6"/>`
-        : `<circle cx="${ox}" cy="80" r="44" fill="url(#eg-moon)"/>`;
-    const stripes = Array.from({ length: 7 }, (_, i) => `<rect x="${ox - 140}" y="${160 + i * 17 + i * i * 0.6}" width="280" height="${2 + i * 1.6}" fill="#000"/>`).join('');
+        ? `<circle cx="${ox}" cy="${oy}" r="150" fill="url(#eg-moonglow)"/><circle cx="${ox}" cy="${oy}" r="58" fill="${sc.sun || '#fff6d6'}"/>`
+        : `<circle cx="${ox}" cy="${oy}" r="${(sc.moonR || 44) * 3}" fill="url(#eg-moonglow)"/><circle cx="${ox}" cy="${oy}" r="${sc.moonR || 44}" fill="url(#eg-moon)" opacity="0.92"/>`;
+    const stripes = Array.from({ length: 6 }, (_, i) => `<rect x="${ox - 180}" y="${40 + i * 20 + i * i}" width="360" height="${8 + i * 1.5}" fill="#000"/>`).join('');
     const mist = (y, a) => `<rect x="-80" y="${y - 40}" width="${W + 160}" height="90" fill="url(#eg-mist)" opacity="${a}"/>`;
     const grid = kind === 'palms' ? `<g class="eg-grid" stroke="${glowA(glow, 0.55)}" stroke-width="1.5">${Array.from({ length: 25 }, (_, j) => `<line x1="${W / 2 + (j - 12) * 34}" y1="${FRONT}" x2="${W / 2 + (j - 12) * 260}" y2="${H}"/>`).join('')}${Array.from({ length: 10 }, () => `<line x1="-40" x2="${W + 40}" y1="${FRONT}" y2="${FRONT}"/>`).join('')}</g>` : '';
     const svg = `<svg class="eg-land" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
       <radialGradient id="eg-halo"><stop offset="0" stop-color="${glowA(glow, orb === 'sun' ? 0.5 : 0.32)}"/><stop offset="1" stop-color="${glowA(glow, 0)}"/></radialGradient>
-      <radialGradient id="eg-moon" cx="0.4" cy="0.38"><stop offset="0" stop-color="#fffdf0"/><stop offset="1" stop-color="${mix('#e9e4cf', glow, 0.2)}"/></radialGradient>
+      <radialGradient id="eg-moon" cx="0.4" cy="0.38"><stop offset="0" stop-color="${sc.moon || '#fffdf0'}"/><stop offset="1" stop-color="${mix(sc.moon || '#e9e4cf', glow, 0.2)}"/></radialGradient>
+      <radialGradient id="eg-moonglow"><stop offset="0.3" stop-color="${glowA(sc.moon || '#fffbe8', 0.35)}"/><stop offset="1" stop-color="${glowA(sc.moon || '#fffbe8', 0)}"/></radialGradient>
       <radialGradient id="eg-warm"><stop offset="0" stop-color="rgba(255,200,110,0.4)"/><stop offset="1" stop-color="rgba(255,200,110,0)"/></radialGradient>
       <linearGradient id="eg-retro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe94d"/><stop offset="0.55" stop-color="#ff8a3c"/><stop offset="1" stop-color="${glow}"/></linearGradient>
       <linearGradient id="eg-mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${glowA(mix(glow, '#ffffff', 0.5), 0)}"/><stop offset="0.5" stop-color="${glowA(mix(glow, '#ffffff', 0.5), 0.16)}"/><stop offset="1" stop-color="${glowA(mix(glow, '#ffffff', 0.5), 0)}"/></linearGradient>
@@ -1361,9 +1369,9 @@
     const sky2 = el('div', 'eg-sky'); scene.insertBefore(sky2, scene.querySelector('svg'));
     const life = el('div', 'eg-life'); scene.appendChild(life);
     // The orb's glow lives in the sky so it fades out softly above the hills
-    const halo = el('i', 'eg-halo'); halo.style.setProperty('--h', glowA(glow, orb === 'sun' ? 0.45 : 0.3)); sky2.appendChild(halo);
+    const halo = el('i', 'eg-halo'); halo.style.setProperty('--h', glowA(glow, orb === 'none' ? 0 : orb === 'sun' ? 0.45 : 0.3)); sky2.appendChild(halo);
     const land = scene.querySelector('svg');
-    const placeHalo = () => { if (!page.isConnected) { removeEventListener('resize', placeHalo); return; } const m = land.getScreenCTM(); if (!m) return; const cy = orb === 'retro' ? 150 : orb === 'sun' ? 90 : 80, r = (orb === 'moon' ? 260 : 340) * m.a; halo.style.cssText += `;left:${(m.a * ox + m.e).toFixed(0)}px;top:${(m.d * cy + m.f).toFixed(0)}px;width:${(r * 2).toFixed(0)}px;height:${(r * 2).toFixed(0)}px`; };
+    const placeHalo = () => { if (!page.isConnected) { removeEventListener('resize', placeHalo); return; } const m = land.getScreenCTM(); if (!m) return; const cy = oy, r = (orb === 'moon' ? 260 : 340) * m.a; halo.style.cssText += `;left:${(m.a * ox + m.e).toFixed(0)}px;top:${(m.d * cy + m.f).toFixed(0)}px;width:${(r * 2).toFixed(0)}px;height:${(r * 2).toFixed(0)}px`; };
     requestAnimationFrame(placeHalo); addEventListener('resize', placeHalo);
     const night = orb !== 'sun', few = document.documentElement.classList.contains('phone') ? 0.45 : 1;
     // Stars twinkle in a night sky
@@ -1763,7 +1771,7 @@
       built[g].hidden = false; built[g].classList.remove('won'); win.classList.add('open');
       c.ding(1568, 0.4);
     };
-    const R = seeded(hash(`lure:${kit.theme}`)), pool = shuffle(kit.lures && kit.lures.length >= 5 ? [...kit.lures, ...LURES] : LURES, R);
+    const R = seeded(hash(`lure:${kit.theme}`)), pool = shuffle(kit.lures && kit.lures.length >= 5 ? [...kit.lures] : LURES, R);
     const lures = {};
     pickSet.games.forEach((g, k) => {
       const kind = ['wander', 'peek', 'sleepy', 'wander', 'peek'][k], who = pool[k], flies = FLIERS.has(who);

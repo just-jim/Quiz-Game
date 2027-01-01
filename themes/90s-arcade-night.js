@@ -23,6 +23,20 @@
   .cell.done { box-shadow: none; }
   #overlay { background: radial-gradient(ellipse at center, #2b0d63, #07031a 75%); }
   @keyframes flash { from { background: #6e0a3c; } to { background: #07031a; } }
+  /* A faint CRT glass over everything: scanlines and a soft curve of darkness at the edges */
+  body::after { content: ''; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: repeating-linear-gradient(180deg, rgba(0,0,0,0.16) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0,0,0,0.35) 100%); }
+  /* Neon signs: the quiz name and the headers glow like tubes */
+  .setup h1, .title { text-shadow: 0 0 6px rgba(255,60,200,0.9), 0 0 22px rgba(255,60,200,0.55), 0 0 42px rgba(61,242,255,0.35); }
+  .cat { text-shadow: 0 0 8px rgba(61,242,255,0.75); box-shadow: 0 -2px 18px rgba(61,242,255,0.25), inset 0 0 0 1px rgba(61,242,255,0.25); }
+  .cell { text-shadow: 0 0 10px rgba(255,233,77,0.6), 0 3px 0 #4a0a6e; }
+  .cell:hover:not(:disabled) { box-shadow: inset 0 0 0 2px #3df2ff, 0 0 24px rgba(61,242,255,0.55), 0 4px 14px rgba(0,0,0,0.5); }
+  /* Pixel stars blinking in the sky */
+  #decor-back .st { position: absolute; width: 3px; height: 3px; background: #fdfbff; animation: arcadeBlink steps(2) infinite; }
+  html.phone body::after { display: none; }
+  /* Solid cabinet-dark team cards over the grid, the one choosing lit in coin yellow */
+  .team { background: linear-gradient(180deg, #1d0a46, #120530); box-shadow: inset 0 0 0 1px rgba(61,242,255,0.25), 0 0 16px rgba(255,60,200,0.18); }
+  .team.picking { background: linear-gradient(rgba(255,233,77,0.12), rgba(255,233,77,0.12)), linear-gradient(180deg, #1d0a46, #120530); box-shadow: inset 0 0 0 1px rgba(255,233,77,0.5), 0 0 22px rgba(255,233,77,0.3); }
   /* Neon grid floor */
   #decor-back .floor {
     position: absolute; left: -50%; right: -50%; bottom: 0; height: 42vh;
@@ -52,8 +66,14 @@
   #decor-back .px.zapped { animation: arcadeZap 0.5s ease-out forwards; }
   @keyframes arcadeZap { 0% { opacity: 1; transform: scale(1.6); filter: drop-shadow(0 0 14px #fff); } 100% { opacity: 0; transform: scale(0.2); } }
   /* The easter egg page: a giant invader with neon sprites on the strings */
+  #egg .egg-cloud { display: none; }
+  #egg .egg-lure span { font-size: 1.5em; filter: drop-shadow(0 0 8px #ff3cc8); }
+  /* The room sits behind the same CRT glass as the game */
+  #egg::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0 2px, transparent 2px 4px), radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,0.5) 100%); }
+  html.phone #egg::after { display: none; }
+  #egg .egg-dandelion { filter: hue-rotate(160deg) saturate(2) drop-shadow(0 0 6px #3df2ff); }
   #egg { --egg-cord: rgba(61,242,255,0.45); background: radial-gradient(ellipse at 50% 55%, #2b0d63, #07031a 75%); }
-  .egg-art { filter: drop-shadow(0 0 24px #ff3cc8) drop-shadow(0 0 60px rgba(61,242,255,0.55)); }
+  .egg-art { filter: drop-shadow(0 0 40px #ff3cc8) drop-shadow(0 0 70px rgba(61,242,255,0.55)); }
   .ar-alien { animation: arStep 1s steps(2) infinite; }
   @keyframes arStep { 50% { transform: translateX(3%) skewX(-3deg); } }
   .ar-eyes { animation: arcadeBlink 2.2s steps(2) infinite; }
@@ -76,10 +96,10 @@
       { fx: "tune", sound: "chip", notes: [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.36], [784, 0.6], [1047, 0.72], [1319, 0.84], [1568, 1.08], [1319, 1.2], [1568, 1.32], [2093, 1.56]] },
       { fx: "vortex", items: ["👾", "🛸", "⭐"] },
     ],
-    lures: ["👻", "🛸", "🤖", "🐛", "🍒", "🚀"],
+    lures: ["👾", "🛸", "🤖", "🕹️", "👽", "🚀"],
     words: ["pixel", "arcade", "joystick", "score", "coin", "level", "retro", "neon", "bonus", "player"],
     ground: ["#3a1070", "#12042e"],
-    scene: { kind: "palms", orb: "retro", glow: "#ff3cc8" },
+    scene: { kind: "palms", orb: "retro", orbX: 960, glow: "#ff3cc8" },
     colors: ["#ff3cc8", "#3df2ff", "#ffe94d", "#4dffa6", "#9b6bff"],
     item: (i) => ["◆", "▲", "●", "■"][i % 4],
   },
@@ -111,7 +131,8 @@
     const colors = ['#ff3cc8', '#3df2ff', '#ffe94d', '#4dffa6', '#9b6bff'];
     const px = Array.from({ length: 16 }, (_, i) =>
       `<i class="px" style="left:${3 + Math.random() * 94}%;top:${4 + Math.random() * 55}%;font-size:calc(${16 + Math.random() * 22}px * var(--k));--c:${colors[i % colors.length]};animation-duration:${3 + Math.random() * 3}s;animation-delay:${-Math.random() * 4}s">${sprites[i % sprites.length]}</i>`).join('');
-    back.innerHTML = `<div class="horizon"></div><div class="floor"></div>${px}`;
+    const stars = Array.from({ length: 40 }, () => `<i class="st" style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 60).toFixed(1)}%;opacity:${(0.25 + Math.random() * 0.5).toFixed(2)};animation-duration:${(0.8 + Math.random() * 2.4).toFixed(1)}s;animation-delay:${(-Math.random() * 3).toFixed(1)}s"></i>`).join('');
+    back.innerHTML = `${stars}<div class="horizon"></div><div class="floor"></div>${px}`;
 
     // Each invader clicked is zapped; all of them within ten seconds open the easter egg
     if (!egg) return;

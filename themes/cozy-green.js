@@ -56,7 +56,10 @@
     filter: drop-shadow(0 3px 3px rgba(0,0,0,0.35));
   }
   /* The easter egg page: strings of flags around a big die */
-  #egg { --egg-cord: rgba(233,220,192,0.55); }
+  #egg .egg-side i { scale: 0.8; }
+  #egg { --egg-cord: rgba(201,164,90,0.5); background: radial-gradient(ellipse at 50% 85%, rgba(255,170,80,0.35), transparent 60%), linear-gradient(180deg, #07140e 0%, #10301f 60%, #1d3a24 100%); }
+  #egg .egg-scene .eg-glowwin { fill: #ffc861; filter: drop-shadow(0 0 7px #ffb347); }
+  #egg .egg-scene .eg-smoke { fill: rgba(255,220,170,0.3); filter: blur(2px); }
   .egg-art { filter: drop-shadow(0 0 50px rgba(255,209,102,0.35)); }
   .cz-die { animation: czRoll 7s ease-in-out infinite; }
   @keyframes czRoll { 0%, 80%, 100% { transform: rotate(0); } 86% { transform: rotate(-10deg) translateY(-12px); } 92% { transform: rotate(6deg); } }
@@ -88,8 +91,8 @@
     ],
     lures: ["🐈", "🐕", "🦔", "🐌", "🐇", "🦊"],
     words: ["dice", "tea", "cozy", "board", "cards", "blanket", "cookie", "candle", "game", "friends"],
-    ground: ["#3f7a52", "#173a27"],
-    scene: { kind: "woods", orb: "moon", glow: "#ffd98a" },
+    ground: ["#3f7a52", "#1f4a30"],
+    scene: { kind: "woods", orb: "moon", orbX: 300, moonR: 36, cabin: "#3b2a1f", lanterns: true, glow: "#ffb86b" },
     colors: ["#c8323a", "#ffd166", "#1f7a4d", "#fffaf2", "#7fdcff", "#e8833a"],
   },
   confetti: ["#c8323a", "#1f7a4d", "#ffd166", "#fffaf2", "#7fdcff"],

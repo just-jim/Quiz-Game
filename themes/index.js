@@ -12,10 +12,6 @@ window.QUIZ_THEME_INDEX = [
     "name": "Flags"
   },
   {
-    "id": "generic",
-    "name": "Generic"
-  },
-  {
     "id": "new-years-eve",
     "name": "New Year's Eve"
   },

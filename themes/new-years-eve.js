@@ -1,14 +1,3 @@
-// A firework drawn in gold and rose, so it has no square around it like the emoji
-const NYE_FW = (() => {
-  const rays = Array.from({ length: 16 }, (_, i) => {
-    const a = (i * 22.5 * Math.PI) / 180, long = i % 2 === 0, r1 = long ? 15 : 13, r2 = long ? 44 : 32, c = ['#ffd77a', '#ff9ec4', '#fff3d6', '#f6b25a'][i % 4];
-    const x1 = (Math.sin(a) * r1).toFixed(1), y1 = (-Math.cos(a) * r1).toFixed(1), x2 = (Math.sin(a) * r2).toFixed(1), y2 = (-Math.cos(a) * r2).toFixed(1);
-    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${long ? 4 : 3}" stroke-linecap="round"/><circle cx="${(Math.sin(a) * (r2 + 5)).toFixed(1)}" cy="${(-Math.cos(a) * (r2 + 5)).toFixed(1)}" r="${long ? 3 : 2.2}" fill="${c}"/>`;
-  }).join('');
-  const twinkles = [[-30, -38, 2.4, 0], [36, -26, 2, -0.5], [-40, 22, 2, -0.9], [28, 38, 2.4, -0.3]].map(([x, y, r, d]) => `<circle class="tw" cx="${x}" cy="${y}" r="${r}" fill="#fff8e6" style="animation-delay:${d}s"/>`).join('');
-  return `<svg class="nye-fw" viewBox="-52 -52 104 104" aria-hidden="true"><g class="rays">${rays}</g><circle r="9" fill="#fff6dc"/><circle r="5" fill="#ffd77a"/>${twinkles}</svg>`;
-})();
-
 (window.QUIZ_THEMES = window.QUIZ_THEMES || {})["new-years-eve"] = {
   name: "New Year's Eve",
   css: `
@@ -108,7 +97,22 @@ const NYE_FW = (() => {
   .nye-count b { display: inline-block; animation: nyeTick 1s ease-out; }
   @keyframes nyeTick { from { transform: scale(1.8); opacity: 0; } }
   /* The easter egg page: glasses raised, with golden stars on the strings */
-  #egg { --egg-cord: rgba(246,201,106,0.45); background: radial-gradient(ellipse at 50% 110%, rgba(255,170,90,0.22), transparent 55%), radial-gradient(ellipse at 50% 55%, #2a1b45, #07050f 75%); }
+  #egg { --egg-cord: rgba(246,201,106,0.42); background: radial-gradient(ellipse at 50% 105%, rgba(255,170,90,0.3), transparent 58%), radial-gradient(ellipse at 20% 0%, rgba(255,140,180,0.12), transparent 45%), linear-gradient(180deg, #0a0616 0%, #1d1232 55%, #2c1a3e 100%); }
+  /* The room's city glows warm, its windows candle-lit, and clouds turn to soft plum at night */
+  #egg .egg-scene .eg-horizon { background: linear-gradient(180deg, transparent 35%, rgba(255,166,92,0.16) 72%, rgba(255,120,160,0.08) 92%); }
+  #egg .egg-scene .eg-win { fill: #ffcf7f; }
+  #egg .egg-cloud b { background: radial-gradient(circle at 50% 35%, #5a4178, #3a2750 70%, #2b1c3e); opacity: 0.8; }
+  /* A gold bead garland along the top of the room */
+  #egg::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 14px; z-index: 2; pointer-events: none; background: radial-gradient(circle, #f6c96a 0 5px, transparent 5.6px) 0 50% / 20px 14px repeat-x; height: 16px; filter: drop-shadow(0 0 4px rgba(246,201,106,0.7)); }
+  .ny-glasses > g > path:first-child { stroke: #f6c96a; stroke-opacity: 0.85; }
+  .ny-glasses > g > path[stroke='#e9f2ff'] { stroke: #f6c96a; }
+  .ny-glasses > g > ellipse { stroke: #f6c96a; }
+  .egg-art .ny-glasses { filter: drop-shadow(0 0 18px rgba(246,201,106,0.45)); }
+  .ny-clink { fill: #f6c96a; }
+  /* Soft lights out of focus, like the main screen */
+  #egg::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; filter: blur(8px); opacity: 0.9;
+    background: radial-gradient(circle at 12% 62%, rgba(255,158,196,0.16) 0 60px, transparent 64px), radial-gradient(circle at 24% 40%, rgba(246,201,106,0.14) 0 44px, transparent 48px), radial-gradient(circle at 78% 58%, rgba(246,201,106,0.15) 0 70px, transparent 74px), radial-gradient(circle at 88% 36%, rgba(255,158,196,0.12) 0 40px, transparent 44px), radial-gradient(circle at 66% 72%, rgba(215,166,255,0.12) 0 52px, transparent 56px), radial-gradient(circle at 36% 74%, rgba(246,201,106,0.12) 0 38px, transparent 42px); }
+  #egg .egg-vignette { background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(7,5,15,0.65)); }
   .egg-art { filter: drop-shadow(0 0 40px rgba(246,201,106,0.55)); }
   .ny-bub circle { animation: nyBub 2.6s linear infinite; }
   @keyframes nyBub { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-70px); opacity: 0; } }
@@ -132,14 +136,23 @@ const NYE_FW = (() => {
       { fx: "disco" },
       { fx: "rain", items: ["🥂", "🎉", "✨", "🍾"] },
     ],
-    lures: ["🦉", "🐈‍⬛", "🎩", "🦋", "🐞", "🪄"],
+    lures: ["🦉", "🐈‍⬛", "🎩", "🦋", "🐕", "🪄"],
     words: ["midnight", "toast", "cheers", "fireworks", "sparkle", "countdown", "party", "confetti", "bubbly", "wishes"],
-    ground: ["#2a356f", "#0a0f2a"],
-    scene: { kind: "city", orb: "moon", glow: "#f5c451" },
+    ground: ["#3b2858", "#221634"],
+    scene: { kind: "city", orb: "moon", orbX: 330, moon: "#f3e3c0", moonR: 38, glow: "#f6b25a" },
     colors: ["#f6c96a", "#ff9ec4", "#ffe9b8", "#fff3d6", "#d7a6ff"],
     item: () => "✦",
   },
-  icons: { title: NYE_FW, winner: "🥂", tie: "🎉" },
+  // A firework drawn in gold and rose, so it has no square around it like the emoji
+  icons: { title: (() => {
+  const rays = Array.from({ length: 16 }, (_, i) => {
+    const a = (i * 22.5 * Math.PI) / 180, long = i % 2 === 0, r1 = long ? 15 : 13, r2 = long ? 44 : 32, c = ['#ffd77a', '#ff9ec4', '#fff3d6', '#f6b25a'][i % 4];
+    const x1 = (Math.sin(a) * r1).toFixed(1), y1 = (-Math.cos(a) * r1).toFixed(1), x2 = (Math.sin(a) * r2).toFixed(1), y2 = (-Math.cos(a) * r2).toFixed(1);
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${long ? 4 : 3}" stroke-linecap="round"/><circle cx="${(Math.sin(a) * (r2 + 5)).toFixed(1)}" cy="${(-Math.cos(a) * (r2 + 5)).toFixed(1)}" r="${long ? 3 : 2.2}" fill="${c}"/>`;
+  }).join('');
+  const twinkles = [[-30, -38, 2.4, 0], [36, -26, 2, -0.5], [-40, 22, 2, -0.9], [28, 38, 2.4, -0.3]].map(([x, y, r, d]) => `<circle class="tw" cx="${x}" cy="${y}" r="${r}" fill="#fff8e6" style="animation-delay:${d}s"/>`).join('');
+  return `<svg class="nye-fw" viewBox="-52 -52 104 104" aria-hidden="true"><g class="rays">${rays}</g><circle r="9" fill="#fff6dc"/><circle r="5" fill="#ffd77a"/>${twinkles}</svg>`;
+})(), winner: "🥂", tie: "🎉" },
   confetti: ["#f6c96a", "#fff3d6", "#ffb3cf", "#ffffff", "#e9a2ff", "#ffd77a"],
   sounds: {
     powerup({ tone, bell }) {

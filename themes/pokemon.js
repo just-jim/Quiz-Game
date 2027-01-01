@@ -39,6 +39,13 @@
   .btn.primary { background: linear-gradient(180deg, #ff4a3a, #c81e14); border-color: #ff6b5e; color: #fffdf5; box-shadow: 0 6px 18px rgba(216,38,28,0.35); }
   .btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ff6050, #d8261c); }
   .team.picking { border-color: var(--gold); background: rgba(255,210,31,0.12); }
+  /* Clouds drifting by */
+  #decor-back .pk-cloud { position: absolute; left: -30vw; width: var(--w); height: calc(var(--w) * 0.34); border-radius: 999px; background: #fff; animation: pkCloud linear infinite; filter: blur(2px); }
+  #decor-back .pk-cloud::before, #decor-back .pk-cloud::after { content: ''; position: absolute; bottom: 30%; border-radius: 50%; background: #fff; }
+  #decor-back .pk-cloud::before { left: 16%; width: 40%; height: 130%; }
+  #decor-back .pk-cloud::after { left: 46%; width: 34%; height: 100%; }
+  @keyframes pkCloud { to { transform: translateX(160vw); } }
+  html.phone #decor-back .pk-cloud { display: none; }
   #overlay { background: radial-gradient(ellipse at 50% 30%, #2f66c4, #13306e 50%, #0b1640 85%); }
   @keyframes flash { from { background: #8a1410; } to { background: #0b1640; } }
   /* Capture balls drifting up behind the board */
@@ -58,7 +65,16 @@
   #decor-back .ball { transition: translate 0.5s cubic-bezier(.3,1.4,.5,1), opacity 0.3s; }
   #decor-back .ball.held { animation-play-state: paused; opacity: 0.95 !important; transition: opacity 0.2s; }
   /* The easter egg page: a giant capture ball, with small ones on the strings */
-  #egg { --egg-cord: rgba(255,255,255,0.35); }
+  #egg { --egg-cord: rgba(255,255,255,0.35); background: radial-gradient(ellipse at 50% 92%, rgba(255,180,90,0.35), transparent 55%), radial-gradient(ellipse at 50% 80%, rgba(120,80,170,0.35), transparent 60%), linear-gradient(180deg, #2f66c4 0%, #1e3a8a 45%, #0b1640 100%); }
+  #egg .egg-cloud b { background: #fff; opacity: 0.18; }
+  /* Electric sparks among the balls on the strings */
+  #egg .egg-side i:has(.pk-bolt) { background: none; box-shadow: none; width: 28px; height: 28px; }
+  #egg .egg-side i:has(.pk-bolt)::after { display: none; }
+  #egg .pk-bolt { display: block; font-size: 26px; line-height: 28px; text-align: center; filter: drop-shadow(0 0 6px #ffd21f); }
+  #egg .egg-ball { background-image: radial-gradient(circle at 35% 25%, rgba(255,255,255,0.35), transparent 30%), linear-gradient(180deg, #e3350d 0 45%, #1a1a1a 45% 55%, #f4f4f4 55% 100%); }
+  #egg .egg-vignette { background: radial-gradient(ellipse at 50% 45%, transparent 60%, rgba(11,22,64,0.6)); }
+  #egg .egg-side i:nth-child(3n) { width: 34px; height: 34px; } #egg .egg-side i:nth-child(4n) { width: 20px; height: 20px; }
+  #egg .egg-side i { filter: drop-shadow(0 3px 4px rgba(0,0,0,0.35)); }
   .egg-ball, #egg .egg-side i {
     border-radius: 50%;
     background: linear-gradient(180deg, #e3350d 0 45%, #1a1a1a 45% 55%, #f4f4f4 55% 100%);
@@ -96,8 +112,9 @@
     ],
     lures: ["🐛", "🐦", "🐭", "🐢", "🦎", "🐸"],
     words: ["catch", "trainer", "spark", "thunder", "battle", "evolve", "berry", "badge", "journey", "rival"],
-    ground: ["#5fae4f", "#2f6e2c"],
-    scene: { kind: "meadow", orb: "sun", glow: "#ffe08a" },
+    item: (i, s) => ((i + s) % 4 === 3 ? '<b class="pk-bolt">⚡</b>' : ''),
+    ground: ["#2e6b3f", "#1f4d3a"],
+    scene: { kind: "hills", orb: "sun", orbX: 1500, sun: "#ffc060", glow: "#ff7a3c" },
     art: '<span class="egg-ball" aria-label="Capture ball"></span>',
   },
   confetti: ["#e3350d", "#ffffff", "#ffd21f", "#3f9bff", "#4fd26a", "#ff6fc0"],
@@ -129,7 +146,9 @@
     }).join('');
     // Scattered electric sparks
     const sparks = Array.from({ length: 12 }, () => `<i class="spark" style="left:${(Math.random() * 96).toFixed(1)}%;top:${(Math.random() * 92).toFixed(1)}%;font-size:calc(${(18 + Math.random() * 22).toFixed(0)}px * var(--k));animation-delay:${(-Math.random() * 2.6).toFixed(2)}s;animation-duration:${(2.2 + Math.random() * 2).toFixed(1)}s">⚡</i>`).join('');
-    back.innerHTML = balls + sparks;
+    // Soft clouds drifting across the evening sky
+    const clouds = Array.from({ length: 5 }, (_, i) => `<div class="pk-cloud" style="top:${(6 + i * 11 + Math.random() * 6).toFixed(1)}%;--w:calc(${(140 + Math.random() * 160).toFixed(0)}px * var(--k));animation-duration:${(90 + Math.random() * 70).toFixed(0)}s;animation-delay:${(-Math.random() * 160).toFixed(0)}s;opacity:${(0.05 + Math.random() * 0.07).toFixed(2)}"></div>`).join('');
+    back.innerHTML = clouds + balls + sparks;
 
     // A ball under the pointer can be held and swirled; six full turns open the easter egg
     if (!egg) return;
