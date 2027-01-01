@@ -2385,6 +2385,9 @@ const POWERS = { guess: { count: 3, name: 'Second guess', icon: '🃏' }, piggy:
 const PU_ICON = '🎁';
 const POWER_KINDS = Object.keys(POWERS);
 const POWERUP_COUNT = POWER_KINDS.reduce((n, k) => n + POWERS[k].count, 0);
+// How many of a kind a game of n categories hides; too few squares drop second guesses
+const puWant = (k, n = CATS.length) => k === 'guess' ? Math.max(0, POWERS[k].count - Math.max(0, POWERUP_COUNT - n * VALUES.length)) : POWERS[k].count;
+const puTotal = (n = CATS.length) => POWER_KINDS.reduce((t, k) => t + puWant(k, n), 0);
 // Where a team keeps each kind of card
 const HOLD = { guess: 'cards', piggy: 'piggy', double: 'doubles' };
 
@@ -2409,7 +2412,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.35';
+const APP_VERSION = '1.36';
 // Quiz name, replaced by question-sets/settings.js when it loads
 const DEFAULT_NAME = 'Just_Quiz';
 let QUIZ_NAME = document.title;
@@ -2450,7 +2453,7 @@ function shuffle(a) {
 }
 // Power-up squares on n categories as { id: kind }, spread so no category gets a second one before every category has one
 function randomSquares(n = CATS.length) {
-  const kinds = shuffle(POWER_KINDS.flatMap((k) => Array(POWERS[k].count).fill(k)));
+  const kinds = shuffle(POWER_KINDS.flatMap((k) => Array(puWant(k, n)).fill(k)));
   const order = shuffle([...Array(n).keys()]), out = {};
   for (let k = 0; Object.keys(out).length < Math.min(kinds.length, n * VALUES.length); k++) {
     const c = order[k % n], free = VALUES.map((_, r) => `${c}-${r}`).filter((id) => !out[id]);
@@ -2459,7 +2462,7 @@ function randomSquares(n = CATS.length) {
   return out;
 }
 const placed = (kind) => Object.values(S.squares).filter((k) => k === kind).length;
-const allPlaced = () => POWER_KINDS.every((k) => placed(k) === POWERS[k].count);
+const allPlaced = () => POWER_KINDS.every((k) => placed(k) === puWant(k));
 
 // Whether starting a new game asks before the paused one is dropped
 let NEW_ASK = false;
@@ -3696,7 +3699,7 @@ function renderSetup() {
     <div class="start-row">
       <button class="btn big rules-btn" data-act="rules-qr" ${catProblem() ? 'disabled' : ''} title="The rules for the players">${RULES_ICON}Rules</button>
       ${CATS.some(isMap) ? `<button class="btn big qr-btn" data-act="qr-show" title="Show the QR code for 🗺️ Point on map" aria-label="Show the QR code for Point on map">${QR_ICON}Map</button>` : ''}
-      ${catProblem() || allPlaced() ? '' : `<span class="muted">Place all ${POWERUP_COUNT} power-ups to start</span>`}
+      ${catProblem() || allPlaced() ? '' : `<span class="muted">Place all ${puTotal()} power-ups to start</span>`}
       <button class="btn primary big" data-act="start" ${catProblem() || !allPlaced() ? 'disabled' : ''}>${S.cats.length > CAT_MAX ? 'Start boring game ▶' : 'Start game ▶'}</button>
     </div>`}
   </div>
@@ -3755,7 +3758,7 @@ function renderSetup() {
 let PU_PICK = null;
 function puModalHtml() {
   const kinds = POWER_KINDS.map((k) => {
-    const n = placed(k), want = POWERS[k].count;
+    const n = placed(k), want = puWant(k);
     return `<div class="pu-kind pu-${k}${n === want ? ' full' : ''}"><span class="pu-ico">${powerIcon(k)}</span><span class="pu-kname"><b>${POWERS[k].name}</b><small>${n} of ${want} placed</small></span><span class="pu-pips">${Array.from({ length: want }, (_, x) => `<i class="${x < n ? 'on' : ''}"></i>`).join('')}</span></div>`;
   }).join('');
   const cells = VALUES.map((v, r) => CATS.map((_, c) => {
@@ -3786,10 +3789,10 @@ function puModalHtml() {
 function puPickHtml(id) {
   const [c, r] = parseId(id), now = S.squares[id] || null;
   const opts = POWER_KINDS.map((k) => {
-    const left = POWERS[k].count - placed(k), on = now === k;
+    const left = puWant(k) - placed(k), on = now === k;
     return `<button class="pu-opt pu-${k}${on ? ' on' : ''}" data-act="pu-set" data-id="${id}" data-kind="${k}" ${on || left > 0 ? '' : 'disabled'}><span class="pu-ico">${powerIcon(k)}</span><span class="pu-kname"><b>${POWERS[k].name}</b><small>${on ? 'On this square' : left > 0 ? `${left} left` : 'All placed'}</small></span>${on ? '<span class="pu-check">✓</span>' : ''}</button>`;
   }).join('');
-  const full = !now && POWER_KINDS.every((k) => placed(k) >= POWERS[k].count);
+  const full = !now && POWER_KINDS.every((k) => placed(k) >= puWant(k));
   return `<div class="pu-pick" role="menu"><p class="pu-pick-head">${esc(CATS[c] ? CATS[c].name : '')} · ${VALUES[r]}</p>${opts}${full ? '<p class="pu-pick-note">Every power-up is placed. Click one on the board to take it off, then put it here.</p>' : ''}${now ? `<button class="pu-opt pu-none" data-act="pu-set" data-id="${id}" data-kind=""><span class="pu-ico">✕</span><span class="pu-kname"><b>No power-up</b></span></button>` : ''}</div>`;
 }
 // Puts the square's menu under its square, or above it when there's no room below
@@ -7928,11 +7931,13 @@ function renderEnd() {
     <div class="podium">${podium.map(step).join('')}</div>
     ${rest.length ? `<ol class="ranking" start="4">${rest.map((t) => `<li style="--tc:${color(t)}"><span><b>${t.place}</b> ${esc(t.name)}</span><span>${t.score}</span></li>`).join('')}</ol>` : ''}
     <div class="row end-btns">
-      <button class="btn big" data-act="end-questions">📋 See all questions</button>
-      <button class="btn primary big" data-act="new">New game</button>
+      <button class="btn big" data-act="end-questions">📋 View questions</button>
+      <button class="btn big" data-act="end-history" ${S.gameId && SAVE.games.some((g) => g.id === S.gameId) ? '' : 'disabled'}>📜 Game history</button>
+      <button class="btn primary big" data-act="new">Back to menu</button>
     </div>
   </div>
-  ${qaModal === 2 && VIEW ? `<div class="host-ui">${qaModalHtml()}</div>` : ''}`;
+  ${qaModal === 2 && VIEW ? `<div class="host-ui">${qaModalHtml()}</div>` : ''}
+  ${HISTORY && GAME ? `<div class="host-ui">${gameHtml()}</div>` : ''}`;
   if (first) {
     END_SHOWN = key;
     const t0 = performance.now(), els = [...app.querySelectorAll('.pod-score')];
@@ -8085,7 +8090,7 @@ const handlers = {
   },
   'pu-set'(b) {
     const id = b.dataset.id, kind = b.dataset.kind;
-    if (kind && S.squares[id] !== kind && placed(kind) >= POWERS[kind].count) return;
+    if (kind && S.squares[id] !== kind && placed(kind) >= puWant(kind)) return;
     if (kind) S.squares[id] = kind; else delete S.squares[id];
     PU_PICK = null; save(); render();
   },
@@ -8958,7 +8963,7 @@ const handlers = {
     await writeSave(); toast('Game deleted');
   },
   'game-open'(b) { GAME = b.dataset.id; HIST_SETS = {}; render(); },
-  'game-back'() { GAME = null; render(); },
+  'game-back'() { GAME = null; if (S.phase === 'end') HISTORY = false; render(); },
   'stats-pdf'() { openPdf(statsPdf, "Couldn't make the PDF", 'player-statistics.pdf'); },
   'game-pdf'(b) { openPdf(() => gamePdf(b.dataset.id), "Couldn't make the PDF", gamePdfName(SAVE.games.find((g) => g.id === b.dataset.id))); },
   'people-clear'() { PEOPLE.clearing = !PEOPLE.clearing; render(); },
@@ -9313,14 +9318,15 @@ const handlers = {
   'game-new-no'() { NEW_ASK = false; render(); },
   'game-new-yes'() { NEW_ASK = false; S = freshState(S); useGameCats(); save(); render(); },
   new() {
-    if (!confirm('Start a new game? All scores will be cleared.')) return;
-    timerStop(); stopClip();
+    timerStop(); stopClip(); HISTORY = false; GAME = null;
     S = freshState(S); useGameCats(); save(); render();
   },
   'game-settings'() { GAME_SETTINGS = true; render(); },
   'game-settings-close'() { GAME_SETTINGS = false; render(); },
 
   results() { S.phase = 'end'; save(); render(); sound.fanfare(); },
+  // This game in the game history, from the winner screen
+  'end-history'() { HISTORY = true; GAME = S.gameId; HIST_SETS = {}; render(); },
   'end-questions'() { VIEW = { id: ACTIVE ? ACTIVE.id : '', set: { name: ACTIVE ? ACTIVE.name : 'Questions', categories: CATS }, from: 'end' }; qaModal = 2; render(); },
   // Question flow
   'show-q'() {
@@ -10144,7 +10150,7 @@ function rulesPdfLayout(ctx, cats, title, timer, teamsLine) {
     [...power('piggy', 'bold', ': '), R("copy another team's answer and score what they score.")],
     [...power('double', 'bold', ': '), R('your answer counts double, a loss too.')],
   ], y, pu) + 4;
-  y += text([R('In this game: ', 'bold', 10.5, pu), ...POWER_KINDS.flatMap((k, n) => [R(`${n ? '  ·  ' : ''}${POWERS[k].count} × `), ...power(k)])], M + 12, y, CW - 12, { mult: 1.18 }) + 6;
+  y += text([R('In this game: ', 'bold', 10.5, pu), ...POWER_KINDS.flatMap((k, n) => [R(`${n ? '  ·  ' : ''}${puWant(k)} × `), ...power(k)])], M + 12, y, CW - 12, { mult: 1.18 }) + 6;
   rect(M - 8, puTop, CW + 16, y - puTop, { stroke: pu, radius: 8, lineWidth: 1 });
   y += 12;
 
