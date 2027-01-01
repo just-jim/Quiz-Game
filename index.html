@@ -318,6 +318,11 @@
   .setup section:has(.quiz-pick.open) { position: relative; z-index: 20; }
   /* A tooltip drawn over everything, for places that scroll */
   #float-tip { position: fixed; z-index: 9999; transform: translate(-50%, calc(-100% - 6px)); padding: 0.3em 0.7em; border-radius: 8px; background: var(--panel-2, #111); border: 1px solid rgba(255,209,102,0.5); color: var(--gold); font-size: clamp(12px, 0.75vw, 15px); font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 16px rgba(0,0,0,0.5); }
+  #float-tip.below { transform: translate(-50%, 6px); }
+  #float-tip.list { max-width: 360px; white-space: normal; text-align: left; color: var(--ink); font-weight: 500; }
+  #float-tip.list b { color: var(--gold); }
+  #float-tip.list ul { margin: 0.3em 0 0.1em; padding-left: 1.2em; }
+  #float-tip.list li { margin: 0.15em 0; }
   .qp-none { margin: 6px 8px; font-size: 0.9em; }
   .cat-warn { margin-left: 8px; color: var(--gold); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .setup label { display: inline-flex; align-items: center; margin-right: 28px; }
@@ -593,13 +598,17 @@
   .qimg-item:hover .qimg-x, .qimg-x:focus-visible { opacity: 1; }
   .qimg-x:hover { background: var(--bad); }
   .qimg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 0.9em; }
-  .used-box { flex: none; box-sizing: border-box; width: 3.6em; min-height: 2.5em; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; border-radius: 8px; background: rgba(255,209,102,0.1); border: 1px solid rgba(255,209,102,0.3); color: var(--gold); }
-  .used-box small { font-size: 0.7em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .used-box { flex: none; box-sizing: border-box; width: 6.2em; min-height: 2.2em; padding: 0 0.5em; display: flex; gap: 0.3em; align-items: center; justify-content: center; line-height: 1.05; border-radius: 8px; background: rgba(255,209,102,0.1); border: 1px solid rgba(255,209,102,0.3); color: var(--gold); }
+  .used-box small { font-size: 0.8em; font-weight: 600; white-space: nowrap; color: var(--muted); }
+  .used-box[data-used] { cursor: help; }
   .used-box b { font-size: 0.95em; font-weight: 800; white-space: nowrap; }
   .used-box.none { background: none; border-color: transparent; }
-  .bt-list .used-box { min-height: 0; height: 1.9em; width: auto; padding: 0 0.5em; flex-direction: row; gap: 0.3em; border-radius: 7px; font-size: 0.82em; }
-  .js-cat { display: block; margin-top: 2px; font-size: 0.78em; color: var(--muted); font-weight: 500; }
-  .bt-list .used-box small { font-size: 0.85em; text-transform: none; letter-spacing: 0; }
+  /* The saved and Jeopardy search rows, spaced like the ideas, all ending at the same place */
+  #bt-saved-list, #bt-js-list { display: flex; flex-direction: column; gap: 6px; }
+  .bt-list .used-box { min-height: 0; height: 1.9em; width: 6.2em; padding: 0 0.5em; flex-direction: row; gap: 0.3em; border-radius: 7px; font-size: 0.82em; }
+  /* A Jeopardy question's category, a tag after the question */
+  .js-cat { display: inline-block; margin-left: 0.5em; padding: 0 0.5em; border: 1px solid rgba(255,255,255,0.22); border-radius: 6px; font-size: 0.74em; line-height: 1.5; color: var(--muted); font-weight: 600; letter-spacing: 0.03em; white-space: nowrap; vertical-align: 0.1em; }
+  .bt-list .used-box small { font-size: 0.85em; }
   .sv-hideused.mini { padding: 6px 8px; }
   .bt-list .sv-prev .bt-thumb { width: 4.6em; }
   .btn.bt-save { position: relative; }
@@ -826,7 +835,7 @@
   .sur-count { justify-content: center; align-items: center; gap: 14px; font-weight: 700; padding: 0 4px; font-size: 1.15em; }
   /* Questions and hints show the line breaks they were written with */
   .question, .qa-q, .qa-a small, .bt-sugg > span, .gv-q small, #overlay .hint { white-space: pre-line; }
-  .ed-field textarea, .ed-field input, .ed-field select, .ed-rename, .ed-slot input, .bt-steer textarea, .song-find input {
+  .ed-field textarea, .ed-field input, .ed-field select, .ed-rename, .ed-slot input, .bt-newcat-pop input, .bt-steer textarea, .song-find input {
     background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.25); color: var(--ink);
     border-radius: 8px; padding: 0.45em 0.7em; font: inherit; resize: none;
   }
@@ -898,7 +907,7 @@
   .load-strap i { position: absolute; left: 50%; top: 6px; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: var(--muted); }
   .load-strap:hover i { background: var(--gold); }
   .load-drawer.open .load-strap i { top: 5px; }
-  .load-what { order: -1; flex: none; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .load-what { order: -1; flex: none; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
   .load-track { flex: none; width: 100%; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.1); overflow: hidden; }
   .load-track i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, rgba(255,209,102,0.55), var(--gold)); transition: width 0.5s ease-out; }
   .load-bar.done .load-track i { background: var(--ok); }
@@ -1014,7 +1023,16 @@
   .bt-tabs { margin-bottom: 12px; }
   /* Audio clipping, Choose images and Add category, at the right end of the category tabs */
   .bt-tab-tools { display: flex; gap: 6px; margin: 0 0 4px auto; align-self: center; }
-  .bt-tabs .bt-add-cat { border-color: rgba(255,209,102,0.55); color: var(--gold); }
+  /* The last tab adds a category: dashed, in gold, with its own box under it */
+  .bt-newcat-at { position: relative; display: flex; }
+  .btn.bt-tab.bt-newcat { margin-left: 4px; border: 1px dashed rgba(255,209,102,0.55); border-bottom: 1px dashed rgba(255,209,102,0.55); border-radius: 8px; margin-bottom: 3px; color: var(--gold); opacity: 0.85; }
+  .btn.bt-tab.bt-newcat:hover, .btn.bt-tab.bt-newcat.open { opacity: 1; background: rgba(255,209,102,0.1); color: var(--gold); }
+  .bt-newcat-pop { left: 4px; }
+  /* Small confirmations under the button that asked */
+  .ask-at { position: relative; display: inline-flex; align-self: center; }
+  .slot-pop.ask-pop { width: 19em; gap: 8px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--ink); }
+  .ask-pop p { margin: 0; line-height: 1.35; }
+  .slot-pop.ask-pop .row { justify-content: flex-end; }
   .btn.bt-tab, .btn.bt-ptab { background: transparent; border: none; border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0; margin-bottom: -1px; color: var(--muted); }
   .btn.bt-tab { font-size: clamp(12px, 0.85vw, 17px); padding: 0.5em 0.9em 0.4em; }
   .bt-tab-ico { margin-right: 0.4em; }
@@ -1064,6 +1082,15 @@
   .btn.bt-preview.on { border-color: var(--gold); color: var(--gold); }
   .btn.bt-hide:hover { opacity: 1; }
   .bt-wait { margin: 6px 0; }
+  /* The row that waits for the AI helper's ideas */
+  .bt-thinking .bt-sugg { cursor: default; align-items: center; outline: 1px dashed rgba(255,209,102,0.45); outline-offset: -1px; }
+  .bt-thinking .bt-sugg > b { text-align: right; }
+  .think-text { color: var(--muted); font-weight: 500; }
+  .bt-think-pad { display: contents; visibility: hidden; }
+  .bt-think-pad > * { visibility: hidden; pointer-events: none; }
+  .bt-thinking .thumb-spin { display: inline-block; vertical-align: -0.1em; box-sizing: border-box; width: 0.9em; height: 0.9em; border-width: 2px; }
+  .think-dots::after { content: ''; animation: think-dots 1.2s steps(4) infinite; }
+  @keyframes think-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
   .ld-mark { display: inline-block; width: 0.9em; height: 0.9em; margin-left: 0.4em; vertical-align: -0.1em; text-align: center; line-height: 0.9em; font-size: 0.9em; box-sizing: border-box; }
   .ld-mark.ld-run { border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.9s linear infinite; }
   .ld-mark.ld-wait::before { content: ''; display: block; width: 0.35em; height: 0.35em; margin: 0.275em; border-radius: 50%; background: currentColor; opacity: 0.4; }
@@ -1073,8 +1100,12 @@
   .bt-thumb { flex: none; width: 4.6em; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: clamp(12px, 0.8vw, 17px); }
   .bt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .thumb-wrap { position: relative; flex: none; display: inline-flex; }
-  .thumb-retry { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,209,102,0.6); background: rgba(0,0,0,0.7); color: var(--gold); font-size: 12px; line-height: 18px; cursor: pointer; }
-  .thumb-retry:hover { background: var(--gold); color: #1d1600; }
+  /* A thumbnail whose image wasn't found: hovering turns No image into Retry, and clicking searches again */
+  .bt-thumb-retry { cursor: pointer; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow 0.15s, background 0.15s; }
+  .bt-thumb-retry .tr-on { display: none; color: var(--gold); font-weight: 700; }
+  .bt-thumb-retry:hover { background: rgba(255,209,102,0.12); box-shadow: inset 0 0 0 1px rgba(255,209,102,0.6); }
+  .bt-thumb-retry:hover .tr-off { display: none; }
+  .bt-thumb-retry:hover .tr-on { display: inline; }
   .thumb-spin { width: 1.2em; height: 1.2em; border-radius: 50%; border: 2px solid rgba(255,255,255,0.2); border-top-color: var(--gold); animation: spin 0.9s linear infinite; }
   .bt-thumb small { font-size: 0.65em; text-align: center; line-height: 1.1; }
   .pics-shots[data-act], .bt-thumb-open { cursor: pointer; }
@@ -1291,12 +1322,16 @@
   .set-row.draft { grid-template-columns: 1fr auto; border: 1px dashed var(--gold); margin-bottom: 10px; }
   .bt-steer { margin-bottom: 8px; }
   .bt-steer textarea { flex: 1; min-width: 0; }
-  .bt-steer { align-items: flex-end; flex-wrap: nowrap; }
+  .bt-steer { align-items: center; flex-wrap: nowrap; }
+  .bt-steer > .btn { flex: none; white-space: nowrap; }
+  .bt-or { flex: none; align-self: center; color: var(--muted); font-size: 0.9em; }
   .bt-ptabs { margin-bottom: 8px; }
   .btn.bt-ptab { padding-top: 0.25em; }
   .btn.bt-ptab small { opacity: 0.6; margin-left: 0.3em; font-weight: 400; }
   .bt-miss { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 1.5em; min-width: 1.5em; margin-left: 0.4em; padding: 0 0.35em; border-radius: 1em; background: var(--bad, #e86a5c); color: #fff; font-size: 0.75em; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; vertical-align: 0.05em; }
   .btn.bt-fav-tab { margin-left: auto; }
+  .jeo-ico { width: 1.35em; height: 1em; margin-right: 0.35em; vertical-align: -0.15em; }
+  .btn.bt-ptab-clear { align-self: center; margin: 0 0 2px 6px; padding: 2px 7px; }
   .pic-side-head .pic-tabs { border-bottom: none; }
   .pic-side-head .spacer { flex: 1; }
   .pic-side-head { border-bottom: 1px solid rgba(255,255,255,0.15); align-items: flex-end; box-sizing: border-box; min-height: 36px; padding-bottom: 4px; }
@@ -2121,7 +2156,7 @@
   html.phone .ed-instr .ed-lang, html.phone .ed-instr .ed-instr-text, html.phone .ed-instr .ed-setname { flex: 1 1 100%; width: auto; }
   html.phone .ed-field.ed-short { max-width: none; }
   html.phone .ed-field, html.phone .ed-check, html.phone .ed-mode { font-size: 16px; }
-  html.phone .ed-field input, html.phone .ed-field textarea, html.phone .ed-field select, html.phone .ed-rename, html.phone .ed-slot input, html.phone .bt-steer textarea, html.phone .song-find input, html.phone .setup input[type=text] { font-size: 16px; }
+  html.phone .ed-field input, html.phone .ed-field textarea, html.phone .ed-field select, html.phone .ed-rename, html.phone .ed-slot input, html.phone .bt-newcat-pop input, html.phone .bt-steer textarea, html.phone .song-find input, html.phone .setup input[type=text] { font-size: 16px; }
   html.phone .ed-field.ed-inline { flex-direction: column; align-items: stretch; white-space: normal; }
   /* Category tabs in one line that scrolls sideways, the tools under them */
   html.phone .bt-tabs > .bt-tab { font-size: 14px; padding: 0.5em 0.7em 0.4em; }
@@ -2394,7 +2429,7 @@ const HOLD = { guess: 'cards', piggy: 'piggy', double: 'doubles' };
 // Categories of the set in use, empty when no set is in use, and the ones this game plays
 let SET_CATS = [], CATS = [];
 // Categories a game can play, and a set can have
-const CAT_MIN = 1, CAT_MAX = 8, SET_CAT_MIN = 3, SET_CAT_MAX = 12;
+const CAT_MIN = 1, CAT_MAX = 8, SET_CAT_MIN = 1, SET_CAT_MAX = 12;
 const firstCats = (n) => SET_CATS.map((_, i) => i).slice(0, n);
 // Whether the quiz helper (quiz-server.py) is serving the page
 // The page was opened straight on Point on map, so it runs as the map alone
@@ -2412,7 +2447,7 @@ let JEO_OK = false;
 // The file's category names, or null when they are not known
 let JEO_NAMES = null;
 // This version of the game, one minor version higher with every commit to main
-const APP_VERSION = '1.36';
+const APP_VERSION = '1.37';
 // Quiz name, replaced by question-sets/settings.js when it loads
 const DEFAULT_NAME = 'Just_Quiz';
 let QUIZ_NAME = document.title;
@@ -3226,6 +3261,8 @@ let qaModal = 0;
 // Whether the settings menu on the setup screen is open
 let MENU = false;
 // Marks a question taken from the real Jeopardy questions
+// A small blue game board with gold squares, for the Jeopardy tabs
+const JEO_ICON = '<svg class="jeo-ico" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="3" fill="#1f3fb8"/>' + [0, 1, 2].flatMap((y) => [0, 1, 2, 3].map((x) => `<rect x="${2 + x * 5.2}" y="${2 + y * 5}" width="4.4" height="4" rx="0.8" fill="${y ? '#2f5be0' : '#f2c14e'}"/>`)).join('') + '</svg>';
 const JEO_MARK = ' <span class="jeo-mark" title="Original Jeopardy question" aria-label="Original Jeopardy question">J!</span>';
 // The menu's row of toggles: sound effects on and off, full screen in and out
 const SOUND_ON_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -3569,7 +3606,7 @@ function scrollsAfter(was) {
 }
 function render() {
   if (POINT_ONLY) { padRender(); mapsBind(); return; }
-  if (!QUIZ_MENU) { const tip = document.getElementById('float-tip'); if (tip) tip.remove(); }
+  { const tip = document.getElementById('float-tip'); if (tip && (!QUIZ_MENU || tip.classList.contains('list'))) tip.remove(); }
   if (ED && ED.savedEdit && !ED.panel) savedPanelDone();
   if (BA && !BA.drag) baHide();
   if (TRIM && TRIM.inPanel && (!ED || TRIM.ed !== ED || !ED.panel || ED.panel.kind !== 'edit')) { stopTrimSound(); TRIM = null; }
@@ -3904,14 +3941,21 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); t.blur(); }
 });
 // The quiz list's type icons name themselves in a tooltip over everything, so the list neither clips it nor scrolls
+// A saved question's "in N sets" lists those sets the same way
 document.addEventListener('mouseover', (e) => {
-  const el = e.target.closest && e.target.closest('.qp-menu [data-tip]');
+  const el = e.target.closest && e.target.closest('.qp-menu [data-tip], .used-box[data-used]');
   let tip = document.getElementById('float-tip');
   if (!el) { if (tip) tip.remove(); return; }
   if (!tip) { tip = document.createElement('div'); tip.id = 'float-tip'; document.body.appendChild(tip); }
-  const r = el.getBoundingClientRect();
-  tip.textContent = el.dataset.tip;
+  const r = el.getBoundingClientRect(), sets = el.dataset.used && USED_IN[el.dataset.used];
+  tip.classList.toggle('list', !!el.dataset.used);
+  if (el.dataset.used) tip.innerHTML = sets && sets.length ? `<b>In these sets:</b><ul>${sets.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '<b>In no set</b>';
+  else tip.textContent = el.dataset.tip;
   tip.style.left = `${r.left + r.width / 2}px`; tip.style.top = `${r.top}px`;
+  tip.classList.toggle('below', r.top - tip.offsetHeight - 8 < 0);
+  if (tip.classList.contains('below')) tip.style.top = `${r.bottom}px`;
+  const w = tip.offsetWidth, x = Math.min(Math.max(r.left + r.width / 2, w / 2 + 8), innerWidth - w / 2 - 8);
+  tip.style.left = `${x}px`;
 });
 // The main screen's quiz list: making a new set, then every set to play
 let QUIZ_MENU = false;
@@ -3935,7 +3979,7 @@ const closeX = (act) => `<button class="btn modal-x" data-act="${act}" title="Cl
 const pencil = (act, attrs = '') => `<button class="btn pencil" data-act="${act}" ${attrs} title="Rename" aria-label="Rename">✎</button>`;
 const errorNote = (msg) => msg ? `<p class="ed-error">${esc(msg)}</p>` : '';
 const busyNote = (msg) => `<div class="ed-busy"><div class="ed-spinner"></div><p>${esc(msg)}</p></div>`;
-const typeBadge = (type) => type === 'choice' ? '<span class="ed-badge">🔢 multiple choice</span>' : type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie frames</span>' : type === 'logo' ? '<span class="ed-badge">🏷️ logos</span>' : type === 'zoom' ? '<span class="ed-badge">🔍 zoomed photos</span>' : type === 'figure' ? '<span class="ed-badge">👤 silhouettes</span>' : type === 'map' ? '<span class="ed-badge">🗺️ find on map</span>' : '';
+const typeBadge = (type) => type === 'choice' ? '<span class="ed-badge">🔢 multiple choice</span>' : type === 'music' ? '<span class="ed-badge">🎵 song clips</span>' : type === 'theme' ? '<span class="ed-badge">🎼 theme tune</span>' : type === 'ballpark' ? '<span class="ed-badge">🎯 closest wins</span>' : type === 'still' ? '<span class="ed-badge">🎬 movie frames</span>' : type === 'logo' ? '<span class="ed-badge">🏷️ logos</span>' : type === 'zoom' ? '<span class="ed-badge">🔍 zoomed photos</span>' : type === 'figure' ? '<span class="ed-badge">👤 silhouettes</span>' : type === 'map' ? '<span class="ed-badge">🗺️ find on map</span>' : '<span class="ed-badge">📝 questions</span>';
 
 // A set as it would be saved, to tell whether the editor has changes
 const editedSet = (name, cats) => JSON.stringify(cleanSet({ name: String(name || '').trim(), categories: cats }, false));
@@ -4140,10 +4184,10 @@ function slotsHtml() {
     if (k < n) { const idea = e.ideas[e.chosen[k]]; return `<div class="ed-slot on">${typeIcon(idea.type)} <b>${esc(idea.name)}</b><button class="slot-x ed-slot-x" data-act="ed-slot-del" data-k="${k}" title="Remove ${esc(idea.name)}" aria-label="Remove ${esc(idea.name)}">×</button></div>`; }
     if (k > n) return '<div class="ed-slot"></div>';
     // The slot stays its size and the category is written in a box under it, with room for the name, its type and Add
-    if (e.slotEdit) return `<div class="ed-slot edit"><span class="slot-wait">✎ New category</span><div class="slot-pop${k % 6 >= 4 ? ' right' : ''}" role="dialog" aria-label="Your own category"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40"><div class="row">${typePill('own', e.ownType)}<button class="slot-add" data-act="ed-own-add" title="Add this category"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8"/></svg>Add</button><button class="btn ed-mini slot-pop-x" data-act="ed-own-close" title="Close" aria-label="Close">✕</button></div></div></div>`;
+    if (e.slotEdit) return `<div class="ed-slot edit"><span class="slot-wait">✎ New category</span><div class="slot-pop${k % 6 >= 4 ? ' right' : ''}" role="dialog" aria-label="Your own category"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40"><div class="row">${typePill('own', e.ownType)}<button class="slot-add" data-act="ed-own-add" title="Add this category"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8"/></svg>Add</button></div></div></div>`;
     return `<button class="ed-slot add" data-act="ed-slot-new" title="Your own category" aria-label="Your own category">${PLUS}</button>`;
   });
-  return `<div class="ed-slots-box"><p class="muted">Categories: ${SET_CAT_MIN} to ${SET_CAT_MAX} · ${n} chosen</p><div class="ed-slots">${slots.join('')}</div></div>`;
+  return `<div class="ed-slots-box"><p class="muted">${n < SET_CAT_MIN ? `Choose the set's categories · up to ${SET_CAT_MAX}` : n >= SET_CAT_MAX ? `${n} categories: the most a set can have` : `${plural(n, 'category', 'categories')} chosen · a set can have up to ${SET_CAT_MAX}`}</p><div class="ed-slots">${slots.join('')}</div></div>`;
 }
 function jeoIdeasHtml() {
   const full = ED.chosen.length >= SET_CAT_MAX;
@@ -4448,7 +4492,7 @@ function editorHtml() {
     const tabs = catTabs(), tab = catTab(), st = tab === 'jeo' ? e.jeo || {} : e.aiTab || {};
     body = `
       ${slotsHtml()}
-      ${tabs.length ? `<div class="bt-ptabs" role="tablist">${tabs.map((t) => `<button role="tab" aria-selected="${t === tab ? 'true' : 'false'}" class="btn ed-mini bt-ptab${t === tab ? ' on' : ''}" data-act="ed-ctab" data-t="${t}">${t === 'jeo' ? '🎯 From Jeopardy' : ideasLabel()}${loadMark(catTabState(t))}</button>`).join('')}</div>
+      ${tabs.length ? `<div class="bt-ptabs" role="tablist">${tabs.map((t) => `<button role="tab" aria-selected="${t === tab ? 'true' : 'false'}" class="btn ed-mini bt-ptab${t === tab ? ' on' : ''}" data-act="ed-ctab" data-t="${t}">${t === 'jeo' ? `${JEO_ICON}From Jeopardy` : ideasLabel()}${loadMark(catTabState(t))}</button>`).join('')}</div>
       ${AI_OK() ? `<div class="row bt-steer"><textarea class="ed-grow" data-ed="wish" rows="2" placeholder="Extra Instructions. ${esc(WISH_EXAMPLE)}" title="Extra Instructions" maxlength="500">${esc(e.wish || '')}</textarea><button class="btn" data-act="ed-suggest" ${st.loading ? 'disabled' : ''}>${AI_ICON}${suggestLabel()}</button></div>` : ''}
       <div class="ed-sugg-list">${errorNote(st.error)}${tab === 'jeo' ? jeoIdeasHtml() : aiIdeasHtml()}</div>` : ''}`;
     const auto = AI_OK() ? `<button class="btn" data-act="ed-draft-ai" ${stepBlock('questions') ? `disabled title="${esc(stepBlock('questions'))}"` : 'title="The AI helper chooses every question of the categories that have none yet"'}>${AI_ICON}Choose the questions for me</button>` : '';
@@ -4573,18 +4617,19 @@ async function draftNow(ed) {
 
 // The questions step shows each category's questions next to its suggestions
 const btView = () => !!(ED && ED.cats);
-// Why a saved set's category cannot be removed, or '' when it can
+// Why a category cannot be deleted, or '' when it can
 function removeBlock(c, anyCount) {
-  if (!anyCount && ED.cats.length <= SET_CAT_MIN) return `A set needs at least ${SET_CAT_MIN} categories`;
+  if (!anyCount && ED.cats.length <= SET_CAT_MIN) return `A set needs at least ${plural(SET_CAT_MIN, 'category', 'categories')}`;
   const from = ED.cats[c].from, playing = ACTIVE && ED.editId === ACTIVE.id && inGame() && Number.isInteger(from) && S.cats.includes(from);
   return playing ? 'In the game being played' : '';
 }
-// The remove button of a saved set's category, or its confirmation
+// A small confirmation box under the button that asked
+const askPop = ({ text, yes, no, label, attrs = '', right = false }) => `<div class="slot-pop ask-pop${right ? ' right' : ''}" role="dialog"><p>${text}</p><div class="row"><span class="spacer"></span><button class="btn ed-mini" data-act="${no}">Keep</button><button class="btn ed-mini danger" data-act="${yes}"${attrs}>${label}</button></div></div>`;
+// The delete button of a category, or its confirmation
 function removeHtml(c) {
-  if (!ED.editId) return '';
   const why = removeBlock(c);
-  if (ED.delCat === c && !why) return ` <span class="ed-warn-inline">Remove this category and its questions?</span> <button class="btn ed-mini danger" data-act="ed-cat-del-yes" data-c="${c}">🗑 Remove</button> <button class="btn ed-mini" data-act="ed-cat-del" data-c="">Keep</button>`;
-  return ` <button class="btn ed-mini" data-act="ed-cat-del" data-c="${c}" ${why ? `disabled title="${esc(why)}"` : ''}>🗑 Remove</button>`;
+  const ask = ED.delCat === c && !why;
+  return ` <span class="ask-at"><button class="btn ed-mini${ask ? ' on' : ''}" data-act="ed-cat-del" data-c="${ask ? '' : c}" ${why ? `disabled title="${esc(why)}"` : 'title="Delete this category and its questions"'}>🗑 Delete</button>${ask ? askPop({ text: 'Delete this category and its questions?', yes: 'ed-cat-del-yes', attrs: ` data-c="${c}"`, no: 'ed-cat-no', label: '🗑 Delete' }) : ''}</span>`;
 }
 // One category's questions next to the suggestions for it: the AI helper's when it is available, and any the host writes
 function btHtml() {
@@ -4636,7 +4681,9 @@ function btHtml() {
   const aiRow = (o, i) => `
           <div class="bt-sugg-row${o.good ? ' good' : ''}" draggable="true" data-drag-idea="${i}" data-jeo="">
             ${listen(o)}
-            ${pics ? `<span class="thumb-wrap"><span class="bt-thumb-open" data-act="bt-use" data-i="${i}"${ideaAlts(cat, o)}>${picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o, true)}</span>${o.a && !o.img && !picList(cat, o) && picRetryable(cat, o) ? `<button class="thumb-retry" data-act="pic-retry" data-i="${i}" title="Try again: ${esc(picRetryable(cat, o))}" aria-label="Try again">↻</button>` : ''}</span>` : ''}
+            ${pics ? `<span class="thumb-wrap">${o.a && !o.img && !picList(cat, o) && picRetryable(cat, o)
+              ? `<span class="bt-thumb bt-thumb-retry" data-act="pic-retry" data-i="${i}" role="button" title="${esc(picRetryable(cat, o))}" aria-label="Try again"><small class="tr-off">No image</small><small class="tr-on">↻ Retry</small></span>`
+              : `<span class="bt-thumb-open" data-act="bt-use" data-i="${i}"${ideaAlts(cat, o)}>${picThumb(cat, o.img || ((picList(cat, o) || [])[0] ? { url: picList(cat, o)[0] } : null), o, true)}</span>`}</span>` : ''}
             ${map && edPicSrc(cat, o.img) ? `<span class="bt-thumb-open" data-act="bt-use" data-i="${i}">${picThumb(cat, o.img, o, true)}</span>` : ''}
             <button class="ed-option bt-sugg${sameQuestion(o, chosenAt(o)) ? ' chosen' : ''}" data-act="bt-use" data-i="${i}">
               <span class="qa-pts">${o.points}</span><span>${qText(o)}</span><b>${aText(o)}</b>
@@ -4644,8 +4691,16 @@ function btHtml() {
             ${goodStar(o, i, false)}${saveBtn(o, 'idea', i)}
             <span class="bt-end">${sameQuestion(o, chosenAt(o)) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : `<button class="btn ed-mini bt-hide" data-act="bt-hide" data-i="${i}" title="Not wanted" aria-label="Not wanted">✕</button>`}</span>
           </div>`;
+  // Suggest and Add idea share a line when the AI helper can suggest
+  const steer = AI_OK() && !jeo && !sv;
+  const addBtn = clips ? `<button class="btn" data-act="song-open">🔎 ${cat.type === 'theme' ? 'Add a theme' : 'Add a song'}</button>` : `<button class="btn" data-act="bt-write">${PLUS}Add idea</button>`;
+  // Clearing a difficulty's ideas, a bin on its tabs row
+  const clearable = !jeo && !fav && !st.loading && st.list.some((o) => o.points === pt && !o.good && !sameQuestion(o, chosenAt(o)));
+  const asking = clearable && e.clearAsk === `${c}|${pt}`;
+  const clear = jeo ? '' : `<span class="ask-at"><button class="btn ed-mini bt-ptab-clear${asking ? ' on' : ''}" data-act="${asking ? 'bt-clear-no' : 'bt-clear'}" title="${clearable ? `Clear the ${pt} ideas: starred ones and the one in the set stay` : 'No ideas to clear here'}" aria-label="Clear the ideas" ${clearable ? '' : 'disabled'}>🗑</button>${asking ? askPop({ text: `Clear the ${pt} ideas? Starred ones and the one in the set stay.`, yes: 'bt-clear-yes', no: 'bt-clear-no', label: '🗑 Clear', right: true }) : ''}</span>`;
+  const foot = `${jeo ? `<button class="btn" data-act="bt-jeo-more" ${lv.loading || lv.level === 0 ? 'disabled' : ''}>↻ More</button>` : ''}`;
   return `
-    <div class="bt-tabs" role="tablist">${e.cats.map((k, i) => `<button role="tab" aria-selected="${i === c ? 'true' : 'false'}" class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}" title="${esc((CAT_TYPES.find(([v]) => v === (k.type || '')) || [0, '🎼 Theme tunes'])[1].replace(/^\S+\s/, ''))}">${tabIcon(k)}${k.name ? esc(k.name) : `<span class="qa-empty">Category ${i + 1}</span>`}${missMark(k)}${loadMark(catLoadState(i))}</button>`).join('')}<span class="bt-tab-tools">${e.cats.some(isClips) ? '<button class="btn ed-mini" data-act="ed-trim" title="Trim the set\'s audio clips">✂ Audio clipping</button>' : ''}${e.cats.some(isPictures) ? '<button class="btn ed-mini" data-act="ed-pics" title="Choose the set\'s images">🖼 Choose images</button>' : ''}${e.cats.length < SET_CAT_MAX ? `<button class="btn ed-mini bt-add-cat" data-act="ed-step" data-to="cats" title="Choose more categories, with ideas">${PLUS}Add category</button>` : ''}</span></div>
+    <div class="bt-tabs" role="tablist">${e.cats.map((k, i) => `<button role="tab" aria-selected="${i === c ? 'true' : 'false'}" class="btn bt-tab${i === c ? ' on' : ''}" data-act="bt-tab" data-c="${i}" title="${esc((CAT_TYPES.find(([v]) => v === (k.type || '')) || [0, '🎼 Theme tunes'])[1].replace(/^\S+\s/, ''))}">${tabIcon(k)}${k.name ? esc(k.name) : `<span class="qa-empty">Category ${i + 1}</span>`}${missMark(k)}${loadMark(catLoadState(i))}</button>`).join('')}${e.cats.length < SET_CAT_MAX ? `<span class="bt-newcat-at"><button class="btn bt-tab bt-newcat${e.addCat ? ' open' : ''}" data-act="bt-newcat" title="Add a category to this set">${PLUS}Add category</button>${e.addCat ? `<div class="slot-pop bt-newcat-pop" role="dialog" aria-label="New category"><input type="text" data-ed="own" value="${esc(e.own || '')}" placeholder="Your own category" maxlength="40"><div class="row">${typePill('own', e.ownType)}<button class="slot-add" data-act="bt-newcat-add" title="Add this category"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8"/></svg>Add</button></div></div>` : ''}</span>` : ''}<span class="bt-tab-tools">${e.cats.some(isClips) ? '<button class="btn ed-mini" data-act="ed-trim" title="Trim the set\'s audio clips">✂ Audio clipping</button>' : ''}${e.cats.some(isPictures) ? '<button class="btn ed-mini" data-act="ed-pics" title="Choose the set\'s images">🖼 Choose images</button>' : ''}</span></div>
     <div class="bt-cols">
       <div class="bt-col">
         <h3><span data-dbl="ed-cat" data-c="${c}">${esc(caps(cat.name))}</span>${pencil('ed-cat', `data-c="${c}"`)} ${typeBadge(cat.type)}${removeHtml(c)}${HELPER ? ` <button class="btn ed-mini${e.copy && e.copy.c === c ? ' on' : ''}" data-act="ed-copy" data-c="${c}" title="Copy this category to another question set">⧉ Copy to…</button>` : ''}</h3>
@@ -4673,20 +4728,20 @@ function btHtml() {
       </div>
       <div class="bt-col">
         <h3>Ideas</h3>
-        <div class="bt-ptabs" role="tablist">${[...(linked ? [['jeo', '🎯 From Jeopardy', VALUES.some((v) => jl(v).loading) ? 'run' : jl(pt).error ? 'fail' : '']] : []), ['ai', ideasLabel(), st.loading ? 'run' : st.error ? 'fail' : ''], ['saved', '🗃️ Saved', ''], ['extracted', '📥 Extracted', ''], ...(jsearchFits(cat) ? [['jsearch', '🔎 Jeopardy', '']] : [])]
+        <div class="bt-ptabs" role="tablist">${[...(linked ? [['jeo', `${JEO_ICON}From Jeopardy`, VALUES.some((v) => jl(v).loading) ? 'run' : jl(pt).error ? 'fail' : '']] : []), ['ai', ideasLabel(), st.loading ? 'run' : st.error ? 'fail' : ''], ['saved', '🗃️ Saved', ''], ['extracted', '📥 Extracted', ''], ...(jsearchFits(cat) ? [['jsearch', `${JEO_ICON}Jeopardy`, '']] : [])]
           .map(([t, label, mark]) => { const on = t === suggTab(c); return `<button role="tab" aria-selected="${on}" class="btn ed-mini bt-ptab${on ? ' on' : ''}" data-act="bt-stab" data-t="${t}">${label}${loadMark(mark)}</button>`; }).join('')}</div>
-        ${sv ? '' : `<div class="bt-ptabs" role="tablist">${VALUES.map((v) => `<button role="tab" aria-selected="${!fav && pt === v ? 'true' : 'false'}" class="btn ed-mini bt-ptab${!fav && pt === v ? ' on' : ''}" data-act="bt-ptab" data-v="${v}">${v} <small>${jeo ? jl(v).list.length : st.list.filter((o) => o.points === v).length}</small>${loadMark(jeo ? (jl(v).loading ? 'run' : jl(v).error ? 'fail' : '') : st.loading && (!st.pending || !st.pending.points || st.pending.points === v) ? 'run' : '')}</button>`).join('')}<button role="tab" aria-selected="${fav}" class="btn ed-mini bt-ptab bt-fav-tab${fav ? ' on' : ''}" data-act="bt-fav" title="The ideas marked with a star, at every difficulty">★ Favourites <small>${favs.length}</small></button></div>`}
+        ${sv ? '' : `<div class="bt-ptabs" role="tablist">${VALUES.map((v) => `<button role="tab" aria-selected="${!fav && pt === v ? 'true' : 'false'}" class="btn ed-mini bt-ptab${!fav && pt === v ? ' on' : ''}" data-act="bt-ptab" data-v="${v}">${v} <small>${jeo ? jl(v).list.length : st.list.filter((o) => o.points === v).length}</small>${loadMark(jeo ? (jl(v).loading ? 'run' : jl(v).error ? 'fail' : '') : st.loading && (!st.pending || !st.pending.points || st.pending.points === v) ? 'run' : '')}</button>`).join('')}<button role="tab" aria-selected="${fav}" class="btn ed-mini bt-ptab bt-fav-tab${fav ? ' on' : ''}" data-act="bt-fav" title="The ideas marked with a star, at every difficulty">★ Favourites <small>${favs.length}</small></button>${clear}</div>`}
         <div class="bt-list">
           ${js ? jsearchHtml(c) : sv ? btSavedHtml(c) : fav ? `${favs.length ? '' : '<p class="muted bt-wait">No favourites yet. Mark good ideas with ☆ and they gather here.</p>'}
           ${favs.map(([o, i, j]) => j ? jeoRow(o, i) : aiRow(o, i)).join('')}` : jeo ? `${lv.loading ? '<p class="muted bt-wait">Finding the Jeopardy questions…</p>' : ''}
           ${!lv.loading && !lv.list.length && lv.level === 0 ? '<p class="muted bt-wait">None at this level.</p>' : ''}
           ${lv.list.map((o, i) => jeoRow(o, i)).join('')}
-          ${errorNote(lv.error)}` : `${st.loading ? '<p class="muted bt-wait">The AI helper is thinking of ideas…</p>' : ''}
+          ${errorNote(lv.error)}` : `${st.loading && !fav && (!st.pending || !st.pending.points || st.pending.points === pt) ? `<div class="bt-sugg-row bt-thinking" aria-live="polite"><button class="ed-option bt-sugg" tabindex="-1" aria-disabled="true"><span class="qa-pts">${pt}</span><span class="think-text">Thinking of ideas<span class="think-dots"></span></span><b>&#8203;<span class="thumb-spin" aria-hidden="true"></span></b></button><span class="bt-think-pad" aria-hidden="true"><button class="btn ed-mini bt-good" tabindex="-1">☆</button><button class="btn ed-mini bt-save" tabindex="-1">💾</button><span class="bt-end"></span></span></div>` : ''}
           ${st.list.map((o, i) => o.points !== pt ? '' : aiRow(o, i)).join('')}
           ${errorNote(st.error)}`}
         </div>
-        ${AI_OK() && !jeo && !sv ? `<div class="row bt-steer"><textarea class="ed-grow" data-steer rows="2" maxlength="300" placeholder="Steer the ideas, for example: ${esc(steerExample(c))}">${esc(st.steer || '')}</textarea><button class="btn" data-act="bt-steer" ${st.loading ? 'disabled' : ''}>${AI_ICON}${steerLabel(st)}</button></div>` : ''}
-        <div class="row${sv ? ' hidden' : ''}">${jeo ? `<button class="btn" data-act="bt-jeo-more" ${lv.loading || lv.level === 0 ? 'disabled' : ''}>↻ More</button>` : ''}${!jeo && !fav && st.list.some((o) => o.points === pt && !o.good && !sameQuestion(o, chosenAt(o))) ? `<button class="btn" data-act="bt-clear" title="Removes this difficulty's ideas; starred ones and the one in the set stay" ${st.loading ? 'disabled' : ''}>🗑 Clear ideas</button>` : ''}${clips ? `<button class="btn" data-act="song-open">🔎 ${cat.type === 'theme' ? 'Add a theme' : 'Add a song'}</button>` : `<button class="btn" data-act="bt-write">${PLUS}Add idea</button>`}</div>
+        ${steer ? `<div class="row bt-steer"><textarea class="ed-grow" data-steer rows="2" maxlength="300" placeholder="Steer the ideas, for example: ${esc(steerExample(c))}">${esc(st.steer || '')}</textarea><button class="btn" data-act="bt-steer" ${st.loading ? 'disabled' : ''}>${AI_ICON}${steerLabel(st)}</button><span class="bt-or">or</span>${addBtn}</div>` : ''}
+        ${foot || !steer ? `<div class="row${sv ? ' hidden' : ''}">${foot}${steer ? '' : addBtn}</div>` : ''}
       </div>
     </div>`;
 }
@@ -4821,10 +4876,10 @@ function jsearchHtml(c) {
       : `${j.list.map((o, i) => `
           <div class="bt-sugg-row" draggable="true" data-drag-idea="${i}" data-jeo="s">
             <button class="ed-option bt-sugg${sameQuestion(o, at(o)) ? ' chosen' : ''}" data-act="bt-js-use" data-i="${i}">
-              <span class="qa-pts">${o.points}</span><span>${esc(o.q)}${o.us ? ' <span class="us-pill" title="Mostly known in the US: check it suits the players">🇺🇸 US</span>' : ''}<small class="js-cat">${esc(o.jcat)}</small></span><b>${esc(o.a)}</b>
+              <span class="qa-pts">${o.points}</span><span>${esc(o.q)}${o.us ? ' <span class="us-pill" title="Mostly known in the US: check it suits the players">🇺🇸 US</span>' : ''}${o.jcat ? ` <small class="js-cat" title="Its Jeopardy category">${esc(o.jcat)}</small>` : ''}</span><b>${esc(o.a)}</b>
             </button>
             ${saveBtn(o, 'js', i)}
-            ${sameQuestion(o, at(o)) ? '<span class="bt-end"><span class="bt-chosen-mark" title="In the quiz">✓</span></span>' : ''}
+            <span class="bt-end">${sameQuestion(o, at(o)) ? '<span class="bt-chosen-mark" title="In the quiz">✓</span>' : ''}</span>
           </div>`).join('')}${j.total > j.list.length ? `<p class="muted bt-wait">The first ${j.list.length} of ${j.total}: add a word to narrow them down.</p>` : ''}`}</div>`;
 }
 // The Saved and Extracted tabs beside a category's questions: that list's questions of this category's type
@@ -4845,18 +4900,18 @@ function btSavedHtml(c) {
 // Whether a saved question is already in the set being edited
 const inThisSet = (x) => !!ED && ED.cats.some((c) => c.qs.some((q) => q.a && (q.bank === x.id || savedKey(q) === savedKey(x))));
 // How many sets use a saved question, in its own box at the end of the row
-const usedBox = (n) => `<span class="used-box${n ? '' : ' none'}"${n ? ` title="Used in ${plural(n, 'set', 'sets')}"` : ''}>${n ? `<small>used in</small><b>${n}</b>` : ''}</span>`;
+const usedBox = (n, id) => `<span class="used-box${n ? '' : ' none'}"${n && id ? ` data-used="${esc(id)}"` : ''}>${n ? `<small>in</small><b>${n}</b><small>${n === 1 ? 'set' : 'sets'}</small>` : ''}</span>`;
 const typeName = (t) => t === 'theme' ? 'Theme tunes' : (CAT_TYPES.find(([v]) => v === (t || '')) || CAT_TYPES[0])[1].replace(/^\S+ /, '');
 // A saved song's 30-second preview, as on the ideas
 const savedListen = (x) => { const key = songTerm(x, x.type), on = PREVIEW.key === key; return `<button class="btn ed-mini bt-preview${on ? ' on' : ''}" data-act="bt-preview" data-song="${esc(key)}" title="Play a 30-second preview" aria-label="Play a 30-second preview">${on ? (PREVIEW.audio ? `${STOP_SVG_L}Stop` : '…') : `${PLAY_SVG_L}Listen`}</button>`; };
 const btSavedRows = (list, used, icons, cat, kind = 'saved') => list.length ? list.map((x) => { const here = inThisSet(x), fits = fitsCat(x, cat); return `
           <div class="bt-sugg-row${fits ? '' : ' bt-nofit'}"${fits ? ` draggable="true" data-drag-saved="${x.id}"` : ''}>
             ${isClips(x) ? savedListen(x) : `<span class="sv-prev">${savedPreview(x)}</span>`}
-            <button class="ed-option bt-sugg${here ? ' chosen' : ''}" data-act="bt-saved-use" data-id="${x.id}" ${fits ? '' : 'disabled'} title="${fits ? (used[x.id] ? `Used in ${plural(used[x.id], 'set', 'sets')}` : 'Click or drag it to a question') : `A ${esc(typeName(x.type))} question can't go in a ${esc(typeName(cat.type))} category`}">
+            <button class="ed-option bt-sugg${here ? ' chosen' : ''}" data-act="bt-saved-use" data-id="${x.id}" ${fits ? '' : 'disabled'} title="${fits ? 'Click or drag it to a question' : `A ${esc(typeName(x.type))} question can't go in a ${esc(typeName(cat.type))} category`}">
               <span class="qa-pts">${x.points || ''}</span><span>${icons ? `<span title="${esc((CAT_TYPES.find(([v]) => v === x.type) || CAT_TYPES[0])[1])}">${typeIcon(x.type)}</span> ` : ''}${isClips(x) ? `${x.type === 'theme' ? '🎼' : '🎵'} ${esc(x.a)}` : esc(savedQText(x))}</span><b>${isClips(x) ? (x.type === 'music' ? esc(x.h || '') : '') : esc(x.a)}</b>
             </button>
-            ${used[x.id] ? usedBox(used[x.id]) : ''}
-            ${here ? '<span class="bt-end"><span class="bt-chosen-mark" title="In this set">✓</span></span>' : ''}
+            ${usedBox(used[x.id] || 0, x.id)}
+            <span class="bt-end">${here ? '<span class="bt-chosen-mark" title="In this set">✓</span>' : ''}</span>
           </div>`; }).join('') : `<p class="muted bt-wait">${kind === 'extracted' ? (bankAll('extracted').some((x) => !x.review) ? 'No extracted question here.' : 'No extracted questions yet. They come here once you keep them in the Extractor\'s To review.') : SAVED_ALL.length ? 'No saved question here.' : 'No saved questions yet. Save good ones with 💾.'}</p>`;
 // Puts a saved question in the open category's chosen points place
 function useSaved(id, r) {
@@ -6126,7 +6181,7 @@ const loadDraft = () => readStore(DRAFT_KEY);
 const newDraftKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // A new set as the helper saves it as a draft
 function draftBody(ed) {
-  const { panel, busy, error, result, typeMenu, aiHelp, sugg, cats, draftId, draftKey, naming, copy, leaveAsk, leaveOk, useAsk, typeAsk, unpickAsk, ...editor } = ed;
+  const { panel, busy, error, result, typeMenu, aiHelp, sugg, cats, draftId, draftKey, naming, copy, leaveAsk, leaveOk, useAsk, typeAsk, unpickAsk, clearAsk, addCat, ...editor } = ed;
   return { draft: true, name: ed.name || '', categories: cats || [], editor, suggestions: suggToStore(ed) };
 }
 // The new sets kept in this browser: { key, id (draft file or null), body, saved }
@@ -8308,8 +8363,26 @@ const handlers = {
     });
   },
   // Adds a category the host typed and chooses it
-  'ed-own-close'() { ED.slotEdit = false; ED.own = ''; ED.ownType = ''; render(); },
+  'ed-own-close'() { ED.slotEdit = false; ED.addCat = false; ED.own = ''; ED.ownType = ''; render(); },
+  // A new category from the questions stage, named and typed in place
+  'bt-newcat'() {
+    ED.addCat = !ED.addCat; ED.own = ''; ED.ownType = ''; render();
+    if (ED.addCat) setTimeout(() => { const f = document.querySelector('.bt-newcat-pop [data-ed="own"]'); if (f) f.focus(); });
+  },
+  'bt-newcat-add'() {
+    const input = document.querySelector('.bt-newcat-pop [data-ed="own"]'), name = (input ? input.value : ED.own || '').trim(), type = ED.ownType || '';
+    if (!name || ED.cats.length >= SET_CAT_MAX) return;
+    if (ED.cats.some((k) => k.name.trim().toLowerCase() === name.toLowerCase())) { toast('The set already has this category'); return; }
+    if (type === 'ballpark' && ED.cats.some((k) => k.type === 'ballpark')) { toast('Only one closest-wins category can be chosen'); return; }
+    let i = ED.ideas.findIndex((idea) => idea.name.toLowerCase() === name.toLowerCase());
+    if (i < 0) { ED.ideas.push({ name, ...(type ? { type } : {}), own: true, example: { q: '', a: '' } }); i = ED.ideas.length - 1; }
+    if (!ED.chosen.includes(i)) ED.chosen.push(i);
+    ED.cats.push({ ...blankCat(), name, ...(type ? { type } : {}) });
+    ED.tab = ED.cats.length - 1; ED.addCat = false; ED.own = ''; ED.ownType = ''; ED.panel = null;
+    keepEditor(); render(); fillSuggestions();
+  },
   'ed-own-add'() {
+    if (ED.step === 'questions') { handlers['bt-newcat-add'](); return; }
     const input = document.querySelector('[data-ed="own"]'), name = (input ? input.value : ED.own || '').trim();
     if (!name) return;
     let i = ED.ideas.findIndex((idea) => idea.name.toLowerCase() === name.toLowerCase());
@@ -8528,7 +8601,11 @@ const handlers = {
     askSuggestions(c, ideaCount(c), ED.fav && ED.fav[c] ? undefined : ED.ptab || VALUES[0]);
   },
   // Takes the open difficulty's ideas off the list, except the starred ones and the one in the set
-  'bt-clear'() {
+  // The bin asks first, on the ideas' own line
+  'bt-clear'() { ED.clearAsk = `${ED.tab || 0}|${ED.ptab || VALUES[0]}`; render(); },
+  'bt-clear-no'() { ED.clearAsk = null; render(); },
+  'bt-clear-yes'() {
+    ED.clearAsk = null;
     const c = ED.tab || 0, st = suggState(c), pt = ED.ptab || VALUES[0], keep = (o) => o.points !== pt || o.good || sameQuestion(o, ED.cats[c].qs[VALUES.indexOf(pt)]);
     st.hidden.push(...st.list.filter((o) => !keep(o))); st.list = st.list.filter(keep); render();
   },
@@ -8558,6 +8635,7 @@ const handlers = {
   },
   'ed-cat'(b) { ED.panel = { kind: 'cat', c: +b.dataset.c }; ED.error = ''; render(); },
   'ed-cat-del'(b) { ED.delCat = b.dataset.c === '' ? null : +b.dataset.c; render(); },
+  'ed-cat-no'() { ED.delCat = null; render(); },
   'ed-cat-del-yes'(b) { removeCategory(+b.dataset.c); render(); fillSuggestions(); },
   'ed-cat-apply'() {
     const c = ED.panel.c, name = ($('[data-panel="name"]').value || '').trim();
@@ -9452,6 +9530,8 @@ document.addEventListener('click', (e) => {
   // A click outside a square's power-up menu closes it
   if (PU_PICK && !e.target.closest('.pu-pick') && !(b && b.dataset.act === 'pu-cell')) { PU_PICK = null; if (!b || b.disabled) render(); }
   // A click outside the new category's box, or its type menu, closes it
+  if (ED && (ED.clearAsk || ED.delCat != null) && !e.target.closest('.ask-at')) { ED.clearAsk = null; ED.delCat = null; if (!b || b.disabled) render(); }
+  if (ED && ED.addCat && !e.target.closest('.bt-newcat-at, .type-menu') && !(b && ['type-pick', 'type-menu'].includes(b.dataset.act))) { ED.addCat = false; if (!b || b.disabled) render(); }
   if (ED && ED.slotEdit && ED.step === 'cats' && !e.target.closest('.slot-pop, .type-menu') && !(b && ['ed-slot-new', 'ed-own-add', 'type-pick', 'type-menu'].includes(b.dataset.act))) { ED.slotEdit = false; if (!b || b.disabled) render(); }
   // A click outside the picture panel's small box closes it
   if (SAVED && SAVED.tagPop && !e.target.closest('.sv-tag-at')) { SAVED.tagPop = null; if (!b || b.disabled) render(); }
@@ -9501,6 +9581,7 @@ document.addEventListener('keydown', (e) => {
   const t = e.target;
   if (e.key === 'Escape' && $('#egg') && !$('#egg .eg-catch')) { e.preventDefault(); eggAsk(!EGG_ASK); return; }
   if (e.key === 'Escape' && ED && ED.typeMenu) { e.preventDefault(); ED.typeMenu = null; render(); return; }
+  if (e.key === 'Escape' && ED && ED.clearAsk) { e.preventDefault(); ED.clearAsk = null; render(); return; }
   if (e.key === 'Escape' && ED && ED.aiHelp) { e.preventDefault(); ED.aiHelp = false; render(); return; }
   if (e.key === 'Escape' && ED && ED.copy) { e.preventDefault(); ED.copy = null; render(); return; }
   if (!t.dataset) return;
@@ -11157,17 +11238,18 @@ const waitingAll = () => (EXT_ALL || []).filter((x) => x.review);
 const newSavedId = () => `s-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 // Matches a set's question to a saved one when it has no bank id: its answer and question text
 const savedKey = (x) => `${normName(x.a)}|${normName(x.q)}`;
-// In how many of this computer's or browser's finished sets each saved question is used, worked out when asked
-let USED = null;
+// In how many of this computer's or browser's finished sets each saved question is used, worked out when asked, and the names of those sets
+let USED = null, USED_IN = {};
 async function usedCounts() {
   if (USED) return USED;
-  const list = await savedEnsure(), ids = new Set(list.map((x) => x.id)), byKey = new Map(list.map((x) => [savedKey(x), x.id])), counts = {};
+  const list = await savedEnsure(), ids = new Set(list.map((x) => x.id)), byKey = new Map(list.map((x) => [savedKey(x), x.id])), counts = {}, names = {};
   for (const entry of (await loadIndex()).filter((x) => !x.draft)) {
     let set; try { set = await loadSet(entry.id); } catch (e) { continue; }
     const found = new Set();
     set.categories.forEach((c) => c.qs.forEach((q) => { const id = q.bank && ids.has(q.bank) ? q.bank : byKey.get(savedKey(q)); if (id) found.add(id); }));
-    found.forEach((id) => { counts[id] = (counts[id] || 0) + 1; });
+    found.forEach((id) => { counts[id] = (counts[id] || 0) + 1; (names[id] = names[id] || []).push(entry.name || set.name || entry.id); });
   }
+  USED_IN = names;
   return (USED = counts);
 }
 // Edits needed to turn a into b, a swap of two letters counting as one
@@ -11269,7 +11351,7 @@ const savedRowHtml = (x, n) => {
     <span class="sv-text"><span class="sv-prev">${savedPreview(x, true)}</span><span class="sv-q">${esc(savedQText(x))}</span> <b class="sv-a">${esc(x.a)}</b>${x.h && x.type === 'music' ? ` <small class="muted">${esc(x.h)}</small>` : ''}</span>
     <span class="sv-tools">${SAVED.deleting === x.id ? `<button class="btn ed-mini danger" data-act="sv-del-yes" data-id="${x.id}">🗑 Delete</button><button class="btn ed-mini" data-act="sv-del" data-id="">Keep</button>`
       : `<button class="btn ed-mini" data-act="sv-edit" data-id="${x.id}" title="Edit">✎</button><span class="sv-tag-at"><button class="btn ed-mini sv-tagbtn${tags.length ? ' has' : ''}${pop ? ' on' : ''}" data-act="sv-tags" data-id="${x.id}" title="${tags.length ? `Tags: ${esc(tags.join(', '))}` : AI_OK() ? 'No tags yet: click and the AI helper adds some' : 'No tags yet: click to add some'}" ${SAVED.tagging === x.id ? 'disabled' : ''}>${SAVED.tagging === x.id ? '…' : `🏷${tags.length ? `<small>${tags.length}</small>` : ''}`}</button>${pop ? savedTagPopHtml(x) : ''}</span>${sourcePill(x)}<button class="btn ed-mini del-soft" data-act="sv-del" data-id="${x.id}" title="Delete">🗑</button>`}</span>
-    ${usedBox(n)}
+    ${usedBox(n, x.id)}
   </div>`;
 };
 // The tags of one saved question, to remove or add

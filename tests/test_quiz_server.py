@@ -259,7 +259,7 @@ class StoreTests(unittest.TestCase):
 
     def test_validate_rejects_wrong_counts(self):
         bad = sample_set()
-        bad["categories"] = bad["categories"][:2]
+        bad["categories"] = []
         self.assertTrue(qs.validate_set(bad))
         bad = sample_set()
         bad["categories"][2]["qs"].pop()
@@ -1733,15 +1733,15 @@ class ClaudeTests(unittest.TestCase):
         self.assertIn("these 8 categories", prompts[0][0])
         self.assertIn('"categories": [8 x', prompts[0][1])
 
-    def test_ai_questions_needs_3_to_12_categories(self):
-        for n in (2, 13):
+    def test_ai_questions_needs_1_to_12_categories(self):
+        for n in (0, 13):
             with self.assertRaises(qs.ApiError) as ctx:
                 self.app.ai_questions({"group": "x", "language": "English", "categories": [{"name": f"C{i}"} for i in range(n)]})
             self.assertEqual(ctx.exception.status, 400)
 
-    def test_sets_can_have_3_to_12_categories(self):
+    def test_sets_can_have_1_to_12_categories(self):
         cat = {"name": "C", "qs": [{"q": "Q?", "a": "A"}] * 5}
-        for n, ok in ((2, False), (3, True), (8, True), (12, True), (13, False)):
+        for n, ok in ((0, False), (1, True), (2, True), (8, True), (12, True), (13, False)):
             errors = qs.validate_set({"name": "x", "categories": [dict(cat, name=f"C{i}") for i in range(n)]})
             self.assertEqual(errors == [], ok, (n, errors))
 
@@ -1836,7 +1836,8 @@ class ClaudeTests(unittest.TestCase):
         kinds = qs.chosen_types(["ballpark", "ballpark", "logo", ""], random.Random(1))
         self.assertEqual(sorted(map(str, kinds)), ["None", "None", "ballpark", "logo"])
         self.assertIsNone(qs.chosen_types(["logo", "odd", ""]))
-        self.assertIsNone(qs.chosen_types(["logo"]))
+        self.assertEqual(qs.chosen_types(["logo"]), ["logo"])
+        self.assertIsNone(qs.chosen_types([]))
         self.assertIsNone(qs.chosen_types("logo"))
 
     def test_logo_notes_keep_wordmarks_for_the_host_only(self):
@@ -3142,7 +3143,13 @@ class HttpTests(unittest.TestCase):
     def test_invalid_set_gives_400(self):
         status, out = self.call("POST", "/api/sets", {"name": "x", "categories": []})
         self.assertEqual(status, 400)
-        self.assertIn("3 to 12 categories", out["error"])
+        self.assertIn("1 to 12 categories", out["error"])
+
+    def test_set_with_one_category_saves(self):
+        one = {"name": "Just One", "categories": [{"name": "Cat", "qs": [{"q": f"Q{i}?", "a": f"A{i}"} for i in range(5)]}]}
+        status, out = self.call("POST", "/api/sets", one)
+        self.assertEqual(status, 200, out)
+        self.assertEqual(len(self.call("GET", f"/api/sets/{out['id']}")[1]["categories"]), 1)
 
     def test_upload_over_http(self):
         import base64

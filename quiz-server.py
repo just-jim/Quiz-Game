@@ -65,7 +65,7 @@ TITLE_TYPES = (*CLIP_TYPES, "still")
 # Category types whose questions have no extra details: the answer says it all
 NO_DETAILS_TYPES = ("still", "logo")
 # How many categories a set can have
-MIN_CATS, MAX_CATS = 3, 12
+MIN_CATS, MAX_CATS = 1, 12
 VALUES = (200, 400, 600, 800, 1000)
 # Files in question-sets/ that aren't sets
 RESERVED = ("index", "settings", "uploads")
